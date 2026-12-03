@@ -8086,3 +8086,10 @@ html.dark[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga
   :is(.text-accent, .text-primary) {
   color: #f87171;
 }
+
+/* Classic/Minimal light: the accent green is 3.5:1 on the light page, so accent-coloured
+   text is mixed toward the ink colour (fills and borders keep the pure accent). */
+html:not(.dark) :is([data-ui-mode="classic"], [data-ui-mode="minimal"])
+  :is(.text-accent, .text-primary, .group:hover .group-hover\:text-accent) {
+  color: color-mix(in oklab, var(--accent) 58%, var(--foreground));
+}
