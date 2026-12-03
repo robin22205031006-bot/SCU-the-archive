@@ -8079,3 +8079,10 @@ html[data-motion="off"] .home-index-arrow {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 }
+
+/* Manga Ink dark: red text needs a lighter tint to reach 4.5:1 on the ink page
+   (#dc2626 on #121110 is 3.9:1; #f87171 is ~7:1). Fills, borders and stamps keep the full red. */
+html.dark[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"])
+  :is(.text-accent, .text-primary) {
+  color: #f87171;
+}
