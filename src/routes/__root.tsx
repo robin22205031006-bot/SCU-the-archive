@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LiveGradient } from "@/components/live-gradient";
 import { RouteStage } from "@/components/route-stage";
 import { ArchiveSkeleton } from "@/components/archive-skeleton";
+import { ReadingProgress } from "@/components/reading-progress";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -230,6 +231,7 @@ function RootContent({ offline }: { offline: boolean }) {
           <UniversalSearch showTrigger={false} />
         )}
         <VisitRecorder path={pathname} />
+        {!codexCovers && <ReadingProgress />}
         {!codexCovers && <FloatingNav />}
         <Suspense fallback={null}>{mode === "classic" && <WelcomeVfx />}</Suspense>
         <Suspense fallback={null}>
