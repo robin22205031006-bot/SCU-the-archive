@@ -8,6 +8,7 @@ import { seriesQuery } from "@/lib/series";
 import { abilityDef, allAbilityDefs } from "@/lib/abilities";
 import { clampDbAbilityLevel } from "@/lib/ability-rank";
 import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
+import { toastWithUndo } from "@/lib/undo-toast";
 import { codexCardsQuery, saveCodexCards, type CodexCards } from "@/lib/codex-cards";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { useOptionalThemeContext, type PrimarySystem } from "@/context/ThemeContext";
@@ -346,8 +347,20 @@ export function CodexStage() {
       if (!isAdmin)
         return { ok: false, changed: false, message: "Only admins can change card looks." };
       try {
+        const previous = qc.getQueryData(codexCardsQuery.queryKey) as CodexCards | undefined;
         const stored = await saveCodexCards(next);
         qc.setQueryData(codexCardsQuery.queryKey, stored);
+        if (previous) {
+          // the frame repaints from the cards query, so restoring the query restores the cards
+          toastWithUndo(
+            "Card look saved for everyone",
+            async () => {
+              const back = await saveCodexCards(previous);
+              qc.setQueryData(codexCardsQuery.queryKey, back);
+            },
+            { undone: "Card look restored" },
+          );
+        }
         return { ok: true, changed: true, message: "Card look saved for everyone.", cards: stored };
       } catch (e) {
         return {

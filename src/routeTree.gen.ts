@@ -26,6 +26,7 @@ import { Route as AuthenticatedArsenalRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedCharacterRouteImport } from './routes/_authenticated/character'
 import { Route as AuthenticatedCharactersRouteImport } from './routes/_authenticated/characters'
 import { Route as AuthenticatedClansRouteImport } from './routes/_authenticated/clans'
+import { Route as AuthenticatedCompareRouteImport } from './routes/_authenticated/compare'
 import { Route as AuthenticatedFandomRouteImport } from './routes/_authenticated/fandom'
 import { Route as AuthenticatedGraphRouteImport } from './routes/_authenticated/graph'
 import { Route as AuthenticatedIngestRouteImport } from './routes/_authenticated/ingest'
@@ -128,6 +129,11 @@ const AuthenticatedClansRoute = AuthenticatedClansRouteImport.update({
   path: '/clans',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCompareRoute = AuthenticatedCompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedFandomRoute = AuthenticatedFandomRouteImport.update({
   id: '/fandom',
   path: '/fandom',
@@ -221,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/character': typeof AuthenticatedCharacterRoute
   '/characters': typeof AuthenticatedCharactersRoute
   '/clans': typeof AuthenticatedClansRoute
+  '/compare': typeof AuthenticatedCompareRoute
   '/fandom': typeof AuthenticatedFandomRoute
   '/graph': typeof AuthenticatedGraphRoute
   '/ingest': typeof AuthenticatedIngestRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/character': typeof AuthenticatedCharacterRoute
   '/characters': typeof AuthenticatedCharactersRoute
   '/clans': typeof AuthenticatedClansRoute
+  '/compare': typeof AuthenticatedCompareRoute
   '/fandom': typeof AuthenticatedFandomRoute
   '/graph': typeof AuthenticatedGraphRoute
   '/ingest': typeof AuthenticatedIngestRoute
@@ -289,6 +297,7 @@ export interface FileRoutesById {
   '/_authenticated/character': typeof AuthenticatedCharacterRoute
   '/_authenticated/characters': typeof AuthenticatedCharactersRoute
   '/_authenticated/clans': typeof AuthenticatedClansRoute
+  '/_authenticated/compare': typeof AuthenticatedCompareRoute
   '/_authenticated/fandom': typeof AuthenticatedFandomRoute
   '/_authenticated/graph': typeof AuthenticatedGraphRoute
   '/_authenticated/ingest': typeof AuthenticatedIngestRoute
@@ -324,6 +333,7 @@ export interface FileRouteTypes {
     | '/character'
     | '/characters'
     | '/clans'
+    | '/compare'
     | '/fandom'
     | '/graph'
     | '/ingest'
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/character'
     | '/characters'
     | '/clans'
+    | '/compare'
     | '/fandom'
     | '/graph'
     | '/ingest'
@@ -391,6 +402,7 @@ export interface FileRouteTypes {
     | '/_authenticated/character'
     | '/_authenticated/characters'
     | '/_authenticated/clans'
+    | '/_authenticated/compare'
     | '/_authenticated/fandom'
     | '/_authenticated/graph'
     | '/_authenticated/ingest'
@@ -540,6 +552,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClansRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/compare': {
+      id: '/_authenticated/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof AuthenticatedCompareRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/fandom': {
       id: '/_authenticated/fandom'
       path: '/fandom'
@@ -659,6 +678,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCharacterRoute: typeof AuthenticatedCharacterRoute
   AuthenticatedCharactersRoute: typeof AuthenticatedCharactersRoute
   AuthenticatedClansRoute: typeof AuthenticatedClansRoute
+  AuthenticatedCompareRoute: typeof AuthenticatedCompareRoute
   AuthenticatedFandomRoute: typeof AuthenticatedFandomRoute
   AuthenticatedGraphRoute: typeof AuthenticatedGraphRoute
   AuthenticatedIngestRoute: typeof AuthenticatedIngestRoute
@@ -686,6 +706,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCharacterRoute: AuthenticatedCharacterRoute,
   AuthenticatedCharactersRoute: AuthenticatedCharactersRoute,
   AuthenticatedClansRoute: AuthenticatedClansRoute,
+  AuthenticatedCompareRoute: AuthenticatedCompareRoute,
   AuthenticatedFandomRoute: AuthenticatedFandomRoute,
   AuthenticatedGraphRoute: AuthenticatedGraphRoute,
   AuthenticatedIngestRoute: AuthenticatedIngestRoute,

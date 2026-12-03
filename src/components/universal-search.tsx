@@ -36,6 +36,7 @@ import { readReadingMode, setReadingMode } from "@/lib/reading-mode";
 const PAGES = [
   { to: "/", label: "Home", icon: Home },
   { to: "/characters", label: "Characters", icon: Users },
+  { to: "/compare", label: "Compare characters", icon: Users },
   { to: "/orgs", label: "Orgs & Bloodlines", icon: Shield },
   { to: "/timeline", label: "Timeline", icon: Clock },
   { to: "/fandom", label: "Fandom", icon: Sparkles },
