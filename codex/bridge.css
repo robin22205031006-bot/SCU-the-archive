@@ -331,15 +331,14 @@ html.cx-nav .rb[aria-current="true"]{border-color:var(--c1);background:color-mix
 html.cx-nav .dscrim{background:rgba(0,0,0,.35)}
 html.cx-badge.cx-nav .dock{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 html.cx-badge.cx-nav .rib{bottom:calc(156px + env(safe-area-inset-bottom,0px))}
+/* The bar stays at the bottom at every width (no side rail), so the header spans the full width
+   and nothing leaves an empty strip on the left. Undo the base wide-screen rail rules. */
 @media (min-width:768px){
- html.cx-nav body{padding-left:104px}
- html.cx-nav .dock{left:14px;top:50%;bottom:auto;transform:translateY(-50%);width:76px;height:auto;flex-direction:column;padding:10px 6px;gap:6px;border-radius:38px;justify-content:center}
- html.cx-nav .dk{flex:0 0 auto;width:64px!important;height:60px}
- html.cx-nav .dk.sig{flex:0 0 64px;width:64px!important;height:64px;margin:6px 0}
- html.cx-nav .rib{left:104px;top:50%;bottom:auto;transform:translateY(-50%);width:260px;grid-template-columns:1fr;max-height:80vh;overflow:auto!important}
- @keyframes cxTray{from{opacity:0;transform:translateY(-50%) translateX(-10px) scale(.97)}to{opacity:1;transform:translateY(-50%)}}
- html.cx-badge.cx-nav .dock{bottom:auto}
- html.cx-badge.cx-nav .rib{bottom:auto}
+ html.cx-nav body{padding-left:0!important}
+ html.cx-nav .dock{top:auto;flex-direction:row;border-width:1px;border-style:solid}
+ html.cx-nav .rib{top:auto;flex-direction:row}
+ html.cx-nav #view{padding-bottom:120px}
+ html.cx-badge.cx-nav #view{padding-bottom:180px}
 }
 #view.cx-flow{animation:cxFlow 420ms var(--cx-soft) both}
 @keyframes cxFlow{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
