@@ -269,17 +269,22 @@ function Index() {
         </h1>
         <p className="mt-4 max-w-2xl text-sm text-muted-foreground">{site.tagline}</p>
       </MotionSection>
-      <div className="mt-16 grid border-t sm:grid-cols-3">
+      <div className="home-index mt-16 grid border-b sm:grid-cols-3">
         {sections.map((s, idx) => (
-          <MotionCard
-            key={s.to}
-            index={idx}
-            className="border-b sm:border-b-0 sm:border-r sm:last:border-r-0"
-          >
-            <Link to={s.to} className="group block py-6 sm:px-6 sm:first:pl-0">
-              <span className="text-xs text-muted-foreground">{s.n}</span>
+          <MotionCard key={s.to} index={idx} className="home-index-cell border-t">
+            <Link
+              to={s.to}
+              className="home-index-link group relative block h-full py-6 sm:px-6"
+            >
+              <span className="flex items-center justify-between text-xs text-muted-foreground">
+                <span className="tabular-nums">{s.n}</span>
+                <span aria-hidden="true" className="home-index-arrow text-accent">
+                  →
+                </span>
+              </span>
               <h2 className="mt-2 text-3xl transition-colors group-hover:text-accent">{s.t}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{s.d}</p>
+              <span aria-hidden="true" className="home-index-rule" />
             </Link>
           </MotionCard>
         ))}

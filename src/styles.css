@@ -8014,3 +8014,68 @@ html[data-motion="off"] .manga-plate:is(:hover, :focus-visible)::before {
     transform: none !important;
   }
 }
+
+/* ===== Classic / Minimal home index: even ruled grid, quiet hover =====
+   Rows share a top rule, columns a left rule (not on the first column), so the grid reads
+   evenly at any count. Hover slides an accent rule and arrow in (transform/opacity only);
+   Minimal, motion-off and reduced motion keep them static. */
+@media (min-width: 640px) {
+  .home-index-cell:not(:nth-child(3n + 1)) {
+    border-left: 1px solid var(--border);
+  }
+  .home-index-cell:nth-child(3n + 1) .home-index-link {
+    padding-left: 0;
+  }
+}
+.home-index-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.home-index-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.home-index-arrow {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+.home-index-link:is(:hover, :focus-visible) .home-index-rule {
+  transform: scaleX(1);
+}
+.home-index-link:is(:hover, :focus-visible) .home-index-arrow {
+  opacity: 1;
+  transform: none;
+}
+[data-ui-mode="minimal"] .home-index-rule,
+[data-ui-mode="minimal"] .home-index-arrow,
+html[data-motion="off"] .home-index-rule,
+html[data-motion="off"] .home-index-arrow {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-index-rule,
+  .home-index-arrow {
+    transition: none;
+  }
+}
+
+/* ===== Motion tokens (see .ux-profile.md): enter 200ms, exit 150ms, ease-out; transform/opacity only ===== */
+:root {
+  --motion-100: 100ms;
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
