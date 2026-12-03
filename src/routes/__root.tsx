@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LiveGradient } from "@/components/live-gradient";
 import { RouteStage } from "@/components/route-stage";
+import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -11,11 +12,13 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { Loader2, WifiOff } from "lucide-react";
+import { WifiOff } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { SiteNav } from "@/components/site-nav";
+import { UniversalSearch } from "@/components/universal-search";
+import { recordVisit } from "@/lib/recent-visits";
 import { FloatingNav } from "@/components/floating-nav";
 import { AmbientField } from "@/components/ambient-field";
 import { ScrollProgress } from "@/components/scroll-progress";
@@ -223,6 +226,10 @@ function RootContent({ offline }: { offline: boolean }) {
         </Suspense>
         {!codexCovers && <ScrollProgress />}
         {mode !== "nexus" && mode !== "manga" && !codexCovers && <SiteNav />}
+        {(mode === "nexus" || mode === "manga") && !codexCovers && (
+          <UniversalSearch showTrigger={false} />
+        )}
+        <VisitRecorder path={pathname} />
         {!codexCovers && <FloatingNav />}
         <Suspense fallback={null}>{mode === "classic" && <WelcomeVfx />}</Suspense>
         <Suspense fallback={null}>
@@ -261,14 +268,7 @@ function RootContent({ offline }: { offline: boolean }) {
           ) : null}
           <div ref={outletContainerRef} className={showNexusRail ? "min-w-0" : undefined}>
             {isInitialRoutePending ? (
-              <main
-                role="status"
-                aria-live="polite"
-                className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-3 px-5 py-16 text-center"
-              >
-                <Loader2 className="h-7 w-7 animate-spin text-accent" aria-hidden="true" />
-                <p className="text-sm font-medium text-muted-foreground">Loading archive…</p>
-              </main>
+              <ArchiveSkeleton />
             ) : codexCovers ? null : (
               <RouteStage key={pathname} routeKey={pathname} mode={mode} animate={motionActive}>
                 <Outlet />
@@ -344,4 +344,13 @@ function RootComponent() {
       </QueryClientProvider>
     </ErrorBoundary>
   );
+}
+
+/** Remembers the page for "Continue reading" once its title has settled. */
+function VisitRecorder({ path }: { path: string }) {
+  useEffect(() => {
+    const t = window.setTimeout(() => recordVisit(path, document.title), 800);
+    return () => window.clearTimeout(t);
+  }, [path]);
+  return null;
 }
