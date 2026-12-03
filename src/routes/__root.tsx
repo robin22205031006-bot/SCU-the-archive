@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LiveGradient } from "@/components/live-gradient";
+import { RouteStage } from "@/components/route-stage";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -269,9 +270,9 @@ function RootContent({ offline }: { offline: boolean }) {
                 <p className="text-sm font-medium text-muted-foreground">Loading archive…</p>
               </main>
             ) : codexCovers ? null : (
-              <div key={pathname} className="route-stage" data-route-stage={mode}>
+              <RouteStage key={pathname} routeKey={pathname} mode={mode} animate={motionActive}>
                 <Outlet />
-              </div>
+              </RouteStage>
             )}
           </div>
         </div>
