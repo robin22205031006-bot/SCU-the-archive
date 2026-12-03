@@ -62,3 +62,4 @@
 - Archive sync, journey timeline and family-tree rules: see src/lib/AGENTS.md.
 - Atlas map rules: see src/lib/AGENTS.md.
 - Browser builds resolve the project-owned archive through archive-backend.ts, reject imported legacy connection defaults, and leave Cloud server runtime credentials untouched so preview and published records cannot diverge.
+- Manga Ink polish (src/styles.css, end of file): panels get a 5px hard ink shadow and a top-left tone wash, chapter banners (.manga-halftone-edge) draw static speed lines in ::before, directory plates (.manga-plate, data-plate) show a ghost outlined numeral and lift on hover (transform only; none for motion-off/reduced). Genre themes keep their own surfaces. HankoStamp lets a caller's display class (hidden md:inline-flex) win. Nexus LiveGradient sits at -z-10 inside an isolated .nexus-shell and never calls loseContext in cleanup (a lost context painted white over the page on effect re-runs).

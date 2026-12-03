@@ -14,7 +14,7 @@ const FS =
   "void main(){vec2 uv=gl_FragCoord.xy/r;vec2 p=uv*vec2(r.x/r.y,1.)*2.2;" +
   "float q=f(p+vec2(t*.04,-t*.03));float s=f(p*1.2+q*1.8+vec2(-t*.03,t*.05));" +
   "vec3 col=mix(a,b,smoothstep(-.4,.6,s));col=mix(col,c,smoothstep(.3,1.,q+.3*uv.y));" +
-  "float al=.16+.26*smoothstep(-.2,.9,s+q*.5);gl_FragColor=vec4(col*al,al);}";
+  "float al=.10+.17*smoothstep(-.2,.9,s+q*.5);gl_FragColor=vec4(col*al,al);}";
 
 function rgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
@@ -44,7 +44,7 @@ export function LiveGradient({
     } catch {
       gl = null;
     }
-    if (!gl) {
+    if (!gl || gl.isContextLost()) {
       cv.dataset["fallback"] = "css";
       return;
     }
@@ -63,6 +63,12 @@ export function LiveGradient({
       cv.dataset["fallback"] = "css";
       return;
     }
+    delete cv.dataset["fallback"];
+    cv.style.visibility = "";
+    const onLost = () => {
+      cv.style.visibility = "hidden";
+    };
+    cv.addEventListener("webglcontextlost", onLost);
     g.useProgram(pr);
     const buf = g.createBuffer();
     g.bindBuffer(g.ARRAY_BUFFER, buf);
@@ -126,7 +132,11 @@ export function LiveGradient({
       window.clearInterval(poll);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", kick);
-      g.getExtension("WEBGL_lose_context")?.loseContext();
+      // Free GL objects but keep the context: a re-run of this effect (React strict mode,
+      // colour change) gets the same context back, and a lost one paints over the page.
+      cv.removeEventListener("webglcontextlost", onLost);
+      g.deleteBuffer(buf);
+      g.deleteProgram(pr);
     };
   }, [key]);
 

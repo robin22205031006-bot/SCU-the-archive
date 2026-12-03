@@ -18,9 +18,11 @@ export function HankoStamp({
   tilt?: number;
   className?: string;
 }) {
+  // A caller's display class (e.g. "hidden md:inline-flex") must win over the default.
+  const display = /(^|\s)(hidden|block|flex|inline-flex)(\s|$)/.test(className) ? "" : "inline-flex ";
   return (
     <span
-      className={`inline-flex flex-col items-center justify-center border-2 border-[#b91c1c] bg-transparent px-1.5 py-0.5 text-[#b91c1c] dark:border-[#dc2626] dark:text-[#dc2626] select-none ${className}`}
+      className={`${display}flex-col items-center justify-center border-2 border-[#b91c1c] bg-transparent px-1.5 py-0.5 text-[#b91c1c] dark:border-[#dc2626] dark:text-[#dc2626] select-none ${className}`}
       style={{
         transform: `rotate(${tilt}deg)`,
         boxShadow: "inset 0 0 0 1px currentColor",

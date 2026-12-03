@@ -252,7 +252,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
             {/* Compact utility stamps */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <HeaderUiModeSelect variant="manga" />
-              <HeaderThemeSelect variant="manga" />
+              <HeaderThemeSelect variant="manga" className="hidden sm:inline-flex" />
               <button
                 type="button"
                 aria-label="Theme & Visual Style"
@@ -323,7 +323,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
                   }`}
                 >
                   <LogIn className="h-3 w-3 shrink-0" />
-                  <span>Sign in</span>
+                  <span className="hidden sm:inline">Sign in</span>
                 </Link>
               )}
               <button
