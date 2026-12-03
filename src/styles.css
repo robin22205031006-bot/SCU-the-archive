@@ -7899,3 +7899,18 @@ html[data-ui="minimal"] .ui-signature-star {
 .awel[data-flavor="codex"] .awel-kicker {
   color: #d9ccff;
 }
+
+/* Route entrance, one per UI style: the next page mounts at once and only animates in
+   (transform/opacity, 240-300ms ease-out), so motion never delays archive data.
+   Minimal, motion-off and reduced-motion get no animation. */
+.route-stage { animation: route-in-classic 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.route-stage[data-route-stage="nexus"] { animation-name: route-in-nexus; animation-duration: 300ms; }
+.route-stage[data-route-stage="manga"] { animation: route-in-manga 240ms steps(4, end) both; }
+.route-stage[data-route-stage="codex"] { animation-name: route-in-codex; animation-duration: 300ms; }
+.route-stage[data-route-stage="minimal"] { animation: none; }
+[data-motion="off"] .route-stage { animation: none; }
+@keyframes route-in-classic { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+@keyframes route-in-nexus { from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.992); } to { opacity: 1; transform: none; } }
+@keyframes route-in-manga { from { opacity: 0; transform: translate3d(14px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes route-in-codex { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .route-stage { animation: none !important; } }
