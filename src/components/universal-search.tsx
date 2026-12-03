@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-admin";
 import { mergeCharacterCards } from "@/lib/entities";
 import { useUIFeedback } from "@/hooks/use-ui-feedback";
+import { readRecent, type RecentVisit } from "@/lib/recent-visits";
 
 const PAGES = [
   { to: "/", label: "Home", icon: Home },
@@ -25,8 +26,15 @@ const PAGES = [
   { to: "/reader", label: "Reader Mode", icon: BookOpen },
 ] as const;
 
-export function UniversalSearch() {
+export const OPEN_SEARCH_EVENT = "scu:open-search";
+
+/** Command palette: Ctrl/Cmd+K or "/" anywhere (not while typing), or the OPEN_SEARCH_EVENT. */
+export function UniversalSearch({ showTrigger = true }: { showTrigger?: boolean } = {}) {
   const [open, setOpen] = useState(false);
+  const [recent, setRecent] = useState<RecentVisit[]>([]);
+  useEffect(() => {
+    if (open) setRecent(readRecent());
+  }, [open]);
   const nav = useNavigate();
   const { data: user } = useSession();
   const { triggerNavigation: playSnap, triggerClick: playClick } = useUIFeedback();
@@ -63,10 +71,23 @@ export function UniversalSearch() {
         e.preventDefault();
         playSnap();
         setOpen((o) => !o);
+        return;
+      }
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        playSnap();
+        setOpen(true);
       }
     };
+    const openIt = () => setOpen(true);
     window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
+    window.addEventListener(OPEN_SEARCH_EVENT, openIt);
+    return () => {
+      window.removeEventListener("keydown", k);
+      window.removeEventListener(OPEN_SEARCH_EVENT, openIt);
+    };
   }, [playSnap]);
 
   const entityName = new Map((data?.entities ?? []).map((e) => [e.id, e.name]));
@@ -81,17 +102,19 @@ export function UniversalSearch() {
 
   return (
     <>
-      <button
-        onClick={(e) => {
-          playSnap(e);
-          setOpen(true);
-        }}
-        aria-label="Search the universe (Ctrl+K)"
-        title="Search (Ctrl+K)"
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground"
-      >
-        <Search className="h-3.5 w-3.5" />
-      </button>
+      {showTrigger && (
+        <button
+          onClick={(e) => {
+            playSnap(e);
+            setOpen(true);
+          }}
+          aria-label="Search the universe (Ctrl+K or /)"
+          title="Search (Ctrl+K or /)"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground"
+        >
+          <Search className="h-3.5 w-3.5" />
+        </button>
+      )}
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput
           placeholder={
@@ -102,6 +125,27 @@ export function UniversalSearch() {
         />
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
+          {user && recent.length > 0 && (
+            <CommandGroup heading="Continue reading">
+              {recent.map((r) => (
+                <CommandItem
+                  key={r.path}
+                  value={`recent ${r.title} ${r.path}`}
+                  onSelect={() => {
+                    playClick();
+                    setOpen(false);
+                    nav({ to: r.path as never });
+                  }}
+                >
+                  <Clock className="mr-2 h-3.5 w-3.5 text-accent" />
+                  {r.title}
+                  <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
+                    {r.path}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
           {user && (
             <CommandGroup heading="Go to">
               {PAGES.map((p) => {
