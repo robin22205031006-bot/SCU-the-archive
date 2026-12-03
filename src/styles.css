@@ -8093,3 +8093,9 @@ html:not(.dark) :is([data-ui-mode="classic"], [data-ui-mode="minimal"])
   :is(.text-accent, .text-primary, .group:hover .group-hover\:text-accent) {
   color: color-mix(in oklab, var(--accent) 58%, var(--foreground));
 }
+
+/* Active chapter tab sits on an inverted (foreground) plate, so its accent kicker is mixed
+   toward the page colour to stay readable on it in every genre and scheme. */
+html[data-ui="manga"] .manga-chapter-active.manga-chapter-active .text-primary {
+  color: color-mix(in oklab, var(--primary) 50%, var(--background));
+}

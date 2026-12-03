@@ -213,7 +213,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
           {/* Top Serialized Issue Strip */}
           <div
             className={`mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 sm:px-5 ${
-              isFantasy ? "border-b border-[#c5a869]/45" : "border-b border-border/50"
+              isFantasy ? "border-b border-[#c5a869]/45 lg:px-16" : "border-b border-border/50"
             }`}
           >
             <Link
