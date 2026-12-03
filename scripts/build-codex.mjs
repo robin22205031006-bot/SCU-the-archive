@@ -12,8 +12,8 @@ const read = (p) => readFileSync(resolve(root, p), "utf8");
 
 let html = read("codex/codex.base.html");
 const head = read("codex/bridge-head.js");
-const body = read("codex/bridge.js") + "\n" + read("codex/bridge-carto.js") + "\n" + read("codex/bridge-atlas.js") + "\n" + read("codex/bridge-cards.js");
-const css = read("codex/bridge.css") + "\n" + read("codex/bridge-atlas.css") + "\n" + read("codex/bridge-cards.css");
+const body = read("codex/bridge.js") + "\n" + read("codex/bridge-carto.js") + "\n" + read("codex/bridge-atlas.js") + "\n" + read("codex/bridge-cards.js") + "\n" + read("codex/bridge-gradient.js");
+const css = read("codex/bridge.css") + "\n" + read("codex/bridge-atlas.css") + "\n" + read("codex/bridge-cards.css") + "\n" + read("codex/bridge-gradient.css");
 
 function patch(label, re, fn) {
   const next = html.replace(re, fn);

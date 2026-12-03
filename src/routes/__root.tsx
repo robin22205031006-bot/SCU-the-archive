@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { LiveGradient } from "@/components/live-gradient";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -205,6 +206,13 @@ function RootContent({ offline }: { offline: boolean }) {
         {mode === "classic" && <AmbientField />}
         <Suspense fallback={null}>
           {mode === "classic" && <PlexusWallpaper />}
+          {mode === "nexus" && (
+            <LiveGradient
+              moving={motionActive}
+              colors={["#22d3ee", "#f59e0b", "#7c3aed"]}
+              className="pointer-events-none fixed inset-0 z-0"
+            />
+          )}
           {mode === "nexus" && <NexusChrome />}
           {mode === "manga" && <MangaChrome pageRef={pageContainerRef} />}
           {mode === "codex" && <CodexStage />}
@@ -261,7 +269,9 @@ function RootContent({ offline }: { offline: boolean }) {
                 <p className="text-sm font-medium text-muted-foreground">Loading archive…</p>
               </main>
             ) : codexCovers ? null : (
-              <Outlet />
+              <div key={pathname} className="route-stage" data-route-stage={mode}>
+                <Outlet />
+              </div>
             )}
           </div>
         </div>
