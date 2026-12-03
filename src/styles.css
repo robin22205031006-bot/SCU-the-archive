@@ -8069,3 +8069,13 @@ html[data-motion="off"] .home-index-arrow {
     transition: none;
   }
 }
+
+/* ===== Motion tokens (see .ux-profile.md): enter 200ms, exit 150ms, ease-out; transform/opacity only ===== */
+:root {
+  --motion-100: 100ms;
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
