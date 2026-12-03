@@ -22,7 +22,7 @@ export function HankoStamp({
   const display = /(^|\s)(hidden|block|flex|inline-flex)(\s|$)/.test(className) ? "" : "inline-flex ";
   return (
     <span
-      className={`${display}flex-col items-center justify-center border-2 border-[#b91c1c] bg-transparent px-1.5 py-0.5 text-[#b91c1c] dark:border-[#ef4444] dark:text-[#f87171] select-none ${className}`}
+      className={`manga-hanko ${display}flex-col items-center justify-center border-2 border-[#b91c1c] bg-transparent px-1.5 py-0.5 text-[#b91c1c] dark:border-[#ef4444] dark:text-[#f87171] select-none ${className}`}
       style={{
         transform: `rotate(${tilt}deg)`,
         boxShadow: "inset 0 0 0 1px currentColor",
