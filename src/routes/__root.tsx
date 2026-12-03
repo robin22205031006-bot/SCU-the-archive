@@ -20,6 +20,7 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import { SiteNav } from "@/components/site-nav";
 import { UniversalSearch } from "@/components/universal-search";
 import { recordVisit } from "@/lib/recent-visits";
+import { applyReadingMode, readReadingMode } from "@/lib/reading-mode";
 import { FloatingNav } from "@/components/floating-nav";
 import { AmbientField } from "@/components/ambient-field";
 import { ScrollProgress } from "@/components/scroll-progress";
@@ -350,6 +351,9 @@ function RootComponent() {
 
 /** Remembers the page for "Continue reading" once its title has settled. */
 function VisitRecorder({ path }: { path: string }) {
+  useEffect(() => {
+    applyReadingMode(readReadingMode());
+  }, []);
   useEffect(() => {
     const t = window.setTimeout(() => recordVisit(path, document.title), 800);
     return () => window.clearTimeout(t);

@@ -8140,3 +8140,22 @@ html[data-ui="manga"][data-motion="on"] [role="alert"] {
     animation: none !important;
   }
 }
+
+/* Reading mode (src/lib/reading-mode.ts): calmer, larger body copy for long lore in every
+   style except the Codex frame. Paragraph text only, so layouts and cards keep their shape. */
+html[data-reading="on"]
+  main
+  :is(p, li):not([class*="text-xs"]):not([class*="text-[1"]):not([class*="text-[9"]):not(
+    [class*="uppercase"]
+  ):not([class*="font-mono"]) {
+  font-size: max(1.0625rem, 1em);
+  line-height: 1.75;
+  letter-spacing: 0.005em;
+}
+html[data-reading="on"] main p {
+  max-width: 68ch;
+}
+html[data-reading="on"] body::after,
+html[data-reading="on"] .ambient-bg canvas {
+  opacity: 0.35;
+}
