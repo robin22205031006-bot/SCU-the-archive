@@ -8099,3 +8099,15 @@ html:not(.dark) :is([data-ui-mode="classic"], [data-ui-mode="minimal"])
 html[data-ui="manga"] .manga-chapter-active.manga-chapter-active .text-primary {
   color: color-mix(in oklab, var(--primary) 50%, var(--background));
 }
+
+/* Light-scheme contrast for small accents: thought-box glyph/label, signature star, and
+   filled primary buttons on pale genre palettes (Isekai's amber was 3.7:1 under white text). */
+html:not(.dark)[data-ui="manga"] .manga-thought-box .text-primary {
+  color: color-mix(in oklab, var(--primary) 55%, var(--foreground));
+}
+html:not(.dark) .ui-signature-star {
+  color: #0369a1;
+}
+html:not(.dark)[data-genre-theme="isekai"] .bg-primary.text-primary-foreground {
+  background-color: color-mix(in oklab, var(--primary) 78%, #000);
+}
