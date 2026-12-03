@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Pencil, Save, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastWithUndo } from "@/lib/undo-toast";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -113,9 +114,17 @@ function SeasonTitleEditor({ series, onClose }: { series: Series; onClose: () =>
   const submit = async () => {
     setSaving(true);
     try {
+      const previous = seriesSeasonNames(series);
       await save({ data: { seriesId: series.id, titles } });
       await qc.invalidateQueries({ queryKey: ["series"] });
-      toast.success("Season titles saved");
+      toastWithUndo(
+        "Season titles saved",
+        async () => {
+          await save({ data: { seriesId: series.id, titles: previous } });
+          await qc.invalidateQueries({ queryKey: ["series"] });
+        },
+        { undone: "Season titles restored" },
+      );
       onClose();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Season titles could not be saved.");
