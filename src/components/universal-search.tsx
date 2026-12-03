@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Clock, FileLock, Home, Search, Shield, Sparkles, Users } from "lucide-react";
+import {
+  BookOpen,
+  Clock,
+  FileLock,
+  Home,
+  Search,
+  Shield,
+  Sparkles,
+  Star,
+  Users,
+} from "lucide-react";
 import {
   CommandDialog,
   CommandEmpty,
@@ -14,7 +24,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-admin";
 import { mergeCharacterCards } from "@/lib/entities";
 import { useUIFeedback } from "@/hooks/use-ui-feedback";
-import { readRecent, type RecentVisit } from "@/lib/recent-visits";
+import {
+  readPins,
+  readRecent,
+  shouldTrack,
+  togglePin,
+  type RecentVisit,
+} from "@/lib/recent-visits";
 
 const PAGES = [
   { to: "/", label: "Home", icon: Home },
@@ -32,9 +48,15 @@ export const OPEN_SEARCH_EVENT = "scu:open-search";
 export function UniversalSearch({ showTrigger = true }: { showTrigger?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<RecentVisit[]>([]);
+  const [pins, setPins] = useState<RecentVisit[]>([]);
+  const [here, setHere] = useState("");
   useEffect(() => {
-    if (open) setRecent(readRecent());
+    if (!open) return;
+    setRecent(readRecent());
+    setPins(readPins());
+    setHere(window.location.pathname);
   }, [open]);
+  const herePinned = pins.some((p) => p.path === here);
   const nav = useNavigate();
   const { data: user } = useSession();
   const { triggerNavigation: playSnap, triggerClick: playClick } = useUIFeedback();
@@ -125,6 +147,42 @@ export function UniversalSearch({ showTrigger = true }: { showTrigger?: boolean 
         />
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
+          {user && (pins.length > 0 || shouldTrack(here)) && (
+            <CommandGroup heading="Pinned">
+              {shouldTrack(here) && (
+                <CommandItem
+                  value={`pin this page ${here}`}
+                  onSelect={() => {
+                    playClick();
+                    const title = document.title.replace(/\s*[|·—-]\s*SCU.*$/i, "").trim() || here;
+                    setPins(togglePin(here, title));
+                  }}
+                >
+                  <Star
+                    className={`mr-2 h-3.5 w-3.5 ${herePinned ? "fill-current text-accent" : "text-accent"}`}
+                  />
+                  {herePinned ? "Unpin this page" : "Pin this page"}
+                </CommandItem>
+              )}
+              {pins.map((r) => (
+                <CommandItem
+                  key={`pin-${r.path}`}
+                  value={`pinned ${r.title} ${r.path}`}
+                  onSelect={() => {
+                    playClick();
+                    setOpen(false);
+                    nav({ to: r.path as never });
+                  }}
+                >
+                  <Star className="mr-2 h-3.5 w-3.5 fill-current text-accent" />
+                  {r.title}
+                  <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
+                    {r.path}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
           {user && recent.length > 0 && (
             <CommandGroup heading="Continue reading">
               {recent.map((r) => (

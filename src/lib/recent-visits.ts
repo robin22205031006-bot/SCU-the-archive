@@ -47,3 +47,38 @@ export function recordVisit(path: string, title: string): void {
     /* storage disabled: nothing to remember */
   }
 }
+
+/** Pinned pages ("Favourites"): device-local, reader-chosen, max 12, same path rules. */
+export const PINS_KEY = "scu-pinned-pages";
+export const PINS_MAX = 12;
+
+export function readPins(): RecentVisit[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PINS_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter(
+        (v): v is RecentVisit =>
+          !!v && typeof v.path === "string" && typeof v.title === "string" && shouldTrack(v.path),
+      )
+      .slice(0, PINS_MAX);
+  } catch {
+    return [];
+  }
+}
+
+export function togglePinIn(list: RecentVisit[], visit: RecentVisit): RecentVisit[] {
+  return list.some((v) => v.path === visit.path)
+    ? list.filter((v) => v.path !== visit.path)
+    : [visit, ...list].slice(0, PINS_MAX);
+}
+
+export function togglePin(path: string, title: string): RecentVisit[] {
+  const next = togglePinIn(readPins(), { path, title: title.slice(0, 80), at: Date.now() });
+  try {
+    localStorage.setItem(PINS_KEY, JSON.stringify(next));
+  } catch {
+    /* storage disabled */
+  }
+  return next;
+}
