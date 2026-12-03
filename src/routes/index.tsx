@@ -133,7 +133,8 @@ function Index() {
             <MotionCard key={s.to} index={idx}>
               <Link
                 to={s.to}
-                className={`manga-panel manga-panel-hover ${MANGA_SCALE.card} group relative flex h-full flex-col justify-between overflow-hidden border-2 border-border bg-card transition-transform hover:-translate-y-0.5 ${
+                data-plate={s.n}
+                className={`manga-panel manga-panel-hover manga-plate ${MANGA_SCALE.card} group relative flex h-full flex-col justify-between overflow-hidden border-2 border-border bg-card transition-transform hover:-translate-y-0.5 ${
                   idx % 2 === 1 ? "manga-halftone" : ""
                 }`}
               >
@@ -167,7 +168,8 @@ function Index() {
           ))}
         </section>
 
-        <MotionSection delay={0.08} className="mt-8">
+        {/* embedded Series page: drop its own page gutter so it lines up with the plates */}
+        <MotionSection delay={0.08} className="mt-8 [&_main]:max-w-none [&_main]:px-0">
           <SeriesSection />
         </MotionSection>
 

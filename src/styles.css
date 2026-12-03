@@ -7914,3 +7914,103 @@ html[data-ui="minimal"] .ui-signature-star {
 @keyframes route-in-manga { from { opacity: 0; transform: translate3d(14px, 0, 0); } to { opacity: 1; transform: none; } }
 @keyframes route-in-codex { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .route-stage { animation: none !important; } }
+
+/* ===== Manga Ink polish: printed-page surfaces (Manga Ink only; genre themes keep theirs) =====
+   Panels read as inked frames on a page: a heavier hard drop shadow, a soft tone wash from the
+   top-left (like a screentone gradient), speed lines behind chapter banners and a ghost plate
+   numeral on directory plates. Hover motion is transform-only and off for motion-off/reduced. */
+html[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"]) .manga-panel {
+  box-shadow: 5px 5px 0 var(--foreground);
+}
+html[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"])
+  .manga-panel:not(.manga-halftone) {
+  background-image: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--foreground) 5%, transparent),
+    transparent 42%
+  );
+}
+/* chapter banners: radiating speed lines from the right edge, faded toward the title */
+html[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"])
+  .manga-halftone-edge {
+  isolation: isolate;
+}
+html[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"])
+  .manga-halftone-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg at 108% 50%,
+    color-mix(in oklab, var(--foreground) 16%, transparent) 0deg 0.7deg,
+    transparent 0.7deg 5deg
+  );
+  mask-image: linear-gradient(to left, black 0%, transparent 70%);
+  -webkit-mask-image: linear-gradient(to left, black 0%, transparent 70%);
+}
+/* hero titles: a short red ink slash under the lettering */
+html[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"])
+  .manga-halftone-edge
+  .manga-display-title {
+  padding-bottom: 0.18em;
+  background: linear-gradient(var(--primary), var(--primary)) no-repeat 0 100% / 2.4em 0.16em;
+}
+/* body copy one step brighter so it holds up on the ink panels */
+html[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"])
+  .manga-panel
+  .text-muted-foreground {
+  color: color-mix(in oklab, var(--foreground) 74%, var(--background));
+}
+/* masthead: a thin red register line under the ink rule */
+html[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"])
+  [data-manga-header] {
+  box-shadow: 0 2px 0 var(--primary);
+}
+/* directory plates: ghost outlined numeral + lift on hover */
+html[data-ui="manga"] .manga-plate::before {
+  content: attr(data-plate);
+  position: absolute;
+  right: 0.5rem;
+  bottom: 1.9rem;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: clamp(3.6rem, 3vw + 2rem, 4.75rem);
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in oklab, var(--foreground) 16%, transparent);
+  transform: translateZ(0);
+  transition: transform 0.22s var(--genre-ease, ease);
+}
+html[data-ui="manga"] .manga-plate:is(:hover, :focus-visible)::before {
+  transform: translate(-6px, -4px);
+  -webkit-text-stroke-color: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+html[data-ui="manga"]:is(:not([data-genre-theme]), [data-genre-theme="manga-ink"])
+  .manga-plate:is(:hover, :focus-visible) {
+  transform: translate(-3px, -3px);
+  box-shadow: 8px 8px 0 var(--primary);
+}
+html[data-ui="manga"] .manga-plate:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+html[data-motion="off"] .manga-plate,
+html[data-motion="off"] .manga-plate::before {
+  transition: none !important;
+}
+html[data-motion="off"] .manga-plate:is(:hover, :focus-visible),
+html[data-motion="off"] .manga-plate:is(:hover, :focus-visible)::before {
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui="manga"] .manga-plate,
+  html[data-ui="manga"] .manga-plate::before {
+    transition: none !important;
+  }
+  html[data-ui="manga"] .manga-plate:is(:hover, :focus-visible),
+  html[data-ui="manga"] .manga-plate:is(:hover, :focus-visible)::before {
+    transform: none !important;
+  }
+}

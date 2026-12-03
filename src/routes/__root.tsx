@@ -195,7 +195,7 @@ function RootContent({ offline }: { offline: boolean }) {
           mode === "minimal"
             ? "minimal-shell"
             : mode === "nexus"
-              ? "nexus-shell min-h-dvh"
+              ? "nexus-shell isolate min-h-dvh"
               : mode === "manga"
                 ? "manga-root manga-shell min-h-dvh text-foreground selection:bg-foreground selection:text-background"
                 : mode === "codex"
@@ -210,7 +210,7 @@ function RootContent({ offline }: { offline: boolean }) {
             <LiveGradient
               moving={motionActive}
               colors={["#22d3ee", "#f59e0b", "#7c3aed"]}
-              className="pointer-events-none fixed inset-0 z-0"
+              className="pointer-events-none fixed inset-0 -z-10"
             />
           )}
           {mode === "nexus" && <NexusChrome />}
