@@ -31,6 +31,7 @@ import {
   togglePin,
   type RecentVisit,
 } from "@/lib/recent-visits";
+import { readReadingMode, setReadingMode } from "@/lib/reading-mode";
 
 const PAGES = [
   { to: "/", label: "Home", icon: Home },
@@ -55,7 +56,9 @@ export function UniversalSearch({ showTrigger = true }: { showTrigger?: boolean 
     setRecent(readRecent());
     setPins(readPins());
     setHere(window.location.pathname);
+    setReading(readReadingMode());
   }, [open]);
+  const [reading, setReading] = useState(false);
   const herePinned = pins.some((p) => p.path === here);
   const nav = useNavigate();
   const { data: user } = useSession();
@@ -147,6 +150,19 @@ export function UniversalSearch({ showTrigger = true }: { showTrigger?: boolean 
         />
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
+          <CommandGroup heading="Comfort">
+            <CommandItem
+              value="reading mode comfort larger text"
+              onSelect={() => {
+                playClick();
+                setReadingMode(!reading);
+                setReading(!reading);
+              }}
+            >
+              <BookOpen className="mr-2 h-3.5 w-3.5 text-accent" />
+              {reading ? "Turn reading mode off" : "Turn reading mode on"}
+            </CommandItem>
+          </CommandGroup>
           {user && (pins.length > 0 || shouldTrack(here)) && (
             <CommandGroup heading="Pinned">
               {shouldTrack(here) && (
