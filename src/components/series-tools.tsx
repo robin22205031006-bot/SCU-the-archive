@@ -236,7 +236,12 @@ function SeriesQuestions({ series, onClose }: { series: Series; onClose: () => v
   const [busy, setBusy] = useState(false);
   const ask = useServerFn(askSeriesLore);
   const submit = async () => {
-    if (busy || !question.trim() || blocked) return;
+    if (busy || blocked) return;
+    if (!question.trim()) {
+      setResult({ answer: "", sources: [], error: "Type a question first." });
+      document.getElementById("series-question")?.focus();
+      return;
+    }
     setBusy(true);
     setResult(null);
     try {
@@ -316,7 +321,7 @@ function SeriesQuestions({ series, onClose }: { series: Series; onClose: () => v
                 onChange={(event) => setQuestion(event.target.value)}
               />
             </div>
-            <Button type="submit" disabled={busy || !question.trim()}>
+            <Button type="submit" disabled={busy}>
               <Send className="h-4 w-4" />
               {busy ? "Finding an answer…" : "Ask question"}
             </Button>

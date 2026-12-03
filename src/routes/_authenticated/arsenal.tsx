@@ -474,21 +474,39 @@ function ArsenalPage() {
                     <X className="size-4" />
                   </Button>
                 </div>
-                <Input placeholder="Name" {...f("name")} />
-                <select
-                  className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-                  {...f("category")}
-                >
-                  {Object.entries(ARTIFACT_CATEGORIES).map(([k, l]) => (
-                    <option key={k} value={k}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-                <Input placeholder="Type (sword, katana, relic...)" {...f("weapon_type")} />
-                <Input placeholder="Wielders (comma separated)" {...f("wielders")} />
-                <Input placeholder="Materials" {...f("materials")} />
-                <Input placeholder="Colors" {...f("colors")} />
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                  Name
+                  <Input {...f("name")} />
+                </label>
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                  Category
+                  <select
+                    className="h-9 rounded-md border border-input bg-background px-2 text-sm font-normal text-foreground"
+                    {...f("category")}
+                  >
+                    {Object.entries(ARTIFACT_CATEGORIES).map(([k, l]) => (
+                      <option key={k} value={k}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                  Type
+                  <Input placeholder="Type (sword, katana, relic...)" {...f("weapon_type")} />
+                </label>
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                  Wielders
+                  <Input placeholder="Wielders (comma separated)" {...f("wielders")} />
+                </label>
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                  Materials
+                  <Input {...f("materials")} />
+                </label>
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                  Colors
+                  <Input {...f("colors")} />
+                </label>
                 <label className="flex items-center gap-2 text-sm text-muted-foreground">
                   Curse level (0–5)
                   <Input type="number" min={0} max={5} className="w-20" {...f("curse_level")} />
