@@ -54,7 +54,7 @@ describe("latest merges", () => {
 });
 
 describe("canonical series and standalone epics", () => {
-  it("provides 5 canonical series", async () => {
+  it("provides 7 canonical series", async () => {
     const { DEFAULT_CANON_SERIES } = await import("./series");
     const titles = DEFAULT_CANON_SERIES.map((s) => s.title);
     expect(titles).toEqual([
@@ -63,14 +63,16 @@ describe("canonical series and standalone epics", () => {
       "Bloodline",
       "Divine Beast",
       "Standalone Epics",
+      "Between Worlds",
+      "Nur's demon-realm arc",
     ]);
   });
 
-  it("Standalone Epics includes Zaan, Khalid, and Alister", async () => {
+  it("Standalone Epics includes Zaan, Khalid, and Alistair", async () => {
     const { DEFAULT_CANON_SERIES } = await import("./series");
     const standalone = DEFAULT_CANON_SERIES.find((s) => s.title === "Standalone Epics");
     expect(standalone).toBeDefined();
-    expect(standalone?.season_names).toEqual(["Zaan", "Khalid", "Alister"]);
+    expect(standalone?.season_names).toEqual(["Zaan", "Khalid", "Alistair"]);
   });
 
   it("canonical rosters cover core characters in Standalone Epics", async () => {

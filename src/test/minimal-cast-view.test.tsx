@@ -34,7 +34,7 @@ describe("MinimalCastView", () => {
     expect(card).toHaveAttribute("data-cast-group", "sentinels");
     expect(card).toHaveTextContent("Omen");
     expect(card).toHaveTextContent("Real name: Robin");
-    expect(card).toHaveTextContent("Zaan’s line (mother)");
+    expect(card).toHaveTextContent("Hosts the Zaan and Khalid blood");
     // Characters not on the chart fall back to their archive card.
     expect(screen.getByRole("button", { name: "Open Uncharted One" })).toHaveTextContent(
       "Archive bio.",

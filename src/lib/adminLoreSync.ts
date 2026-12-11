@@ -77,7 +77,6 @@ export const GROUP_ALIAS_MAP: Record<string, string> = {
   duskmoors: "duskmoor",
   "duskmoor clan": "duskmoor",
   "demon clan": "demonic clan",
-  "the forgotten ones": "hidden ones",
 };
 
 /** Character-only aliases (kept separate from group aliases so `[organization] Ravenblade` does not collide with Valeria). */

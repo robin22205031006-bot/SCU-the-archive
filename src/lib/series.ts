@@ -65,13 +65,13 @@ export const DEFAULT_CANON_SERIES: Series[] = [
     id: "00000000-0000-4000-a000-000000000002",
     title: "Redline",
     description:
-      "High-octane underground racing and black-ops combat following Marcello Corvani, Orion, and the Redline team across dimensions.",
+      "Black-ops combat following Marcello Corvani's Redline team, led by Samuel Sterling and Ayaan Siddique.",
     cover_image_url: null,
     genres: ["Action", "Cyberpunk", "Sci-Fi", "Thriller"],
     season_count: 2,
     season_names: ["Season 1", "Season 2"],
     timeline_note:
-      "Prior to and concurrent with early Sentinels eras; dimension breach ~2005 to 2025.",
+      "After the Sentinels era (after Season 5); Orion has been stranded in another realm since 2005.",
     updated_at: "2026-11-12T00:00:00.000Z",
   },
   {
@@ -83,7 +83,8 @@ export const DEFAULT_CANON_SERIES: Series[] = [
     genres: ["Mythical", "Dark Fantasy", "Occult", "Drama"],
     season_count: 1,
     season_names: ["Season 1"],
-    timeline_note: "Ancient origins, 380 BC to late medieval era (1417).",
+    timeline_note:
+      "Bloodline 1 follows Sentinels Season 2: HWKS, Niharo's origin, Zaan and Khalid, Dorian, Eldrich and Norman, and Asetra's betrayal, from 380 BC into the 20th century.",
     updated_at: "2026-11-12T00:00:00.000Z",
   },
   {
@@ -102,13 +103,39 @@ export const DEFAULT_CANON_SERIES: Series[] = [
     id: "00000000-0000-4000-a000-000000000005",
     title: "Standalone Epics",
     description:
-      "Character-defining historical chronicles: the resurrection trials of Zaan al-Murad, Khalid's Nullborn saga, and Alister Quinn's forbidden science.",
+      "Character-defining historical chronicles: the resurrection trials of Zaan al-Murad, Khalid's Nullborn saga, and Alistair Quinn's forbidden science.",
     cover_image_url: null,
     genres: ["Mystery", "Thriller", "Dark Fantasy", "Psychological"],
     season_count: 3,
-    season_names: ["Zaan", "Khalid", "Alister"],
-    timeline_note: "15th century through 1904 Hayrabad; individual standalone journeys.",
+    season_names: ["Zaan", "Khalid", "Alistair"],
+    timeline_note:
+      "From the 15th century (Zaan, born 1428; his tragedy in 1454/55); individual standalone journeys.",
     updated_at: "2026-11-12T00:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-a000-000000000006",
+    title: "Between Worlds",
+    description:
+      "Isaac Ezekiel's war. Between Worlds 1 shows Isaac at a basic level and ends with him turning antagonist in a time loop; in Between Worlds 2 he turns on the Sentinels, and Ethan's return is shown live.",
+    cover_image_url: null,
+    genres: ["Superhero", "Dark Fantasy", "Sci-Fi"],
+    season_count: 2,
+    season_names: ["Between Worlds 1", "Between Worlds 2"],
+    timeline_note:
+      "After Redline and Nur's demon-realm arc; a Bloodline arc sits between Between Worlds 1 and 2.",
+    updated_at: "2026-12-11T00:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-a000-000000000007",
+    title: "Nur's demon-realm arc",
+    description:
+      'The next-generation arc exploring the demon realm, with Nur as lead. Its final name is open; it is not "Sentinels 2", and there is no Sentinels 2 or 3.',
+    cover_image_url: null,
+    genres: ["Dark Fantasy", "Supernatural"],
+    season_count: 0,
+    season_names: [],
+    timeline_note: "After Redline, before Between Worlds.",
+    updated_at: "2026-12-11T00:00:00.000Z",
   },
 ];
 
@@ -215,7 +242,7 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
     {
       characterName: "Yoshiko Arashi",
       arc_role: "Support",
-      role_in_series: "Seraph of the Ash",
+      role_in_series: "Daughter of Kensho Arashi",
       status: "Alive",
     },
     {
@@ -234,7 +261,7 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
       characterName: "Arthur",
       arc_role: "Main antagonist",
       role_in_series: "Dragonic Lineage Nemesis",
-      status: "Alive",
+      status: "Dead",
     },
     {
       characterName: "Rowan Colloway",
@@ -246,7 +273,7 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
       characterName: "Zaan",
       arc_role: "Legend",
       role_in_series: "Cursed Prodigy Ally",
-      status: "Alive",
+      status: "Dead",
     },
     {
       characterName: "Marcello Corvani",
@@ -509,7 +536,7 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
     {
       characterName: "Kensho Arashi",
       arc_role: "Legend",
-      role_in_series: "Seraph Patriarch & Nullborn Leader",
+      role_in_series: "Blind Blade",
       status: "Dead",
     },
     {
@@ -528,7 +555,7 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
       characterName: "Arthur",
       arc_role: "Antagonist",
       role_in_series: "Dragon Heir of the Old Line",
-      status: "Alive",
+      status: "Dead",
     },
     {
       characterName: "Khalid",
@@ -540,7 +567,7 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
       characterName: "Zaan",
       arc_role: "Protagonist",
       role_in_series: "Founder of the Hidden Ones",
-      status: "Alive",
+      status: "Dead",
     },
     {
       characterName: "Asetra",
@@ -578,14 +605,14 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
     {
       characterName: "Yoshiko Arashi",
       arc_role: "Legend",
-      role_in_series: "Seraph of the Ash & Dragon Slayer",
+      role_in_series: "Daughter of Kensho Arashi",
       status: "Alive",
     },
     {
       characterName: "Arthur",
       arc_role: "Main antagonist",
       role_in_series: "Dragon Heir",
-      status: "Alive",
+      status: "Dead",
     },
     {
       characterName: "Prince of Demons (Sparda)",
@@ -606,7 +633,7 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
       characterName: "Zaan",
       arc_role: "Lead protagonist",
       role_in_series: "The Cursed Prodigy (Zaan)",
-      status: "Alive",
+      status: "Dead",
     },
     {
       characterName: "Shina Nasrin",
@@ -629,7 +656,7 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
     {
       characterName: "Alistair Quinn",
       arc_role: "Lead protagonist",
-      role_in_series: "Colleague & Alister Lead",
+      role_in_series: "Colleague & Alistair Lead",
       status: "Alive",
     },
     {
@@ -677,13 +704,13 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
     {
       characterName: "Dorian Cross",
       arc_role: "Support",
-      role_in_series: "Shadow Ally (Khalid & Alister)",
+      role_in_series: "Shadow Ally (Khalid & Alistair)",
       status: "Alive",
     },
     {
       characterName: "Eldrich Aldercrest",
       arc_role: "Support",
-      role_in_series: "Long-Lived Caster (Alister)",
+      role_in_series: "Long-Lived Caster (Alistair)",
       status: "Alive",
     },
   ],
