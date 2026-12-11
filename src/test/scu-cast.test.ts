@@ -23,19 +23,19 @@ const archive: ArchiveEntity[] = (entities as Array<{ name: string; kind: string
   }));
 
 describe("SCU Cast", () => {
-  it("keeps all 131 characters in the chart's story order", () => {
-    expect(SCU_CAST).toHaveLength(131);
+  it("keeps all 160 characters in the chart's story order", () => {
+    expect(SCU_CAST).toHaveLength(160);
     expect(SCU_CAST[0]?.name).toBe("Ethan");
     expect(SCU_CAST[1]?.name).toBe("Elizah");
     expect(SCU_CAST.at(-1)?.name).toBe("Ravek Stillfang");
   });
 
   it("matches archive cards through their real names and aliases", () => {
-    expect(castMemberFor("Altan El-Mansur")?.name).toBe("Agnus El-Mansur");
+    expect(castMemberFor("Altan El-Mansur")?.name).toBe("Altan El-Mansur");
     expect(castMemberFor("David")?.name).toBe("David (Dawood)");
     expect(castMemberFor("Ayesha")?.name).toBe("Ayesha (Khalid’s mother)");
     expect(castMemberFor("Elizabeth Pristine")?.name).toBe("Pristine");
-    expect(castMemberFor("Lucan Vale")?.name).toBe("Lucen Vale");
+    expect(castMemberFor("Lucan Vale")?.name).toBe("Lucan Vale");
     expect(castMemberFor("Saya")?.group).toBe("redline");
     expect(castMemberFor("Saya (Divine Beasts)")?.group).toBe("beasts");
   });
@@ -67,9 +67,9 @@ describe("SCU Cast", () => {
     expect(inserted.has("mateo cruz")).toBe(true);
     expect(inserted.has("kaelor ashvane")).toBe(true);
     expect(plan.entityInserts).toHaveLength(inserted.size);
-    // 85 chart characters already have cards (by name or alias); the other 46 are new.
-    expect(plan.entityInserts).toHaveLength(46);
-    expect(plan.entityInserts.length + 85).toBe(SCU_CAST.length);
+    // 88 chart characters already have cards (by name or alias); the other 72 are new.
+    expect(plan.entityInserts).toHaveLength(72);
+    expect(plan.entityInserts.length + 88).toBe(SCU_CAST.length);
   });
 
   it("ships every chart character in the one-time archive migration", () => {
