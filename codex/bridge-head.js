@@ -92,8 +92,18 @@
         return r[0] === n;
       });
     };
+    // people staff added in the Codex come back from the archive too; the edit layer adds them
+    var added = {};
+    ((feed && feed.edits && feed.edits.newCast) || []).forEach(function (r) {
+      if (r && r[0]) added[norm(r[0])] = r[0];
+    });
     list.forEach(function (ch) {
       if (!ch || !ch.name) return;
+      if (added[norm(ch.name)]) {
+        nameMap[ch.name] = added[norm(ch.name)];
+        if (ch.image) window.__codexPortrait[added[norm(ch.name)]] = ch.image;
+        return;
+      }
       var hit = null;
       if (Object.prototype.hasOwnProperty.call(ch, "codex")) {
         // The app's shared matcher already decided: a Codex name, or null = a new person.
@@ -105,18 +115,24 @@
       if (hit) {
         nameMap[ch.name] = hit;
         if (ch.image && !window.__codexPortrait[hit]) window.__codexPortrait[hit] = ch.image;
-        // Fill blanks only: the Codex text always wins when it has its own.
+        // Fill blanks only: the Codex text always wins when it has its own, except fields staff
+        // locked on the archive card (edited in another style), which win everywhere.
         var row = CAST.find(function (r) {
           return r[0] === hit;
         });
-        if (row && !row[4] && ch.desc) row[4] = ch.desc;
+        var lk = ch.locked || [];
+        if (row && lk.indexOf("title") >= 0 && ch.title) row[2] = ch.title;
+        if (row && lk.indexOf("text") >= 0 && ch.text) row[4] = ch.text;
+        else if (row && !row[4] && ch.desc) row[4] = ch.desc;
+        if (lk.indexOf("status") >= 0 && ch.status) window.__codexStatusOv[hit] = ch.status;
         return;
       }
       if (inCast(ch.name)) {
         nameMap[ch.name] = ch.name;
         return;
       }
-      CAST.push([ch.name, ch.realName || "", (ch.aliases || []).join(", "), ch.bloodline || "", ch.desc || "", "others"]);
+      CAST.push([ch.name, ch.realName || "", ch.title || (ch.aliases || []).join(", "), ch.bloodline || "", ch.text || ch.desc || "", "others"]);
+      if (ch.status) window.__codexStatusOv[ch.name] = ch.status;
       keys.set(norm(ch.name), ch.name);
       nameMap[ch.name] = ch.name;
       if (ch.image) window.__codexPortrait[ch.name] = ch.image;
@@ -276,12 +292,70 @@
       window.__codexAdded.series = (window.__codexAdded.series || []).concat(sr.title);
     });
   }
+  /* Shared story edits (app_settings codex_edits) replace this device's copy before the Codex
+     reads its saved state, so every viewer sees the same Chronicle, deaths, rosters and people.
+     Ability drafts and reader preferences stay on the device. */
+  var SHARED_EDIT_KEYS = ["cast", "newCast", "ev", "newEv", "delEv", "evSer", "deaths", "returns", "series", "roster", "orgs", "cn", "q"];
+  (function adoptSharedEdits() {
+    if (!feed || !feed.edits || typeof feed.edits !== "object") return;
+    try {
+      var raw = window.localStorage.getItem("scu-codex-v1");
+      var st = raw ? JSON.parse(raw) : {};
+      if (!st || typeof st !== "object") st = {};
+      var ed = st.ed && typeof st.ed === "object" ? st.ed : {};
+      SHARED_EDIT_KEYS.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(feed.edits, k)) ed[k] = feed.edits[k];
+        else delete ed[k];
+      });
+      st.ed = ed;
+      window.localStorage.setItem("scu-codex-v1", JSON.stringify(st));
+    } catch (e) {}
+  })();
+  /* Whole-story status staff locked on an archive card (edited in another style) wins here too. */
+  window.__codexStatusOv = {};
+
+  /* Archive timeline events the Chronicle lacks: placed in the era their era/series names, or in
+     a "From the archive" era when neither matches (nothing is guessed). */
+  function mergeEvents(ctx) {
+    var list = (feed && feed.events) || [];
+    if (!list.length) return;
+    var EV = ctx.EV, ERAS = ctx.ERAS;
+    var have = new Set(EV.map(function (e) {
+      return norm(e.t);
+    }));
+    var eraFor = function (ev) {
+      var a = norm(ev.era), s = norm(ev.series);
+      for (var i = 0; i < ERAS.length; i++) {
+        var id = norm(ERAS[i].id), nm = norm(ERAS[i].name);
+        if (a && (a === id || a === nm)) return ERAS[i].id;
+      }
+      if (/\bredline\b/.test(s) || /\bredline\b/.test(a)) return "redline";
+      if (/between worlds/.test(s) || /between worlds/.test(a)) return "between";
+      if (/^sentinels\b/.test(s) || /^sentinels\b/.test(a)) return "sentinels";
+      return "archive";
+    };
+    list.forEach(function (ev) {
+      if (!ev || !ev.title || have.has(norm(ev.title))) return;
+      have.add(norm(ev.title));
+      var era = eraFor(ev);
+      if (era === "archive" && !ERAS.some(function (e) { return e.id === "archive"; }))
+        ERAS.push({ id: "archive", name: "From the archive", span: "Recorded in the archive", color: "--e-modern", intro: "Events recorded in the archive that the Chronicle does not place yet." });
+      var row = { e: era, y: ev.era || ev.series || "", t: ev.title, x: ev.desc || "Recorded in the archive.", w: [], s: "u", src: "archive" };
+      var last = -1;
+      for (var i = 0; i < EV.length; i++) if (EV[i].e === era) last = i;
+      if (last < 0) EV.push(row);
+      else EV.splice(last + 1, 0, row);
+      window.__codexAdded.events = (window.__codexAdded.events || 0) + 1;
+    });
+  }
+
   window.__codexHook = function (stage, ctx) {
     if (!feed) return;
     try {
       if (stage === "cast") mergeCast(ctx.CAST);
       else if (stage === "abilities") mergeAbilities(ctx);
       else if (stage === "series") mergeSeries(ctx.SER0);
+      else if (stage === "events") mergeEvents(ctx);
     } catch (e) {
       if (window.console) console.warn("[codex] merge skipped", e);
     }

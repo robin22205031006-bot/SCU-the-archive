@@ -117,7 +117,7 @@ function combineDescriptions(
  */
 export function mergeCharacterCards<
   T extends Partial<Entity> & { id: string; name: string; kind?: string | null },
->(entities: T[]): T[] {
+>(entities: T[], keyFor?: (card: T) => string): T[] {
   if (!entities || entities.length <= 1) return entities;
 
   // Separate characters from non-characters
@@ -137,7 +137,7 @@ export function mergeCharacterCards<
   // Group characters by canonical name
   const groups = new Map<string, T[]>();
   for (const c of characters) {
-    const canonKey = normalize(canonicalCharacterName(c.name));
+    const canonKey = keyFor ? keyFor(c) : normalize(canonicalCharacterName(c.name));
     if (!groups.has(canonKey)) {
       groups.set(canonKey, []);
     }

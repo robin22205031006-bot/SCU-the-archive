@@ -30,6 +30,8 @@ export const SHARED_ARCHIVE_KEYS = [
   ["admin-conflicts"],
   ["artifacts"],
   ["app-settings"],
+  ["timeline"],
+  ["notes"],
 ] as const;
 
 export function invalidateArchive(qc: QueryClient) {

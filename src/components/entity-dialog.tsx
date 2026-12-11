@@ -1,3 +1,4 @@
+import { ensureArchiveCard } from "@/lib/story-writes";
 import { invalidateArchive } from "@/lib/archive-sync";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -279,14 +280,22 @@ export function EntityDialog({
           JSON.stringify((entity as unknown as Record<string, unknown>)[f] ?? "") !==
           JSON.stringify((row as unknown as Record<string, unknown>)[f] ?? ""),
       );
-      ({ error } = await supabase
-        .from("entities")
-        .update({
-          ...row,
-          locked_fields: mergeLocks(entity.locked_fields, changed),
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", entity.id));
+      // a canon-only card (no archive row yet) gets its archive row on the first staff edit
+      let targetId = entity.id;
+      try {
+        targetId = await ensureArchiveCard(entity.id);
+      } catch (e) {
+        error = { message: e instanceof Error ? e.message : "Could not create the archive card." };
+      }
+      if (!error)
+        ({ error } = await supabase
+          .from("entities")
+          .update({
+            ...row,
+            locked_fields: mergeLocks(entity.locked_fields, changed),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", targetId));
     } else {
       ({ error } = await supabase.from("entities").insert({ ...row, locked_fields: [...FIELDS] }));
     }

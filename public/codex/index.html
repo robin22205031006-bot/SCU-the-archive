@@ -621,8 +621,18 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
         return r[0] === n;
       });
     };
+    // people staff added in the Codex come back from the archive too; the edit layer adds them
+    var added = {};
+    ((feed && feed.edits && feed.edits.newCast) || []).forEach(function (r) {
+      if (r && r[0]) added[norm(r[0])] = r[0];
+    });
     list.forEach(function (ch) {
       if (!ch || !ch.name) return;
+      if (added[norm(ch.name)]) {
+        nameMap[ch.name] = added[norm(ch.name)];
+        if (ch.image) window.__codexPortrait[added[norm(ch.name)]] = ch.image;
+        return;
+      }
       var hit = null;
       if (Object.prototype.hasOwnProperty.call(ch, "codex")) {
         // The app's shared matcher already decided: a Codex name, or null = a new person.
@@ -634,18 +644,24 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
       if (hit) {
         nameMap[ch.name] = hit;
         if (ch.image && !window.__codexPortrait[hit]) window.__codexPortrait[hit] = ch.image;
-        // Fill blanks only: the Codex text always wins when it has its own.
+        // Fill blanks only: the Codex text always wins when it has its own, except fields staff
+        // locked on the archive card (edited in another style), which win everywhere.
         var row = CAST.find(function (r) {
           return r[0] === hit;
         });
-        if (row && !row[4] && ch.desc) row[4] = ch.desc;
+        var lk = ch.locked || [];
+        if (row && lk.indexOf("title") >= 0 && ch.title) row[2] = ch.title;
+        if (row && lk.indexOf("text") >= 0 && ch.text) row[4] = ch.text;
+        else if (row && !row[4] && ch.desc) row[4] = ch.desc;
+        if (lk.indexOf("status") >= 0 && ch.status) window.__codexStatusOv[hit] = ch.status;
         return;
       }
       if (inCast(ch.name)) {
         nameMap[ch.name] = ch.name;
         return;
       }
-      CAST.push([ch.name, ch.realName || "", (ch.aliases || []).join(", "), ch.bloodline || "", ch.desc || "", "others"]);
+      CAST.push([ch.name, ch.realName || "", ch.title || (ch.aliases || []).join(", "), ch.bloodline || "", ch.text || ch.desc || "", "others"]);
+      if (ch.status) window.__codexStatusOv[ch.name] = ch.status;
       keys.set(norm(ch.name), ch.name);
       nameMap[ch.name] = ch.name;
       if (ch.image) window.__codexPortrait[ch.name] = ch.image;
@@ -805,12 +821,70 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
       window.__codexAdded.series = (window.__codexAdded.series || []).concat(sr.title);
     });
   }
+  /* Shared story edits (app_settings codex_edits) replace this device's copy before the Codex
+     reads its saved state, so every viewer sees the same Chronicle, deaths, rosters and people.
+     Ability drafts and reader preferences stay on the device. */
+  var SHARED_EDIT_KEYS = ["cast", "newCast", "ev", "newEv", "delEv", "evSer", "deaths", "returns", "series", "roster", "orgs", "cn", "q"];
+  (function adoptSharedEdits() {
+    if (!feed || !feed.edits || typeof feed.edits !== "object") return;
+    try {
+      var raw = window.localStorage.getItem("scu-codex-v1");
+      var st = raw ? JSON.parse(raw) : {};
+      if (!st || typeof st !== "object") st = {};
+      var ed = st.ed && typeof st.ed === "object" ? st.ed : {};
+      SHARED_EDIT_KEYS.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(feed.edits, k)) ed[k] = feed.edits[k];
+        else delete ed[k];
+      });
+      st.ed = ed;
+      window.localStorage.setItem("scu-codex-v1", JSON.stringify(st));
+    } catch (e) {}
+  })();
+  /* Whole-story status staff locked on an archive card (edited in another style) wins here too. */
+  window.__codexStatusOv = {};
+
+  /* Archive timeline events the Chronicle lacks: placed in the era their era/series names, or in
+     a "From the archive" era when neither matches (nothing is guessed). */
+  function mergeEvents(ctx) {
+    var list = (feed && feed.events) || [];
+    if (!list.length) return;
+    var EV = ctx.EV, ERAS = ctx.ERAS;
+    var have = new Set(EV.map(function (e) {
+      return norm(e.t);
+    }));
+    var eraFor = function (ev) {
+      var a = norm(ev.era), s = norm(ev.series);
+      for (var i = 0; i < ERAS.length; i++) {
+        var id = norm(ERAS[i].id), nm = norm(ERAS[i].name);
+        if (a && (a === id || a === nm)) return ERAS[i].id;
+      }
+      if (/\bredline\b/.test(s) || /\bredline\b/.test(a)) return "redline";
+      if (/between worlds/.test(s) || /between worlds/.test(a)) return "between";
+      if (/^sentinels\b/.test(s) || /^sentinels\b/.test(a)) return "sentinels";
+      return "archive";
+    };
+    list.forEach(function (ev) {
+      if (!ev || !ev.title || have.has(norm(ev.title))) return;
+      have.add(norm(ev.title));
+      var era = eraFor(ev);
+      if (era === "archive" && !ERAS.some(function (e) { return e.id === "archive"; }))
+        ERAS.push({ id: "archive", name: "From the archive", span: "Recorded in the archive", color: "--e-modern", intro: "Events recorded in the archive that the Chronicle does not place yet." });
+      var row = { e: era, y: ev.era || ev.series || "", t: ev.title, x: ev.desc || "Recorded in the archive.", w: [], s: "u", src: "archive" };
+      var last = -1;
+      for (var i = 0; i < EV.length; i++) if (EV[i].e === era) last = i;
+      if (last < 0) EV.push(row);
+      else EV.splice(last + 1, 0, row);
+      window.__codexAdded.events = (window.__codexAdded.events || 0) + 1;
+    });
+  }
+
   window.__codexHook = function (stage, ctx) {
     if (!feed) return;
     try {
       if (stage === "cast") mergeCast(ctx.CAST);
       else if (stage === "abilities") mergeAbilities(ctx);
       else if (stage === "series") mergeSeries(ctx.SER0);
+      else if (stage === "events") mergeEvents(ctx);
     } catch (e) {
       if (window.console) console.warn("[codex] merge skipped", e);
     }
@@ -1836,8 +1910,12 @@ const byTitle=new Map(EV.map((e,i)=>[e.t,i]));
 const DEATH_AT={},RETURN_AT={};
 Object.entries(DEATH_EVENT).forEach(([w,t])=>{const i=byTitle.get(t);if(i!==undefined&&CASTN.includes(w))DEATH_AT[w]=i;});
 Object.entries(RETURN_EVENT).forEach(([w,t])=>{const i=byTitle.get(t);if(i!==undefined)RETURN_AT[w]=i;});
+// read-only canon status for the app's canon export (scripts/export-codex-canon.mjs)
+window.__codexCanonStatus=n=>{const d=DEATH_AT[n],r=RETURN_AT[n];return{status:d===undefined?"alive":r!==undefined?"returned":"dead",death:d===undefined?null:{event:EV[d].t,when:EV[d].y||""},returned:r===undefined?null:{event:EV[r].t,when:EV[r].y||""}};};
 
 function stAt(n,pp){const P0=pp===undefined?S.pos:pp,p=P0==null?Infinity:P0,ap=EVC[n],f=ap&&ap.length?ap[0]:undefined,d=DEATH_AT[n],r=RETURN_AT[n];
+ // a staff-locked archive status (set in another style) wins for the whole-story view
+ if(P0==null&&window.__codexStatusOv&&Object.prototype.hasOwnProperty.call(window.__codexStatusOv,n))return window.__codexStatusOv[n];
  if(f===undefined&&d===undefined)return P0==null?"alive":"unseen";
  const start=Math.min(f===undefined?Infinity:f,d===undefined?Infinity:d);
  if(p<start)return"unseen";
@@ -2068,6 +2146,7 @@ function openSettings(){const sc=$("stylebox")?$("stylebox").scrollTop:0;
 
 /*EXT3*/
 /* ===== admin editing layer: series, seasons, events, people links, status, characters ===== */
+try{window.__codexHook&&window.__codexHook("events",{EV:EV,ERAS:ERAS})}catch(e){}
 const BASE_EV=JSON.parse(JSON.stringify(EV)).map(e=>(e._k=e.t,e)),BASE_CAST=JSON.parse(JSON.stringify(CAST));
 if(!S.ed||typeof S.ed!=="object")S.ed={};
 const isAdm=()=>S.adm==="on";
@@ -5461,17 +5540,23 @@ html[data-motion="off"] body.cx-cine .cxb-bg::after {
   (function syncOut() {
     if (!H || typeof S === "undefined") return;
     var SKEY = "scu-codex-v1";
+    // Story parts of the edit layer are shared with every viewer (app_settings codex_edits);
+    // ability drafts stay on this device.
+    var SHARED = ["cast", "newCast", "ev", "newEv", "delEv", "evSer", "deaths", "returns", "series", "roster", "orgs", "cn", "q"];
     var snap = function () {
       try {
         var ed = S.ed || {};
-        var rest = {};
-        Object.keys(ed).forEach(function (k) {
-          if (k !== "cast" && k !== "series") rest[k] = ed[k];
+        var story = {};
+        SHARED.forEach(function (k) {
+          if (ed[k] !== undefined) story[k] = ed[k];
         });
-        return JSON.parse(JSON.stringify({ cast: ed.cast || {}, series: ed.series || null, rest: rest }));
+        return JSON.parse(JSON.stringify(story));
       } catch (e) {
-        return { cast: {}, series: null, rest: {} };
+        return {};
       }
+    };
+    var same = function (a, b) {
+      return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
     };
     var prev = snap();
     var t = 0;
@@ -5482,32 +5567,66 @@ html[data-motion="off"] body.cx-cine .cxb-bg::after {
       clearTimeout(t);
       t = setTimeout(flush, 250);
     };
+    // Edits made on this device before they were shared: publish them once.
+    (function adopt() {
+      var f = feed();
+      if (!f || !f.staff || !H.saveCodexEdits || f.edits) return;
+      if (!Object.keys(prev).length) return;
+      H.saveCodexEdits(prev);
+    })();
     function flush() {
       var f = feed();
       var next = snap();
       var before = prev;
       prev = next;
       if (!f || !f.staff || !H.saveCharacter || !H.saveSeasonTitles) return;
+      if (same(next, before)) return;
       var jobs = [];
-      Object.keys(next.cast).forEach(function (n) {
-        if (JSON.stringify(next.cast[n]) === JSON.stringify(before.cast[n])) return;
-        jobs.push(H.saveCharacter(n, { title: next.cast[n].title, abil: next.cast[n].abil }));
+      var cast = next.cast || {};
+      var bcast = before.cast || {};
+      Object.keys(cast).forEach(function (n) {
+        if (same(cast[n], bcast[n])) return;
+        jobs.push(H.saveCharacter(n, { title: cast[n].title, abil: cast[n].abil, real: cast[n].real, blood: cast[n].blood }));
       });
-      if (next.series && JSON.stringify(next.series) !== JSON.stringify(before.series)) {
+      if (next.series && !same(next.series, before.series)) {
         next.series.forEach(function (sr) {
           var ps = (before.series || []).find(function (x) {
             return x.id === sr.id;
           });
-          if (ps && JSON.stringify(ps.seasons) === JSON.stringify(sr.seasons)) return;
+          if (ps && same(ps.seasons, sr.seasons)) return;
           jobs.push(H.saveSeasonTitles(sr.name, sr.seasons || []));
         });
       }
-      var localOnly = JSON.stringify(next.rest) !== JSON.stringify(before.rest);
-      if (!jobs.length) {
-        if (localOnly)
-          cxToast("Saved in the Codex. The archive has no field for this edit yet, so other styles keep their version.");
-        return;
+      // deaths and returns -> the archive card's whole-story status
+      if (H.saveStatus && (!same(next.deaths, before.deaths) || !same(next.returns, before.returns))) {
+        var names = {};
+        [next.deaths, before.deaths, next.returns, before.returns].forEach(function (m) {
+          Object.keys(m || {}).forEach(function (n) {
+            names[n] = 1;
+          });
+        });
+        Object.keys(names).forEach(function (n) {
+          var d0 = (before.deaths || {})[n], d1 = (next.deaths || {})[n];
+          var r0 = (before.returns || {})[n], r1 = (next.returns || {})[n];
+          if (same(d0, d1) && same(r0, r1)) return;
+          var st = typeof window.__codexCanonStatus === "function" ? window.__codexCanonStatus(n).status : null;
+          if (st) jobs.push(H.saveStatus(n, st));
+        });
       }
+      // people added in the Codex get an archive card
+      if (H.addCharacter && !same(next.newCast, before.newCast)) {
+        var had = {};
+        (before.newCast || []).forEach(function (r) {
+          had[r[0]] = 1;
+        });
+        (next.newCast || []).forEach(function (r) {
+          if (!r || !r[0] || had[r[0]]) return;
+          jobs.push(H.addCharacter({ name: r[0], real: r[1], title: r[2], blood: r[3], abil: r[4] }));
+        });
+      }
+      // everything else (events, rosters, organizations...) is shared through codex_edits
+      if (H.saveCodexEdits) jobs.push(H.saveCodexEdits(next));
+      if (!jobs.length) return;
       Promise.all(jobs).then(function (res) {
         var bad = res.filter(function (r) {
           return r && !r.ok;
@@ -5516,8 +5635,7 @@ html[data-motion="off"] body.cx-cine .cxb-bg::after {
           return r && r.changed;
         });
         if (bad.length) cxToast(bad[0].message || "Could not save to the archive.", true);
-        else if (done.length) cxToast(done.length === 1 ? done[0].message : done.length + " changes saved to the archive for every style.");
-        else if (localOnly) cxToast("Saved in the Codex. The archive has no field for this edit yet.");
+        else if (done.length) cxToast("Saved for every style.");
       });
     }
   })();

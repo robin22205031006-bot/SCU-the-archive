@@ -36,6 +36,12 @@ const canon = await tab.evaluate(() => {
       });
     }),
   );
+  // Whole-story status as the Codex Cast shows it (alive, dead, or returned after a death),
+  // with the Chronicle event that records the death or return.
+  const st = (n) =>
+    typeof window.__codexCanonStatus === "function"
+      ? window.__codexCanonStatus(n)
+      : { status: "alive", death: null, returned: null };
   const cast = CAST.map((r) => ({
     name: r[0],
     realName: r[1] || "",
@@ -43,6 +49,7 @@ const canon = await tab.evaluate(() => {
     bloodline: r[3] || "",
     desc: r[4] || "",
     group: r[5] || "",
+    ...st(r[0]),
   }));
   const byId = {};
   BL.N.forEach((n) => {
@@ -54,7 +61,16 @@ const canon = await tab.evaluate(() => {
     type: e[2],
     label: e[3] || "",
   })).filter((e) => e.a && e.b && e.a !== e.b);
-  return { cast, groups, bonds };
+  // The Chronicle (story timeline) in Codex order, so every style shows the same events.
+  const eras = (typeof ERAS !== "undefined" ? ERAS : []).map((e) => ({ id: e.id, name: e.name, span: e.span || "" }));
+  const events = (typeof EV !== "undefined" ? EV : []).map((e) => ({
+    era: e.e,
+    when: e.y || "",
+    title: e.t,
+    text: e.x || "",
+    who: (e.w || []).map((w) => (typeof castOf === "function" && castOf(w)) || w),
+  }));
+  return { cast, groups, bonds, eras, events };
 });
 await browser.close();
 
@@ -72,5 +88,5 @@ if (existsSync(out) && !process.argv.includes("--rebase")) {
 }
 writeFileSync(out, JSON.stringify({ baselineAt, ...canon }, null, 1) + "\n");
 console.log(
-  `export-codex-canon: ${canon.cast.length} characters, ${canon.groups.length} ability groups, ${canon.bonds.length} bonds -> ${out}`,
+  `export-codex-canon: ${canon.cast.length} characters, ${canon.groups.length} ability groups, ${canon.bonds.length} bonds, ${canon.events.length} events -> ${out}`,
 );

@@ -30,6 +30,8 @@ patch("cast", /(\nconst CAST = \[.*\];\n)/, (m) => `${m}try{window.__codexHook&&
 patch("abilities", /\nconst clean=n=>n\.replace/, (m) => `\ntry{window.__codexHook&&window.__codexHook("abilities",{BR:BR,G:G,GLY:GLY,DEF:typeof DEF!=="undefined"?DEF:null})}catch(e){}${m}`);
 // 4a. series catalogue merge (fill blank season titles, add missing series)
 patch("series", /(\nconst SER0=\[.*\);)/, (m) => `${m}\ntry{window.__codexHook&&window.__codexHook("series",{SER0:SER0})}catch(e){}`);
+// 4b. archive-only timeline events join the Chronicle before the edit layer snapshots it
+patch("events", /\nconst BASE_EV=/, (m) => `\ntry{window.__codexHook&&window.__codexHook("events",{EV:EV,ERAS:ERAS})}catch(e){}${m}`);
 // 4. extra host destinations in the dock
 patch("tabs", /(\nconst NT=\[.*\];)/, (m) => `${m}\ntry{NT.push.apply(NT,window.__codexExtraTabs||[]);if(window.__codexLocalMap)NT.forEach(function(n){if(n[0]==="map")n[4]="local";});}catch(e){}`);
 // 5. expose the dock router to the bridge

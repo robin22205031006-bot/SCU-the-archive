@@ -25,6 +25,7 @@ import { useAppMotion } from "@/hooks/use-app-motion";
 import { MangaChapterBanner, MangaPanel, MangaThoughtBox } from "@/components/manga-primitives";
 import { HankoStamp } from "@/components/manga-emblem";
 import { sfx } from "@/lib/scu-audio";
+import { isCanonOnlyId } from "@/lib/story-dataset";
 
 /** Named severity tiers mapped onto the numeric 1-10 impact column. */
 const IMPACT_TIERS = [
@@ -152,7 +153,7 @@ export function Timeline() {
       return;
     }
     // place the new event: shift everything after the chosen position
-    const list = (data ?? []).map((x) => x.id);
+    const list = (data ?? []).filter((x) => !isCanonOnlyId(x.id)).map((x) => x.id);
     const at =
       f.after === "start" ? 0 : f.after === "end" ? list.length : list.indexOf(f.after) + 1;
     list.splice(at, 0, (inserted as { id: string }).id);
@@ -180,7 +181,7 @@ export function Timeline() {
     refresh();
   };
   const move = async (id: string, dir: -1 | 1) => {
-    const ids = (data ?? []).map((x) => x.id);
+    const ids = (data ?? []).filter((x) => !isCanonOnlyId(x.id)).map((x) => x.id);
     const i = ids.indexOf(id),
       j = i + dir;
     if (i < 0 || j < 0 || j >= ids.length) return;
@@ -520,11 +521,13 @@ export function Timeline() {
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Impact {ev.impact}/10 · {impactTier(ev.impact).label}
+                {isCanonOnlyId(ev.id)
+                  ? "SCU Codex Chronicle"
+                  : `Impact ${ev.impact}/10 · ${impactTier(ev.impact).label}`}
               </p>
               <p className="whitespace-pre-line text-sm leading-relaxed">{ev.description}</p>
               {ev.source && <p className="text-xs text-muted-foreground">From {ev.source}</p>}
-              {isAdmin && (
+              {isAdmin && !isCanonOnlyId(ev.id) && (
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => startEdit(ev)}>
                     <Pencil className="h-4 w-4" /> Edit
@@ -578,7 +581,7 @@ export function Timeline() {
                       label={`${ev.impact}/10`}
                       tilt={-2}
                     />
-                    {isAdmin && (
+                    {isAdmin && !isCanonOnlyId(ev.id) && (
                       <div className="flex items-center gap-1">
                         <button
                           aria-label="Move earlier"
@@ -638,7 +641,7 @@ export function Timeline() {
                 </p>
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-2xl font-medium">{ev.title}</h2>
-                  {isAdmin && (
+                  {isAdmin && !isCanonOnlyId(ev.id) && (
                     <div className="flex items-center gap-1">
                       <button
                         aria-label="Move earlier"
@@ -672,7 +675,9 @@ export function Timeline() {
                   )}
                 </div>
                 <p className="mt-0.5 text-[11px] uppercase tracking-widest text-muted-foreground">
-                  Impact {ev.impact}/10 · {impactTier(ev.impact).label}
+                  {isCanonOnlyId(ev.id)
+                    ? "SCU Codex Chronicle"
+                    : `Impact ${ev.impact}/10 · ${impactTier(ev.impact).label}`}
                 </p>
                 {ev.description && (
                   <p className="mt-1 text-sm leading-relaxed text-foreground/80">

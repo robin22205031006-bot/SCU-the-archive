@@ -37,6 +37,7 @@ import { useAmbientAtmosphereSync } from "@/lib/ambient-atmosphere";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ArchiveErrorState, ArchiveNotFound } from "@/components/archive-error-state";
 import { AdminWelcomeGate } from "@/components/admin-welcome-gate";
+import { ArchiveRealtime } from "@/components/archive-realtime";
 import { ReaderViewChip } from "@/components/role-view-switch";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { MotionConfig } from "framer-motion";
@@ -232,6 +233,7 @@ function RootContent({ offline }: { offline: boolean }) {
           <UniversalSearch showTrigger={false} />
         )}
         <VisitRecorder path={pathname} />
+        <ArchiveRealtime />
         {!codexCovers && <ReadingProgress />}
         {!codexCovers && <FloatingNav />}
         <Suspense fallback={null}>{mode === "classic" && <WelcomeVfx />}</Suspense>

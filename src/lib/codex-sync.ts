@@ -30,28 +30,65 @@ export function planSeasonTitles(
 export interface CharacterCardPatch {
   alias?: string;
   description?: string;
+  stats?: Record<string, unknown>;
   locked_fields: string[];
 }
 
 /**
- * Card fields a Codex character edit changes. Title/codename maps to alias and the "who they
- * are" text to description; changed fields are locked so imports never overwrite them.
- * Returns null when nothing differs. Blank Codex values never erase archive text.
+ * Card fields a Codex character edit changes. Title/codename maps to alias, the "who they
+ * are" text to description, and real name / bloodline to stats.real_name / stats.bloodline
+ * (the fields every style's dossier reads); changed fields are locked so imports never
+ * overwrite them. Returns null when nothing differs. Blank Codex values never erase archive text.
  */
 export function planCharacterPatch(
-  card: { alias: string | null; description: string | null; locked_fields: string[] | null },
-  edit: { title?: string | undefined; abil?: string | undefined },
+  card: {
+    alias: string | null;
+    description: string | null;
+    locked_fields: string[] | null;
+    stats?: unknown;
+  },
+  edit: {
+    title?: string | undefined;
+    abil?: string | undefined;
+    real?: string | undefined;
+    blood?: string | undefined;
+  },
 ): CharacterCardPatch | null {
   const patch: CharacterCardPatch = { locked_fields: [...(card.locked_fields ?? [])] };
+  const lock = (f: string) => {
+    if (!patch.locked_fields.includes(f)) patch.locked_fields.push(f);
+  };
   const title = (edit.title ?? "").trim();
   const desc = (edit.abil ?? "").trim();
   if (title && title !== (card.alias ?? "").trim()) {
     patch.alias = title;
-    if (!patch.locked_fields.includes("alias")) patch.locked_fields.push("alias");
+    lock("alias");
   }
   if (desc && desc !== (card.description ?? "").trim()) {
     patch.description = desc;
-    if (!patch.locked_fields.includes("description")) patch.locked_fields.push("description");
+    lock("description");
   }
-  return patch.alias === undefined && patch.description === undefined ? null : patch;
+  const stats =
+    card.stats && typeof card.stats === "object" && !Array.isArray(card.stats)
+      ? (card.stats as Record<string, unknown>)
+      : {};
+  const next = { ...stats };
+  let statsChanged = false;
+  for (const [key, raw] of [
+    ["real_name", edit.real],
+    ["bloodline", edit.blood],
+  ] as const) {
+    const v = (raw ?? "").trim();
+    if (v && v !== (typeof stats[key] === "string" ? (stats[key] as string).trim() : "")) {
+      next[key] = v;
+      statsChanged = true;
+    }
+  }
+  if (statsChanged) {
+    patch.stats = next;
+    lock("stats");
+  }
+  return patch.alias === undefined && patch.description === undefined && !patch.stats
+    ? null
+    : patch;
 }
