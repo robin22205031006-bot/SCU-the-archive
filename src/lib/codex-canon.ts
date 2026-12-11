@@ -15,6 +15,24 @@ export interface CodexCanonCharacter {
   bloodline: string;
   desc: string;
   group: string;
+  /** Whole-story status the Codex Cast shows: dead, alive, or returned after a death. */
+  status?: "alive" | "dead" | "returned";
+  /** Chronicle event recording the death (and the return, when there is one). */
+  death?: { event: string; when: string } | null;
+  returned?: { event: string; when: string } | null;
+}
+export interface CodexCanonEra {
+  id: string;
+  name: string;
+  span: string;
+}
+export interface CodexCanonEvent {
+  era: string;
+  when: string;
+  title: string;
+  text: string;
+  /** Codex cast names (or raw names the Codex has no card for). */
+  who: string[];
 }
 export interface CodexCanonGroup {
   name: string;
@@ -30,6 +48,9 @@ export interface CodexCanon {
   cast: CodexCanonCharacter[];
   groups: CodexCanonGroup[];
   bonds: { a: string; b: string; type: string; label: string }[];
+  /** The Chronicle, in Codex order. */
+  eras?: CodexCanonEra[];
+  events?: CodexCanonEvent[];
 }
 
 const CANON = canonData as CodexCanon;

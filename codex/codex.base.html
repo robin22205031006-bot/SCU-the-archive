@@ -1541,8 +1541,12 @@ const byTitle=new Map(EV.map((e,i)=>[e.t,i]));
 const DEATH_AT={},RETURN_AT={};
 Object.entries(DEATH_EVENT).forEach(([w,t])=>{const i=byTitle.get(t);if(i!==undefined&&CASTN.includes(w))DEATH_AT[w]=i;});
 Object.entries(RETURN_EVENT).forEach(([w,t])=>{const i=byTitle.get(t);if(i!==undefined)RETURN_AT[w]=i;});
+// read-only canon status for the app's canon export (scripts/export-codex-canon.mjs)
+window.__codexCanonStatus=n=>{const d=DEATH_AT[n],r=RETURN_AT[n];return{status:d===undefined?"alive":r!==undefined?"returned":"dead",death:d===undefined?null:{event:EV[d].t,when:EV[d].y||""},returned:r===undefined?null:{event:EV[r].t,when:EV[r].y||""}};};
 
 function stAt(n,pp){const P0=pp===undefined?S.pos:pp,p=P0==null?Infinity:P0,ap=EVC[n],f=ap&&ap.length?ap[0]:undefined,d=DEATH_AT[n],r=RETURN_AT[n];
+ // a staff-locked archive status (set in another style) wins for the whole-story view
+ if(P0==null&&window.__codexStatusOv&&Object.prototype.hasOwnProperty.call(window.__codexStatusOv,n))return window.__codexStatusOv[n];
  if(f===undefined&&d===undefined)return P0==null?"alive":"unseen";
  const start=Math.min(f===undefined?Infinity:f,d===undefined?Infinity:d);
  if(p<start)return"unseen";
