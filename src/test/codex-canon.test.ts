@@ -11,7 +11,7 @@ import {
 
 describe("Codex canon shared by every UI style", () => {
   it("is exported from the Codex page (cast, ability holders, bonds)", () => {
-    expect(codexCanon.cast).toHaveLength(131);
+    expect(codexCanon.cast).toHaveLength(160);
     expect(codexCanon.groups.length).toBeGreaterThan(50);
     expect(codexCanon.bonds.length).toBeGreaterThan(50);
   });
@@ -69,7 +69,7 @@ describe("Codex canon shared by every UI style", () => {
     );
     expect(za.map((r) => `${r.source_id} ${r.rel} ${r.target_id}: ${r.label}`).sort()).toEqual([
       "a parent z: Father",
-      "z rival a: Defeated his father",
+      "z rival a: Killed his father",
     ]);
   });
 

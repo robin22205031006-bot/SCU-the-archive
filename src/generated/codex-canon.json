@@ -4,33 +4,33 @@
   {
    "name": "Ethan Thorne",
    "realName": "Robin",
-   "codename": "Gale Warden",
-   "bloodline": "Zaan’s line (mother), Khalid’s line (father)",
-   "desc": "Aerokinesis: control of air, wind and pressure, fought through techniques like Windstep, Gale Guard, Pressure Break and Sky Rend. He holds the Wind Guardian title and its abilities after beating the Wind Guardian in Season 5, though he never ruled as one. After ending Isaac he becomes Sky Guardian, a higher guardianship with wind-and-sky abilities (thunder, storms, clouds and the like), whose duties mean he can no longer be the hero who goes to save people. In Season 1 he never used wind as a weapon: he saw it as a friend. From Season 5 he runs both engines at once, polite and savage together.",
+   "codename": "Gale Warden, Wind Guardian (never rules), Sky Guardian",
+   "bloodline": "Wind is his own. Zaan’s line through his maternal side; the Zaan and Khalid blood is hosted by Elizah, not by Ethan’s body",
+   "desc": "Aerokinesis: control of air, wind and pressure, fought through techniques like Windstep, Gale Guard, Pressure Break and Sky Rend. He holds the Wind Guardian title and its abilities after beating the Wind Guardian in Season 5, though he never ruled as one. After ending Isaac he becomes Sky Guardian, a higher guardianship with wind-and-sky abilities (thunder, storms, clouds and the like), whose duties mean he can no longer be the hero who goes to save people. In Season 1 he never used wind as a weapon: he saw it as a friend. From Season 5 he runs both engines at once, polite and savage together. His father, a police officer (RAB) from Bangladesh, outranked Agnus; an elder brother tormented him; his maternal grandfather, a great tactician, knew Arashi. Eldrich’s childhood ritual made the alter-ego persona the host of the blood.",
    "group": "sentinels"
   },
   {
    "name": "Elizah",
    "realName": "Robin",
    "codename": "Omen",
-   "bloodline": "Zaan’s line (mother), Khalid’s line (father)",
-   "desc": "Hemokinesis: complete control of blood as fuel, weapon, armor and memory, including Sanguine Shift (moving through his own blood) and blood constructs. Ethan’s alter ego, built in a lonely, bullied childhood. For a time he lived in a clone of Ethan’s body, which he kept alive by pushing blood through it himself. His blueprint always lives inside Ethan.",
+   "bloodline": "Hosts the Zaan and Khalid blood that Ethan’s body rejected",
+   "desc": "Hemokinesis: complete control of blood as fuel, weapon, armor and memory, including Sanguine Shift (moving through his own blood) and blood constructs. Ethan’s alter ego, built in a lonely, bullied childhood. For a time he lived in a clone of Ethan’s body, which he kept alive by pushing blood through it himself. His blueprint always lives inside Ethan. In Season 4 he walks to Khalid knowing he will die, after giving Damian and Valeria Khalid’s secrets: his personas, his clone bodies and how to end him. His death opens the way for Valeria. At the Redline 1 ending Damian puts his soul into Ethan’s dead body. In Between Worlds 2 Grace’s Judgement rules him an anomaly and removes him; he does not resist, and Ethan recreates him. Ethan can recreate him from zero; if Ethan dies, Elizah survives only in a host body.",
    "group": "sentinels"
   },
   {
    "name": "Zayn Hayes",
    "realName": "Jubayer",
    "codename": "Duskblade, Black Knight",
-   "bloodline": "El-Mansur (elder son of Agnus)",
-   "desc": "Astrapo-Electrokinesis: electricity, lightning and thunder. Red lightning (Crimson Astrapo), inherited from Dorian, as his execution mode.",
+   "bloodline": "El-Mansur (elder son of Altan “Agnus” El-Mansur); elder brother of David",
+   "desc": "Astrapo-Electrokinesis: electricity, lightning and thunder. Red lightning (Crimson Astrapo), inherited from Dorian, as his execution mode. Near the end of Season 1 he tells David he is his brother, and after Ethan’s fall he leads the Sentinels with Xinea. In Season 2 he kills Agnus and ends his puppeted mother and sister. In Season 5 his lightning revives Weston: “Welcome back, Velocity Beast.”",
    "group": "sentinels"
   },
   {
    "name": "Xinea",
    "realName": "Marufa",
-   "codename": "Nyxia",
+   "codename": "Nyxia, Nyxia Prime",
    "bloodline": "Balance host",
-   "desc": "Aether Dominion: control of the layer between matter and soul. Phasing, soul-touch and void erasure. Her early healing and fire were leaks of Aether.",
+   "desc": "Aether Dominion: control of the layer between matter and soul. Phasing, soul-touch and void erasure. Her early healing and fire were leaks of Aether. Destroying Asetra in Season 3 costs her her power, and Grace’s Judgement Reversal restores it in Season 5. After Season 5 and before Redline she gives up her power, using Ayaan’s tech and an Aether siphon stone. As a child she was spared by Arashi, who refused the Nullborn order to kill her. In Between Worlds 2, at Aethmos, she receives Grace’s signal but is not ready to help the heroes, until Asetra inspires her and tells her why she is the Balance host. Her Aether, which can pierce any matter, even the void itself, finds Grace’s location, and in Nyxia form she rescues Tedmond and Grace from the void.",
    "group": "sentinels"
   },
   {
@@ -38,15 +38,15 @@
    "realName": "Nawshin",
    "codename": "Ravenblade",
    "bloodline": "Al-Ahd",
-   "desc": "Peak human assassin: Shadow Step, silent movement and the finest sword in the SCU. An incorruptible mind. Later wields Kara Yazgı.",
+   "desc": "Peak human assassin: Shadow Step, silent movement and the finest sword in the SCU. An incorruptible mind. Later wields Kara Yazgı. Underworld killers call her “Anna”. She entrusts Kara Yazgı to Saya at the end of the Sentinels series, before the Mateo fight, and can still borrow it. Invited to Redline, she never joins. She builds the Obsidians at the end of Redline 2.",
    "group": "redline"
   },
   {
    "name": "Nilanjona",
    "realName": "Nisha",
-   "codename": "Velonda",
-   "bloodline": "Nezha (Vethara)",
-   "desc": "Hydrokinesis: water’s flow, pressure and state. Stronger near water and with a calm mind. Accepts the Water Guardian’s path.",
+   "codename": "Velonda, Water Guardian (Aqua Guardian)",
+   "bloodline": "The Nezha (water clan)",
+   "desc": "Hydrokinesis: water’s flow, pressure and state. Stronger near water and with a calm mind. Accepts the Water Guardian’s path. Called “Nila”. Cryokinesis as the Water Guardian. Her home is Saidpur; her mother Aleya is the previous Water Guardian and her grandmother is Saery. She defeats her stepmother in Season 2, accepts the guardianship in Season 4 and returns with ice in Season 5.",
    "group": "sentinels"
   },
   {
@@ -54,23 +54,23 @@
    "realName": "Ela",
    "codename": "Bearer of Athena’s Judgement",
    "bloodline": "None (chosen by the Aldercrest Pendant)",
-   "desc": "Divine Healing (Aegis of Mercy) and Athena’s Judgement, the Golden Eye: a court that weighs absolute moral weight. Inside it nobody can use any ability, Grace included, and her only tool is a holy weapon. Holder of the light core.",
+   "desc": "Divine Healing (Aegis of Mercy) and Athena’s Judgement, the Golden Eye: a court that weighs absolute moral weight. Inside it nobody can use any ability, Grace included, and her only tool is a holy weapon. Holder of the light core. Her Judgement is defensive, with an offensive side too. In the Golden Court a proven charge strips abilities for a period, and a wrong charge punishes Grace. In Season 5 her Judgement Reversal returns Nyxia’s Aether, at the cost of her full Judgement. In Between Worlds 2 Isaac voids her first. There, in an inspiring moment, she sees the first Judgement bearer, who inspires her to use the ability she believed no longer existed in her. It still does: she is its holder, which is why she is the other half of the Balance, alongside Xinea. When she uses it, it connects with Xinea, whose Aether finds her; Xinea, in Nyxia form, rescues her and Tedmond from the void. She rules Elizah an anomaly and restores Ethan at no cost to herself.",
    "group": "sentinels"
   },
   {
    "name": "Weston Hale",
    "realName": "Rafi",
-   "codename": "",
+   "codename": "Velocity Beast",
    "bloodline": "El-Mansur and unknown",
-   "desc": "White Lightning Drive: kinetic speed that stacks momentum and exists only while he moves.",
+   "desc": "White Lightning Drive: kinetic speed that stacks momentum and exists only while he moves. His white lightning also lets him time run. Dimensional running comes later through Ayaan’s tech, and each use ages him; Ayaan’s panther-type nano suit lets him survive his own output. Revived by Zayn’s lightning in Season 5, with no sacrifice.",
    "group": "sentinels"
   },
   {
    "name": "Damian Brown",
    "realName": "Rohan",
-   "codename": "Arcane Tactician",
+   "codename": "The Card Mage",
    "bloodline": "Aldercrest",
-   "desc": "Strategy and Aldercrest spellcasting.",
+   "desc": "Strategy and Aldercrest spellcasting. His magic works through cards: preserved Aldercrest abilities, stored by his father’s ritual. The King card holds a copy of Eldrich’s hybrid ability. Domains, including the “Black Box”, and pact summoning of the legends.",
    "group": "redline"
   },
   {
@@ -78,15 +78,15 @@
    "realName": "Fahad",
    "codename": "Red Saint",
    "bloodline": "Duskmoor",
-   "desc": "Red Flame Fist and super strength, then the Duskmoor flame, then earth.",
+   "desc": "Red Flame Fist and super strength, then the Duskmoor flame, then earth. Defeats Silas, and beats Arthur alone in Season 4 Episode 11, where his Duskmoor Blue Flame awakens. His earth in Season 5 comes from his own hard work, not from Tedmond or any bloodline; no other Duskmoor has had it.",
    "group": "sentinels"
   },
   {
    "name": "Ayaan Siddique",
    "realName": "Ayman",
-   "codename": "",
+   "codename": "Echogrim",
    "bloodline": "None",
-   "desc": "Tech genius and tech support. His mind is his weapon, the seed of Echogrim.",
+   "desc": "Tech genius and tech support. His mind is his weapon, the seed of Echogrim. Formerly “the man in the chair”. Redline’s commanding lead with Samuel. He builds Weston’s suit and the tech behind Weston’s dimensional running, and after Season 5 upgrades with Alt David’s world tech.",
    "group": "redline"
   },
   {
@@ -94,7 +94,7 @@
    "realName": "Sammam",
    "codename": "Ghost-01",
    "bloodline": "None",
-   "desc": "Peak-human super-soldier with no powers: Ghost Sense awareness, extreme endurance, a hardened tie as a weapon, and anything else as a weapon.",
+   "desc": "Peak-human super-soldier with no powers: Ghost Sense awareness, extreme endurance, a hardened tie as a weapon, and anything else as a weapon. His punch on the way out of DEW gives Stitch his nose scar. His leak starts DEW’s exposure, and the Storm Rebellion follows. Redline’s commanding lead with Ayaan, absent in Redline 2. After Corvani’s death he ends 11 leaders and officers tied to the seven families.",
    "group": "redline"
   },
   {
@@ -110,15 +110,15 @@
    "realName": "Luba",
    "codename": "",
    "bloodline": "None",
-   "desc": "Healing and hand-to-hand combat.",
+   "desc": "Healing and hand-to-hand combat. Arzuna captures her in Season 2. She stands beside Alt David in Season 4, and Arzuna ends her with the Lament Bite in Season 5.",
    "group": "sentinels"
   },
   {
    "name": "Nur",
    "realName": "Nur",
    "codename": "",
-   "bloodline": "Demon Clan",
-   "desc": "Blood Magic that fuels, summons, binds and extends life, which he refuses to use. Carries Iqaris’s soul essence.",
+   "bloodline": "Demon by birth (Mephisto deal)",
+   "desc": "Blood Magic that fuels, summons, binds and extends life, which he refuses to use. Carries Iqaris’s soul essence. He leads the next-generation demon-realm arc before Between Worlds (its name is open; it is not “Sentinels 2”). He refuses to believe Ethan is dead.",
    "group": "sentinels"
   },
   {
@@ -166,13 +166,13 @@
    "realName": "Rifat",
    "codename": "Vanguard-X",
    "bloodline": "None",
-   "desc": "The first Ichor subject: human strength and speed at full output, faster recovery, and the Vanguard Pistol.",
+   "desc": "The first Ichor subject: human strength and speed at full output, faster recovery, and the Vanguard Pistol. Shot at the mall bringing back Grace’s ring, then taken by DEW; Nullborn spies hid Anthony’s essence in his chip, which stays active until Season 3. Back as a hero in Season 5. In Redline he is acting commander, and later replaces Ghost as a Redline leader.",
    "group": "redline"
   },
   {
    "name": "Dorian Cross",
    "realName": "John",
-   "codename": "",
+   "codename": "The Red Lightning",
    "bloodline": "El-Mansur genes (rejected the name)",
    "desc": "Red lightning, the last carrier of it, which disrupts blood art. Elite battle IQ. The last to hold the Architect Cube properly before Agnus.",
    "group": "legends"
@@ -180,25 +180,25 @@
   {
    "name": "Eldrich Aldercrest",
    "realName": "Liam",
-   "codename": "",
+   "codename": "The Warden",
    "bloodline": "Aldercrest",
-   "desc": "Aldercrest magic. Cursed by Khalid. Stole the Architect Cube back from Agnus and gave it to Zaan.",
+   "desc": "Aldercrest magic. Cursed by Khalid. Stole the Architect Cube back from Agnus and gave it to Zaan. Born 1494, son of Steven. Khalid curses him half-demonic right after 1516. He leads the second-demon-war team, performs Ethan’s childhood ritual and mentors Damian. Khalid kills him at the graves in Season 3.",
    "group": "legends"
   },
   {
    "name": "Norman",
    "realName": "Norman",
-   "codename": "The Paleborn",
+   "codename": "The Paleborne",
    "bloodline": "Demon Clan (turned)",
-   "desc": "Cursed vampire: strength, speed, regeneration, predator senses, partial shapeshifting and mass nightmare control.",
+   "desc": "Cursed vampire: strength, speed, regeneration, predator senses, partial shapeshifting and mass nightmare control. Cursed around 1515 in a solo fight, and absent from the 1516 battle. His infected army causes the mall outbreak before Season 1. Executed by Zayn in Season 2.",
    "group": "villains"
   },
   {
-   "name": "Agnus El-Mansur",
+   "name": "Altan El-Mansur",
    "realName": "Agnus",
    "codename": "Dread Walker",
    "bloodline": "El-Mansur",
-   "desc": "Qahr al-Wujud, making existence obey his will, and the Call of Sharpness, blades as authority. Had the Architect Cube from Eldrich for a bit of time. As a Cube guardian his body was enhanced and his mind slowly damaged.",
+   "desc": "Qahr al-Wujud, making existence obey his will, and the Call of Sharpness, blades as authority. Had the Architect Cube from Eldrich for a bit of time. As a Cube guardian his body was enhanced and his mind slowly damaged. Gladiokinesis names his blades of ordered authority. Born in the 1970s (est.); in public a police officer, junior to Ethan’s father. One of the second-demon-war four (about 1990–2004): with Silas he kills the Prince of Demons and breaks Diablo. Zayn kills him in Season 2, and Damian summons him back in Between Worlds 2.",
    "group": "legends"
   },
   {
@@ -206,7 +206,7 @@
    "realName": "Silas",
    "codename": "Seraph of the Ash, Dragon Slayer",
    "bloodline": "Duskmoor (son of Tedmond)",
-   "desc": "The Blue Flame, which burns only corrupted souls. Explosive, full-commitment fighting.",
+   "desc": "The Blue Flame, which burns only corrupted souls. Explosive, full-commitment fighting. Mara’s brother. He hunts Pristine in 1517–1520, and is half of the second-demon-war duo with Agnus. Beaten by Rowan, then killed by Arthur near the end of Season 3. Summoned in Between Worlds 2.",
    "group": "legends"
   },
   {
@@ -214,7 +214,7 @@
    "realName": "Corvani",
    "codename": "The Whale",
    "bloodline": "None",
-   "desc": "No powers: stubbornness, leadership and mercy. Founded Redline’s team.",
+   "desc": "No powers: stubbornness, leadership and mercy. Founded Redline’s team. Born about 1970 (est.) and raised by Stitch. He loses an eye to Alt David in the pocket dimension in 2005, leaves it with Aeric at the Season 1 finale, and directs Redline. Killed mid-Redline 2 by the third seven-families leader, whom he had spared.",
    "group": "redline"
   },
   {
@@ -222,7 +222,7 @@
    "realName": "Arashi",
    "codename": "Blind Blade",
    "bloodline": "Kara, Kurohana clan (Wrath)",
-   "desc": "Blind swordsmanship that keeps improving. Taught Valeria’s sword philosophy and trained Mashiho.",
+   "desc": "Blind swordsmanship that keeps improving. Taught Valeria’s sword philosophy and trained Mashiho. Born 1979. As a Nullborn leader he refused to kill the child Xinea and left the order. Killed from behind by Sloth in a Bloodline arc.",
    "group": "kara"
   },
   {
@@ -230,7 +230,7 @@
    "realName": "Anna",
    "codename": "Anna la Sarta",
    "bloodline": "Al-Ahd (elder daughter of Ramiz)",
-   "desc": "Peak human. Faced super beings without fear and won. Her ancestral sword passes through chosen heirs.",
+   "desc": "Peak human. Faced super beings without fear and won. Her ancestral sword passes through chosen heirs. Guardian of Kara Yazgı: she found it and did not forge it. Killed by Khalid around 1460, crucified to open the seal, without the sword.",
    "group": "legends"
   },
   {
@@ -238,7 +238,7 @@
    "realName": "Issabela",
    "codename": "Zaynab",
    "bloodline": "Al-Ahd (younger daughter of Ramiz)",
-   "desc": "Led the Nullborn Rome cell; later a detached assassin.",
+   "desc": "Led the Nullborn Rome cell; later a detached assassin. She spares Piedro, marries him and retires; dies around 1511 at seventy.",
    "group": "legends"
   },
   {
@@ -268,7 +268,7 @@
   {
    "name": "Stitch",
    "realName": "Stitch",
-   "codename": "",
+   "codename": "Major General",
    "bloodline": "None",
    "desc": "HWKS veteran and strategist who co-founded ECAP and turned the Old Order into DEW. Alt David’s partner in name only: each used the other, and each knew the other might end him.",
    "group": "villains"
@@ -286,7 +286,7 @@
    "realName": "Ramiz",
    "codename": "",
    "bloodline": "Al-Ahd",
-   "desc": "Nullborn spy and assassin, and a guardian of Architect Cube fragments, which boosted his mind. He never held the Cube itself. Father of Anna and Issabela.",
+   "desc": "Nullborn spy and assassin, and a guardian of Architect Cube fragments, which boosted his mind. He never held the Cube itself. Father of Anna and Issabela. Dies in Rome to a Borgia spear (about 1455–58), passing Khalid the pendant.",
    "group": "legends"
   },
   {
@@ -310,7 +310,7 @@
    "realName": "Elizabeth Pristine",
    "codename": "Prismorph",
    "bloodline": "Demon Clan and Dragonic (Khalid and Freya)",
-   "desc": "Prismorph: real-time adaptive shapeshifting, speed over force. Twin Ascension when both bloodlines awaken.",
+   "desc": "Prismorph: real-time adaptive shapeshifting, speed over force. Twin Ascension when both bloodlines awaken. Born 1498.",
    "group": "villains"
   },
   {
@@ -334,23 +334,23 @@
    "realName": "Gabriel",
    "codename": "",
    "bloodline": "Dragonic",
-   "desc": "Dragon.",
+   "desc": "Dragon. Freya’s husband. Out of pride he spread the 1468 rumor that he had ended Tedmond. He threw baby Pristine from a mountain, and abandoned Freya after 1692.",
    "group": "villains"
   },
   {
    "name": "Freya",
    "realName": "Freya",
-   "codename": "Queen of Destruction",
+   "codename": "The Dragon Mother",
    "bloodline": "Dragonic",
-   "desc": "Dragon, once a near-undefeated hero of the beast realm.",
+   "desc": "Dragon, once a near-undefeated hero of the beast realm. A higher dragon who can birth special dragons. Gabriel’s wife, and mother of Arthur (hatched 1692) and of Pristine (born 1498, by Khalid). Killed by Khalid after 1692.",
    "group": "legends"
   },
   {
    "name": "Niharo",
    "realName": "Niharo",
    "codename": "Hell Walker",
-   "bloodline": "Vethara prophecy child",
-   "desc": "Omni-Ergon: absorbs, stores, converts and releases any energy, as the vessel of all elements.",
+   "bloodline": "The Nezha prophecy’s all-element vessel",
+   "desc": "Omni-Ergon: absorbs, stores, converts and releases any energy, as the vessel of all elements. Fire and flame, awakened at ten, and a flaming monkey-king mask. In Season 2 he leads the New Sentinels under another name.",
    "group": "villains"
   },
   {
@@ -382,7 +382,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Alternate timeline",
-   "desc": "The alternate Zayn, manipulated by Asetra.",
+   "desc": "The alternate Zayn, manipulated by Asetra. Manipulated into fighting that universe’s Ethan, and died: “If it exists, I will find it…”",
    "group": "alt"
   },
   {
@@ -390,7 +390,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Alternate timeline",
-   "desc": "The alternate Xinea.",
+   "desc": "The alternate Xinea: Prime Nyxia of Earth Prime. She took Asetra’s test, didn’t use her power when attacked, and died.",
    "group": "alt"
   },
   {
@@ -398,7 +398,7 @@
    "realName": "",
    "codename": "Leader of the Covenant",
    "bloodline": "Alternate timeline",
-   "desc": "Architect of the Covenant, using Ethereal Splicing and the Aether siphon stone. He wants the Architect Cube to rewrite everyone’s memories into his own world’s versions.",
+   "desc": "Architect of the Covenant, using Ethereal Splicing and the Aether siphon stone. He wants the Architect Cube to rewrite everyone’s memories into his own world’s versions. He took Corvani’s eye in 2005, killed Stitch (end of Season 2 / start of Season 3) and Aeric (end of Season 4), stopped Arashi, and held Alt Weston prisoner.",
    "group": "alt"
   },
   {
@@ -406,15 +406,15 @@
    "realName": "Mubasshir",
    "codename": "",
    "bloodline": "None",
-   "desc": "Not recorded in the files.",
-   "group": "others"
+   "desc": "A Redline core team member.",
+   "group": "redline"
   },
   {
    "name": "Tedmond Duskmoor",
    "realName": "Tedmond",
-   "codename": "Dragon Slayer",
+   "codename": "The Dragon Hunter",
    "bloodline": "Duskmoor",
-   "desc": "The Blue Flame and raw skill. Spirit and dragon blood let him outlive normal humans.",
+   "desc": "The Blue Flame and raw skill. Spirit and dragon blood let him outlive normal humans. He fought Diablo only once, in 1508–1512. Khalid’s blood mark fails on him, because of the Duskmoor spirit genes. His children are Silas and Mara. Alive in the void until Xinea, in Nyxia form, rescues him and Grace in Between Worlds 2; Damian’s summoning of the legends fails on him, because he isn’t dead.",
    "group": "legends"
   },
   {
@@ -429,24 +429,24 @@
    "name": "Khalid",
    "realName": "",
    "codename": "Kelvan",
-   "bloodline": "Demon (through a Mephisto contract)",
-   "desc": "Abyssal Blood Dominion, living, corrupting blood, and Umbrakinesis, demonic shadow control.",
+   "bloodline": "The Zaan and Khalid line; demonic through the Maphistoe pact at 14 (Mephisto and Maphistoe are one entity)",
+   "desc": "Abyssal Blood Dominion, living, corrupting blood, and Umbrakinesis, demonic shadow control. Curses through blood, which fail on Duskmoors. Personas that can each make a strong clone of themselves. Weakened for centuries by Dorian’s red lightning. He staged the loss of his own right arm.",
    "group": "villains"
   },
   {
    "name": "Asetra",
    "realName": "",
-   "codename": "Formerly Jessy",
+   "codename": "The Sealed Balance (human name Jessy)",
    "bloodline": "Balance host",
-   "desc": "Atomokinesis, omniscience, oneirokinesis and psychological dominion. The most powerful being in the SCU.",
+   "desc": "Atomokinesis, omniscience, oneirokinesis and psychological dominion. The most powerful being in the SCU. Her soul occupied Shina’s body, and her destruction in Season 3 frees Shina. Once she and the first Judgement bearer were together, but couldn’t help each other.",
    "group": "villains"
   },
   {
    "name": "Isaac Ezekiel",
    "realName": "",
-   "codename": "Leader of The Unwritten",
-   "bloodline": "None (human)",
-   "desc": "Genius intellect, technology and magic learned through sleep time jumps. Opens the void and jumps through time.",
+   "codename": "",
+   "bloodline": "Human, of Thessavar; his mother was a witch, and witches raised and taught him after her death",
+   "desc": "Genius intellect, technology and magic learned through sleep time jumps. Opens the void and jumps through time. A scar through his cheek from the bullet that killed Mira, and a mask he is never unmasked from.",
    "group": "villains"
   },
   {
@@ -478,23 +478,23 @@
    "realName": "",
    "codename": "The Deal-Maker",
    "bloodline": "Demon",
-   "desc": "Contracts. He never lies, only chooses which truths to tell.",
+   "desc": "Contracts. He never lies, only chooses which truths to tell. Also called Maphistoe (one entity).",
    "group": "villains"
   },
   {
    "name": "Diablo",
    "realName": "",
-   "codename": "Demon King",
+   "codename": "Right Hand of the Devil",
    "bloodline": "Demon",
-   "desc": "Led the Diablo Wars.",
+   "desc": "Invades in the first demon war (1508–1512); scarred and drained in the second.",
    "group": "villains"
   },
   {
    "name": "Malachar",
    "realName": "",
-   "codename": "Right Hand of the Devil",
+   "codename": "",
    "bloodline": "Demon",
-   "desc": "Strategy and calculation.",
+   "desc": "Unconfirmed: whether Malachar exists is still Robin’s call. Strategy and calculation.",
    "group": "villains"
   },
   {
@@ -508,9 +508,9 @@
   {
    "name": "Zaan al-Murad",
    "realName": "",
-   "codename": "The Cursed Prodigy",
+   "codename": "The Cursed Prodigy, the First Sentinel",
    "bloodline": "None",
-   "desc": "Revival science, blood regeneration, berserk strength and speed. Eldrich entrusted the Architect Cube to him.",
+   "desc": "Revival science, blood regeneration, berserk strength and speed. Eldrich entrusted the Architect Cube to him. The original, instinctive Sanguine Shift user. Sealed in Nytheris’s forest. In Season 3, on no team, he finds and teaches the amnesiac Ethan. He dies with Shina in Season 4.",
    "group": "legends"
   },
   {
@@ -518,7 +518,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "Zaan’s love.",
+   "desc": "Zaan’s love. She dies with Zaan in Season 4.",
    "group": "legends"
   },
   {
@@ -534,7 +534,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "Time-based revival research.",
+   "desc": "Time-based revival research. She dies in the broken revival ritual (1454/55).",
    "group": "legends"
   },
   {
@@ -556,16 +556,16 @@
   {
    "name": "Aeric Valenheart",
    "realName": "",
-   "codename": "",
+   "codename": "The Cursesmith",
    "bloodline": "Kara",
-   "desc": "Cursed weapon crafting. Forged Kara Yazgı.",
+   "desc": "Cursed weapon crafting. Forged Kara Yazgı. He falls into the pocket dimension in 1354 and stays there twice. One of the second-demon-war four. Anna found and guarded Kara Yazgı. He leaves the pocket dimension with Corvani at the Season 1 finale, and Alt David assassinates him at the end of Season 4.",
    "group": "kara"
   },
   {
    "name": "Kael Agharri",
    "realName": "",
    "codename": "",
-   "bloodline": "Vethara, Agharri fire clan",
+   "bloodline": "Agharri fire clan",
    "desc": "One of his bloodline’s most powerful warriors. Raised Niharo.",
    "group": "legends"
   },
@@ -582,7 +582,7 @@
    "realName": "",
    "codename": "Nasab ibn Khalil",
    "bloodline": "None",
-   "desc": "Nullborn operative, Khalid’s father.",
+   "desc": "Nullborn operative, Khalid’s father. A triple agent for the Nullborn and the Borgia; beheaded by the Hidden Ones (about 1455).",
    "group": "legends"
   },
   {
@@ -590,15 +590,15 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "Regeneration through cancer fused with Ichor. His body learns from every death.",
+   "desc": "Regeneration through cancer fused with Ichor. His body learns from every death. Formerly “Javed”. The serum fused with his cancer cells, so he ages and can die of old age. His full ability is a secret, kept on purpose. After almost three years as a mercenary, the masked Isaac hires him.",
    "group": "redline"
   },
   {
    "name": "Alistair Quinn",
    "realName": "",
-   "codename": "The Joker",
+   "codename": "The Smiling Man",
    "bloodline": "None",
-   "desc": "Genius strategist bound by a Mephisto smile clause.",
+   "desc": "Genius strategist bound by a Mephisto smile clause. Formerly Alistair Graye.",
    "group": "redline"
   },
   {
@@ -662,7 +662,7 @@
    "realName": "",
    "codename": "Sin of Pride",
    "bloodline": "Kara, Kurohana clan",
-   "desc": "Eldest and strongest of the seven siblings.",
+   "desc": "Eldest and strongest of the seven siblings. Killed by his son Mashiho.",
    "group": "kara"
   },
   {
@@ -686,7 +686,7 @@
    "realName": "",
    "codename": "Sin of Sloth",
    "bloodline": "Kara, Kurohana clan",
-   "desc": "Not recorded in the files.",
+   "desc": "Kills Arashi from behind; killed by Yoshiko and Kazumi.",
    "group": "kara"
   },
   {
@@ -710,7 +710,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Kara, Kurohana clan (son of Pride)",
-   "desc": "Not recorded yet.",
+   "desc": "Pride’s son. With Isagi he hunts Mashiho, learns the truth, turns hero and joins the Obsidians.",
    "group": "kara"
   },
   {
@@ -718,7 +718,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Kara, Kurohana clan (son of Pride)",
-   "desc": "Not recorded yet.",
+   "desc": "Pride’s son. With Kaizen he hunts Mashiho, learns the truth, turns hero and joins the Obsidians.",
    "group": "kara"
   },
   {
@@ -726,7 +726,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Not recorded",
-   "desc": "Not recorded yet.",
+   "desc": "A main protagonist of Divine Beasts; his friendship with Azwain is central.",
    "group": "beasts"
   },
   {
@@ -734,7 +734,7 @@
    "realName": "",
    "codename": "Prince of the Beast Realm",
    "bloodline": "Beast Clan",
-   "desc": "Not recorded yet.",
+   "desc": "Prince of the beast realm and a main protagonist of Divine Beasts. His search for his father, the king, leads the heroes to the human realm.",
    "group": "beasts"
   },
   {
@@ -742,7 +742,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Beast Clan",
-   "desc": "Not recorded yet.",
+   "desc": "Azwain’s father. Shown as a hero, he secretly worked with the dragons to conquer every other realm; killed in the human realm by Aariz.",
    "group": "beasts"
   },
   {
@@ -750,7 +750,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Not recorded",
-   "desc": "Not recorded yet.",
+   "desc": "Taken from a circus at 16 by Corvani in the early 2000s. His ECAP task force is stranded in another realm in 2005. In Divine Beasts he is the bridge between the realms with Aariz.",
    "group": "beasts"
   },
   {
@@ -758,7 +758,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Not recorded",
-   "desc": "Not recorded yet.",
+   "desc": "Maya’s twin in Divine Beasts, and not the Redline Saya. Role open.",
    "group": "beasts"
   },
   {
@@ -766,7 +766,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Not recorded",
-   "desc": "Not recorded yet.",
+   "desc": "Saya’s twin in Divine Beasts. Role open.",
    "group": "beasts"
   },
   {
@@ -774,7 +774,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "Not recorded",
-   "desc": "Not recorded yet.",
+   "desc": "A Divine Beasts character, not Alistair (once “Alistair Graye”). Role open.",
    "group": "beasts"
   },
   {
@@ -798,7 +798,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "Core member of the Nullborn Rome cell. Did not survive its collapse.",
+   "desc": "Core member of the Nullborn Rome cell. Killed by Khalid as Kelvan.",
    "group": "legends"
   },
   {
@@ -806,7 +806,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "Core member of the Nullborn Rome cell. Did not survive its collapse.",
+   "desc": "Core member of the Nullborn Rome cell. Killed by Khalid as Kelvan.",
    "group": "legends"
   },
   {
@@ -822,7 +822,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "A beggar turned renegade who stole Anna’s sword and was corrupted by it. Killed by Khalid.",
+   "desc": "The beggar who stole Anna’s sword. Issabela spares him; he reforms, they marry and hide the sword. Khalid beheads him at her grave (about 1511).",
    "group": "legends"
   },
   {
@@ -838,7 +838,7 @@
    "realName": "",
    "codename": "The Guardian",
    "bloodline": "Aldercrest",
-   "desc": "Eldrich’s father and a Cube guardian, who passed the Architect Cube to Dorian: “Destiny needs rebellion, not perfection.”",
+   "desc": "Eldrich’s father and a Cube guardian, who passed the Architect Cube to Dorian: “Destiny needs rebellion, not perfection.” Killed by Khalid in the ambush of about 1515.",
    "group": "legends"
   },
   {
@@ -862,7 +862,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "A lonely village boy Zaan befriended with his last piece of bread.",
+   "desc": "A lonely village boy Zaan befriended with his last piece of bread. Later killed by Khalid.",
    "group": "legends"
   },
   {
@@ -870,7 +870,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "A young villager who admired Zaan, who meant to buy him new shoes.",
+   "desc": "A villager Zaan befriended and meant to buy new shoes, who came with a spear and helped kill Shina and Grandma Ayesha.",
    "group": "legends"
   },
   {
@@ -878,7 +878,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "A young villager who admired Zaan.",
+   "desc": "A villager Zaan befriended, who came with a spear and helped kill Shina and Grandma Ayesha.",
    "group": "legends"
   },
   {
@@ -902,7 +902,7 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "Assaulted by Lust and threatened into silence by the brothers; mother of Yoshiko and Kazumi.",
+   "desc": "Assaulted by Lust and threatened into silence by the brothers; mother of Yoshiko and Kazumi. Paralysed; granted death by her daughters.",
    "group": "kara"
   },
   {
@@ -926,15 +926,15 @@
    "realName": "",
    "codename": "",
    "bloodline": "Guardian",
-   "desc": "Destroyed in Season 5 by the integrated Ethan and Elizah.",
-   "group": "villains"
+   "desc": "The upper guardianship, one of the two with Nature, that Ethan takes after ending Isaac. No Sky Guardian is destroyed in Season 5.",
+   "group": "legends"
   },
   {
-   "name": "Lucen Vale",
+   "name": "Lucan Vale",
    "realName": "",
    "codename": "The Godspeed Anomaly",
    "bloodline": "None",
-   "desc": "Product of DEW’s Velocity Genome Program, tied to Alt Weston’s cloning.",
+   "desc": "Product of DEW’s Velocity Genome Program: Alt Weston’s clone. Fights Weston and Zayn in Season 2.",
    "group": "villains"
   },
   {
@@ -990,15 +990,247 @@
    "realName": "",
    "codename": "",
    "bloodline": "None",
-   "desc": "A primary-school boy, secretly guarded by Redline and Valeria after his father’s death.",
+   "desc": "His adopted son, a primary-school boy, secretly guarded by Redline and Valeria after his father’s death.",
    "group": "redline"
+  },
+  {
+   "name": "Ernesto Cruz",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Mateo’s father, a businessman who raised him alone. Framed and ruined by Ricardo Salcedo, paralysed, he dies trying to peel an orange for his son.",
+   "group": "others"
+  },
+  {
+   "name": "Rosario",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Mateo’s mother, who died when he was a baby.",
+   "group": "others"
+  },
+  {
+   "name": "Tomás Herrera",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Mateo’s best friend; dies in a road accident.",
+   "group": "others"
+  },
+  {
+   "name": "Lucía",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Mateo’s girlfriend. She leaves after the smoking scene, before Ernesto’s death; her birthday watch is still on his wrist.",
+   "group": "others"
+  },
+  {
+   "name": "Ricardo Salcedo",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Ernesto’s partner, who betrays and frames him.",
+   "group": "villains"
+  },
+  {
+   "name": "Señor Ibarra",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "The strict warehouse boss who lets Mateo go.",
+   "group": "others"
+  },
+  {
+   "name": "Quiroga",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "The warehouse coworker who stands up for Mateo.",
+   "group": "others"
+  },
+  {
+   "name": "Doña Inés",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Ernesto’s carer.",
+   "group": "others"
+  },
+  {
+   "name": "Valdés",
+   "realName": "",
+   "codename": "The bread woman",
+   "bloodline": "None",
+   "desc": "The baker who sends Mateo running home.",
+   "group": "others"
+  },
+  {
+   "name": "Iker",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Mateo’s rival.",
+   "group": "others"
+  },
+  {
+   "name": "Dr Fabián Montero",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "The DEW-connected doctor whose daughter Mateo saves.",
+   "group": "others"
+  },
+  {
+   "name": "Paloma",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Dr Montero’s daughter, saved by Mateo.",
+   "group": "others"
+  },
+  {
+   "name": "Aleya",
+   "realName": "",
+   "codename": "",
+   "bloodline": "The Nezha",
+   "desc": "Nilanjona’s mother, and the previous Water Guardian.",
+   "group": "others"
+  },
+  {
+   "name": "Saery",
+   "realName": "",
+   "codename": "",
+   "bloodline": "The Nezha",
+   "desc": "Nilanjona’s grandmother, the only one who truly loved her. Her “cure” sends Nilanjona to her destiny.",
+   "group": "others"
+  },
+  {
+   "name": "Nilanjona’s stepmother",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "The cruel stepmother who tortured Nilanjona. Defeated by Nilanjona and her mother in Season 2.",
+   "group": "villains"
+  },
+  {
+   "name": "The man from the mountain",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "A weak but brave man who tries to “save” Nilanjona on the mountain, and whom she saves instead. Her future love.",
+   "group": "others"
+  },
+  {
+   "name": "The Judgement bearer",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "The first bearer of Athena’s Judgement and Asetra’s partner, killed by humans around 380 BC. In Between Worlds 2 Grace sees him in the void, and he inspires her to use the Judgement again.",
+   "group": "legends"
+  },
+  {
+   "name": "The Architect",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "The creator, the god. The Architect Cube was split among the nine clans, who became the bloodlines.",
+   "group": "legends"
+  },
+  {
+   "name": "Prince of Demons",
+   "realName": "",
+   "codename": "",
+   "bloodline": "Demon",
+   "desc": "Killed by Agnus and Silas in the second demon war. The names “Vorrax” and “Sparda” are unconfirmed.",
+   "group": "villains"
+  },
+  {
+   "name": "Windy",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "The wind Ethan talks to.",
+   "group": "others"
+  },
+  {
+   "name": "Tareq",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Taken through the mall’s fourth-floor glass by the infected Arzuna.",
+   "group": "others"
+  },
+  {
+   "name": "The Ringmaster",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "The circus master in Orion’s origin.",
+   "group": "others"
+  },
+  {
+   "name": "The Stalker",
+   "realName": "",
+   "codename": "Project Voren",
+   "bloodline": "None",
+   "desc": "A former DEW experiment, a beast and demonic hybrid mutant who escaped. Born fragile and kind; Saya was his only connection.",
+   "group": "others"
+  },
+  {
+   "name": "Niharo’s parents and sister",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Old Order scientists who helped Freya hatch Arthur, and Niharo’s mute sister; killed by a mob in 1692.",
+   "group": "others"
+  },
+  {
+   "name": "Agnus’s wife and daughter",
+   "realName": "",
+   "codename": "",
+   "bloodline": "El-Mansur",
+   "desc": "Kept alive as Asetra’s puppets; ended by Zayn in Season 2.",
+   "group": "others"
+  },
+  {
+   "name": "Damian’s father",
+   "realName": "",
+   "codename": "",
+   "bloodline": "Aldercrest",
+   "desc": "Performed the ritual that turned Aldercrest abilities, and Damian’s own potential, into cards.",
+   "group": "others"
+  },
+  {
+   "name": "Grace’s brother",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Gave Grace the ring Derek brings back from the mall.",
+   "group": "others"
+  },
+  {
+   "name": "Ethan’s father",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "A police officer (RAB) from Bangladesh who outranked Agnus.",
+   "group": "others"
+  },
+  {
+   "name": "Ethan’s elder brother",
+   "realName": "",
+   "codename": "",
+   "bloodline": "None",
+   "desc": "Tormented Ethan in childhood.",
+   "group": "others"
   },
   {
    "name": "Kaelor Ashvane",
    "realName": "",
    "codename": "The Oath-Warden",
    "bloodline": "Cobra Houses (Indian Cobra)",
-   "desc": "Neurotoxic venom that paralyzes rather than destroys. He telegraphs every strike with a glowing hood-pulse around his arm: the warning means negotiation is over. The last ambassador to the Dragon Court.",
+   "desc": "Unconfirmed: developed in chat (31 Oct), not confirmed. Neurotoxic venom that paralyzes rather than destroys. He telegraphs every strike with a glowing hood-pulse around his arm: the warning means negotiation is over. The last ambassador to the Dragon Court.",
    "group": "beasts"
   },
   {
@@ -1006,7 +1238,7 @@
    "realName": "",
    "codename": "The Veiled Regent",
    "bloodline": "Cobra Houses (Monocled Cobra)",
-   "desc": "Dual neurotoxic and cytotoxic venom, but she almost never fights. Her intelligence network, the Watching Eye, dismantles threats before they arrive. The Beast Realm’s de facto highest civil authority.",
+   "desc": "Unconfirmed: developed in chat (31 Oct), not confirmed. Dual neurotoxic and cytotoxic venom, but she almost never fights. Her intelligence network, the Watching Eye, dismantles threats before they arrive. The Beast Realm’s de facto highest civil authority.",
    "group": "beasts"
   },
   {
@@ -1014,7 +1246,7 @@
    "realName": "",
    "codename": "The Hollow Crown",
    "bloodline": "King Cobra (belongs to no house)",
-   "desc": "A towering apex snake-eater with a venom payload that could kill an elephant, who fights at full height. Offered the crown because the houses couldn’t safely oppose him.",
+   "desc": "Unconfirmed: developed in chat (31 Oct), not confirmed. A towering apex snake-eater with a venom payload that could kill an elephant, who fights at full height. Offered the crown because the houses couldn’t safely oppose him.",
    "group": "beasts"
   },
   {
@@ -1022,7 +1254,7 @@
    "realName": "",
    "codename": "The Banded Judge",
    "bloodline": "Krait Blood (Banded Krait)",
-   "desc": "Passive until he switches, then controlled neurotoxic sequences that disable motor functions in order. A Dragon Order-trained judge whose own law was exploited to destroy Hollowreed.",
+   "desc": "Unconfirmed: developed in chat (31 Oct), not confirmed. Passive until he switches, then controlled neurotoxic sequences that disable motor functions in order. A Dragon Order-trained judge whose own law was exploited to destroy Hollowreed.",
    "group": "beasts"
   },
   {
@@ -1030,7 +1262,7 @@
    "realName": "",
    "codename": "The Silent Bite",
    "bloodline": "Krait Blood (Wall’s Krait)",
-   "desc": "Venom no one can predict a treatment for, and preparation so thorough the fight is the last step. The first to document the Viper Covenant, now working outside the system.",
+   "desc": "Unconfirmed: developed in chat (31 Oct), not confirmed. Venom no one can predict a treatment for, and preparation so thorough the fight is the last step. The first to document the Viper Covenant, now working outside the system.",
    "group": "beasts"
   },
   {
@@ -1038,7 +1270,7 @@
    "realName": "",
    "codename": "The Painless Death",
    "bloodline": "Krait Blood (Common Krait)",
-   "desc": "A painless, progressively paralyzing venom. A former healer of the krait medical order who could make dying feel like release.",
+   "desc": "Unconfirmed: developed in chat (31 Oct), not confirmed. A painless, progressively paralyzing venom. A former healer of the krait medical order who could make dying feel like release.",
    "group": "beasts"
   },
   {
@@ -1046,7 +1278,7 @@
    "realName": "",
    "codename": "The Patient Blade",
    "bloodline": "Viper Covenant (Russell’s Viper)",
-   "desc": "Hemotoxic venom that turns the victim’s own blood against them, a figure-eight striking stance, and a viper’s heat sense that reads what every being desires.",
+   "desc": "Unconfirmed: developed in chat (31 Oct), not confirmed. Hemotoxic venom that turns the victim’s own blood against them, a figure-eight striking stance, and a viper’s heat sense that reads what every being desires.",
    "group": "beasts"
   }
  ],
@@ -1197,7 +1429,7 @@
    "tier": "Laws",
    "desc": "Command over existence: reality treats his will as the highest priority. Blunt authority with no fine control.",
    "holders": [
-    "Agnus El-Mansur"
+    "Altan El-Mansur"
    ],
    "leaves": [
     "Command Radius",
@@ -1205,16 +1437,18 @@
     "Multi-Layer Control",
     "Edict: Stillness",
     "Edict: Collapse",
-    "Judgment Field"
+    "Judgment Field",
+    "Sovereign Shield",
+    "Internal Command"
    ]
   },
   {
    "name": "Call of Sharpness: Authority",
    "branch": "Order",
    "tier": "Laws",
-   "desc": "Blades as judges: floating formations that wait in rigid symmetry for a verdict.",
+   "desc": "Gladiokinesis, blades of ordered authority. Blades as judges: floating formations that wait in rigid symmetry for a verdict.",
    "holders": [
-    "Agnus El-Mansur"
+    "Altan El-Mansur"
    ],
    "leaves": []
   },
@@ -1541,6 +1775,7 @@
    ],
    "leaves": [
     "Frost Dominion",
+    "Glacial Armor",
     "White Silence",
     "Icebound Construct"
    ]
@@ -1557,7 +1792,7 @@
    "name": "Earth Awakening",
    "branch": "Earth",
    "tier": "Primary",
-   "desc": "Rowan’s second awakening: earth reinforces his body and reshapes the battlefield.",
+   "desc": "Rowan’s Season 5 earth, which comes from his own hard work, not from Tedmond or any bloodline; no other Duskmoor has had it. Earth reinforces his body and reshapes the battlefield.",
    "holders": [
     "Rowan Colloway"
    ],
@@ -1998,7 +2233,7 @@
    "name": "Vampirism",
    "branch": "Blood",
    "tier": "Primary",
-   "desc": "The Paleborn curse: strength, speed, regeneration and predator senses.",
+   "desc": "The Paleborne curse: strength, speed, regeneration and predator senses.",
    "holders": [
     "Norman"
    ],
@@ -2425,7 +2660,7 @@
    "tier": "Primary",
    "desc": "A guardian of the Architect Cube or its fragments. The Cube enhances one side of the holder, physical or mental, depending on where they work most, and damages the other. It never gives an extra ability.",
    "holders": [
-    "Agnus El-Mansur",
+    "Altan El-Mansur",
     "Ramiz Al-Ahd",
     "Dorian Cross"
    ],
@@ -2437,13 +2672,13 @@
  ],
  "bonds": [
   {
-   "a": "Agnus El-Mansur",
+   "a": "Altan El-Mansur",
    "b": "Zayn Hayes",
    "type": "blood",
    "label": "Father"
   },
   {
-   "a": "Agnus El-Mansur",
+   "a": "Altan El-Mansur",
    "b": "David (Dawood)",
    "type": "blood",
    "label": "Father"
@@ -2624,7 +2859,7 @@
   },
   {
    "a": "Silas Duskmoor",
-   "b": "Agnus El-Mansur",
+   "b": "Altan El-Mansur",
    "type": "bond",
    "label": "The only one Agnus talks freely to"
   },
@@ -2665,16 +2900,22 @@
    "label": "Lost an arm protecting him"
   },
   {
-   "a": "Grace",
+   "a": "Valeria",
+   "b": "Xinea",
+   "type": "bond",
+   "label": "Staged her death"
+  },
+  {
+   "a": "Xinea",
    "b": "Tedmond Duskmoor",
    "type": "bond",
    "label": "Rescued him from the void"
   },
   {
-   "a": "Valeria",
-   "b": "Xinea",
+   "a": "Xinea",
+   "b": "Grace",
    "type": "bond",
-   "label": "Staged her death"
+   "label": "Rescued her from the void; the two halves of the Balance"
   },
   {
    "a": "Alistair Quinn",
@@ -2699,12 +2940,6 @@
    "b": "Valeria",
    "type": "bond",
    "label": "Forged the blade she wields"
-  },
-  {
-   "a": "Diablo",
-   "b": "Malachar",
-   "type": "bond",
-   "label": "His right hand"
   },
   {
    "a": "Mephisto",
@@ -2750,9 +2985,9 @@
   },
   {
    "a": "Zayn Hayes",
-   "b": "Agnus El-Mansur",
+   "b": "Altan El-Mansur",
    "type": "conflict",
-   "label": "Defeated his father"
+   "label": "Killed his father"
   },
   {
    "a": "Zayn Hayes",
@@ -2794,13 +3029,13 @@
    "a": "Damian Brown",
    "b": "Arthur",
    "type": "conflict",
-   "label": "Ended him together"
+   "label": "Helped fight him first"
   },
   {
    "a": "Tedmond Duskmoor",
    "b": "Diablo",
    "type": "conflict",
-   "label": "Diablo fled from him"
+   "label": "Made him retreat"
   },
   {
    "a": "Tedmond Duskmoor",
@@ -2812,7 +3047,7 @@
    "a": "Tedmond Duskmoor",
    "b": "Isaac Ezekiel",
    "type": "conflict",
-   "label": "Killed him twice; voided by him"
+   "label": "Killed him once; voided by him"
   },
   {
    "a": "Isaac Ezekiel",
