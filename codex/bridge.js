@@ -2067,17 +2067,23 @@
   (function syncOut() {
     if (!H || typeof S === "undefined") return;
     var SKEY = "scu-codex-v1";
+    // Story parts of the edit layer are shared with every viewer (app_settings codex_edits);
+    // ability drafts stay on this device.
+    var SHARED = ["cast", "newCast", "ev", "newEv", "delEv", "evSer", "deaths", "returns", "series", "roster", "orgs", "cn", "q"];
     var snap = function () {
       try {
         var ed = S.ed || {};
-        var rest = {};
-        Object.keys(ed).forEach(function (k) {
-          if (k !== "cast" && k !== "series") rest[k] = ed[k];
+        var story = {};
+        SHARED.forEach(function (k) {
+          if (ed[k] !== undefined) story[k] = ed[k];
         });
-        return JSON.parse(JSON.stringify({ cast: ed.cast || {}, series: ed.series || null, rest: rest }));
+        return JSON.parse(JSON.stringify(story));
       } catch (e) {
-        return { cast: {}, series: null, rest: {} };
+        return {};
       }
+    };
+    var same = function (a, b) {
+      return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
     };
     var prev = snap();
     var t = 0;
@@ -2088,32 +2094,66 @@
       clearTimeout(t);
       t = setTimeout(flush, 250);
     };
+    // Edits made on this device before they were shared: publish them once.
+    (function adopt() {
+      var f = feed();
+      if (!f || !f.staff || !H.saveCodexEdits || f.edits) return;
+      if (!Object.keys(prev).length) return;
+      H.saveCodexEdits(prev);
+    })();
     function flush() {
       var f = feed();
       var next = snap();
       var before = prev;
       prev = next;
       if (!f || !f.staff || !H.saveCharacter || !H.saveSeasonTitles) return;
+      if (same(next, before)) return;
       var jobs = [];
-      Object.keys(next.cast).forEach(function (n) {
-        if (JSON.stringify(next.cast[n]) === JSON.stringify(before.cast[n])) return;
-        jobs.push(H.saveCharacter(n, { title: next.cast[n].title, abil: next.cast[n].abil }));
+      var cast = next.cast || {};
+      var bcast = before.cast || {};
+      Object.keys(cast).forEach(function (n) {
+        if (same(cast[n], bcast[n])) return;
+        jobs.push(H.saveCharacter(n, { title: cast[n].title, abil: cast[n].abil, real: cast[n].real, blood: cast[n].blood }));
       });
-      if (next.series && JSON.stringify(next.series) !== JSON.stringify(before.series)) {
+      if (next.series && !same(next.series, before.series)) {
         next.series.forEach(function (sr) {
           var ps = (before.series || []).find(function (x) {
             return x.id === sr.id;
           });
-          if (ps && JSON.stringify(ps.seasons) === JSON.stringify(sr.seasons)) return;
+          if (ps && same(ps.seasons, sr.seasons)) return;
           jobs.push(H.saveSeasonTitles(sr.name, sr.seasons || []));
         });
       }
-      var localOnly = JSON.stringify(next.rest) !== JSON.stringify(before.rest);
-      if (!jobs.length) {
-        if (localOnly)
-          cxToast("Saved in the Codex. The archive has no field for this edit yet, so other styles keep their version.");
-        return;
+      // deaths and returns -> the archive card's whole-story status
+      if (H.saveStatus && (!same(next.deaths, before.deaths) || !same(next.returns, before.returns))) {
+        var names = {};
+        [next.deaths, before.deaths, next.returns, before.returns].forEach(function (m) {
+          Object.keys(m || {}).forEach(function (n) {
+            names[n] = 1;
+          });
+        });
+        Object.keys(names).forEach(function (n) {
+          var d0 = (before.deaths || {})[n], d1 = (next.deaths || {})[n];
+          var r0 = (before.returns || {})[n], r1 = (next.returns || {})[n];
+          if (same(d0, d1) && same(r0, r1)) return;
+          var st = typeof window.__codexCanonStatus === "function" ? window.__codexCanonStatus(n).status : null;
+          if (st) jobs.push(H.saveStatus(n, st));
+        });
       }
+      // people added in the Codex get an archive card
+      if (H.addCharacter && !same(next.newCast, before.newCast)) {
+        var had = {};
+        (before.newCast || []).forEach(function (r) {
+          had[r[0]] = 1;
+        });
+        (next.newCast || []).forEach(function (r) {
+          if (!r || !r[0] || had[r[0]]) return;
+          jobs.push(H.addCharacter({ name: r[0], real: r[1], title: r[2], blood: r[3], abil: r[4] }));
+        });
+      }
+      // everything else (events, rosters, organizations...) is shared through codex_edits
+      if (H.saveCodexEdits) jobs.push(H.saveCodexEdits(next));
+      if (!jobs.length) return;
       Promise.all(jobs).then(function (res) {
         var bad = res.filter(function (r) {
           return r && !r.ok;
@@ -2122,8 +2162,7 @@
           return r && r.changed;
         });
         if (bad.length) cxToast(bad[0].message || "Could not save to the archive.", true);
-        else if (done.length) cxToast(done.length === 1 ? done[0].message : done.length + " changes saved to the archive for every style.");
-        else if (localOnly) cxToast("Saved in the Codex. The archive has no field for this edit yet.");
+        else if (done.length) cxToast("Saved for every style.");
       });
     }
   })();

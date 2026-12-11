@@ -1,3 +1,4 @@
+import { ensureArchiveCard } from "@/lib/story-writes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -112,6 +113,7 @@ export function NexusRosterEditor({
   const setRosterMembership = async (target: Entity, inSeason: boolean) => {
     setQuickBusy(true);
     try {
+      target = { ...target, id: await ensureArchiveCard(target.id) };
       const { data: fresh, error } = await supabase
         .from("entities")
         .select("stats,locked_fields,status")
@@ -449,10 +451,11 @@ function RosterFields({
     setBusy(true);
     let wrote = false;
     try {
+      const entityId = await ensureArchiveCard(entity.id);
       const { data: fresh, error } = await supabase
         .from("entities")
         .select("stats,locked_fields,status,role")
-        .eq("id", entity.id)
+        .eq("id", entityId)
         .single();
       if (error) throw error;
       const freshStatsRecord = (fresh.stats as Record<string, unknown>) ?? {};
@@ -502,7 +505,7 @@ function RosterFields({
       } | null = null;
       if (nextStatus && prevStatus.toLowerCase() !== nextStatus.toLowerCase()) {
         const appended = appendStatusHistory(stats, {
-          entityId: entity.id,
+          entityId: entityId,
           entityName: entity.name,
           fromStatus: prevStatus || "Unrecorded",
           toStatus: nextStatus,
@@ -529,7 +532,7 @@ function RosterFields({
           stats: stats as never,
           locked_fields: [...new Set([...fresh.locked_fields, "stats", "role"])],
         })
-        .eq("id", entity.id)
+        .eq("id", entityId)
         .select("id")
         .single();
       if (result.error) throw result.error;
@@ -538,7 +541,7 @@ function RosterFields({
       if (statusTransitionLogged) {
         initialStatusRef.current = statusTransitionLogged.toStatus;
         void logCharacterStatusUpdate({
-          entityId: entity.id,
+          entityId: entityId,
           entityName: entity.name,
           fromStatus: statusTransitionLogged.fromStatus,
           toStatus: statusTransitionLogged.toStatus,
@@ -554,7 +557,7 @@ function RosterFields({
       const removed = await supabase
         .from("character_abilities")
         .delete()
-        .eq("entity_id", entity.id)
+        .eq("entity_id", entityId)
         .eq("series_id", seriesId)
         .eq("season_number", season);
       if (removed.error) throw removed.error;
@@ -564,7 +567,7 @@ function RosterFields({
       if (unique.length) {
         const inserted = await supabase.from("character_abilities").insert(
           unique.map((a) => ({
-            entity_id: entity.id,
+            entity_id: entityId,
             series_id: seriesId,
             season_number: season,
             ability_key: a.name,
@@ -584,15 +587,15 @@ function RosterFields({
         const { data: existing, error: memErr } = await supabase
           .from("entity_memberships")
           .select("group_id")
-          .eq("character_id", entity.id);
+          .eq("character_id", entityId);
         if (memErr) throw memErr;
         const have = new Set((existing ?? []).map((m) => m.group_id));
-        const add = groupIds.filter((g) => !have.has(g) && g !== entity.id);
+        const add = groupIds.filter((g) => !have.has(g) && g !== entityId);
         if (add.length) {
           const ins = await supabase
             .from("entity_memberships")
             .insert(
-              add.map((group_id) => ({ character_id: entity.id, group_id, status: "member" })),
+              add.map((group_id) => ({ character_id: entityId, group_id, status: "member" })),
             );
           if (ins.error) throw ins.error;
         }
@@ -602,7 +605,7 @@ function RosterFields({
           .from("series_characters")
           .select("id")
           .eq("series_id", seriesId)
-          .eq("character_id", entity.id)
+          .eq("character_id", entityId)
           .limit(1);
         if (scErr) throw scErr;
         const mergedRoleSummary = formatEmblemRolesText(nextSeasonRoles, form.role);
@@ -619,7 +622,7 @@ function RosterFields({
           : form.roster !== false
             ? await supabase.from("series_characters").insert({
                 series_id: seriesId,
-                character_id: entity.id,
+                character_id: entityId,
                 status: form.status || "Alive",
                 ...patch,
               })

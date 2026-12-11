@@ -34,6 +34,21 @@ export interface CodexFeedCharacter {
    * (src/lib/codex-canon.ts). null = not in the Codex, so the Codex adds it as new.
    */
   codex?: string | null | undefined;
+  /**
+   * Story fields staff locked on the archive card (their edits win over the canon in every
+   * style, the Codex included): the card's title, text and status are sent for those only.
+   */
+  locked?: Array<"title" | "text" | "status"> | undefined;
+  title?: string | undefined;
+  text?: string | undefined;
+  status?: "alive" | "dead" | undefined;
+}
+/** An archive timeline event the Codex Chronicle does not have yet. */
+export interface CodexFeedEvent {
+  title: string;
+  era?: string | undefined;
+  series?: string | undefined;
+  desc?: string | undefined;
 }
 export interface CodexFeedRelation {
   /** "source is <rel> of target"; names are the archive's. */
@@ -147,6 +162,10 @@ export interface CodexFeed {
   atlas?: CodexFeedAtlas | undefined;
   /** Shared spoiler mask. Masked scopes are removed from the feed itself, not just hidden. */
   masked: CodexFeedMask;
+  /** Archive-only timeline events, added to the Codex Chronicle. */
+  events?: CodexFeedEvent[];
+  /** Staff story edits shared through app_settings `codex_edits` (null = none saved yet). */
+  edits?: unknown;
 }
 
 export interface CodexEntityInput {
@@ -160,6 +179,9 @@ export interface CodexEntityInput {
   category?: string | null;
   abilities?: string[] | null;
   stats?: unknown;
+  locked_fields?: string[] | null;
+  /** Full description, when known (summary rows leave it out). */
+  description?: string | null;
 }
 export interface CodexSeriesInput {
   id: string;
@@ -281,6 +303,27 @@ export function codexSeasonsFor(
   return out;
 }
 
+/** Staff-locked story fields of an archive card, for the Codex to show instead of its own. */
+function lockedStory(e: CodexEntityInput): Partial<CodexFeedCharacter> {
+  const locked = new Set(e.locked_fields ?? []);
+  const out: Partial<CodexFeedCharacter> = {};
+  const marks: Array<"title" | "text" | "status"> = [];
+  if (locked.has("alias") && e.alias?.trim()) {
+    out.title = clip(e.alias.split(/\s*·\s*/).join(", "), 200);
+    marks.push("title");
+  }
+  if (locked.has("description") && e.description?.trim()) {
+    out.text = clip(e.description, 2400);
+    marks.push("text");
+  }
+  if (locked.has("status") && e.status?.trim()) {
+    out.status = /dead/i.test(e.status) ? "dead" : "alive";
+    marks.push("status");
+  }
+  if (marks.length) out.locked = marks;
+  return out;
+}
+
 export function buildCodexFeed({
   entities,
   series,
@@ -293,7 +336,16 @@ export function buildCodexFeed({
   memberships = [],
   abilityRows = [],
   masked = { characters: false, abilities: false, archive: false, series: false },
+  events = [],
+  edits = null,
 }: {
+  events?: ReadonlyArray<{
+    title: string;
+    era?: string | null;
+    series?: string | null;
+    description?: string | null;
+  }>;
+  edits?: unknown;
   entities: ReadonlyArray<CodexEntityInput>;
   series: ReadonlyArray<CodexSeriesInput>;
   abilities: ReadonlyArray<CodexAbilityInput>;
@@ -333,6 +385,7 @@ export function buildCodexFeed({
       desc: masked.characters ? undefined : clip(e.role || e.category, 280) || undefined,
       image: safePortrait(e.image_url),
       codex: codexCastName(name, e.alias ?? null),
+      ...(masked.characters ? {} : lockedStory(e)),
     });
     if (masked.characters) continue;
     for (const ab of list(e.abilities)) {
@@ -472,9 +525,25 @@ export function buildCodexFeed({
       groupOut.push({ name: clip(name, 80), kind: g.kind, members: m.slice(0, 200) });
     }
   }
+  const eventOut: CodexFeedEvent[] = masked.archive
+    ? []
+    : events.slice(0, 500).flatMap((ev) => {
+        const title = clip(ev.title, 160);
+        if (!title) return [];
+        return [
+          {
+            title,
+            era: clip(ev.era, 80) || undefined,
+            series: clip(ev.series, 80) || undefined,
+            desc: clip(ev.description, 1200) || undefined,
+          },
+        ];
+      });
   return {
     version: 1,
     staff,
+    events: eventOut,
+    edits: edits ?? null,
     mode,
     modes,
     characters,

@@ -74,6 +74,16 @@ import {
 import { canonicalCharacterName } from "./adminLoreSync";
 import { CANON_CHARACTER_ABILITIES } from "./abilities";
 import { mergeAbilitiesWithCodex, mergeRelationsWithCodex } from "./codex-canon";
+import { readCodexEdits } from "./codex-edits";
+import {
+  canonOnlyCharacterById,
+  canonOnlyStubs,
+  hydrateStoryCharacter,
+  isCanonOnlyId,
+  mergeTimelineWithCodex,
+  storyCharacterKey,
+  unifyStoryCharacters,
+} from "./story-dataset";
 
 export { mergeCharacterCards, resolveEntityId, getMergedSecondaryIds };
 
@@ -112,6 +122,17 @@ function hydrateCanonAbilities<T extends Entity>(entity: T): T {
   return { ...entity, abilities: merged };
 }
 
+/**
+ * The shared story dataset (src/lib/story-dataset.ts): archive cards the Codex counts as one
+ * person are folded, the canon merge rule is applied, and canon characters without a card are
+ * added, so every UI style lists the same characters with the same titles and status.
+ */
+export function unifiedEntities(raw: Entity[], kinds: string[]): Entity[] {
+  if (!kinds.includes("character")) return raw.map((e) => hydrateCanonAbilities(e));
+  const merged = mergeCharacterCards(raw, storyCharacterKey);
+  return unifyStoryCharacters(merged).map((e) => hydrateCanonAbilities(e));
+}
+
 export const entitiesQuery = (kinds: string[]) =>
   queryOptions({
     queryKey: ["entities", kinds],
@@ -126,8 +147,7 @@ export const entitiesQuery = (kinds: string[]) =>
         .order("name");
       if (error) throw error;
       const raw = ((data ?? []) as Partial<Entity>[]).map(withEntitySummaryDefaults);
-      const merged = kinds.includes("character") ? mergeCharacterCards(raw) : raw;
-      return merged.map((e) => hydrateCanonAbilities(e));
+      return unifiedEntities(raw, kinds);
     },
   });
 
@@ -140,6 +160,9 @@ export const entityByIdQuery = (id: string) => {
     gcTime: CACHE_GC_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      const canonOnly = canonOnlyCharacterById(targetId);
+      if (canonOnly) return hydrateCanonAbilities(canonOnly);
+      if (isCanonOnlyId(targetId)) return null;
       const { data, error } = await supabase
         .from("entities")
         .select("*")
@@ -154,7 +177,7 @@ export const entityByIdQuery = (id: string) => {
         }
         throw error;
       }
-      return data ? hydrateCanonAbilities(data) : null;
+      return data ? hydrateCanonAbilities(hydrateStoryCharacter(data, true)) : null;
     },
   });
 };
@@ -167,6 +190,7 @@ export const characterLinksQuery = (characterId: string) =>
     staleTime: CACHE_STALE_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      if (isCanonOnlyId(characterId)) return [] as EntityMembership[];
       const { data, error } = await supabase
         .from("entity_memberships")
         .select("*")
@@ -192,6 +216,7 @@ export const groupLinksQuery = (groupId: string) =>
     staleTime: CACHE_STALE_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      if (isCanonOnlyId(groupId)) return [] as EntityMembership[];
       const { data, error } = await supabase
         .from("entity_memberships")
         .select("*")
@@ -228,8 +253,13 @@ export const entityRelationsQuery = queryOptions({
     // Codex ties win for every pair it covers, in every style (see src/lib/codex-canon.ts).
     const people = mergeCharacterCards(
       (chars.data ?? []) as Array<Pick<Entity, "id" | "name" | "alias" | "kind">>,
+      storyCharacterKey,
     );
-    return mergeRelationsWithCodex(rows, people) as EntityRelation[];
+    // canon characters without an archive card still get their Codex ties
+    return mergeRelationsWithCodex(rows, [
+      ...people,
+      ...canonOnlyStubs(people),
+    ]) as EntityRelation[];
   },
 });
 
@@ -241,6 +271,7 @@ export const characterRelationshipsQuery = (entityId: string) =>
     staleTime: CACHE_STALE_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      if (isCanonOnlyId(entityId)) return [] as CharacterRelationship[];
       const { data, error } = await supabase
         .from("character_relationships")
         .select("*")
@@ -265,6 +296,7 @@ export const childEntitiesQuery = (parentId: string) =>
     staleTime: CACHE_STALE_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      if (isCanonOnlyId(parentId)) return [] as Entity[];
       const { data, error } = await supabase
         .from("entities")
         .select(ENTITY_SUMMARY_COLUMNS)
@@ -288,6 +320,7 @@ export const notesQuery = (entityId: string) =>
     staleTime: CACHE_STALE_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      if (isCanonOnlyId(entityId)) return [] as LoreNote[];
       const allIds = [entityId, ...getMergedSecondaryIds(entityId)];
       const { data, error } = await supabase
         .from("lore_notes")
@@ -312,16 +345,22 @@ export const timelineQuery = queryOptions({
   gcTime: CACHE_GC_MS,
   refetchOnWindowFocus: false,
   queryFn: async () => {
-    const { data, error } = await supabase.from("timeline_events").select("*").order("sort_order");
+    const [{ data, error }, edits] = await Promise.all([
+      supabase.from("timeline_events").select("*").order("sort_order"),
+      readCodexEdits(),
+    ]);
     if (error) {
       if (
         (error as { code?: string }).code === "PGRST205" ||
         /timeline_events|schema cache|does not exist/i.test(error.message)
       )
-        return [];
+        return [] as TimelineEvent[];
       throw error;
     }
-    return data;
+    // One timeline for every style: the Codex Chronicle (with shared staff edits), then the
+    // archive's own events. Only readers who can read the archive timeline get either.
+    if (!data?.length && !edits) return [] as TimelineEvent[];
+    return mergeTimelineWithCodex(data ?? [], edits) as TimelineEvent[];
   },
 });
 

@@ -1,3 +1,4 @@
+import { ensureArchiveCard } from "@/lib/story-writes";
 import { JourneyLine } from "@/components/journey-line";
 import { seasonJourneyRows } from "@/lib/journey";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1468,10 +1469,11 @@ export function SeasonEditor({
     setBusy(true);
     let wroteEntity = false;
     try {
+      const entityId = await ensureArchiveCard(entity.id);
       const { data: fresh, error } = await supabase
         .from("entities")
         .select("stats,locked_fields,status,role")
-        .eq("id", entity.id)
+        .eq("id", entityId)
         .single();
       if (error) throw error;
 
@@ -1531,7 +1533,7 @@ export function SeasonEditor({
       } | null = null;
       if (nextStatus && prevStatus.toLowerCase() !== nextStatus.toLowerCase()) {
         const appended = appendStatusHistory(freshStats, {
-          entityId: entity.id,
+          entityId: entityId,
           entityName: entity.name,
           fromStatus: prevStatus || "Unrecorded",
           toStatus: nextStatus,
@@ -1574,14 +1576,14 @@ export function SeasonEditor({
       const { error: writeError } = await supabase
         .from("entities")
         .update(entityPatch as never)
-        .eq("id", entity.id);
+        .eq("id", entityId);
       if (writeError) throw writeError;
       wroteEntity = true;
 
       if (statusTransitionLogged) {
         initialStatusRef.current = statusTransitionLogged.toStatus;
         void logCharacterStatusUpdate({
-          entityId: entity.id,
+          entityId: entityId,
           entityName: entity.name,
           fromStatus: statusTransitionLogged.fromStatus,
           toStatus: statusTransitionLogged.toStatus,
@@ -1599,14 +1601,14 @@ export function SeasonEditor({
         const { error: delErr } = await supabase
           .from("character_abilities")
           .delete()
-          .in("entity_id", mergedIds)
+          .in("entity_id", [entityId, ...mergedIds.filter((x) => x !== entity.id)])
           .eq("series_id", seriesId)
           .eq("season_number", seasonNumber);
         if (delErr) throw delErr;
 
         const rowsToInsert = [
           ...newlyAcquired.map((a) => ({
-            entity_id: entity.id,
+            entity_id: entityId,
             series_id: seriesId,
             season_number: seasonNumber,
             ability_key: a.abilityKey,
@@ -1616,7 +1618,7 @@ export function SeasonEditor({
           ...carriedOver
             .filter((a) => !a.excluded && (a.hasSeasonOverride || a.level !== a.baseLevel))
             .map((a) => ({
-              entity_id: entity.id,
+              entity_id: entityId,
               series_id: seriesId,
               season_number: seasonNumber,
               ability_key: a.abilityKey,
@@ -1657,7 +1659,7 @@ export function SeasonEditor({
           } else {
             const { error: insSc } = await supabase.from("series_characters").insert({
               series_id: seriesId,
-              character_id: entity.id,
+              character_id: entityId,
               ...scPatch,
             });
             if (insSc) throw insSc;
@@ -1673,7 +1675,7 @@ export function SeasonEditor({
         if (delGlobalErr) throw delGlobalErr;
 
         const globalRows = activeAbilities.map((a) => ({
-          entity_id: entity.id,
+          entity_id: entityId,
           series_id: null,
           season_number: null,
           ability_key: a.abilityKey,

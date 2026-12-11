@@ -827,6 +827,7 @@ export const characterSeriesQuery = (characterId: string) =>
     staleTime: SERIES_STALE_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      if (characterId.startsWith("codex:")) return [];
       const allIds = [characterId, ...getMergedSecondaryIds(characterId)];
       const { data, error } = await supabase
         .from("series_characters")

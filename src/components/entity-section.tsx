@@ -1,3 +1,4 @@
+import { isCanonOnlyId } from "@/lib/story-dataset";
 import { seasonJourneyRows } from "@/lib/journey";
 import { JourneyLine } from "@/components/journey-line";
 import {
@@ -1986,6 +1987,11 @@ export function EntitySection({
 
   const doDelete = async () => {
     if (!isAdmin || !deleting || deletingBusy) return;
+    if (isCanonOnlyId(deleting.id)) {
+      toast.error(`${deleting.name} comes from the Codex canon and has no archive card to delete.`);
+      setDeleting(null);
+      return;
+    }
     setDeletingBusy(true);
     try {
       const { error } = await supabase.from("entities").delete().eq("id", deleting.id);
