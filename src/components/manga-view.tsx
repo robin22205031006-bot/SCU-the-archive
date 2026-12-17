@@ -52,6 +52,7 @@ import { RoleEmblemStrip, RoleMultiPicker } from "@/components/role-emblem";
 import { resolveEntityEmblemRoles } from "@/lib/role-emblems";
 import { syncEntityRoles } from "@/lib/role-sync";
 import { EntityLinks } from "@/components/entity-links";
+import { StoryDossierPanel } from "@/components/story-dossier-panel";
 import { CharacterRelationships, OrgHierarchy } from "@/components/lineage-panel";
 import { SeriesAppearances } from "@/components/series-appearances";
 import { SketchGallery } from "@/components/sketch-gallery";
@@ -1351,6 +1352,9 @@ export function MangaCharacterSpread({
             <MangaSpeechBubble speaker={`${e.name} // CANON DOSSIER`}>
               <p className="whitespace-pre-line">{stripMerged(e.description)}</p>
             </MangaSpeechBubble>
+          )}
+          {e.kind === "character" && (
+            <StoryDossierPanel entity={e} variant="manga" title="Story dossier // 人物記録" />
           )}
           {cleanNotes.map((n, i) =>
             i % 2 === 0 ? (

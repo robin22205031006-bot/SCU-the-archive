@@ -24,6 +24,8 @@ import { GroupGenreEmblem } from "@/components/group-emblem";
 import { RoleEmblemStrip, RoleMultiPicker } from "@/components/role-emblem";
 import { resolveEntityEmblemRoles, type EmblemRoleLabel } from "@/lib/role-emblems";
 import { syncEntityRoles } from "@/lib/role-sync";
+import { NamedAlongside } from "@/components/story-dossier-panel";
+import { useDossierVariant } from "@/hooks/use-dossier-variant";
 
 const MEMBERSHIP_STATUSES = ["Current", "Former"];
 
@@ -183,6 +185,7 @@ export function EntityLinks({
   const qc = useQueryClient();
   const isCharacter = entity.kind === "character";
   const isGroup = GROUP_LINK_KINDS.includes(entity.kind);
+  const variant = useDossierVariant();
   const [adding, setAdding] = useState(false);
   const [editingRolesId, setEditingRolesId] = useState<string | null>(null);
   const [savingRolesId, setSavingRolesId] = useState<string | null>(null);
@@ -350,6 +353,9 @@ export function EntityLinks({
             );
           })}
         </div>
+      )}
+      {isGroup && !isCharacter && (
+        <NamedAlongside group={entity} variant={variant} excludeIds={linkedIds} onOpen={onOpen} />
       )}
       {isAdmin && (
         <LinkEntityDialog

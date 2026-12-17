@@ -87,6 +87,8 @@ import {
   resolveEntityEmblemRoles,
 } from "@/lib/role-emblems";
 import { syncEntityRoles } from "@/lib/role-sync";
+import { readStoryDossier } from "@/lib/story-dossier";
+import { StoryDossierPanel } from "@/components/story-dossier-panel";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -180,6 +182,7 @@ export function NexusDossier({
     [e, season?.seriesId, season?.n, membership],
   );
   const sd = meta.sd;
+  const storyDossier = useMemo(() => readStoryDossier(e), [e]);
   const bloodline = meta.bloodline || null;
   const status = meta.status;
   const gender = meta.gender;
@@ -708,7 +711,10 @@ export function NexusDossier({
                   <p className="mb-2 text-[10px] uppercase tracking-[0.4em] text-accent">
                     {MENU.find((m) => m.key === menu)?.label} · {seasonLabel}
                   </p>
-                  {menu === "story" && (
+                  {menu === "story" && !season && storyDossier && (
+                    <StoryDossierPanel entity={e} variant="nexus" title="Story dossier" />
+                  )}
+                  {menu === "story" && (season || !storyDossier) && (
                     <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/90">
                       {sd.story ||
                         (season

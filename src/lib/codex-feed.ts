@@ -1,6 +1,13 @@
 import { isFamilyRel } from "@/lib/family";
 import { resolveCharacterStatusTimeline } from "@/lib/status-history";
 import { codexCastName, isFreshArchiveRow } from "@/lib/codex-canon";
+import {
+  charactersNamingGroup,
+  codexNameForTarget,
+  createCharacterResolver,
+  readStoryDossier,
+  relationshipLinks,
+} from "@/lib/story-dossier";
 import { lookupAbility } from "@/lib/abilities";
 import {
   ABILITY_RANK_META,
@@ -78,6 +85,22 @@ export interface CodexFeedGroup {
   name: string;
   kind: string;
   members: string[];
+  /** Characters whose records name this group (src/lib/story-dossier.ts), not memberships. */
+  named?: string[] | undefined;
+}
+/** One section of the narrative story dossier (src/lib/story-dossier.ts). */
+export interface CodexFeedStorySection {
+  key: string;
+  label: string;
+  text: string;
+  items: string[];
+  /** Relationship entries as text runs; `to` is the Codex name of a linked character. */
+  links?: Array<Array<{ t: string; to?: string | undefined }>> | undefined;
+}
+export interface CodexFeedStory {
+  summary?: string | undefined;
+  status?: string | undefined;
+  sections: CodexFeedStorySection[];
 }
 export interface CodexFeedRanks {
   /** ability name -> rank 1..5 across the whole story */
@@ -145,6 +168,8 @@ export interface CodexFeed {
   characters: CodexFeedCharacter[];
   abilities: CodexFeedAbility[];
   dossiers: Record<string, { seasons: CodexFeedSeason[] }>;
+  /** Narrative story dossier per character (Origin, Relationships, Key events...). */
+  story?: Record<string, CodexFeedStory>;
   relations: CodexFeedRelation[];
   /** Every character-to-character bond (the Nexus constellation's conduits). */
   bonds: CodexFeedBond[];
@@ -490,7 +515,37 @@ export function buildCodexFeed({
   const rels: CodexFeedRelation[] = [];
   const bonds: CodexFeedBond[] = [];
   const groupOut: CodexFeedGroup[] = [];
+  const storyOut: Record<string, CodexFeedStory> = {};
   if (!masked.characters) {
+    const people = entities
+      .filter((e) => (!e.kind || e.kind === "character") && e.name?.trim())
+      .map((e) => ({ ...e, id: e.id ?? e.name, kind: "character" }));
+    const resolve = createCharacterResolver(people);
+    for (const e of people) {
+      const d = readStoryDossier(e);
+      if (!d) continue;
+      storyOut[e.name.trim()] = {
+        summary: clip(d.summary, 1600) || undefined,
+        status: clip(d.status, 40) || undefined,
+        sections: d.sections.map((sec) => ({
+          key: sec.key,
+          label: clip(sec.label, 40),
+          text: clip(sec.text, 2400),
+          items: sec.items.slice(0, 40).map((x) => clip(x, 600)),
+          links:
+            sec.key === "relationships"
+              ? relationshipLinks(sec, resolve, e.id)
+                  .slice(0, 40)
+                  .map((entry) =>
+                    entry.map((seg) => ({
+                      t: seg.text,
+                      to: seg.target ? codexNameForTarget(seg.target) : undefined,
+                    })),
+                  )
+              : undefined,
+        })),
+      };
+    }
     const bondSeen = new Set<string>();
     for (const r of relations) {
       const a = nameById.get(r.source_id);
@@ -520,9 +575,18 @@ export function buildCodexFeed({
     for (const g of groups) {
       const name = g.name?.trim();
       if (!g.id || !name || !g.kind || g.kind === "character") continue;
-      const m = members.get(g.id);
-      if (!m?.length) continue;
-      groupOut.push({ name: clip(name, 80), kind: g.kind, members: m.slice(0, 200) });
+      const m = members.get(g.id) ?? [];
+      const named = charactersNamingGroup(g, people)
+        .map((c) => c.name)
+        .filter((x) => !m.includes(x))
+        .slice(0, 60);
+      if (!m.length && !named.length) continue;
+      groupOut.push({
+        name: clip(name, 80),
+        kind: g.kind,
+        members: m.slice(0, 200),
+        ...(named.length ? { named } : {}),
+      });
     }
   }
   const eventOut: CodexFeedEvent[] = masked.archive
@@ -549,6 +613,7 @@ export function buildCodexFeed({
     characters,
     abilities: abilityOut,
     dossiers,
+    story: storyOut,
     relations: rels,
     bonds,
     groups: groupOut,

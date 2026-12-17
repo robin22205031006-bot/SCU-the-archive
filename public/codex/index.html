@@ -2666,6 +2666,14 @@ html[data-motion="off"] .cxw-spin{animation:none}
 .cxrel{margin-top:16px}
 .cxrel-g{margin-top:8px}
 .cxrel-g small{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+/* story dossier (static text, no motion) */
+.cxsd{margin-top:18px}
+.cxsd-sum{margin:6px 0 10px;font-style:italic;color:var(--ink);line-height:1.55}
+.cxsd-s{margin-top:12px;padding-left:12px;border-left:2px solid color-mix(in srgb,var(--c1) 45%,transparent)}
+.cxsd-s small{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.cxsd-p{margin:0;line-height:1.55}
+.cxsd-l{margin:0;padding-left:18px;display:grid;gap:4px;line-height:1.5}
+.cxsd-q{margin:4px 0 0;padding:6px 10px;border-radius:10px;background:var(--panel2);font-style:italic}
 .cxmask{margin-top:12px;padding:8px 12px;border-radius:12px;border:1px dashed var(--line);background:var(--panel2)}
 
 /* ---- status history chain ---- */
@@ -4119,7 +4127,9 @@ html[data-motion="off"] body.cx-cine .cxb-bg::after {
       factRow("Gender", s.gender) +
       factRow("Philosophy", s.philosophy) +
       "</div>" +
-      (s.story ? '<p class="desc cxd-story">' + escH(s.story) + "</p>" : "")
+      (s.story && !(s.key === "all" && storyFor(curChar))
+        ? '<p class="desc cxd-story">' + escH(s.story) + "</p>"
+        : "")
     );
   }
   function animateGauges(root, st) {
@@ -4633,13 +4643,77 @@ html[data-motion="off"] body.cx-cine .cxb-bg::after {
     var box = document.querySelector("#sheet .cxd");
     if (box) box.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
   });
+  /** Narrative story dossier (shared parser src/lib/story-dossier.ts, sent in the feed). */
+  function storyFor(n) {
+    var f = feed();
+    if (!f || !f.story) return null;
+    if (f.story[n]) return f.story[n];
+    var map = window.__codexNameMap || {};
+    for (var app in map) if (map[app] === n && f.story[app]) return f.story[app];
+    return null;
+  }
+  function storySegHTML(entry) {
+    return entry
+      .map(function (sg) {
+        return sg.to && !sealed(sg.to)
+          ? '<button type="button" class="nmb" data-cxch="' + escH(sg.to) + '">' + escH(sg.t) + "</button>"
+          : escH(sg.t);
+      })
+      .join("");
+  }
+  function storyHTML(n) {
+    var d = storyFor(n);
+    if (!d || (!d.summary && !(d.sections || []).length)) return "";
+    var body = (d.sections || [])
+      .map(function (sec) {
+        var inner;
+        if (sec.key === "quotes") {
+          inner = sec.items
+            .map(function (q) {
+              return '<blockquote class="cxsd-q">' + escH(q) + "</blockquote>";
+            })
+            .join("");
+        } else if (sec.links && sec.links.length) {
+          inner =
+            '<ul class="cxsd-l">' +
+            sec.links
+              .map(function (e) {
+                return "<li>" + storySegHTML(e) + "</li>";
+              })
+              .join("") +
+            "</ul>";
+        } else if (sec.items && sec.items.length > 1) {
+          inner =
+            '<ul class="cxsd-l">' +
+            sec.items
+              .map(function (x) {
+                return "<li>" + escH(x) + "</li>";
+              })
+              .join("") +
+            "</ul>";
+        } else {
+          inner = '<p class="cxsd-p">' + escH(sec.text) + "</p>";
+        }
+        return '<div class="cxsd-s"><small>' + escH(sec.label) + "</small>" + inner + "</div>";
+      })
+      .join("");
+    return (
+      '<section class="sec cxsd" aria-label="Story dossier"><h4>Story dossier</h4>' +
+      (d.summary ? '<p class="cxsd-sum">' + escH(d.summary) + "</p>" : "") +
+      body +
+      (d.status
+        ? '<div class="cxsd-s"><small>Status</small><p class="cxsd-p">' + escH(d.status) + "</p></div>"
+        : "") +
+      "</section>"
+    );
+  }
   function paintSheetExtras(name) {
     var sheet = $id("sheet");
-    if (!sheet || sheet.querySelector(".sealedbox") || sheet.querySelector(".cxrel,.cxst,.cxmask")) return;
+    if (!sheet || sheet.querySelector(".sealedbox") || sheet.querySelector(".cxrel,.cxst,.cxmask,.cxsd")) return;
     var f = feed();
     var anchor = sheet.querySelector(".cxd") || sheet.querySelector(".desc");
     if (!anchor) return;
-    var html = statusHTML(name);
+    var html = storyHTML(name) + statusHTML(name);
     var groups = relationsFor(name);
     if (groups.length) {
       html +=
@@ -5655,6 +5729,64 @@ html[data-motion="off"] body.cx-cine .cxb-bg::after {
       deco(document.body);
     });
   }).observe(document.body, { childList: true, subtree: true });
+  // Organization detail: add the archive's members and the characters whose records name the
+  // group (shared helper src/lib/story-dossier.ts, sent in feed.groups), never invented members.
+  if (typeof orgDetail === "function" && !orgDetail.__cxOrg) {
+    var _orgDetail = orgDetail;
+    var orgKey = function (s) {
+      return String(s || "")
+        .toLowerCase()
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/^the\s+/, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    };
+    // eslint-disable-next-line no-global-assign
+    orgDetail = function (id) {
+      _orgDetail(id);
+      try {
+        var o = (typeof ORGS === "function" ? ORGS() : []).find(function (x) {
+          return x.id === id;
+        });
+        var f = feed();
+        if (!o || !f || !f.groups) return;
+        var keys = [o.name].concat(o.aka || []).map(orgKey);
+        var g = f.groups.find(function (x) {
+          return keys.indexOf(orgKey(x.name)) >= 0;
+        });
+        var box = document.querySelector("#slide .mbox .list") || (typeof SLIDE !== "undefined" && SLIDE.querySelector(".list"));
+        if (!g || !box) return;
+        var shown = {};
+        box.querySelectorAll("[data-xc]").forEach(function (b) {
+          shown[b.dataset.xc] = 1;
+        });
+        var chips = function (names) {
+          return names
+            .map(cxName)
+            .filter(function (n, i, a) {
+              return n && !shown[n] && !sealed(n) && a.indexOf(n) === i;
+            })
+            .map(function (n) {
+              shown[n] = 1;
+              return '<button class="chip" data-xc="' + escH(n) + '">' + escH(n) + "</button>";
+            });
+        };
+        var mem = chips(g.members || []);
+        var named = chips(g.named || []);
+        var html =
+          (mem.length ? '<h4 class="xh">Members in the archive</h4><div class="chips">' + mem.join("") + "</div>" : "") +
+          (named.length
+            ? '<h4 class="xh">Named in character records</h4><div class="chips">' +
+              named.join("") +
+              '</div><p class="note">From the canon and character records, not a confirmed membership.</p>'
+            : "");
+        if (!html) return;
+        box.insertAdjacentHTML("beforeend", html);
+        if (typeof wireDesk === "function" && typeof SLIDE !== "undefined") wireDesk(SLIDE);
+      } catch (e) {}
+    };
+    orgDetail.__cxOrg = true;
+  }
   deco(document.body);
 })();
 

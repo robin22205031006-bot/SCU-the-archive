@@ -89,6 +89,8 @@ import { getCombatStats } from "@/lib/combat-stats";
 import { NexusExplorer } from "./nexus-explorer";
 import { NexusView } from "./nexus-view";
 import { useUiStyle } from "@/lib/ui-style";
+import { NamedAlongside, StoryDossierPanel } from "@/components/story-dossier-panel";
+import { useDossierVariant } from "@/hooks/use-dossier-variant";
 import { UiStylePicker } from "@/components/ui-style-picker";
 import { StatusTooltip } from "@/components/status-tooltip";
 import { StatusHistoryTimeline } from "@/components/status-history-timeline";
@@ -379,6 +381,7 @@ function DetailOverlay({
 }) {
   const { motionActive, spec } = useAppMotion();
   const qc = useQueryClient();
+  const dossierVariant = useDossierVariant();
   useAbilityRegistryVersion();
   const { data: notes } = useQuery(notesQuery(e.id));
   const rawStats = (e.stats as Record<string, unknown>) ?? {};
@@ -1024,6 +1027,9 @@ function DetailOverlay({
               );
             })()}
           {dossierTab === "lore" && e.description && <DescriptionBlock text={e.description} />}
+          {dossierTab === "lore" && e.kind === "character" && (
+            <StoryDossierPanel entity={e} variant={dossierVariant} />
+          )}
           {dossierTab === "lore" && combat && (
             <div className="relative overflow-hidden rounded-xl border border-white/10 bg-secondary/20 p-4">
               <AbilityCardCanvas
@@ -2863,6 +2869,7 @@ function NexusEntityDetail({
       <p className="whitespace-pre-line text-sm leading-relaxed">
         {e.description || "No description recorded."}
       </p>
+      {e.kind !== "character" && <NamedAlongside group={e} variant="nexus" />}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => onOpen(e.id)}>
           <BookOpen className="h-4 w-4" /> Full dossier

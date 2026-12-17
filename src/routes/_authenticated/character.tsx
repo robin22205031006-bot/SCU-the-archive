@@ -56,6 +56,8 @@ import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { LoreBreadcrumb } from "@/components/lore-breadcrumb";
 import { useIsManga } from "@/hooks/use-ui-mode";
 import { MangaCharacterSpread } from "@/components/manga-view";
+import { StoryDossierPanel } from "@/components/story-dossier-panel";
+import { useDossierVariant } from "@/hooks/use-dossier-variant";
 
 export const Route = createFileRoute("/_authenticated/character")({
   validateSearch: (
@@ -342,6 +344,7 @@ function ClassicDossier() {
   const isStaff = useIsStaff();
   const ui = useUiToggles();
   const { motionActive: animOn } = useAppMotion();
+  const dossierVariant = useDossierVariant();
   const abilityCtx = useOptionalAbilityContext();
   const [tab, setTab] = useState<Tab>("powers");
   const [openSeries, setOpenSeries] = useState<string | null>(null);
@@ -1035,6 +1038,9 @@ function ClassicDossier() {
                         </button>
                       )}
                     </div>
+                  )}
+                  {e.kind === "character" && (
+                    <StoryDossierPanel entity={e} variant={dossierVariant} />
                   )}
                   {scopedNotes.map((n) => (
                     <div key={n.id} className="border-l-2 border-accent/60 pl-3 text-sm">
