@@ -252,7 +252,9 @@
         if (!(f && f.staff)) row.remove();
         else {
           var i = row.querySelector("i");
-          if (i) i.textContent = "Local Codex edits on this device. Archive writes stay in the app's admin.";
+          if (i)
+            i.textContent =
+              "Local Codex edits on this device. Archive writes stay in the app's admin.";
         }
       }
     });
@@ -381,16 +383,17 @@
     splitAbilities(s.abilities).show.forEach(function (x) {
       if (used[x.n]) return;
       used[x.n] = 1;
-      items.push({ name: x.n, sub: "No profile recorded for this ability", stats: null, key: x.key });
+      items.push({
+        name: x.n,
+        sub: "No profile recorded for this ability",
+        stats: null,
+        key: x.key,
+      });
     });
     return items.slice(0, 16);
   }
   function wheelHTML(s) {
-    var base = s.stats.length
-      ? s.stats
-      : s.profiles && s.profiles[0]
-        ? s.profiles[0].stats
-        : [];
+    var base = s.stats.length ? s.stats : s.profiles && s.profiles[0] ? s.profiles[0].stats : [];
     if (!base.length) return "";
     var n = base.length;
     var R = 100;
@@ -405,16 +408,30 @@
     base.forEach(function (x, i) {
       var ang = (360 / n) * i;
       var rad = ((ang - 90) * Math.PI) / 180;
-      spokes += '<line class="cxw-spoke" x1="0" y1="0" x2="' + (R * Math.cos(rad)).toFixed(1) + '" y2="' + (R * Math.sin(rad)).toFixed(1) + '"/>';
+      spokes +=
+        '<line class="cxw-spoke" x1="0" y1="0" x2="' +
+        (R * Math.cos(rad)).toFixed(1) +
+        '" y2="' +
+        (R * Math.sin(rad)).toFixed(1) +
+        '"/>';
       petals +=
-        '<g transform="rotate(' + ang.toFixed(2) + ')" data-k="' + escH(x.key) + '">' +
+        '<g transform="rotate(' +
+        ang.toFixed(2) +
+        ')" data-k="' +
+        escH(x.key) +
+        '">' +
         '<path class="cxw-petal" d="M0 -22 L 10.5 -52 L 0 -100 L -10.5 -52 Z"/>' +
         '<circle class="cxw-tip" r="3.6" cy="-22"/></g>';
       var lx = 119 * Math.cos(rad);
       var ly = 119 * Math.sin(rad);
       labels +=
-        '<text class="cxw-lab" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" dominant-baseline="central">' +
-        escH(SHORT[x.key] || String(x.label).split(" ")[0]) + "</text>";
+        '<text class="cxw-lab" x="' +
+        lx.toFixed(1) +
+        '" y="' +
+        ly.toFixed(1) +
+        '" text-anchor="middle" dominant-baseline="central">' +
+        escH(SHORT[x.key] || String(x.label).split(" ")[0]) +
+        "</text>";
     });
     var items = profileItems(s);
     var gems = items
@@ -428,24 +445,47 @@
           }
         }
         if (!svg)
-          svg = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7z" fill="currentColor"/></svg>';
+          svg =
+            '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7z" fill="currentColor"/></svg>';
         return (
-          '<button type="button" class="cxc-i" role="option" data-cxp="' + i + '" aria-selected="' + (i === 0) +
-          '" tabindex="' + (i === 0 ? 0 : -1) + '"><span class="cxc-g">' + svg + "</span><small>" + escH(it.name) + "</small></button>"
+          '<button type="button" class="cxc-i" role="option" data-cxp="' +
+          i +
+          '" aria-selected="' +
+          (i === 0) +
+          '" tabindex="' +
+          (i === 0 ? 0 : -1) +
+          '"><span class="cxc-g">' +
+          svg +
+          "</span><small>" +
+          escH(it.name) +
+          "</small></button>"
         );
       })
       .join("");
     return (
-      '<div class="cxw" data-n="' + n + '">' +
+      '<div class="cxw" data-n="' +
+      n +
+      '">' +
       '<div class="cxw-stage"><svg class="cxw-svg" viewBox="-140 -140 280 280" role="img" aria-label="Stat wheel">' +
-      '<g class="cxw-spin">' + rings + spokes + "</g>" + petals +
-      '<circle class="cxw-hub" r="21"/>' + labels +
+      '<g class="cxw-spin">' +
+      rings +
+      spokes +
+      "</g>" +
+      petals +
+      '<circle class="cxw-hub" r="21"/>' +
+      labels +
       '<text class="cxw-avg" x="0" y="-3" text-anchor="middle" dominant-baseline="central">0</text>' +
       '<text class="cxw-avgl" x="0" y="12" text-anchor="middle">INDEX</text></svg></div>' +
       '<div class="cxc"><button type="button" class="cxc-a" data-cxa="-1" aria-label="Previous profile">‹</button>' +
-      '<div class="cxc-t" role="listbox" aria-label="Stat profile">' + gems + "</div>" +
+      '<div class="cxc-t" role="listbox" aria-label="Stat profile">' +
+      gems +
+      "</div>" +
       '<button type="button" class="cxc-a" data-cxa="1" aria-label="Next profile">›</button></div>' +
-      '<div class="cxc-cap" aria-live="polite"><b>' + escH(items[0].name) + "</b><small>" + escH(items[0].sub) + "</small></div></div>"
+      '<div class="cxc-cap" aria-live="polite"><b>' +
+      escH(items[0].name) +
+      "</b><small>" +
+      escH(items[0].sub) +
+      "</small></div></div>"
     );
   }
   /** Which season the ghost marks compare against: the chosen one, else the previous, else the next. */
@@ -484,29 +524,86 @@
     pts.forEach(function (v, j) {
       if (v != null) line.push(px(j).toFixed(1) + "," + py(v).toFixed(1));
     });
-    var area = "M" + line[0] + " L" + line.join(" L") + " L" + line[line.length - 1].split(",")[0] + "," + (H - 18) + " L" + line[0].split(",")[0] + "," + (H - 18) + " Z";
+    var area =
+      "M" +
+      line[0] +
+      " L" +
+      line.join(" L") +
+      " L" +
+      line[line.length - 1].split(",")[0] +
+      "," +
+      (H - 18) +
+      " L" +
+      line[0].split(",")[0] +
+      "," +
+      (H - 18) +
+      " Z";
     var cur = pts[i] == null ? null : { x: px(i), y: py(pts[i]) };
     return (
       '<div class="cxtr"><div class="cxtr-h"><h4>Ascension line</h4><span>Power index by season</span></div>' +
-      '<svg class="cxtr-svg" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="Power index across seasons">' +
-      '<line class="cxtr-base" x1="12" x2="' + (W - 12) + '" y1="' + (H - 18) + '" y2="' + (H - 18) + '"/>' +
-      '<path class="cxtr-area" d="' + area + '"/>' +
-      '<polyline class="cxtr-line" points="' + line.join(" ") + '"/>' +
+      '<svg class="cxtr-svg" viewBox="0 0 ' +
+      W +
+      " " +
+      H +
+      '" role="group" aria-label="Power index across seasons">' +
+      '<line class="cxtr-base" x1="12" x2="' +
+      (W - 12) +
+      '" y1="' +
+      (H - 18) +
+      '" y2="' +
+      (H - 18) +
+      '"/>' +
+      '<path class="cxtr-area" d="' +
+      area +
+      '"/>' +
+      '<polyline class="cxtr-line" points="' +
+      line.join(" ") +
+      '"/>' +
       pts
         .map(function (v, j) {
           if (v == null) return "";
           var cls = "cxtr-pt" + (j === ci ? " vs" : "");
           return (
-            '<g class="' + cls + '" data-cxtrend="' + j + '" role="button" tabindex="0" aria-label="' +
-            escH(d.seasons[j].label) + ", index " + v + '"><circle class="cxtr-hit" cx="' + px(j).toFixed(1) + '" cy="' + py(v).toFixed(1) +
-            '" r="14"/><circle class="cxtr-dot" cx="' + px(j).toFixed(1) + '" cy="' + py(v).toFixed(1) + '" r="4"/>' +
-            '<text class="cxtr-v" x="' + px(j).toFixed(1) + '" y="' + (py(v) - 9).toFixed(1) + '" text-anchor="middle">' + v + "</text>" +
-            '<text class="cxtr-l" x="' + px(j).toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle">' + escH(d.seasons[j].label.replace(/^Season\s*/i, "S")) + "</text></g>"
+            '<g class="' +
+            cls +
+            '" data-cxtrend="' +
+            j +
+            '" role="button" tabindex="0" aria-label="' +
+            escH(d.seasons[j].label) +
+            ", index " +
+            v +
+            '"><circle class="cxtr-hit" cx="' +
+            px(j).toFixed(1) +
+            '" cy="' +
+            py(v).toFixed(1) +
+            '" r="14"/><circle class="cxtr-dot" cx="' +
+            px(j).toFixed(1) +
+            '" cy="' +
+            py(v).toFixed(1) +
+            '" r="4"/>' +
+            '<text class="cxtr-v" x="' +
+            px(j).toFixed(1) +
+            '" y="' +
+            (py(v) - 9).toFixed(1) +
+            '" text-anchor="middle">' +
+            v +
+            "</text>" +
+            '<text class="cxtr-l" x="' +
+            px(j).toFixed(1) +
+            '" y="' +
+            (H - 5) +
+            '" text-anchor="middle">' +
+            escH(d.seasons[j].label.replace(/^Season\s*/i, "S")) +
+            "</text></g>"
           );
         })
         .join("") +
       (cur
-        ? '<g class="cxtr-cur" data-x="' + cur.x.toFixed(1) + '" data-y="' + cur.y.toFixed(1) + '"><rect x="-7" y="-7" width="14" height="14" rx="2" transform="rotate(45)"/></g>'
+        ? '<g class="cxtr-cur" data-x="' +
+          cur.x.toFixed(1) +
+          '" data-y="' +
+          cur.y.toFixed(1) +
+          '"><rect x="-7" y="-7" width="14" height="14" rx="2" transform="rotate(45)"/></g>'
         : "") +
       "</svg></div>"
     );
@@ -560,7 +657,9 @@
       .join("");
     return (
       '<div class="cxd-id">' +
-      (s.codename ? '<div class="cxd-cn"><small>Codename</small><b>' + escH(s.codename) + "</b></div>" : "") +
+      (s.codename
+        ? '<div class="cxd-cn"><small>Codename</small><b>' + escH(s.codename) + "</b></div>"
+        : "") +
       '<div class="cxd-meta">' +
       (s.status
         ? '<span class="cxd-st" style="--sc:' + sc + '"><i></i>' + escH(s.status) + "</span>"
@@ -690,17 +789,26 @@
       var k = g.dataset.k;
       var path = g.querySelector(".cxw-petal");
       var tip = g.querySelector(".cxw-tip");
-      petals[k] = new Spring(st.pet[k] || 0, function (v) {
-        var p = Math.max(0, Math.min(1.08, v / 100));
-        path.style.transform = "scale(" + (0.55 + 0.45 * Math.min(1, p)).toFixed(4) + "," + p.toFixed(4) + ")";
-        tip.style.transform = "translateY(" + (-78 * p).toFixed(2) + "px)";
-        tip.style.opacity = p < 0.02 ? "0" : "1";
-      }, { k: 150, c: 17 });
+      petals[k] = new Spring(
+        st.pet[k] || 0,
+        function (v) {
+          var p = Math.max(0, Math.min(1.08, v / 100));
+          path.style.transform =
+            "scale(" + (0.55 + 0.45 * Math.min(1, p)).toFixed(4) + "," + p.toFixed(4) + ")";
+          tip.style.transform = "translateY(" + (-78 * p).toFixed(2) + "px)";
+          tip.style.opacity = p < 0.02 ? "0" : "1";
+        },
+        { k: 150, c: 17 },
+      );
     });
     var cur = 0;
-    var avgSp = new Spring(0, function (v) {
-      avgT.textContent = String(Math.round(v));
-    }, { k: 160, c: 20 });
+    var avgSp = new Spring(
+      0,
+      function (v) {
+        avgT.textContent = String(Math.round(v));
+      },
+      { k: 160, c: 20 },
+    );
     var apply = function (idx, focus) {
       cur = idx;
       var it = items[idx];
@@ -789,14 +897,24 @@
     var x = on.offsetLeft;
     var w = on.offsetWidth;
     if (!st.lx || instant) {
-      st.lx = new Spring(x, function (v) {
-        st._x = v;
-        lens.style.transform = "translateX(" + v.toFixed(2) + "px) scaleX(" + ((st._w || w) / 100).toFixed(4) + ")";
-      }, { k: 260, c: 26 });
-      st.lw = new Spring(w, function (v) {
-        st._w = v;
-        lens.style.transform = "translateX(" + (st._x || x).toFixed(2) + "px) scaleX(" + (v / 100).toFixed(4) + ")";
-      }, { k: 260, c: 26 });
+      st.lx = new Spring(
+        x,
+        function (v) {
+          st._x = v;
+          lens.style.transform =
+            "translateX(" + v.toFixed(2) + "px) scaleX(" + ((st._w || w) / 100).toFixed(4) + ")";
+        },
+        { k: 260, c: 26 },
+      );
+      st.lw = new Spring(
+        w,
+        function (v) {
+          st._w = v;
+          lens.style.transform =
+            "translateX(" + (st._x || x).toFixed(2) + "px) scaleX(" + (v / 100).toFixed(4) + ")";
+        },
+        { k: 260, c: 26 },
+      );
       return;
     }
     st.lx.to(x);
@@ -823,7 +941,9 @@
     var html =
       '<section class="sec cxd" aria-label="Season dossier"><div class="cxd-head"><h4>Season dossier</h4>' +
       (d.seasons.length > 1
-        ? '<button class="cxd-cmp" type="button" aria-pressed="' + st.cmp + '"><i></i>Compare</button>'
+        ? '<button class="cxd-cmp" type="button" aria-pressed="' +
+          st.cmp +
+          '"><i></i>Compare</button>'
         : "") +
       '</div><div class="cxr" role="tablist" aria-label="Seasons"><span class="cxr-lens" aria-hidden="true"></span>' +
       d.seasons
@@ -872,14 +992,22 @@
         var put = function () {
           cur.style.transform = "translate(" + ox.toFixed(2) + "px," + oy.toFixed(2) + "px)";
         };
-        new Spring(fx, function (v) {
-          ox = v;
-          put();
-        }, { k: 190, c: 20 }).to(tx);
-        new Spring(fy, function (v) {
-          oy = v;
-          put();
-        }, { k: 190, c: 20 }).to(ty);
+        new Spring(
+          fx,
+          function (v) {
+            ox = v;
+            put();
+          },
+          { k: 190, c: 20 },
+        ).to(tx);
+        new Spring(
+          fy,
+          function (v) {
+            oy = v;
+            put();
+          },
+          { k: 190, c: 20 },
+        ).to(ty);
         st.trX = tx;
         st.trY = ty;
       }
@@ -993,16 +1121,25 @@
     var cx = prev ? prev.x : x;
     var cw = prev ? prev.w : w;
     var paint = function () {
-      ind.style.transform = "translateX(" + cx.toFixed(2) + "px) scaleX(" + (cw / 100).toFixed(4) + ")";
+      ind.style.transform =
+        "translateX(" + cx.toFixed(2) + "px) scaleX(" + (cw / 100).toFixed(4) + ")";
     };
-    var sx = new Spring(cx, function (v) {
-      cx = v;
-      paint();
-    }, { k: 300, c: 28 });
-    var sw = new Spring(cw, function (v) {
-      cw = v;
-      paint();
-    }, { k: 300, c: 28 });
+    var sx = new Spring(
+      cx,
+      function (v) {
+        cx = v;
+        paint();
+      },
+      { k: 300, c: 28 },
+    );
+    var sw = new Spring(
+      cw,
+      function (v) {
+        cw = v;
+        paint();
+      },
+      { k: 300, c: 28 },
+    );
     sx.to(x);
     sw.to(w);
     segMem.set(key, { x: x, w: w });
@@ -1020,9 +1157,13 @@
     dial.dataset.cxDial = "1";
     var hnd = dial.querySelector("b");
     if (!hnd) return;
-    var sp = new Spring(1, function (v) {
-      hnd.style.transform = "scale(" + v.toFixed(4) + ")";
-    }, { k: 380, c: 18 });
+    var sp = new Spring(
+      1,
+      function (v) {
+        hnd.style.transform = "scale(" + v.toFixed(4) + ")";
+      },
+      { k: 380, c: 18 },
+    );
     dial.addEventListener("pointerdown", function () {
       sp.to(1.45);
     });
@@ -1113,7 +1254,7 @@
         .map(function (x, i) {
           var tag = x.season ? "button" : "div";
           return (
-            "<li class=\"cxst-step tone-" +
+            '<li class="cxst-step tone-' +
             toneOf(x.status) +
             (x.transition ? " chg" : "") +
             '" style="--i:' +
@@ -1131,9 +1272,7 @@
             "</small><b>" +
             escH(x.status) +
             "</b>" +
-            (x.transition && x.from
-              ? '<em class="cxst-from">from ' + escH(x.from) + "</em>"
-              : "") +
+            (x.transition && x.from ? '<em class="cxst-from">from ' + escH(x.from) + "</em>" : "") +
             "</" +
             tag +
             "></li>"
@@ -1156,7 +1295,9 @@
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest("[data-cxseason]") : null;
     if (!b) return;
-    var pill = document.querySelector('#sheet .cxr-p[data-key="' + CSS.escape(b.dataset.cxseason) + '"]');
+    var pill = document.querySelector(
+      '#sheet .cxr-p[data-key="' + CSS.escape(b.dataset.cxseason) + '"]',
+    );
     if (!pill) return;
     pill.click();
     var box = document.querySelector("#sheet .cxd");
@@ -1175,7 +1316,11 @@
     return entry
       .map(function (sg) {
         return sg.to && !sealed(sg.to)
-          ? '<button type="button" class="nmb" data-cxch="' + escH(sg.to) + '">' + escH(sg.t) + "</button>"
+          ? '<button type="button" class="nmb" data-cxch="' +
+              escH(sg.to) +
+              '">' +
+              escH(sg.t) +
+              "</button>"
           : escH(sg.t);
       })
       .join("");
@@ -1221,14 +1366,21 @@
       (d.summary ? '<p class="cxsd-sum">' + escH(d.summary) + "</p>" : "") +
       body +
       (d.status
-        ? '<div class="cxsd-s"><small>Status</small><p class="cxsd-p">' + escH(d.status) + "</p></div>"
+        ? '<div class="cxsd-s"><small>Status</small><p class="cxsd-p">' +
+          escH(d.status) +
+          "</p></div>"
         : "") +
       "</section>"
     );
   }
   function paintSheetExtras(name) {
     var sheet = $id("sheet");
-    if (!sheet || sheet.querySelector(".sealedbox") || sheet.querySelector(".cxrel,.cxst,.cxmask,.cxsd")) return;
+    if (
+      !sheet ||
+      sheet.querySelector(".sealedbox") ||
+      sheet.querySelector(".cxrel,.cxst,.cxmask,.cxsd")
+    )
+      return;
     var f = feed();
     var anchor = sheet.querySelector(".cxd") || sheet.querySelector(".desc");
     if (!anchor) return;
@@ -1260,7 +1412,12 @@
           .join("") +
         "</section>";
     }
-    if (f && f.masked && (f.masked.characters || f.masked.series) && !sheet.querySelector(".cxmask")) {
+    if (
+      f &&
+      f.masked &&
+      (f.masked.characters || f.masked.series) &&
+      !sheet.querySelector(".cxmask")
+    ) {
       html +=
         '<p class="note cxmask" role="status">Some archive details (status, role, abilities, seasons and family) are hidden by the spoiler mask.</p>';
     }
@@ -1272,6 +1429,35 @@
     var n = b.dataset.cxch;
     if (typeof openCharacter === "function") openCharacter(n);
   });
+  /* A tap on a character must always open their sheet: if any renderer throws (stale
+   * device-local data, an unexpected archive record), log it and still show the person. */
+  if (typeof openCharacter === "function") {
+    var _openChar = openCharacter;
+    // eslint-disable-next-line no-global-assign
+    openCharacter = function (n) {
+      try {
+        return _openChar.apply(this, arguments);
+      } catch (e) {
+        if (window.console) console.warn("[codex] character sheet fallback", e);
+        var sh = document.getElementById("sheet");
+        if (!sh) return;
+        if (!sh.querySelector(".sh-top")) {
+          sh.innerHTML =
+            '<div class="grip"></div><div class="sh-top"><span class="tile ch"></span><div><h3>' +
+            escH(n) +
+            '</h3></div></div><p class="note">Some details could not be shown.</p><div class="row"><button class="btn" id="bClose">Close</button></div>';
+        }
+        try {
+          showSh();
+        } catch (e2) {
+          sh.hidden = false;
+          var bk = document.getElementById("sheetBack");
+          if (bk) bk.hidden = false;
+          sh.scrollTop = 0;
+        }
+      }
+    };
+  }
   /** Swap the glyph for the portrait in cast tiles and the sheet header (HTML only, never inside SVG graphs). */
   function swapPortrait(tile, name) {
     var url = window.__codexPortrait && window.__codexPortrait[name];
@@ -1332,7 +1518,16 @@
   ];
   var BOND_COL = { 1: "#E5544A", 2: "#7FA8DC", 3: "#F2A15A" };
   var TYPE_COL = { blood: "#E5544A", bond: "#7FA8DC", contract: "#B79CFF", conflict: "#F2A15A" };
-  var SYM = { Brothers: 1, Siblings: 1, Twins: 1, Married: 1, "Oldest friends": 1, "Fell in love": 1, Sisters: 1, Cousins: 1 };
+  var SYM = {
+    Brothers: 1,
+    Siblings: 1,
+    Twins: 1,
+    Married: 1,
+    "Oldest friends": 1,
+    "Fell in love": 1,
+    Sisters: 1,
+    Cousins: 1,
+  };
   var bondsCenter = null;
   var bondsHide = {};
   function ringOfType(t) {
@@ -1340,7 +1535,12 @@
   }
   /** Archive bond types mapped onto the Codex's four edge types. */
   function typeOfRel(rel) {
-    if (/parent|child|sibling|spouse|ancestor|descend|kin|family|brother|sister|mother|father|son|daughter|cousin/.test(rel)) return "blood";
+    if (
+      /parent|child|sibling|spouse|ancestor|descend|kin|family|brother|sister|mother|father|son|daughter|cousin/.test(
+        rel,
+      )
+    )
+      return "blood";
     if (/rival|enemy|nemesis|foe|hunt|betray|kill|conflict/.test(rel)) return "conflict";
     if (/contract|pact|vow|oath/.test(rel)) return "contract";
     return "bond";
@@ -1394,7 +1594,14 @@
       var c = cxName(b.b);
       if (!a || !c || a === c || (pairs[key(a, c)] && !b.fresh)) return;
       var t = typeOfRel(b.rel);
-      add({ a: a, b: c, type: t, label: b.label ? b.rel + ": " + b.label : b.rel, ring: ringOfType(t), src: "archive" });
+      add({
+        a: a,
+        b: c,
+        type: t,
+        label: b.label ? b.rel + ": " + b.label : b.rel,
+        ring: ringOfType(t),
+        src: "archive",
+      });
     });
     return adj;
   }
@@ -1520,7 +1727,8 @@
     var best = {};
     list.forEach(function (x) {
       var cur = best[x.n];
-      if (!cur || x.e.ring < cur.ring) best[x.n] = { n: x.n, ring: x.e.ring, rel: x.e.label || x.e.type, type: x.e.type };
+      if (!cur || x.e.ring < cur.ring)
+        best[x.n] = { n: x.n, ring: x.e.ring, rel: x.e.label || x.e.type, type: x.e.type };
     });
     var W = stage.clientWidth;
     var R = { 1: W * 0.2, 2: W * 0.32, 3: W * 0.44 };
@@ -1544,11 +1752,24 @@
       var count = arr.length + (overflow[ring] ? 1 : 0);
       arr.forEach(function (x, i) {
         var a = off + (i / Math.max(1, count)) * Math.PI * 2;
-        target[x.n] = { x: Math.cos(a) * R[ring], y: Math.sin(a) * R[ring], s: 0.78, ring: ring, rel: x.rel, type: x.type };
+        target[x.n] = {
+          x: Math.cos(a) * R[ring],
+          y: Math.sin(a) * R[ring],
+          s: 0.78,
+          ring: ring,
+          rel: x.rel,
+          type: x.type,
+        };
       });
       if (overflow[ring]) {
         var a2 = off + (arr.length / count) * Math.PI * 2;
-        target["__more" + ring] = { x: Math.cos(a2) * R[ring], y: Math.sin(a2) * R[ring], s: 0.7, ring: ring, more: overflow[ring] };
+        target["__more" + ring] = {
+          x: Math.cos(a2) * R[ring],
+          y: Math.sin(a2) * R[ring],
+          s: 0.7,
+          ring: ring,
+          more: overflow[ring],
+        };
       }
     });
     var nodesBox = stage.querySelector(".cxo-nodes");
@@ -1561,9 +1782,12 @@
       el.classList.add("out");
       el.style.transform =
         "translate(" + el._pos.x.toFixed(1) + "px," + el._pos.y.toFixed(1) + "px) scale(.4)";
-      setTimeout(function () {
-        el.remove();
-      }, reduced() ? 0 : 420);
+      setTimeout(
+        function () {
+          el.remove();
+        },
+        reduced() ? 0 : 420,
+      );
     });
     // enter / move
     Object.keys(target).forEach(function (n, idx) {
@@ -1577,7 +1801,8 @@
           el.innerHTML = '<span class="cxo-t more">+' + t.more + "</span><small>more</small>";
           el.dataset.cxomore = String(t.ring);
         } else {
-          el.innerHTML = '<span class="cxo-t ch">' + tileHTML(n, 30) + "</span><small>" + escH(n) + "</small>";
+          el.innerHTML =
+            '<span class="cxo-t ch">' + tileHTML(n, 30) + "</span><small>" + escH(n) + "</small>";
           el.dataset.cxon = n;
         }
         el._pos = { x: start.x, y: start.y };
@@ -1588,16 +1813,29 @@
         void el.offsetWidth;
       }
       el.classList.toggle("ctr", !!t.center);
-      el.style.setProperty("--bc", t.center ? "var(--c1)" : TYPE_COL[t.type] || BOND_COL[t.ring] || "var(--c1)");
+      el.style.setProperty(
+        "--bc",
+        t.center ? "var(--c1)" : TYPE_COL[t.type] || BOND_COL[t.ring] || "var(--c1)",
+      );
       el.style.setProperty("--d", Math.min(idx * 18, 360) + "ms");
       el.setAttribute(
         "aria-label",
-        t.center ? n + ", centre" : t.more ? t.more + " more in this ring" : n + ", " + (t.rel || "bond"),
+        t.center
+          ? n + ", centre"
+          : t.more
+            ? t.more + " more in this ring"
+            : n + ", " + (t.rel || "bond"),
       );
       el._pos = { x: t.x, y: t.y };
       el.style.opacity = "1";
       el.style.transform =
-        "translate(" + t.x.toFixed(1) + "px," + t.y.toFixed(1) + "px) scale(" + (t.center ? 1.45 : t.s) + ")";
+        "translate(" +
+        t.x.toFixed(1) +
+        "px," +
+        t.y.toFixed(1) +
+        "px) scale(" +
+        (t.center ? 1.45 : t.s) +
+        ")";
     });
     // spokes: transform-only lines from the centre
     var links = stage.querySelector(".cxo-links");
@@ -1647,7 +1885,13 @@
         ? '<div class="sec"><h4>Member of</h4><div class="chips">' +
           groups
             .map(function (g) {
-              return '<span class="chip"><i class="dot" style="background:var(--c1)"></i>' + escH(g.name) + " <small>" + escH(g.kind) + "</small></span>";
+              return (
+                '<span class="chip"><i class="dot" style="background:var(--c1)"></i>' +
+                escH(g.name) +
+                " <small>" +
+                escH(g.kind) +
+                "</small></span>"
+              );
             })
             .join("") +
           "</div></div>"
@@ -1671,7 +1915,11 @@
                 var who = function (nm) {
                   return nm === n
                     ? "<b>" + escH(nm) + "</b>"
-                    : '<button type="button" class="nmb" data-cxon="' + escH(nm) + '">' + escH(nm) + "</button>";
+                    : '<button type="button" class="nmb" data-cxon="' +
+                        escH(nm) +
+                        '">' +
+                        escH(nm) +
+                        "</button>";
                 };
                 var line = sym
                   ? who(e.a) + " &amp; " + who(e.b) + ": " + escH(e.label)
@@ -1747,16 +1995,21 @@
   });
   /** App-only destination reached through history (back button, reload, saved link). */
   function hostPageHTML(id) {
-    var n =
-      (API &&
-        API.NT.find(function (m) {
-          return m[0] === id;
-        })) ||
-      [id, id];
+    var n = (API &&
+      API.NT.find(function (m) {
+        return m[0] === id;
+      })) || [id, id];
     var hero = "";
     try {
       hero = heroX(
-        { c1: "#93B6FF", c2: "#DCE7FF", id: "balance", nm: n[1], bl: "This page lives in the app. Your place in the Codex is kept.", tier: "OPENS IN THE APP" },
+        {
+          c1: "#93B6FF",
+          c2: "#DCE7FF",
+          id: "balance",
+          nm: n[1],
+          bl: "This page lives in the app. Your place in the Codex is kept.",
+          tier: "OPENS IN THE APP",
+        },
         [],
       );
     } catch (e) {
@@ -1833,19 +2086,35 @@
   function rankIn(map, ability) {
     if (!map) return 0;
     if (map[ability]) return map[ability];
-    var nz = window.__codexNorm || function (x) {
-      return String(x).toLowerCase();
-    };
+    var nz =
+      window.__codexNorm ||
+      function (x) {
+        return String(x).toLowerCase();
+      };
     var want = nz(ability);
     for (var k in map) if (nz(k) === want) return map[k];
     return 0;
   }
   function rankBadge(r) {
     var f = feed();
-    var meta = (f && f.rankMeta && f.rankMeta[r - 1]) || { roman: String(r), title: "", color: "var(--c1)" };
+    var meta = (f && f.rankMeta && f.rankMeta[r - 1]) || {
+      roman: String(r),
+      title: "",
+      color: "var(--c1)",
+    };
     return (
-      '<span class="cx-rk rk' + r + '" style="--rk:' + escH(meta.color) + '" title="Rank ' + escH(meta.roman) + (meta.title ? " · " + escH(meta.title) : "") +
-      '" aria-label="Rank ' + escH(meta.roman) + '"><i aria-hidden="true"></i>' + escH(meta.roman) + "</span>"
+      '<span class="cx-rk rk' +
+      r +
+      '" style="--rk:' +
+      escH(meta.color) +
+      '" title="Rank ' +
+      escH(meta.roman) +
+      (meta.title ? " · " + escH(meta.title) : "") +
+      '" aria-label="Rank ' +
+      escH(meta.roman) +
+      '"><i aria-hidden="true"></i>' +
+      escH(meta.roman) +
+      "</span>"
     );
   }
   function paintRanks() {
@@ -1861,13 +2130,17 @@
     sheet.querySelectorAll(".chip[data-go], .cxd-ab, .cxc-i").forEach(function (c) {
       if (c.dataset.rk) return;
       var inSeason = !!c.closest(".cxd");
-      var label = c.classList.contains("cxc-i") ? (c.querySelector("small") || {}).textContent : c.textContent;
+      var label = c.classList.contains("cxc-i")
+        ? (c.querySelector("small") || {}).textContent
+        : c.textContent;
       label = String(label || "").trim();
       if (!label || label === "Character") {
         c.dataset.rk = "0";
         return;
       }
-      var r = inSeason ? rankIn(seasonMap, label) || rankIn(rk.base, label) : rankIn(rk.base, label);
+      var r = inSeason
+        ? rankIn(seasonMap, label) || rankIn(rk.base, label)
+        : rankIn(rk.base, label);
       c.dataset.rk = String(r || 0);
       if (!r) return;
       if (c.classList.contains("cxc-i")) {
@@ -1929,16 +2202,48 @@
     pill.className = "cx-pill";
     pill.setAttribute("aria-hidden", "true");
     document.body.appendChild(pill);
-    var px = 0, py = 0, pw = 0, ph = 0, shown = false;
+    var px = 0,
+      py = 0,
+      pw = 0,
+      ph = 0,
+      shown = false;
     var draw = function () {
       pill.style.transform = "translate(" + px.toFixed(1) + "px," + py.toFixed(1) + "px)";
       pill.style.width = Math.max(0, pw).toFixed(1) + "px";
       pill.style.height = Math.max(0, ph).toFixed(1) + "px";
     };
-    var sx = new Spring(0, function (v) { px = v; draw(); }, { k: 300, c: 26 });
-    var sy = new Spring(0, function (v) { py = v; draw(); }, { k: 300, c: 26 });
-    var sw = new Spring(0, function (v) { pw = v; draw(); }, { k: 200, c: 22 });
-    var sh = new Spring(0, function (v) { ph = v; draw(); }, { k: 200, c: 22 });
+    var sx = new Spring(
+      0,
+      function (v) {
+        px = v;
+        draw();
+      },
+      { k: 300, c: 26 },
+    );
+    var sy = new Spring(
+      0,
+      function (v) {
+        py = v;
+        draw();
+      },
+      { k: 300, c: 26 },
+    );
+    var sw = new Spring(
+      0,
+      function (v) {
+        pw = v;
+        draw();
+      },
+      { k: 200, c: 22 },
+    );
+    var sh = new Spring(
+      0,
+      function (v) {
+        ph = v;
+        draw();
+      },
+      { k: 200, c: 22 },
+    );
     var snap = true;
     function placePill() {
       var on = dock.querySelector('.dk[aria-current="true"]:not(.sig)');
@@ -1948,7 +2253,10 @@
         return;
       }
       var r = on.getBoundingClientRect();
-      var tx = r.left + 4, ty = r.top + 4, tw = r.width - 8, th = r.height - 8;
+      var tx = r.left + 4,
+        ty = r.top + 4,
+        tw = r.width - 8,
+        th = r.height - 8;
       if (snap || !shown || reduced()) {
         snap = false;
         [sx, sy, sw, sh].forEach(function (sp, i) {
@@ -1957,10 +2265,16 @@
           sp.v = 0;
           sp.to(v);
         });
-        px = tx; py = ty; pw = tw; ph = th;
+        px = tx;
+        py = ty;
+        pw = tw;
+        ph = th;
         draw();
       } else {
-        sx.to(tx); sy.to(ty); sw.to(tw); sh.to(th);
+        sx.to(tx);
+        sy.to(ty);
+        sw.to(tw);
+        sh.to(th);
       }
       shown = true;
       pill.classList.add("on");
@@ -1987,7 +2301,12 @@
         placePill();
         trayItems();
       });
-    }).observe(dock.parentNode || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "aria-current"] });
+    }).observe(dock.parentNode || document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden", "aria-current"],
+    });
     window.addEventListener("resize", function () {
       snap = true;
       placePill();
@@ -2021,11 +2340,20 @@
     amb.setAttribute("aria-hidden", "true");
     var motes = "";
     for (var i = 0; i < 22; i++) {
-      var x = (i * 37.7) % 100, y = (i * 61.3) % 100;
+      var x = (i * 37.7) % 100,
+        y = (i * 61.3) % 100;
       motes +=
-        '<b style="left:' + x.toFixed(1) + "%;top:" + y.toFixed(1) + "%;--d:" + (4 + (i % 7)).toFixed(1) + "s;--dl:" + ((i % 9) * 0.6).toFixed(1) + 's"></b>';
+        '<b style="left:' +
+        x.toFixed(1) +
+        "%;top:" +
+        y.toFixed(1) +
+        "%;--d:" +
+        (4 + (i % 7)).toFixed(1) +
+        "s;--dl:" +
+        ((i % 9) * 0.6).toFixed(1) +
+        's"></b>';
     }
-    amb.innerHTML = "<i class=\"a1\"></i><i class=\"a2\"></i><i class=\"a3\"></i>" + motes;
+    amb.innerHTML = '<i class="a1"></i><i class="a2"></i><i class="a3"></i>' + motes;
     document.body.insertBefore(amb, document.body.firstChild);
 
     var ITEMS = ".xgh,.gh,.cc,.leaf,.mini,.stycard,.lrow,.ab,.grp,.rel,.dq,.gcard";
@@ -2067,7 +2395,12 @@
         var kids = sheet.children;
         for (var k = 0, n = 0; k < kids.length; k++) {
           var c = kids[k];
-          if (c.classList.contains("cx-close") || c.classList.contains("sback") || c.classList.contains("grip")) continue;
+          if (
+            c.classList.contains("cx-close") ||
+            c.classList.contains("sback") ||
+            c.classList.contains("grip")
+          )
+            continue;
           c.style.setProperty("--si", String(n++));
           c.classList.remove("cx-sin");
           void c.offsetWidth;
@@ -2089,7 +2422,12 @@
         var r = c.getBoundingClientRect();
         var px = (e.clientX - r.left) / r.width - 0.5;
         var py = (e.clientY - r.top) / r.height - 0.5;
-        c.style.transform = "perspective(900px) rotateX(" + (-py * 3).toFixed(2) + "deg) rotateY(" + (px * 4).toFixed(2) + "deg) translateY(-2px)";
+        c.style.transform =
+          "perspective(900px) rotateX(" +
+          (-py * 3).toFixed(2) +
+          "deg) rotateY(" +
+          (px * 4).toFixed(2) +
+          "deg) translateY(-2px)";
         tilted = c;
       });
       document.addEventListener("pointerleave", function () {
@@ -2123,7 +2461,11 @@
     if (old) old.remove();
     document.body.insertAdjacentHTML(
       "beforeend",
-      '<div class="cx-toast' + (bad ? " bad" : "") + '" id="cxToast" role="status">' + escH(msg) + "</div>",
+      '<div class="cx-toast' +
+        (bad ? " bad" : "") +
+        '" id="cxToast" role="status">' +
+        escH(msg) +
+        "</div>",
     );
     setTimeout(function () {
       var t = $id("cxToast");
@@ -2135,7 +2477,21 @@
     var SKEY = "scu-codex-v1";
     // Story parts of the edit layer are shared with every viewer (app_settings codex_edits);
     // ability drafts stay on this device.
-    var SHARED = ["cast", "newCast", "ev", "newEv", "delEv", "evSer", "deaths", "returns", "series", "roster", "orgs", "cn", "q"];
+    var SHARED = [
+      "cast",
+      "newCast",
+      "ev",
+      "newEv",
+      "delEv",
+      "evSer",
+      "deaths",
+      "returns",
+      "series",
+      "roster",
+      "orgs",
+      "cn",
+      "q",
+    ];
     var snap = function () {
       try {
         var ed = S.ed || {};
@@ -2149,7 +2505,9 @@
       }
     };
     var same = function (a, b) {
-      return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+      return (
+        JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b)
+      );
     };
     var prev = snap();
     var t = 0;
@@ -2179,7 +2537,14 @@
       var bcast = before.cast || {};
       Object.keys(cast).forEach(function (n) {
         if (same(cast[n], bcast[n])) return;
-        jobs.push(H.saveCharacter(n, { title: cast[n].title, abil: cast[n].abil, real: cast[n].real, blood: cast[n].blood }));
+        jobs.push(
+          H.saveCharacter(n, {
+            title: cast[n].title,
+            abil: cast[n].abil,
+            real: cast[n].real,
+            blood: cast[n].blood,
+          }),
+        );
       });
       if (next.series && !same(next.series, before.series)) {
         next.series.forEach(function (sr) {
@@ -2191,7 +2556,10 @@
         });
       }
       // deaths and returns -> the archive card's whole-story status
-      if (H.saveStatus && (!same(next.deaths, before.deaths) || !same(next.returns, before.returns))) {
+      if (
+        H.saveStatus &&
+        (!same(next.deaths, before.deaths) || !same(next.returns, before.returns))
+      ) {
         var names = {};
         [next.deaths, before.deaths, next.returns, before.returns].forEach(function (m) {
           Object.keys(m || {}).forEach(function (n) {
@@ -2199,10 +2567,15 @@
           });
         });
         Object.keys(names).forEach(function (n) {
-          var d0 = (before.deaths || {})[n], d1 = (next.deaths || {})[n];
-          var r0 = (before.returns || {})[n], r1 = (next.returns || {})[n];
+          var d0 = (before.deaths || {})[n],
+            d1 = (next.deaths || {})[n];
+          var r0 = (before.returns || {})[n],
+            r1 = (next.returns || {})[n];
           if (same(d0, d1) && same(r0, r1)) return;
-          var st = typeof window.__codexCanonStatus === "function" ? window.__codexCanonStatus(n).status : null;
+          var st =
+            typeof window.__codexCanonStatus === "function"
+              ? window.__codexCanonStatus(n).status
+              : null;
           if (st) jobs.push(H.saveStatus(n, st));
         });
       }
@@ -2214,7 +2587,9 @@
         });
         (next.newCast || []).forEach(function (r) {
           if (!r || !r[0] || had[r[0]]) return;
-          jobs.push(H.addCharacter({ name: r[0], real: r[1], title: r[2], blood: r[3], abil: r[4] }));
+          jobs.push(
+            H.addCharacter({ name: r[0], real: r[1], title: r[2], blood: r[3], abil: r[4] }),
+          );
         });
       }
       // everything else (events, rosters, organizations...) is shared through codex_edits
@@ -2273,7 +2648,9 @@
         var g = f.groups.find(function (x) {
           return keys.indexOf(orgKey(x.name)) >= 0;
         });
-        var box = document.querySelector("#slide .mbox .list") || (typeof SLIDE !== "undefined" && SLIDE.querySelector(".list"));
+        var box =
+          document.querySelector("#slide .mbox .list") ||
+          (typeof SLIDE !== "undefined" && SLIDE.querySelector(".list"));
         if (!g || !box) return;
         var shown = {};
         box.querySelectorAll("[data-xc]").forEach(function (b) {
@@ -2293,7 +2670,11 @@
         var mem = chips(g.members || []);
         var named = chips(g.named || []);
         var html =
-          (mem.length ? '<h4 class="xh">Members in the archive</h4><div class="chips">' + mem.join("") + "</div>" : "") +
+          (mem.length
+            ? '<h4 class="xh">Members in the archive</h4><div class="chips">' +
+              mem.join("") +
+              "</div>"
+            : "") +
           (named.length
             ? '<h4 class="xh">Named in character records</h4><div class="chips">' +
               named.join("") +
@@ -2315,24 +2696,41 @@ try {
   goEvent = function (i) {
     var api = window.__codexApi || {};
     var era = evEra(i);
-    var chron = api.NT && api.NT.find(function (n) { return n[5] === "chron"; });
+    var chron =
+      api.NT &&
+      api.NT.find(function (n) {
+        return n[5] === "chron";
+      });
     S.ce = era;
     var modal = document.getElementById("modal");
     if (modal) modal.hidden = true;
     if (chron && api.showTab) api.showTab(chron[0]);
-    else { closeSheet(); tab = "chron"; render.keep = false; render(); }
+    else {
+      closeSheet();
+      tab = "chron";
+      render.keep = false;
+      render();
+    }
     S.ce = era;
-    if (tab === "chron") { render.keep = false; render(); }
+    if (tab === "chron") {
+      render.keep = false;
+      render();
+    }
     var tries = 0;
     (function land() {
       var row = document.querySelector('[data-xev="' + i + '"]');
-      if (!row) { if (++tries < 20) setTimeout(land, 60); return; }
+      if (!row) {
+        if (++tries < 20) setTimeout(land, 60);
+        return;
+      }
       var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       row.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
       row.classList.remove("cx-landed");
       void row.offsetWidth;
       row.classList.add("cx-landed");
-      setTimeout(function () { row.classList.remove("cx-landed"); }, 2400);
+      setTimeout(function () {
+        row.classList.remove("cx-landed");
+      }, 2400);
     })();
   };
 } catch (e) {}
