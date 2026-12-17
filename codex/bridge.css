@@ -148,6 +148,14 @@ html[data-motion="off"] .cxw-spin{animation:none}
 .cxrel{margin-top:16px}
 .cxrel-g{margin-top:8px}
 .cxrel-g small{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+/* story dossier (static text, no motion) */
+.cxsd{margin-top:18px}
+.cxsd-sum{margin:6px 0 10px;font-style:italic;color:var(--ink);line-height:1.55}
+.cxsd-s{margin-top:12px;padding-left:12px;border-left:2px solid color-mix(in srgb,var(--c1) 45%,transparent)}
+.cxsd-s small{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.cxsd-p{margin:0;line-height:1.55}
+.cxsd-l{margin:0;padding-left:18px;display:grid;gap:4px;line-height:1.5}
+.cxsd-q{margin:4px 0 0;padding:6px 10px;border-radius:10px;background:var(--panel2);font-style:italic}
 .cxmask{margin-top:12px;padding:8px 12px;border-radius:12px;border:1px dashed var(--line);background:var(--panel2)}
 
 /* ---- status history chain ---- */

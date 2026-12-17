@@ -67,6 +67,8 @@ import {
 import { LoreBreadcrumb } from "@/components/lore-breadcrumb";
 import { RoleEmblemStrip } from "@/components/role-emblem";
 import { resolveEntityEmblemRoles } from "@/lib/role-emblems";
+import { NamedAlongside } from "@/components/story-dossier-panel";
+import { useDossierVariant } from "@/hooks/use-dossier-variant";
 
 /** Series title with the admin-chosen font, colour and effect. */
 function SeriesTitle({ series, className = "" }: { series: Series; className?: string }) {
@@ -81,6 +83,19 @@ function SeriesTitle({ series, className = "" }: { series: Series; className?: s
     >
       {series.title}
     </span>
+  );
+}
+
+/**
+ * Characters the canon and character records name with an arc that has no roster yet
+ * (e.g. "To the Darkness" names Nur). Shared helper, per-style look; hidden when nobody is named.
+ */
+function SeriesNamedAlongside({ series }: { series: Series }) {
+  const { data: rows } = useQuery(seriesCharactersQuery(series.id));
+  const variant = useDossierVariant();
+  if (!rows || rows.length > 0) return null;
+  return (
+    <NamedAlongside group={{ name: series.title }} variant={variant} label="Named in this arc" />
   );
 }
 
@@ -302,6 +317,7 @@ function SeriesDetail({ seriesId, onClose }: { seriesId: string; onClose: () => 
           {series?.description && (
             <p className="whitespace-pre-line text-sm text-foreground/85">{series.description}</p>
           )}
+          {series && <SeriesNamedAlongside series={series} />}
           {series && <SeasonList series={series} />}
           {series && (
             <div className="space-y-3 rounded-xl border border-border/70 bg-secondary/20 p-3.5 text-xs">
@@ -839,6 +855,7 @@ export function SeriesPage() {
                 />
               )}
               <p className="whitespace-pre-line text-sm leading-relaxed">{saga.description}</p>
+              <SeriesNamedAlongside series={saga} />
               <SeasonList series={saga} />
               <SeriesStyleEditor seriesId={saga.id} />
               <Button variant="outline" onClick={() => navigate({ search: { s: saga.id } })}>

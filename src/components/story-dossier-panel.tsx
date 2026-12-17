@@ -1,0 +1,243 @@
+import { useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { entitiesQuery, type Entity } from "@/lib/entities";
+import {
+  charactersNamingGroup,
+  createCharacterResolver,
+  linkStoryText,
+  readStoryDossier,
+  type StorySection,
+  type StorySegment,
+} from "@/lib/story-dossier";
+
+/**
+ * The narrative story dossier (Origin, Personality, Relationships, Abilities, Key events,
+ * Quotes, Status) in each style's own look. Data and parsing are shared (src/lib/story-dossier.ts);
+ * this file only decides presentation. No motion: it is static text in every style.
+ */
+export type DossierVariant = "classic" | "nexus" | "manga" | "minimal";
+
+const LOOK: Record<
+  DossierVariant,
+  { box: string; title: string; label: string; body: string; link: string; quote: string }
+> = {
+  classic: {
+    box: "space-y-4 rounded-2xl border border-border/60 bg-secondary/20 p-4",
+    title: "text-xs font-semibold uppercase tracking-widest text-accent",
+    label: "text-[11px] uppercase tracking-widest text-muted-foreground",
+    body: "text-sm leading-relaxed text-foreground/85",
+    link: "text-accent underline-offset-2 hover:underline",
+    quote: "border-l-2 border-accent/60 pl-3 italic",
+  },
+  nexus: {
+    box: "space-y-4 border-l border-accent/50 pl-4",
+    title: "text-[10px] uppercase tracking-[0.4em] text-accent",
+    label: "text-[10px] uppercase tracking-[0.3em] text-muted-foreground",
+    body: "text-sm leading-relaxed text-foreground/90",
+    link: "text-accent hover:underline",
+    quote: "border-l border-accent/40 pl-3 text-foreground/80",
+  },
+  manga: {
+    box: "manga-panel space-y-3 border-[3px] border-foreground bg-card p-3",
+    title: "font-display text-2xl uppercase tracking-wide",
+    label: "font-mono text-[11px] font-bold uppercase text-[#b91c1c]",
+    body: "text-sm leading-relaxed",
+    link: "font-bold underline decoration-2 underline-offset-2",
+    quote: "border-2 border-foreground bg-background px-2 py-1 font-semibold",
+  },
+  minimal: {
+    box: "space-y-3",
+    title: "text-sm font-medium",
+    label: "text-sm font-medium",
+    body: "text-sm",
+    link: "underline",
+    quote: "",
+  },
+};
+
+function useCharacterResolver() {
+  const { data: chars } = useQuery(entitiesQuery(["character"]));
+  return useMemo(() => createCharacterResolver(chars ?? []), [chars]);
+}
+
+function Segments({ segs, linkClass }: { segs: StorySegment[]; linkClass: string }) {
+  return (
+    <>
+      {segs.map((s, i) =>
+        s.target ? (
+          <Link key={i} to="/character" search={{ e: s.target.id }} className={linkClass}>
+            {s.text}
+          </Link>
+        ) : (
+          <span key={i}>{s.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+function SectionBody({
+  section,
+  variant,
+  resolve,
+  selfId,
+}: {
+  section: StorySection;
+  variant: DossierVariant;
+  resolve: ReturnType<typeof createCharacterResolver>;
+  selfId: string;
+}) {
+  const look = LOOK[variant];
+  const render = (text: string) =>
+    section.key === "relationships" ? (
+      <Segments segs={linkStoryText(text, resolve, selfId)} linkClass={look.link} />
+    ) : (
+      text
+    );
+  if (section.key === "quotes") {
+    return (
+      <div className="grid gap-1.5">
+        {section.items.map((q, i) =>
+          variant === "minimal" ? (
+            <p key={i} className={look.body}>
+              {q}
+            </p>
+          ) : (
+            <blockquote key={i} className={`${look.body} ${look.quote}`}>
+              {q}
+            </blockquote>
+          ),
+        )}
+      </div>
+    );
+  }
+  if (section.items.length > 1) {
+    return (
+      <ul className={`${look.body} ${variant === "minimal" ? "list-disc pl-5" : "grid gap-1"}`}>
+        {section.items.map((item, i) => (
+          <li key={i} className={variant === "nexus" ? "flex gap-2" : undefined}>
+            {variant === "nexus" && (
+              <span aria-hidden="true" className="text-accent">
+                ·
+              </span>
+            )}
+            {variant === "manga" && (
+              <span aria-hidden="true" className="mr-1.5 font-mono font-bold">
+                ▸
+              </span>
+            )}
+            {variant === "classic" && (
+              <span aria-hidden="true" className="mr-1.5 text-accent">
+                •
+              </span>
+            )}
+            <span>{render(item)}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return <p className={`whitespace-pre-line ${look.body}`}>{render(section.text)}</p>;
+}
+
+/** Narrative dossier of a character card; renders nothing when the card has none. */
+export function StoryDossierPanel({
+  entity,
+  variant,
+  title = "Dossier",
+  showSummary = true,
+}: {
+  entity: Pick<Entity, "id" | "name" | "alias" | "status" | "stats" | "kind">;
+  variant: DossierVariant;
+  title?: string;
+  showSummary?: boolean;
+}) {
+  const dossier = useMemo(
+    () => readStoryDossier(entity),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entity.id, entity.name, entity.alias, entity.status, entity.stats, entity.kind],
+  );
+  const resolve = useCharacterResolver();
+  if (!dossier) return null;
+  const look = LOOK[variant];
+  return (
+    <section data-spoiler="char" aria-label={`${entity.name} story dossier`} className={look.box}>
+      {variant === "minimal" ? (
+        <h3 className={look.title}>{title}</h3>
+      ) : (
+        <p className={look.title}>{title}</p>
+      )}
+      {showSummary && dossier.summary && (
+        <p className={`whitespace-pre-line ${look.body}`}>{dossier.summary}</p>
+      )}
+      {dossier.sections.map((s) => (
+        <div key={s.key} className="grid gap-1.5">
+          <h4 className={look.label}>{s.label}</h4>
+          <SectionBody section={s} variant={variant} resolve={resolve} selfId={entity.id} />
+        </div>
+      ))}
+      {dossier.status && (
+        <div className="grid gap-1">
+          <h4 className={look.label}>Status</h4>
+          <p className={look.body}>{dossier.status}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Characters whose records name a group or arc (shared helper), excluding cards already listed
+ * as members. Hidden when nobody is named: nothing is invented.
+ */
+export function NamedAlongside({
+  group,
+  variant,
+  excludeIds,
+  label = "Named alongside it",
+  onOpen,
+}: {
+  group: { name: string; alias?: string | null };
+  variant: DossierVariant;
+  excludeIds?: ReadonlySet<string>;
+  label?: string;
+  onOpen?: (target: Entity) => void;
+}) {
+  const { data: chars } = useQuery(entitiesQuery(["character"]));
+  const named = useMemo(
+    () => charactersNamingGroup(group, chars ?? []).filter((c) => !excludeIds?.has(c.id)),
+    [group, chars, excludeIds],
+  );
+  if (!named.length) return null;
+  const look = LOOK[variant];
+  const chip =
+    variant === "manga"
+      ? "border-2 border-foreground px-2 py-0.5 font-mono text-xs font-bold uppercase"
+      : variant === "minimal"
+        ? "underline text-sm"
+        : variant === "nexus"
+          ? "rounded-sm border border-accent/40 px-2 py-0.5 text-xs hover:border-accent hover:text-accent"
+          : "rounded-md border border-border bg-background/70 px-2 py-0.5 text-xs hover:border-accent hover:text-accent";
+  return (
+    <div data-spoiler="char" className="grid gap-1.5">
+      <h4 className={look.label}>{label}</h4>
+      <div className="flex flex-wrap gap-1.5">
+        {named.map((c) =>
+          onOpen ? (
+            <button key={c.id} type="button" className={chip} onClick={() => onOpen(c)}>
+              {c.name}
+            </button>
+          ) : (
+            <Link key={c.id} to="/character" search={{ e: c.id }} className={chip}>
+              {c.name}
+            </Link>
+          ),
+        )}
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        From the canon and character records, not a confirmed membership.
+      </p>
+    </div>
+  );
+}

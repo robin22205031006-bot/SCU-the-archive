@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:codex": "node scripts/build-codex.mjs",
-    "export:codex-canon": "node scripts/export-codex-canon.mjs"
+    "export:codex-canon": "node scripts/export-codex-canon.mjs",
+    "export:story-dossiers": "node scripts/export-story-dossiers.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
