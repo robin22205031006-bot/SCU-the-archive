@@ -1,4 +1,5 @@
 import { useNexusTilt } from "@/hooks/use-nexus-tilt";
+import { LayoutModePicker, LayoutModeSelect } from "@/components/layout-mode-select";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -112,6 +113,7 @@ export function NexusChrome() {
             {open ? <X /> : <Compass />}
           </Button>
           <HeaderUiModeSelect variant="nexus" />
+          <LayoutModeSelect variant="nexus" />
           <HeaderThemeSelect variant="nexus" />
           <Button
             variant="ghost"
@@ -186,6 +188,12 @@ export function NexusChrome() {
                 Interface UI
               </span>
               <UiStylePicker />
+            </div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/20 pb-3">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-cyan-300/80">
+                Layout
+              </span>
+              <LayoutModePicker />
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {tabs.map((t) => (

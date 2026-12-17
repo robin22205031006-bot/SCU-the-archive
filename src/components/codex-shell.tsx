@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutMode } from "@/hooks/use-layout-mode";
+import { parseLayoutMode, setLayoutMode, type LayoutMode } from "@/lib/layout-mode";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { entitiesQuery, entityRelationsQuery, timelineQuery } from "@/lib/entities";
@@ -56,6 +58,9 @@ type CodexHost = {
   ready: () => void;
   motion: boolean;
   badge?: boolean;
+  /** Device-local layout mode (src/lib/layout-mode.ts): auto, pc or phone. */
+  layout?: LayoutMode;
+  setLayout?: (mode: string) => void;
   reload?: () => void;
   /** Staff edits saved inside the Codex, written to the archive through checked paths. */
   saveSeasonTitles?: (
@@ -258,6 +263,7 @@ export function CodexStage() {
   const { pathname } = useLocation();
   const router = useRouter();
   const { motionActive } = useAppMotion();
+  const layoutMode = useLayoutMode();
   const enabled = mode === "codex" && !!auth?.user;
   const tab = codexTabForPath(pathname);
   const visible = enabled && tab !== null;
@@ -592,6 +598,8 @@ export function CodexStage() {
     if (!enabled) return;
     window.__SCU_CODEX_HOST__ = {
       motion: motionActive,
+      layout: layoutMode,
+      setLayout: (next) => setLayoutMode(parseLayoutMode(next)),
       navigate: (path) => {
         const safe = safeCodexPath(path);
         if (safe) void router.navigate({ to: safe });
@@ -634,7 +642,19 @@ export function CodexStage() {
     isAdmin,
     saveCards,
     saveAbilityRank,
+    layoutMode,
   ]);
+  // The Codex mirrors the layout mode (html[data-layout] and its settings control).
+  useEffect(() => {
+    if (!enabled) return;
+    const win = frameRef.current?.contentWindow as
+      (Window & { __codexLayoutUpdate?: (mode: string) => void }) | null | undefined;
+    try {
+      win?.__codexLayoutUpdate?.(layoutMode);
+    } catch {
+      /* frame not ready */
+    }
+  }, [enabled, layoutMode]);
   // Tell the frame when card looks or admin rights change, so cards repaint in place.
   useEffect(() => {
     if (!enabled) return;

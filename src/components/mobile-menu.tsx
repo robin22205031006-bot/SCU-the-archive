@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { LayoutModePicker } from "@/components/layout-mode-select";
 import { Menu } from "lucide-react";
 import { useState, type ComponentType } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -96,6 +97,10 @@ export function MobileMenu({
           </p>
           <div className="px-3 pt-1">
             <UiStylePicker />
+          </div>
+          <p className="mt-4 px-3 text-xs uppercase tracking-wider text-muted-foreground">Layout</p>
+          <div className="px-3 pt-1">
+            <LayoutModePicker />
           </div>
         </nav>
       </SheetContent>

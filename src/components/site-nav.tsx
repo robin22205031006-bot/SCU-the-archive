@@ -1,4 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { LayoutModeSelect } from "@/components/layout-mode-select";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
@@ -333,6 +334,7 @@ export function SiteNav() {
         </Link>
         <UniversalSearch />
         <HeaderUiModeSelect />
+        <LayoutModeSelect />
         <HeaderThemeSelect className="hidden sm:inline-flex" />
         <ThemeDrawer />
         <button
