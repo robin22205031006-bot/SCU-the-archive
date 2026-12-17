@@ -10118,7 +10118,12 @@ try {
         if (a !== n && b !== n) return;
         var o = a === n ? b : a;
         pairs[o] = 1;
-        push(o, e[2] || "bond", e[3] || "", "codex");
+        // a Codex label describes the edge's first person ("Pristine: father"); when that is
+        // this person, say so as the Bloodlines sheet does; symmetric ones read both ways
+        var lb = e[3] || "";
+        if (lb && a === n && !SYM[lb])
+          lb = String(a).split(" ")[0] + ": " + lb.charAt(0).toLowerCase() + lb.slice(1);
+        push(o, e[2] || "bond", lb, "codex");
       });
     });
     var f = feed() || {};
@@ -10171,6 +10176,14 @@ try {
     });
     return out;
   }
+  var SYM = {
+    Brothers: 1,
+    Siblings: 1,
+    Twins: 1,
+    Married: 1,
+    "Oldest friends": 1,
+    "Fell in love": 1,
+  };
   var RING = { blood: 1, bond: 2, contract: 2, conflict: 3 };
   var TYPE_COL = { blood: "#E5544A", bond: "#7FA8DC", contract: "#B79CFF", conflict: "#F2A15A" };
   var TYPE_NAME = { blood: "Blood", bond: "Bonds", contract: "Contracts", conflict: "Conflicts" };
