@@ -1,0 +1,1927 @@
+SCU: Every Character (Complete Edition)
+10 Dec 2026 · Updated chart, full profiles, and everyone else
+
+Built from "Characters (2)-1.pdf" (technique names kept), Chronicle v1.8, the project files and
+Robin's rulings. In-story names only. (unconfirmed) and (AI wording) mark lines Robin has not
+locked.
+
+
+The SCU Character Chart (Updated)
+Every character in the SCU, in one table. Rows 1-53 follow "Characters (2)-1.pdf" in its order
+with current canon applied; rows 54 onward add everyone else found in the project files and
+chats (154 characters in total). Details for each are in the profile parts after the chart. In-story
+names only.
+
+                                                                                       Status (latest
+#    Character      Bloodline / clan Title / known as             Primary ability
+                                                                                       canon)
+
+1    Ethan Thorne   Wind (own);        Gale Warden; Wind          Aerokinesis          Dies at the Redline 1
+                    Zaan and Khalid    Guardian; Sky Guardian                          ending; returns in
+                    blood hosted by                                                    BW2; becomes Sky
+                    Elizah                                                             Guardian
+
+1    Elizah         Zaan and Khalid    Omen                       Hemokinesis          Clone body dies S4
+                    line                                                               (trick); judged out of
+                                                                                       Ethan's body in BW2;
+                                                                                       recreated by Ethan
+
+2    Zayn Hayes     El-Mansur (elder   Duskblade / Black Knight   Lightning; red       Alive
+                    son of Agnus)                                 lightning (Crimson
+                                                                  Astrapo)
+
+3    Xinea          Balance host       Nyxia                      Aether Dominion      Alive (believed dead
+                                                                                       after Redline 1)
+
+4    Valeria        Al-Ahd             Ravenblade                 Assassin; Kara Yazgı Alive; leads the
+                                                                                       Obsidians
+
+5    Nilanjona      The Nezha          Velonda; Water Guardian    Hydrokinesis;        Alive
+                                                                  Cryokinesis
+
+6    Grace          Chosen by          Golden Eye                 Divine Healing;    Alive
+                    Athena's                                      Athena's Judgement
+                    Judgement (not
+                    Aldercrest)
+
+7    Weston Hale    Mixed (El-         Velocity Beast             Speed; White         Alive (revived by
+                    Mansur and                                    Lightning; time      Zayn, S5)
+                    unknown)                                      running
+
+8    Damian Brown Aldercrest           —                          Strategy and magic; Killed by Isaac, BW2
+                                                                  King card; pact
+                                                                  summoning
+
+9    Rowan          Duskmoor           Red Saint                  Red Flame; Blue      Alive
+     Colloway                                                     Flame (S4 Ep 11);
+                                                                  Earth
+
+10   Ayaan          —                  —                          Tech genius; suits   Alive
+     Siddique
+
+
+
+
+                                                        1
+                                                                                         Status (latest
+#    Character        Bloodline / clan Title / known as             Primary ability
+                                                                                         canon)
+
+11   Samuel           —                   Ghost-01                  Peak-human soldier; Alive
+     Sterling                                                       Softcore Armament
+
+12   David El-        El-Mansur           Dagger Wolf               Psychokinetic        Killed by Norman, S2
+     Mansur           (younger son of                               daggers; short-
+                      Agnus)                                        range portals
+
+13   Maliha           —                   —                         Healing; hand-to-    Killed by Arzuna, S5
+                                                                    hand
+
+14   Nur              Demon by birth      —                         Blood magic          Alive; leads the next-
+                      (Mephisto deal)                               (refused)            gen demon-realm arc
+
+15   Aariz Maddox     Beast clan          —                         Bestiakinesis;       Alive
+                                                                    Hyperkinesis
+
+16   Saya             —                   —                         Sniper; Kara Yazgı   Alive; Obsidians
+
+17   Nytheris         Elf clan            The Nature Guardian       Nature               Alive
+                                                                    guardianship
+
+18   Amaya            —                   Disciple of Nytheris      Acidic poison; wings Alive
+
+19   Yoshiko Arashi Kara bloodline,       —                         Chaos and Order;    Alive; Obsidians
+                    Kurohana clan                                   corpse manipulation
+
+20   Derek Miles      —                   Vanguard-X                Peak human; chip     Alive
+                                                                    (removed S3)
+
+21   Dorian Cross     El-Mansur genes     —                         Red lightning        Died 1516
+
+22   Eldrich          Aldercrest (half-   —                         Magic; caster        Killed by Khalid, S3
+     Aldercrest       demonic by
+                      curse)
+
+23   Norman           Human, cursed       The Paleborne             Vampiric;            Executed by Zayn, S2
+                      by Khalid                                     nightmares
+
+24   Altan "Agnus"    El-Mansur           Dread Walker              Qahr al-Wujud;       Killed by Zayn, S2
+     El-Mansur                                                      Gladiokinesis
+
+25   Silas            Duskmoor            Seraph of the Ash / Dragon Blue Flame          Killed by Arthur, S3
+     Duskmoor         (Tedmond's son)     Slayer
+
+26   Marcello         —                   The Whale                 —                    Dies in Redline 2
+     Corvani
+
+27   Kensho Arashi Kara bloodline,        Blind Blade; Wrath        Swordsmanship        Killed by Sloth
+                   Kurohana clan                                                         (Bloodline arc)
+
+28   Anna Al-Ahd      Al-Ahd (elder       —                         Assassin; Kara Yazgı Killed by Khalid
+                      daughter of                                   guardian             (~1460)
+                      Ramiz)
+
+29   Issabela         Al-Ahd (younger     —                         Assassin             Died ~1511, aged 70
+     (Zaynab Al-      daughter of
+     Ahd)             Ramiz)
+
+30   Anthony          —                   —                         Nullborn leader      Died 1514
+
+31   Joe (Billy Joe   —                   —                         —                    Killed by Saya and
+     Rainer)                                                                             Valeria, S3
+
+32   William Victor   —                   —                         ECAP chairperson;    Illness, S2
+                                                                    scientist
+
+33   Stitch           —                   Major General             DEW and ECAP         Killed by Alt David,
+                                                                    head                 end S2 / start S3
+
+
+
+                                                          2
+                                                                                     Status (latest
+#    Character        Bloodline / clan Title / known as       Primary ability
+                                                                                     canon)
+
+34   Kazumi           Kara bloodline,    —                    Not recorded           Alive; Obsidians
+                      Kurohana clan
+                      (Yoshiko's twin)
+
+35   Ramiz Al-Ahd     Al-Ahd             —                    Mental boost from      Dead (15th century)
+                                                              Cube fragments
+
+36   Soa Aldercrest Aldercrest           Fallen Goddess       Athena's Judgement Died 1512-1515
+                                                                                 (child)
+
+37   Elina Quins      —                  —                    —                      Died of old age (16th
+                                                                                     century)
+
+38   (duplicate of    —                  —                    —                      Remove
+     Norman)
+
+39   Elizabeth        Khalid (demonic) Prismorph              Shapeshifting          Killed by Elizah, S3
+     Pristine         and Freya
+                      (dragon)
+
+40   Arzuna           Vampiric hybrid    The Blue Lament      Blood resonance;       Alive
+                                                              nightmares
+
+41   Arthur           Dragon (Freya      —                    Pure dragon            Killed by Rowan, S4
+                      and Gabriel's                                                  Ep 11
+                      son)
+
+42   Gabriel          Dragon             —                    —                      Fate not recorded
+
+43   Freya            Dragon             —                    —                      Killed by Khalid (after
+                                                                                     1692)
+
+44   Niharo           —                  Hell Walker          Fire and flame;        Niharo Prime falls, S5
+                                                              Omni-Ergon
+
+45   Alt Ethan        Another universe —                      —                      Killed by Asetra, S1
+                                                                                     finale
+
+46   Alt Rowan        Another universe —                      —                      Killed by Rowan (with
+                                                                                     Samuel), S1
+
+47   Alt Weston       Another universe —                      Dimensional            Aging cost, S5
+                                                              running                epilogue
+
+48   Alt Zayn         Another universe —                      Not recorded           Not recorded
+
+49   Alt Xinea        Another universe —                      Not recorded           Not recorded
+
+50   Alt David        Another universe Covenant leader        Siphon-stone           Destroyed, S5
+                                                              powers
+
+51   Evan Grant       —                  —                    Not recorded           Redline core team
+
+52   Tedmond          Duskmoor           —                    —                      Alive (void); returns
+     Duskmoor                                                                        BW2
+
+53   Mashiho          Kara bloodline,    —                    Kara curse-binding     Alive
+                      Kurohana clan
+                      (Pride's son)
+
+54   Zaan             Zaan line          —                    Cursed science;        Dies with Shina, S4
+                                                              first Sanguine Shift
+
+55   Khalid           Zaan and Khalid    —                    Demonic blood,         Killed by Valeria, S4
+     (Kelvan)         line; demonic                           darkness, curses
+                      pact
+
+56   Asetra (Jessy)                      —
+
+
+
+                                                          3
+                                                                                          Status (latest
+#    Character        Bloodline / clan Title / known as              Primary ability
+                                                                                          canon)
+                      Human-born                                     Atomokinesis,        Destroyed by Nyxia,
+                      Balance host                                   omniscience,         S3
+                                                                     dreams, emotion
+
+57   Isaac Ezekiel    Thessavar (witch   —                           Time travel; witch   Ended by Ethan, BW2
+                      mother)                                        magic
+
+58   Alistair Quinn   —                  —                           Self time jumps      Alive
+                                                                     (warnings/
+                                                                     fragments)
+
+59   Aeric            Kara bloodline     —                           Cursed-weapon        Killed by Alt David,
+     Valenheart                                                      forging              end S4
+
+60   Mateo Cruz       —                  —                           Secret               Alive (ages; can die of
+                                                                                          old age)
+
+61   Shina            —                  —                           —                    Dies with Zaan, S4
+
+62   Steven           Aldercrest         —                           —                    Killed by Khalid
+     Aldercrest                                                                           (~1515)
+
+63   Mara             Duskmoor           —                           Burns corruption     Not recorded
+     Duskmoor         (Tedmond's
+                      daughter)
+
+64   Raisa (Raisa     —                  Revival researcher          Science; time-based Died in Zaan's ritual
+     bint Khalid)                                                    revival research    (1454/55)
+
+65   Rahim Ibn        —                  Raisa's husband             —                    Not recorded
+     Suleiman
+
+66   Grandma          —                  Zaan's grandmother          —                    Killed by villagers
+     Ayesha                                                                               (1454/55)
+     Khatoon
+
+67   Hisam            —                  Zaan's village friend       —                    Killed by Khalid
+
+68   Dirham           —                  Forgotten Ones leader       —                    Not recorded
+
+69   Abbas            —                  Forgotten Ones leader       —                    Betrays Zaan; fate not
+                                                                                          recorded
+
+70   Mizan            —                  Villager                    —                    Kills Shina and
+                                                                                          Grandma; killed by
+                                                                                          Zaan
+
+71   Raijan           —                  Villager                    —                    Kills Shina and
+                                                                                          Grandma; killed by
+                                                                                          Zaan
+
+72   Shahdat          —                  Villager who admired Zaan —                      Not recorded
+
+73   Rahmat           —                  Villager who admired Zaan —                      Not recorded
+
+74   Francisco        —                  Khalid's father; Nullborn   —                    Killed (~1455)
+     (Nasab ibn                          spy
+     Khalil)
+
+75   Ayesha           —                  Khalid's mother             —                    Killed by Khalid
+                                                                                          (1461)
+
+76   Marco            —                  Nullborn Rome cell          —                    Killed by Khalid
+                                                                                          (1461)
+
+77   Mehnaz           —                  Nullborn Rome cell          —                    Killed by Khalid
+
+78   Abdul            —                  Nullborn Rome cell          —                    Killed by Khalid
+
+
+
+
+                                                           4
+                                                                                    Status (latest
+#    Character       Bloodline / clan Title / known as            Primary ability
+                                                                                    canon)
+
+79   Hassan          —                 Nullborn seal-keeper       —                 Chose death over
+                                                                                    telling Khalid
+
+80   Piedro          —                 Reformed beggar;           —                 Killed by Khalid
+                                       Issabela's husband                           (~1511)
+
+81   Rodrigo and     —                 Controllers of the Nullborn —                Not recorded
+     Cesare Borgia
+
+82   Elina Quins     —                 —                          —                 Died of old age
+
+83   Kael Agharri    —                 Niharo's foster father     —                 Murdered
+
+84   Niharo's        —                 Old-order scientists       —                 Killed by a mob (1692)
+     parents and
+     mute sister
+
+85   Sean Stone      —                 Maverick #1; HWKS          —                 Killed in transit
+                                       founder
+
+86   HWKS vice       —                 —                          —                 Executed by Maverick
+     captain                                                                        #2
+
+87   Maverick #2     —                 Suspected Russian          —                 Vanished
+
+88   Maverick #3     —                 Voiceless; works with      —                 Alive
+                                       Redline
+
+89   Mira            —                 Isaac's love               —                 Killed by the seven
+                                                                                    families
+
+90   Orion           —                 ECAP task force; Divine    —                 Stranded in another
+                                       Beasts                                       realm (2005)
+
+91   Lucan Vale      —                 Godspeed Anomaly; Alt      Speed             Not recorded
+                                       Weston's clone
+
+92   Riven Creed     —                 Silent Node                DEW exosuit       Not recorded
+
+93   Jada            —                 —                          —                 Killed by Asetra (S2)
+
+94   Tareq           —                 —                          —                 Taken through the
+                                                                                    mall glass by Arzuna
+
+95   Arvin           —                 Former paracommando        —                 Alive (Redline)
+                                       (NSI)
+
+96   Midory          —                 Redline member             —                 Not recorded
+
+97   Kaizen          Kara bloodline,   —                          —                 Alive; Obsidians
+                     Kurohana clan
+                     (Pride's son)
+
+98   Isagi           Kara bloodline,   —                          —                 Alive; Obsidians
+                     Kurohana clan
+                     (Pride's son)
+
+99   Sloth           Kurohana          —                          —                 Killed by Yoshiko and
+                                                                                    Kazumi
+
+100 Pride            Kurohana          —                          —                 Killed by Mashiho
+
+101 Lust             Kurohana          —                          —                 Not recorded
+
+102 Greed            Kurohana          —                          —                 Not recorded
+
+103 Arashi's wife    —                 Mother of Yoshiko and      —                 Granted death by her
+                                       Kazumi                                       daughters
+
+104 Ernesto Cruz     —                 Mateo's father             —
+
+
+                                                        5
+                                                                                       Status (latest
+#   Character        Bloodline / clan Title / known as             Primary ability
+                                                                                       canon)
+                                                                                       Died in an accident
+                                                                                       with a knife
+
+105 Rosario          —                Mateo's mother               —                   Died when Mateo was
+                                                                                       a baby
+
+106 Tomás            —                Mateo's best friend          —                   Road accident
+    Herrera
+
+107 Lucía            —                Mateo's girlfriend           —                   Alive
+
+108 Ricardo          —                Ernesto's betraying          —                   Not recorded
+    Salcedo                           partner
+
+109 Señor Ibarra     —                Warehouse boss               —                   Not recorded
+
+110 Quiroga          —                Warehouse coworker           —                   Not recorded
+
+111 Doña Inés        —                Ernesto's carer              —                   Not recorded
+
+112 Valdés           —                The bread woman              —                   Not recorded
+
+113 Iker             —                Mateo's rival                —                   Not recorded
+
+114 Dr Fabián        —                DEW-connected doctor         —                   Not recorded
+    Montero
+
+115 Paloma           —                Montero's daughter           —                   Saved by Mateo
+
+116 Corvani's wife   —                —                            —                   Guarded by Redline
+    and son
+
+117 The third        Seven families   —                            —                   Kills Corvani
+    seven-families
+    leader
+
+118 Aleya            The Nezha        Nilanjona's mother           —                   Not recorded
+
+119 Saery            The Nezha        Nilanjona's grandmother      —                   Not recorded
+
+120 Nilanjona's      —                —                            —                   Defeated by Nilanjona
+    stepmother
+
+121 The              —                Asetra's partner             Athena's Judgement Killed (~380 BC);
+    Judgement                                                                         spirit helps Grace in
+    bearer                                                                            BW2
+
+122 The Architect    —                The creator, the god         —                   —
+
+123 Mephisto         Demon            Pact broker                  Pacts               Alive
+    (Maphistoe)
+
+124 Diablo           Demon            Right Hand of the Devil      —                   Retreated, scarred
+
+125 Prince of        Demon            "Vorrax" /                   —                   Killed by Agnus and
+    Demons                            "Sparda" (unconfirmed)                           Silas
+
+126 The Wind         Guardian         —                            Wind                Defeated by Ethan
+    Guardian                                                                           (S5)
+
+127 The Water        Guardian         Nilanjona's mentor           Water               Not recorded
+    Guardian
+
+128 Windy            —                The wind Ethan talks to      —                   —
+
+129 Azwain           Beast realm      Prince; Divine Beasts lead   —                   Alive
+
+130 Azwar            —                Divine Beasts lead           —                   Alive
+
+131 The Beast        Beast realm      Azwain's father              —                   Killed by Aariz
+    King
+
+
+                                                        6
+                                                                                        Status (latest
+#   Character      Bloodline / clan Title / known as               Primary ability
+                                                                                        canon)
+
+132 Graye          —                Divine Beasts (not Alistair)   —                    Not recorded
+
+133 Saya (Divine   —                Twin of Maya; not Redline      —                    Not recorded
+    Beasts)                         Saya
+
+134 Maya           —                Twin of Saya (Divine           —                    Not recorded
+                                    Beasts)
+
+135 The            —                Circus master in Orion's       —                    Not recorded
+    Ringmaster                      origin
+
+136 Seren Kara     Kara bloodline   —                              Curse-binding into   Kept; story open
+                                                                   objects
+
+137 The Stalker    —                Former DEW experiment          Beast/demonic        Escaped
+    (Project                                                       hybrid
+    Voren)
+
+138 Sethan Vael    Snake clan       Divine Beasts (developed       —                    Unconfirmed
+                   (krait)          in chat)
+
+139 Velmora        Snake clan       Divine Beasts (developed       —                    Unconfirmed
+                   (Monocled        in chat)
+                   Cobra)
+
+140 Kaelor         Snake clan       Divine Beasts (developed       —                    Unconfirmed
+                   (Indian Cobra)   in chat)
+
+141 Ophirion       Snake clan       Divine Beasts (developed       —                    Unconfirmed
+    Drakhar                         in chat)
+
+142 Ravek          Snake clan       Divine Beasts (developed       —                    Unconfirmed
+                                    in chat)
+
+143 Viresh         Snake clan       Divine Beasts (developed       —                    Unconfirmed
+                   (krait)          in chat)
+
+144 Sulhan         Snake clan       Divine Beasts (developed       —                    Unconfirmed
+                   (krait)          in chat)
+
+145 Malachar       Demon            "Right Hand of the             —                    Unconfirmed
+                                    Devil" (AI; clashes with
+                                    Diablo)
+
+146 Serath the     Demon            —                              Slow erosion         Unconfirmed
+    Hollow
+
+147 Duskael        Demon            Truce with Mephisto            —                    Unconfirmed
+
+148 Soren Vael     —                Villain concept (proposed)     —                    Unconfirmed
+
+149 Rania El-      El-Mansur        Proposed                       Intercepts violent   Unconfirmed
+    Mansur                                                         intent
+
+150 Ibrahim Al-    Al-Ahd           Proposed archivist             Seal-resonance       Unconfirmed
+    Ahd                                                            reading
+
+151 Cyrus          Aldercrest       Proposed                       —                    Unconfirmed
+    Aldercrest
+
+152 Lena           Eye bloodline    Proposed                       Clarevant eye        Unconfirmed
+
+153 Ezra           Demonic hybrid   Proposed                       Corruption           Unconfirmed
+                                                                   absorption
+
+154 Penny          —                Alistair's cat (comedy         —                    —
+                                    scene)
+
+
+
+
+                                                    7
+Part 1: The Sentinels Core
+
+Ethan Thorne
+
+Title: Gale Warden; later Wind Guardian (never rules), then Sky Guardian. Bloodline: wind is
+his own. The Zaan and Khalid blood is hosted by Elizah, not by Ethan's body. Symbolic link:
+carries Dorian Cross's heart, as Eldrich says at the graves: the same ridiculous kindness, self-
+sacrifice and refusal to abandon people.
+
+Ability: Aerokinesis. Air, wind and pressure, technique-based: Windstep, Gale Guard, Pressure
+Break, Sky Rend, Storm Pull, Eye of Calm, Tempest Drive. How he uses wind decides fights, not
+rank; he only learns how strong wind is once he starts fighting with it. After the S4 merge come
+the hybrid techniques Crimson Windstep, Gale Guard: Sanguine Weave, Pressure Break:
+Hematic Pulse and a stabilised Tempest Drive, then Prime forms (Eye of Calm: Absolute, Storm
+Pull: Dominion, Sky Rend: Cyclone, Tempest Drive: Prime, Crimson Tempest). Sky Guardian
+abilities are wind and sky type: thunder, storms, clouds.
+
+Arc.
+
+    • Before: a bullied, isolated boy who talks to the air; a weak child because his body rejected
+      the blood until Eldrich's ritual made his alter-ego persona its host. Failed university entry.
+
+    • S1: recruited to ECAP by Victor; OG trio with Zayn and Xinea. Stitch's propaganda, the
+      trial in chains, breaks them for Nyxia; Stitch reports him dead and locks him in his
+      chamber. By the finale he and Elizah are in two bodies; Elizah throws his body into the sea
+      and Corvani pulls him out with the whale.
+
+    • S4: Elizah's clone body dies as a trick on Khalid; Ethan chooses to tame blood and wind,
+      and Elizah returns inside him.
+
+    • S5: beats the arrogant Wind Guardian at Yasnaya.
+
+    • Redline 1 ending: dies for real, weakened by a suppression serum, refusing to kill a
+      father who believed Ethan stole his daughter. The riverside talk with his childhood self.
+
+    • BW2: Athena's Judgement removes Elizah from his body and restores Ethan's soul; he
+      enters Wind Guardian mode, ends Isaac, becomes Sky Guardian and can no longer be a
+      hero who goes out to save people. He recreates Elizah inside himself.
+
+Mentor of: Nur, Aariz; his students and the new generation later form The Thread.
+
+Elizah
+
+Title: Omen. Nature: Ethan's alter ego and survival construct, later a second soul. Bloodline:
+hosts the Zaan and Khalid blood; knows everything Ethan knows plus the bloodline's past.
+Symbolic link: repeats Dorian's sacrifice. In S4 he convinces everyone he will end Khalid while
+knowing he cannot.
+
+Ability: Hemokinesis. Crimson Forge, Blood Pressure Lock, Hemokinetic Combat, Red
+Regeneration, Blood Cloning (limited), Sanguine Step, Blood Mimicry, Crimson Dominion (last
+resort), and Sanguine Shift, teleporting to any drop of his own blood (refined from Zaan's
+instinctive survival version). Limits: strong wills resist internal control; overuse costs emotional
+control; useless against Aether.
+
+
+
+
+                                                  8
+Soul rules. While Ethan lives, Ethan can recreate him if he dies, but the soul restarts from zero
+and cannot be extracted at once. If Ethan dies, Elizah survives only if extracted into a host body.
+
+Arc.
+
+    • S1: split into Stitch's clone body out of Stitch's greed. In the finale he kills the guards,
+      punches through the wall, throws Ethan's body into the ocean and frees Stitch's subjects,
+      Derek among them.
+
+    • S2: seen as a villain; befriends Corvani; Pristine tells him he carries Khalid's blood ("daddy
+      decay"); catches Niharo's sword one-handed and offers Zayn a cigarette ("Only dumb used
+      to remain was Ethan."); nearly kills Arashi and Stitch, and Samuel stops him ("Some
+      deserve eternal suffering." / "Alright alright, justice head."). Revealed as the alter ego at
+      the end of S2.
+
+    • S3: blood revealed; fights Aariz; kills Pristine; Eldrich warns him Khalid will come for
+      Ethan.
+
+    • S4: the clone body dies as a trick on Khalid; returns inside Ethan.
+
+    • Redline 1 ending: Damian extracts his soul into Ethan's body. BW2: uses that body with
+      full abilities against Isaac; judged an anomaly, he does not resist, knowing Ethan will
+      recreate him.
+
+Xinea (Nyxia)
+
+Title: Nyxia; Nyxia Prime. Nature: the Balance host after Asetra left the seat open. Ability:
+Aether Dominion, between matter and soul: phasing, durability bypass, soul-touch, void
+blades.
+
+    • S1: looks like fire and healing (Ember Mend, Redflare Surge, Ash Spiral, Scorch Veil);
+      really Aether leaking. Uses Alt Ethan's universe's Cube to force Asetra back.
+
+    • S2 and S4: force fields (Aegis Shell, Barrier Weave, Repulse Bloom, Pinpoint Guard; later
+      Aegis Mantle, Vector Ramp, Prism Wall, Safehouse Dome).
+
+    • S3: the truth via Amaya and Nytheris: the village Aether Stone siphons her; awakens
+      Aether Step, Veilphase, Soul-Edge Touch, Void-Lace Bind, Aether Bloom; destroys Asetra
+      (Stone Draw, Balance Requiem) at the cost of her power.
+
+    • S4: the stone passes to Alt David after Aeric's death and caps her regrowth.
+
+    • S5: Grace's Judgement Reversal restores her; Aether Dominion ends Alt David.
+
+Arc. Arashi refused to kill her as a child; Yoshiko was trained to protect her as a friend. Holds
+Ethan's body first at the Redline 1 ending; Valeria then stages her death and she hides in
+Aethmos; the audience believes she is dead until BW2, where she returns with Grace and
+Tedmond.
+
+Zayn Hayes
+
+Title: Duskblade / Black Knight. Bloodline: El-Mansur, elder son of Altan "Agnus" El-Mansur;
+David is his younger brother. Symbolic link: carries Dorian's spirit and fire, as Eldrich says at
+the graves; red lightning comes through the El-Mansur genes Dorian carried.
+
+
+
+
+                                                 9
+Ability: Astrapo-Electrokinesis. Volt Bind, Astrapo Bolt, Thunderclap Drive, Ion Step, Static
+Absorption, Activation/Deactivation, and the red-lightning prime Crimson Astrapo: Crimson
+Strike, Red Tempest. Limits: nerve strain; Omni-Ergon can absorb it; Aether ignores it.
+
+Arc.
+
+   • Childhood: Ethan's friend from class 5.
+
+   • S1: OG trio. Tells David he is his brother near the end of S1.
+
+   • S2: searches for Agnus with David and kills him as Asetra's puppet ("never break the
+     natural rules"); executes Norman after David's death.
+
+   • S4: steps up when Rowan falls against Arthur, but he and Arthur never fight.
+
+   • S5: revives Weston with a lightning hit ("Welcome back, Velocity Beast"); ends Niharo
+     Prime with Nilanjona.
+
+Valeria (Ravenblade)
+
+Bloodline: Al-Ahd, the line of Anna and Issabela; "called Anna by those who understand."
+Ability: peak-human assassin. Shadow Step, Silent Veil, Raven Strike, Ghost Entry, Bloodline
+Cut, Dark Flow, Stealth Kill Protocol; after Hidden Ones and Arashi training, Death Pattern
+Analysis, Blackout Chain, Execution Calm. With Kara Yazgı the sword attacks the mind before
+the blade arrives.
+
+Arc.
+
+   • S1: leaves the Sentinels to keep Nyxia at a distance.
+
+   • S2: outranks Samuel at the Hidden Ones camp; her note seeds Echogrim; fights Saya.
+
+   • S3: kills Joe with Saya.
+
+   • S4: ends Khalid with Kara Yazgı.
+
+   • Redline: stages Xinea's death at the end of Redline 1; forms the Obsidians in Redline 2
+     (Yoshiko, Kazumi, Saya, later Kaizen and Isagi).
+
+   • Later: gives Kara Yazgı to Saya before the Mateo fight; can still borrow it. Against Mateo
+     she could have ended him but held back.
+
+Nilanjona
+
+Bloodline: the Nezha, Nilanjona's people, as strong as the nine clans; they refused the Asetra
+war and became keepers of the true history. Ability: Hydrokinesis. Flow Command, Tide Bind,
+Aqua Construct, Hydro Regeneration, Mist Veil, Current Step, Hydroport, Dehydration Grip. As
+Water Guardian she gains Cryokinesis: Frost Dominion, Glacial Armor, White Silence, Icebound
+Construct.
+
+Arc. Before the Sentinels she softened Elizah without knowing he existed; she and Ethan broke
+up. Leaves for her village in S2 (her Water Guardian arc: mother Aleya, grandmother Saery, her
+stepmother defeated); takes the Water Guardian role in S4; ends Niharo Prime with Zayn in S5.
+
+
+
+
+                                               10
+Grace
+
+Bearer of Athena's Judgement. Not an Aldercrest. The Judgement chose her; Damian's
+father's pendant only triggered it. Abilities: Divine Healing (Aegis of Mercy); Golden Eye; the
+Golden Court. Inside the court nobody can use abilities, Grace included; she has only a holy
+weapon, used if the charged person violates the court or is extremely guilty. A proven charge
+strips the charged person's abilities for a period. It is light, holy, creation-type and mostly
+defensive magic that can return what was wrongly taken. Outside the court she uses Divine
+Constructs, Judgement Wave and Sanctified Mobility.
+
+Arc.
+
+    • Before S1: the mall outbreak (Arzuna "dies"; Derek carries her out and is taken by DEW).
+      Ethan's former girlfriend.
+
+    • S2: Golden Eye awakens against Arzuna.
+
+    • S3: retires with Derek to survive her own power.
+
+    • S5: Judgement Reversal gives Nyxia back her Aether, costing Grace her full Judgement.
+
+    • BW2: Isaac sends her to the void. There the spirit of the first Judgement bearer, with Soa's
+      spirit, helps her regain the Judgement (Robin, 10 Dec). She rescues Tedmond, returns with
+      Xinea and Tedmond, judges Elizah an anomaly and restores Ethan at no cost to herself.
+
+Weston Hale
+
+Bloodline: mixed (El-Mansur and unknown). Ability: White Lightning Drive. Flashstep,
+Velocity Strike, Overdrive Burst, Kinetic Absorption; Ayaan's panther-type nano suit lets him
+survive his own output. White lightning also lets him time run; dimensional running came
+later through Ayaan's tech (each use ages him).
+
+Arc. In S2, with Zayn, he fights Lucan Vale, Alt Weston's clone ("I was the lightning…" / Zayn:
+"…before the thunder"). In S5, with a broken leg, he takes a city-level blast; Zayn's lightning
+revives him, the S2 line returns as a callback and his white lightning fully wakes. No sacrifice;
+his own standalone story comes before Between Worlds. Alt Weston is a different person.
+
+Damian Brown
+
+Bloodline: Aldercrest. Mentor: Eldrich. Abilities: strategic magic. Tier 1: Elemental
+Convergence, Dark Arcana, Time Perception, Dimensional Threading. Tier 2: teleportation,
+geometric seals, analytical magic, concealment, transmutation. Tier 3: dream defence, memory
+seals, weather, flight, craft. Signatures: Aldercrest Seal: Zero Field, Critical Path Invocation, Still
+Mind Doctrine, Dimensional Anchor.
+
+    • King card: holds a copy of Eldrich's hybrid Aldercrest and demonic ability (capture, not
+      summoning).
+
+    • Pact summoning (separate): legends arrive in their state at pact time and are not alive;
+      they vanish if he dies or is disrupted; he can do nothing else while summoning.
+
+Arc. Alistair tells him the summoning plan and predicts his death. At the Redline 1 ending he
+floats down, his hand glows red, and he extracts Elizah's soul into Ethan's body, using demonic
+ability gained from Eldrich. In BW2 he summons the legends; Isaac still holds the upper hand
+until they show why they are legends, then ends the summoner and kills Damian.
+
+
+                                                  11
+Rowan Colloway
+
+Title: Red Saint. Bloodline: Duskmoor; heir of Tedmond's legacy; Mara Duskmoor once guided
+his mother. Ability path: Flame (Flame Fist, Ignis Knuckle, Cinder Rush, Ember Shot, Scorch
+Grab) → Red Rage (Crimson Wrath, Ravage Arc, Infernal Howl) → Silas's chain (Pyrochain Lash,
+Scorch Bind, Drag & Break, Cinder Snare) → Duskmoor Blue Flame (Blue Silence, Duskmoor
+Edge, Last Chain of Duskmoor) → Earth in S5 (Stonebound Stand, Grave Uplift, Tectonic Guard,
+Obsidian Path, Earthfire Convergence).
+
+Arc.
+
+    • S1: kills Alt Rowan with Samuel's help.
+
+    • S2: meets Silas and learns he is a Duskmoor ("A Duskmoor never kneels…").
+
+    • S3, near the end: sick Silas wants to end Nyxia; Rowan defeats him; Arthur kills Silas;
+      Rowan cannot lift the body and Zaan helps.
+
+    • S4 Ep 11: against Arthur, Damian and others help first and Rowan falls; Zayn steps up;
+      Rowan rises on broken bones with Silas's chains ("A Duskmoor never gives up"); Blue
+      Flame awakens; he beats Arthur alone.
+
+Ayaan Siddique
+
+Role: tech genius, from "the man in the chair" to frontline hero. Abilities: Sentinel Frame suits
+(exo-strength, repulsor bracers, kinetic dampening, combat HUD), upgraded with Victor's
+research (nano-weave plating, energy recycling core, deployment nodes). Techniques: Sentinel
+Drive, Aegis Pulse, Precision Barrage, Overclock Veil, Fallback Architect. Builds Weston's suit
+and the tech that gives Weston dimensional running; modifies Saya's long-range weapon.
+
+Arc. Victor invites him and then rejects him to keep him from Stitch; rogue-AI robots; Grace
+heals him; Victor dies and leaves him a note; the Hidden Ones reject him and Valeria's note
+seeds Echogrim; trained by Samuel; co-lead of Corvani's Redline team.
+
+Samuel Sterling (Ghost-01)
+
+Role: peak-human super-soldier trained by Stitch inside DEW. Grumpy, not a robot. Abilities:
+Ghost Sense, Threat Threading, Pain Override, adaptive martial arts, battlefield alchemy. His
+prime weapon, the Softcore Armament (his tie), powers Ghost Bind, Phantom Lash, Deadlock
+Coil, Silent Guillotine and Last Stand Weave.
+
+Arc.
+
+    • Before S1: punched Stitch and gave him the nose scar on his way out of DEW (the S2
+      flashback).
+
+    • S1: rejected by the Sentinels; helps Rowan kill Alt Rowan.
+
+    • S2: his file leak and the Storm Rebellion expose DEW; stops Elizah from killing Stitch.
+
+    • S4: meets Arzuna while hunting DEW experiments.
+
+    • Redline: co-lead of Corvani's team. After Corvani dies, a free Samuel ends 11 great
+      leaders and officers tied to the seven families.
+
+
+
+
+                                                12
+Part 2: Allies and the Next Generation
+
+David El-Mansur (Dagger Wolf)
+
+Bloodline: El-Mansur, younger son of Agnus; Zayn's younger brother. Ability: psychokinetic
+dagger mastery. He shares the "Call of Sharpness" law with Agnus: Agnus's blades are ordered
+authority, David's are chaos. His power grows with madness and enjoyment and weakens when
+he is calm.
+
+    • S1 kit: Wolf Scatter, Feral Recall, Laughing Cut, Rain of Teeth, plus short-range dagger
+      portals.
+
+    • With the Cube: a brief cross-dimensional reach, with the one-time World Scar.
+
+    • S2 kit: Silent Step Fang, Guardian Spiral, Last Howl.
+
+Arc.
+
+    • S1: works secretly with Ethan. Alt David arrives to warn him about Alt Ethan, and the
+      Cube comes to David first. David plays double agent with Alt Ethan, but Alt Ethan catches
+      his play and takes the Cube, which later reaches Nyxia (Robin, 10 Dec). Near the end of S1
+      he learns Zayn is his older brother and, on Zayn's advice, retires with Maliha.
+
+    • S2: learns that Agnus, his mother and his sister are alive. He searches with Zayn, who kills
+      Agnus. David nearly throws a dagger at Zayn, stops, and leaves him.
+
+    • Death (S2): holds off Norman and Pristine so Maliha can flee; Norman kills him without
+      rage. He dies calm, not unhinged, and that is why he loses.
+
+Maliha
+
+Ability: healing and hand-to-hand combat. Arc.
+
+    • S1-S2: David's partner; retires with him near the end of S1.
+
+    • S2: escapes when David dies holding off Norman and Pristine; Arzuna captures her.
+
+    • S4: stands beside Alt David, the Covenant leader, face unseen.
+
+    • S5: appears, corrupted; Arzuna ends her with the Lament Bite, a mercy execution.
+
+The old chart's "Maliha betrays and kills Yoshiko" is retired.
+
+Derek Miles (Vanguard-X)
+
+Nature: peak-human soldier. Not a saint, and he cannot grow very large. He is like Bucky: acted
+like the Winter Soldier while chipped, like Bucky afterwards, and talks like him. Kit: Vanguard
+Pistol; Iron Line Shot, Shield Advance, Vanguard Break, Close-Quarters Reversal. In the chip
+era: Zero Mercy Protocol, Hybrid Termination Drill, Command Override Mode.
+
+Arc.
+
+    • Mall outbreak: carries Grace through, is shot by the defence force while bringing back
+      her ring, and is taken by DEW. DEW keeps him alive and fits the control chip; Nullborn
+      spies swap in Anthony's essence.
+
+
+
+                                                 13
+   • S1 finale: Elizah frees him from the "Project Vanguard X" capsule.
+
+   • End of S2: the chip is still active; he sides with Stitch and watches the Covenant leader
+     kill him.
+
+   • S3: the chip is removed ("I feel too much now", "I choose"); retires with Grace.
+
+   • Redline: acting lead while Samuel is away. He does not apologise in the Mateo fight and
+     does not want to end Mateo.
+
+Arzuna (The Blue Lament)
+
+Nature: a unique vampiric hybrid whose Prime is the Azure Revenant State. Her blood anchors
+are Grace, Maliha and Aariz. Kit:
+
+   • Blood Resonance Assimilation.
+
+   • Shadow-Fluid: Nocturne Veil, Gloom Step, Black Wake.
+
+   • Nightmare Induction: Blue Mirror, Silent Howl, Lament Trace.
+
+   • Prime: Azure Impact, Bloodbound Resolve, Lament Bite.
+
+Arc.
+
+   • Mall: infected, she takes Tareq through the fourth-floor glass and is "killed".
+
+   • S2: her fight with Grace awakens Grace's Golden Eye; captures Maliha.
+
+   • S3: turns anti-hero.
+
+   • S4: meets Samuel while hunting DEW experiments.
+
+   • S5: kills Maliha.
+
+Yoshiko Arashi
+
+Bloodline: Kara bloodline, Kurohana clan; Arashi's daughter and Kazumi's twin. Kit:
+
+   • Chaos and Order: Susume ("Forward") and Kuzuse ("Break").
+
+   • Shishōjutsu corpse manipulation with ofuda.
+
+   • Katana, tanto, kusarigama, shuriken, kunai, yumi.
+
+   • Techniques: Kage Nui, Muonka, Gofujin, Shintō, Rankai.
+
+Arc.
+
+   • Childhood: given to Arashi, who raises her before 2005 and trains her to protect Xinea as
+     her friend. Corvani's hunt for the Nullborn forces Arashi to leave; Yoshiko stays behind
+     guarding Xinea, and Corvani raises her without knowing whose daughter she is. His
+     mission for her to watch Stitch, DEW and ECAP is a message she finds when older.
+
+   • S1: returns as Nyxia's lawyer, then her manager (Zayn votes yes; Valeria knows).
+
+   • S2: revealed in the Saya vs Valeria fight; takes Nyxia to Arashi.
+
+
+
+
+                                               14
+    • Bloodline arc: after Arashi's death she learns Kazumi is her twin; with Kazumi and
+      Mashiho she slaughters the Kurohana and the Kara bloodline. The sisters kill Sloth and
+      grant their paralysed mother death.
+
+    • Later: joins the Obsidians. Alive after the Sentinels.
+
+Kazumi
+
+Bloodline: Kara bloodline, Kurohana clan; Yoshiko's twin. Raised by Greed on lies about her
+mother. Arc.
+
+    • Bloodline arc: watches Sloth kill Arashi from behind; learns the truth and that Yoshiko is
+      her twin; slaughters the clan with Yoshiko and Mashiho; kills Sloth with her sister.
+
+    • Redline 2: first rebuilds the Kara clan with Mashiho, then joins the Obsidians.
+
+    • Fate: alive after the Sentinels.
+
+No ability kit is recorded yet.
+
+Saya
+
+Origin: raised and trained by DEW from childhood; next generation. Kit:
+
+    • Sniper and modern weapons; Ayaan's modified long-range weapon.
+
+    • Shadow Step, learned from Valeria.
+
+    • Techniques: Dead Horizon, Ghost Angle, Glass Silence.
+
+    • Kara Yazgı (Fate Draw), which Valeria gives her before the Mateo fight.
+
+Arc.
+
+    • Turning point: ordered to eliminate the Nullborn and Ravenblade, she learns the truth
+      and breaks from DEW.
+
+    • S2: fights Valeria, the fight that reveals Yoshiko.
+
+    • S3: kills Joe with Valeria.
+
+    • S4: brings Valeria's message that Aariz is near the Beast Realm.
+
+    • Redline 2: joins the Obsidians.
+
+She sees Nyxia as an elder sister.
+
+Aariz Maddox
+
+Bloodline: Beast clan. Mentor: Ethan. Kit: Bestiakinesis and Hyperkinesis: Wildshape, Beast
+Communion, Predator Sense, Mimic Form, Conquest Form (full power only after beating the
+beast in the Beast Realm, time-limited) and Alpha Break. Arc.
+
+    • S3: hunts "the strongest" and fights Elizah, not knowing Elizah is tied to his old master; no
+      mindscape.
+
+    • S4: near the Beast Realm.
+
+
+
+                                                  15
+    • Next generation: questions where Nur believes.
+
+Nur
+
+Origin: born in 2003 of a Mephisto (Maphistoe) deal. His father paid with his life (Robin, 10
+Dec) and named him Nur, "light", on his deathbed; his mother never knew. Demon by birth, kind
+by choice. Ability: a blood magic system (fuel, output, summoning, binding, extending life),
+mostly unrevealed. He refuses to use it. Arc.
+
+    • S1-S2: refuses to accept that Ethan is dead and quietly searches for him without demonic
+      power.
+
+    • Demon-realm arc: lead of the next-generation arc exploring the demon realm, placed
+      before Between Worlds; its name is still open. A standalone Constantine-style story is
+      being weighed.
+
+Ethan is his mentor, almost a father.
+
+Amaya
+
+Role: Xinea's childhood friend and Nytheris's disciple; the only winged character. Kit: acidic
+poison manipulation, winged flight, Verdant Sphere (taught by Nytheris), nature-bound
+manifestation. Arc: in S3 she leads Xinea to Nytheris, where Xinea learns she is the Balance
+host and that the village stone siphons her power. Amaya has a bigger role in future seasons.
+
+Nytheris
+
+Role: the Nature Guardian, one of the two upper guardianships (with Sky). Elf clan. Arc:
+
+    • 15th century: appears in Issabela's "Shadows of Honor" alongside the Hidden Ones, so
+      she has lived for centuries.
+
+    • S3: reveals Xinea's truth.
+
+    • Later: teaches Amaya.
+
+Marcello Corvani (The Whale)
+
+Origin: 25 years younger than Stitch, who took him from a burned slum; the Navy "Whale"
+incident. Arc.
+
+    • Early 2000s: takes Orion from a circus at 16. Hunts the Nullborn (not knowing Arashi had
+      left it or that it was not evil), forcing Arashi out; raises Yoshiko unknowingly.
+
+    • 2005: quits ECAP, enters the pocket dimension, meets Aeric, loses an eye to Alt David, and
+      leaves Yoshiko her mission as a message.
+
+    • S1 finale: comes out with Aeric and pulls Ethan's body from the sea with the whale's help.
+
+    • S2: the return is shown; befriends Elizah; clashes with Arashi.
+
+    • Redline: leads the team (Samuel and Ayaan as co-leads).
+
+    • Redline 2: dies. His wife and son are guarded by Redline and Valeria.
+
+
+
+
+                                                16
+Mateo Cruz (formerly Javed)
+
+Series: Redline; a candidate for the next line. His ability is a secret, kept on purpose. Arc.
+
+    • Before: a spoiled, rich, funny son. Ricardo Salcedo betrays and frames his father Ernesto.
+      His best friend Tomás dies in a road accident. Mateo takes a warehouse job under the
+      strict Señor Ibarra.
+
+    • Losing everyone: Ernesto is paralysed and loses his speech. Lucía leaves after the
+      smoking scene, before Ernesto's death. Mateo loses the job, stays out drinking, and
+      Ernesto dies trying to peel him an orange.
+
+    • Death and return: cancer. He saves Paloma, Dr Montero's daughter; Ethan praises him;
+      he dies. DEW's serum fuses with his cancer cells and brings him back; he ages and can die
+      of old age.
+
+    • After: almost three years as a mercenary. Then the masked Isaac hires him. The
+      restaurant scene with Lucía, in another city, comes before his fights with Samuel, Derek
+      and Valeria.
+
+Voice: funny, then deadpan, then Deadpool-type; serious only about Ethan. Still wears Lucía's
+watch.
+
+Mashiho
+
+Bloodline: Kara bloodline, Kurohana clan; Pride's son. Arc.
+
+    • Childhood: trained in secret by Arashi.
+
+    • Bloodline arc: with Yoshiko and Kazumi he slaughters the Kurohana; kills Pride; inherits
+      Kara curse-binding.
+
+    • Later: rebuilds the Kara clan with Kazumi. His brothers Kaizen and Isagi hunt him, learn
+      the truth and join the Obsidians.
+
+
+Part 3: Villains and Antagonists
+
+Khalid (Kelvan)
+
+Bloodline: the Zaan and Khalid line; demonic through the Maphistoe pact (Mephisto and
+Maphistoe are one entity). He curses through his blood, which fails on Duskmoors because
+demons cannot curse spirit genes. Kit (Prime S4): Demonic Hemokinesis (Crimson
+Desecration, Blood Maw, Abyss Veins), Umbrakinesis (Black Throne, Shadow Maw, Umbral
+Merge), curses (Blood Oath Ruin, Abyss Mark, Inheritance Curse), Vampiric Ascension (Crimson
+Genesis), and the Abyssal Sovereign State. Weakened for centuries by Dorian's red lightning.
+
+Life.
+
+    • 1441-1458: born in Istanbul. His father Francisco (Nasab), a Nullborn spy, is killed when
+      Khalid is 14; his mother Ayesha is framed. Maphistoe pact at 14. In Rome he joins the
+      Nullborn cell at 17 (Issabela, Anna, Marco, Mehnaz, Abdul) and falls for Issabela.
+
+    • As Kelvan: kills Marco, Mehnaz, Abdul, Anna, and his own mother ("Your motherly love
+      blinded you."); loses his right arm. The unsealing frees Asetra's soul. To a frozen Issabela:
+      "She was dead... but still warm."
+
+                                                 17
+    • 1471-1498: fights Gabriel (1471); later seduces Freya in disguise, and Pristine is born in
+      1498.
+
+    • ~1511: kills Piedro at Issabela's grave ("If she had chosen me… A disgrace like you would
+      never have been born." / "She deserved me. Not… weakness.").
+
+    • ~1515-1516: ambushes Dorian's group and kills Steven Aldercrest; curses Norman in a
+      solo fight ("You fight well. You deserve to suffer forever."). In 1516 Dorian scars him
+      permanently and dies; Khalid then curses Eldrich half-demonic.
+
+    • Later centuries: sends Pristine to break Norman and Eldrich apart; kills Freya ("I don't
+      like lie, Freya"); marks Tedmond in a bar, but the curse fails; follows Tedmond, wipes
+      Isaac's mind and makes him a puppet, until Isaac frees himself (the only human to beat
+      him). Absorbs the power in Aeric's cursed weapon and mocks Diablo ("Don't let those two
+      come after you"). Clashes with Zaan in the pocket dimension, where Zaan learns Khalid
+      killed Hisam.
+
+    • S1-S3: hinted in S1 with back shots; confirmed in S3. Grieves when Pristine dies calling
+      him "father". Kills Eldrich at the graves ("Your pathetic bloodline comes to an end.").
+
+    • S4: at full Prime he kills Elizah's clone body, fooled by the trick. Ended by Valeria with
+      Kara Yazgı.
+
+Asetra (Jessy)
+
+Nature: a human-born Balance host chosen by the spirits. Kit: Atomokinesis, Omniscience,
+Oneirokinesis and Psychological Dominion; her limits are self-imposed.
+
+Life.
+
+    • Mythic age: loves a Judgement bearer and carries his child. Humans turn divine law
+      against her; the Judgement bearer and the unborn child are killed; around 380 BC the nine
+      clans seal her, separating soul and body. Dragons feed her rage.
+
+    • 15th century: Khalid's unsealing frees her soul, which later takes Shina's body.
+
+    • S1: revealed at the very end; kills Alt Ethan; retreats when Nyxia uses the Cube.
+
+    • S2: holds Agnus, his wife and his daughter as puppets; kills Jada.
+
+    • S3: her purge weakens Eldrich; she fights Nyxia and is destroyed at soul level, which frees
+      Shina.
+
+Her betrayal story is shown in Bloodline 1.
+
+Major General Stitch
+
+Life.
+
+    • ~1965-1970 (est.): joins HWKS as a rookie with Victor under Sean Stone; a good man
+      then. Later a special agent, then co-founder of ECAP with Victor. Takes young Corvani
+      from a burned slum.
+
+    • HWKS era: Isaac is his friend.
+
+    • 2005: after Victor's son dies, joins the old order tied to the seven families (not knowing
+      that tie) and rebrands it as DEW, while staying ECAP's public face.
+
+                                                18
+   • DEW programmes: the Velocity Genome Program (Lucan Vale), Silent Node (Riven
+     Creed), the Errorcore Prototype, and "Perfect Sentinels". He trains Samuel and Saya;
+     Samuel's punch leaves the nose scar.
+
+   • S1: propaganda against Ethan; the trial in chains ("Note the surge. Mark the pattern
+     before sedation."); reports Ethan dead, locks him away, and splits Elizah into a clone body
+     out of greed.
+
+   • S2: Samuel's leak and the Storm Rebellion expose DEW; Elizah nearly kills him and
+     Samuel stops it.
+
+   • Death (end S2 / start S3): the Covenant leader kills him with a dagger ("You did well
+     serving me.").
+
+Alt David
+
+Origin: from another universe, where he lost everyone. Arc.
+
+   • 2005: takes Corvani's eye in the pocket dimension.
+
+   • S1: arrives to warn this universe's David about Alt Ethan, and the Cube goes to David first.
+
+   • S1 window (~2025): builds the Covenant, his own creation and not DEW's. Its sigil
+     stands for Man, Machine, Spirit, Blood, Mind and Void; its creed is "One Mind, One
+     Motion"; its method is Ethereal Splicing.
+
+   • End S2: kills Stitch, seen only from behind.
+
+   • S4: assassinates Aeric and takes the Aether siphon stone, which caps Nyxia; revealed as
+     the Covenant leader with Maliha beside him.
+
+   • Bloodline arc: stops Arashi.
+
+   • Death (S5): destroyed in the pocket dimension by the female characters together, finished
+     by Nyxia's Aether Dominion.
+
+He also holds Alt Weston prisoner.
+
+Niharo (Hell Walker)
+
+Kit: has both fire and flame; in S5 he becomes the Vessel of All Elements with Omni-Ergon
+(absorb, store, convert and release any energy). Life.
+
+   • 1682-1692: born in 1682. His scientist parents serve the old order behind DEW and, with
+     Freya's help, hatch Arthur. The order turns a mob on them; his parents and his mute sister
+     die; at ten the fire "accepts" him, and his monkey-king mask comes from her teddy.
+
+   • After 1692: Kael Agharri, sent to kill him, raises him instead and is later murdered.
+     Learning that his parents served DEW's predecessor, Niharo turns against humanity.
+
+   • Before S2: attacks Agnus's family for the Cube.
+
+   • S2: leads the New Sentinels under another name and ambushes Zayn.
+
+   • S5: revealed as the villain; Niharo Prime falls to Nilanjona and Zayn.
+
+
+
+
+                                               19
+Arthur
+
+Nature: a pure dragon, son of Freya and Gabriel. Kit: draconic physiology, dragon-blood energy,
+Dragonskin Armor, Predatory Phase, Wrath Surge, and Draconic Cataclysm Form. Life.
+
+    • 1465-1692: Tedmond spares Freya's egg in 1465; Niharo's parents hatch it in 1692.
+      Arthur is raised on the lie that the Duskmoors killed his parents.
+
+    • Late S3: kills Silas after Rowan beats him.
+
+    • S4 Ep 11: offers Rowan eternal service; Rowan refuses, rises on broken bones with Silas's
+      chains, awakens his Blue Flame and kills him alone. Zayn and Arthur never fight.
+
+Elizabeth Pristine (Prismorph)
+
+Lineage: daughter of Khalid and Freya, born in 1498. Gabriel throws the baby from a mountain;
+Khalid later adopts her without knowing she is his. Kit: adaptive shapeshifting; Razor Waltz,
+Bloodstep Mirage, Drakeshred, Infernal Veil. Her Prime, Twin Ascension (Cataclysm Pirouette,
+Sovereign's Howl), triggers once, after Norman's death. Life.
+
+    • 1517-1520: sent by Khalid to isolate Norman from Eldrich's order; stages killings; Silas
+      hunts her. She truly loves Norman and makes the compound that lets him walk in daylight.
+
+    • S2: tells Elizah he carries Khalid's blood; with Norman, attacks David and Maliha.
+
+    • S3: killed by Elizah; dying, she calls Khalid "father" in Turkish, and he storms in, grieving.
+
+Norman (The Paleborne)
+
+Life.
+
+    • 1495-1516: born in 1495, the fearless one of the trio with Dorian and Eldrich. Refuses
+      Tedmond's dragon-hunt invitation. Fights in the first demon war. Around 1515 he meets
+      Khalid by chance, fights him alone, loses and is cursed; he is absent from the 1516 battle.
+
+    • 1517-1520: isolated by Pristine; becomes the Paleborne and joins Khalid. Eldrich keeps a
+      symbolic grave for him.
+
+    • Before S1: his infected army causes the mall outbreak (Nightfall Choir).
+
+    • S2: kills David without rage; executed by Zayn.
+
+Kit: vampiric physiology, shapeshifting, Nightmare Dominion, claw-triggered memory
+manipulation, Pale Whisper, Crimson Marionette, Nightfall Choir, Eternal Hunger. Line: "The
+man who deserved mercy died long ago." (AI wording)
+
+Isaac Ezekiel
+
+Origin: from Thessavar; he predates Alistair and even Zaan. His parents' names and the source
+of his witch and Aldercrest knowledge are secrets kept for later. Life.
+
+    • Before 1428: his father, a good family man, weakens the human-realm seal for love of a
+      witch, then other seals out of greed, letting witches, demons and dragons through.
+      Tedmond kills the father, then Isaac. His witch mother, who taught him to be good, sells
+      her soul to Mephisto to preserve his body; after her death, witches teach him.
+
+
+
+                                                 20
+    • After 1512: revived with Raisa's research. Tedmond comes to stop it and Isaac
+      unintentionally sends him into the void. Khalid wipes his mind and makes him a puppet;
+      Isaac frees himself by manipulating his own mind.
+
+    • HWKS era: involuntary time jumps, in sleep and under emotional shock, carry him there.
+      An amnesiac, good man, he befriends Stitch and Victor, studies Raisa's research and loves
+      Mira. The seven families come after HWKS and fire a bullet meant for him; it passes
+      through his cheek (his scar) and kills Mira.
+
+    • The turn: a time loop restores his memories. He concludes that every realm and system is
+      the problem, and the mask follows.
+
+    • BW1: shown at a basic level; ends as an antagonist trapped in a time loop.
+
+    • BW2: in the incursion war (who triggers it is not fixed) he sends Grace to the void,
+      believes Xinea dead, recruits Damian and then kills him, breaking the summons. Ended by
+      Ethan in Wind Guardian mode.
+
+He hires Mateo while masked and is never unmasked.
+
+
+Part 4: Legends and the Old World
+
+Zaan
+
+Born: 1428. Bloodline: Ethan's maternal side, per the chart. Abilities: a scientist whose
+revival research leaves him cursed and hard to kill. The original, instinctive form of Sanguine
+Shift (fleeing through blood) is his; Elizah later refines it. Life.
+
+    • 1454/55 tragedy: works on Raisa's revival experiment; half-burned, he is taken in by the
+      Forgotten Ones (Dirham, Abbas). Abbas betrays him for gold. He befriends Hisam with his
+      last piece of bread. He marries Shina; the villagers Mizan and Raijan kill Shina and
+      Grandma Ayesha Khatoon; Raisa dies in the broken ritual. Zaan goes berserk and tells
+      Hisam to bury him: "Let the dead stay dead. I am no savior. I was just… tired." Shina's
+      finger twitches.
+
+    • 1455-1470: builds and names the Hidden Ones. Meets young Khalid by the river.
+
+    • Pocket dimension: clashes with Khalid and learns that Khalid killed Hisam. Before S1,
+      Eldrich gives him the Cube.
+
+    • S3: on no team, he helps Rowan carry Silas's body and speaks of the warrior who could
+      not lift his wife.
+
+    • S4: after Khalid's death, he and Shina pass away and find peace together.
+
+Issabela (Zaynab Al-Ahd)
+
+Born: 1441, younger daughter of Ramiz Al-Ahd. Life.
+
+    • Rome cell: leads the Nullborn cell and loves Khalid. Kelvan's betrayal ends it, and he
+      freezes her to confess ("She was dead... but still warm.").
+
+    • "Shadows of Honor": demoted, she becomes a cold assassin and spares her old mentor.
+      Hunted by her own Nullborn, she learns from Anthony that the Borgia control it. With
+
+
+
+                                                21
+     Nytheris and the Hidden Ones she finds Anna's sword, stolen by the beggar Piedro. She
+     spares him twice; he reforms; they marry, hide the sword, and she retires.
+
+    • ~1511: dies at seventy. At her grave Khalid kills Piedro in front of their grandson.
+
+Anna Al-Ahd (Anna la Sarta)
+
+Elder daughter of Ramiz. The Nullborn's hard-liner, whose code was "One mistake. One
+strike. No forgiveness." Guardian of Kara Yazgı. Khalid kills her when she has not brought the
+sword; she raises her hand calling for it, and it arrives too late. Anthony rebuilds the Nullborn
+on her code. Those who understand call Valeria "Anna", because Kara Yazgı arrived on time for
+her.
+
+Ramiz Al-Ahd
+
+Patriarch of the Al-Ahd and father of Anna and Issabela. In 1429 the Nullborn send him
+and Francisco (Khalid's father) after the Cube. He gains a mental boost from Cube fragments
+only and never holds the Cube itself. Not "Ramij" and not Rahim; Rahim is Raisa's husband.
+
+Dorian Cross (old name "John")
+
+Born: 1493. Carries El-Mansur genes and is the last carrier of red lightning before Zayn. Life.
+
+    • 1508-1512: fights in the first demon war as a young man, known for his "madness";
+      refuses Tedmond's invitation to hunt dragons.
+
+    • 1512-1515: Soa's suicide breaks his faith in the "greater good"; he joins the Nullborn
+      young, as a spy.
+
+    • 1516: while Eldrich holds Khalid's attention, Dorian hides the Cube in Khalid's throne,
+      using Soa's "near, not far" idea. He steps in front of Eldrich and loses a hand, then fights
+      one-handed with red lightning, dominating about 60% while bleeding, until Khalid stays
+      down, scarred for good. He walks to the throne, sits, and gives Eldrich the hint. Default
+      line (unconfirmed): "I don't want a crown to lead. I want a throne to be king." He dies of
+      that same wound. He never told anyone how powerful Khalid was and knew his plan would
+      cost his life.
+
+Legacy: Ethan carries his heart, Zayn his spirit and fire, and young Silas idolised him.
+
+Eldrich Aldercrest (old name "Liam")
+
+Born: 1494, son of Steven Aldercrest and cousin of Soa. Damian's mentor; Damian's King card
+copies his ability. Life.
+
+    • 1508-1516: still fearful in the first demon war. In 1516 Khalid pins him while Dorian dies.
+      Right afterwards Khalid curses him half-demonic, and the curse lets him live for centuries.
+
+    • Long life: declared dead, he watches Elina Quins grow old and die. He keeps graves for
+      Dorian, Steven, Elina and Soa, and a symbolic one for Norman, and guards the throne.
+
+    • ~1990s: in the second demon war his demonic aura hides him as a caster, and he seals
+      the enemy armies in a blank dark Earth. He lends Agnus the Cube, takes it back, and gives
+      it to Zaan.
+
+
+
+
+                                                22
+    • Ethan's childhood: performs the ritual that makes the alter-ego persona the host of the
+      blood.
+
+    • S3: warns Elizah that Khalid will come for Ethan. At the graves, Asetra's purge weakens
+      him and Khalid finishes him, before Silas falls. He dies calm, knowing Ethan and Elizah
+      would never accept Khalid. His lines: "Those who carry my blood are free." "I can finally
+      rest. You still can't." He says Ethan has Dorian's heart and Zayn his spirit; it lands as
+      simple praise and is understood later.
+
+Soa Aldercrest
+
+Title: Fallen Goddess. Eldrich's cousin, with double golden eyes and Athena's Judgement.
+Pressured by her clan, she takes her own life as a child (1512-1515). Her hide-and-seek idea,
+"near, not far", becomes the throne hiding place. In Between Worlds 2 her spirit helps the first
+Judgement bearer restore Grace's Judgement in the void.
+
+Tedmond Duskmoor
+
+Life.
+
+    • Before 1428: fights all of Thessavar, kills Isaac's father, then Isaac.
+
+    • 1465: kills Freya's dragon grandfather, spares Freya and her egg, and clashes with
+      Gabriel.
+
+    • 1468: Gabriel spreads the rumor that he ended Tedmond; Tedmond is alive.
+
+    • 1508-1512: arrives uninvited and fights Diablo, his only time, beside young Dorian,
+      Eldrich and Norman; invites Dorian and Norman to hunt dragons.
+
+    • After the war: vanishes willingly after the Nezha warn him that Isaac will be revived.
+      Khalid's blood mark fails on him.
+
+    • Isaac's revival: tries to stop it, and Isaac sends him into the void.
+
+    • BW2: Grace rescues him, and he returns in the final fight.
+
+Family: his daughter is Mara Duskmoor, and the chart lists Silas as his son. Rowan carries his
+earth legacy.
+
+Silas Duskmoor
+
+Titles: Seraph of the Ash, Dragon Slayer. Duskmoor spirit genes make him age slowly. Life.
+
+    • 1510s: idolises Dorian as a boy.
+
+    • 1517-1520: hunts Pristine.
+
+    • Second demon war (~1990s): fights as a duo with Agnus; they kill the Prince of Demons
+      and scar Diablo.
+
+    • S2: first seen slicing dragons. Meets Rowan, tells him he is a Duskmoor ("A Duskmoor
+      never kneels…") and gives him the chain.
+
+    • S3: a grey character. Sick, and bound by Duskmoor duty, he means to end Nyxia; Rowan
+      beats him; Arthur kills him.
+
+
+
+                                                 23
+Altan "Agnus" El-Mansur (Dread Walker)
+
+Father of Zayn and David. A police officer whom Ethan's father outranked; born in the 1970s
+(est.). Demons fear him more than Silas. Kit: Qahr al-Wujud (Edict: Stillness, Edict: Collapse,
+Judgment Field, Sovereign Shield, Internal Command) and Gladiokinesis as blades of authority.
+Life.
+
+   • Second demon war (~1990s): fights alongside Silas.
+
+   • The Cube: holds it for a time, from Eldrich. It boosts him physically while his mind slowly
+     breaks; then it goes to Zaan.
+
+   • Before S2: Niharo attacks his family for the Cube.
+
+   • S2: Asetra makes him her puppet, with his wife and daughter. Zayn kills him. His hidden
+     message, that the Cube is in the throne, is deliberate misdirection.
+
+Aeric Valenheart
+
+Bloodline: Kara. Forger of cursed weapons, Kara Yazgı among them, before ~1460. Life.
+
+   • First pocket-dimension stay: centuries long; time runs slower inside.
+
+   • ~1990s: comes out for the second demon war, where his cursed weapon drains Diablo;
+     Khalid later absorbs that power.
+
+   • Second stay: falls back in after the war; meets Corvani there in 2005.
+
+   • S1 finale: comes out with Corvani.
+
+   • S3: a grey ally.
+
+   • End of S4: assassinated by Alt David, who takes the Aether siphon stone.
+
+Alistair Quinn (formerly "Graye")
+
+Born: ~1850-60, England. Life.
+
+   • Mephisto deal: makes his sister Eveline and his love Raya forget him; the reset smile.
+     Eveline takes her own life. Raya marries into the Aldercrests and is killed by an Aldercrest.
+
+   • To the present: uses Raisa's research to cross over and warn about Isaac. He can time-
+     jump himself, limited to warnings or fragments.
+
+   • Warnings: tells Eldrich and Damian that Elizah's soul might need moving.
+
+   • Redline: the "interview" fight; tells Damian the King-card summoning plan and predicts
+     his death. Searches for a way to beat Isaac.
+
+   • Between Worlds: a big role, mostly in the background.
+
+
+
+
+                                               24
+Kensho Arashi (Blind Blade)
+
+Born: 1979. Wrath of the seven Kurohana siblings, Kara bloodline. Ethan's maternal
+grandfather knew him. Life.
+
+    • Early years: Lust rapes his wife; he kills 50 men. She shields Lust under threat to their
+      unborn twins, and Arashi blinds himself and leaves. Yoshiko is given to him; Kazumi is
+      raised by Greed. He trains Mashiho in secret.
+
+    • Nullborn: as a leader he refuses to kill child Nyxia and leaves the Nullborn. He raises
+      Yoshiko until Corvani's hunt forces him out.
+
+    • S2: trains Nyxia; clashes with Corvani; Elizah nearly kills him. He also trained Valeria.
+
+    • Death (Bloodline arc): having killed four siblings, he is stopped by Alt David and killed
+      from behind by Sloth while Kazumi watches.
+
+William Victor
+
+Life.
+
+    • HWKS: a rookie with Stitch under Sean Stone; Isaac's friend in that era.
+
+    • ECAP: co-founds it with Stitch. After his son dies in 2005 he becomes chairperson and
+      runs it, while Stitch stays the public face.
+
+    • Before S1: finds Raisa's research.
+
+    • S1-S2: recruits Ethan; invites Ayaan, then rejects him to keep him from Stitch. Dies of
+      illness in S2 and leaves Ayaan a note.
+
+Freya
+
+Nature: a higher dragon who entered the human realm around 50 BC. Life.
+
+    • 1465: Tedmond spares her and her egg.
+
+    • 1471: Khalid spares Gabriel at her request.
+
+    • ~1497: Khalid, in human disguise, saves and seduces her; Pristine is born.
+
+    • 1692: helps Niharo's parents hatch Arthur.
+
+    • After 1692: Gabriel abandons her; Khalid kills her ("I don't like lie, Freya").
+
+Gabriel
+
+Nature: a dragon; Freya's partner and Arthur's father. Life: clashes with Tedmond in 1465. In
+1468, out of pride, he spreads the rumor that he ended Tedmond. Fights Khalid in 1471. Throws
+baby Pristine from a mountain, and later abandons Freya.
+
+Short entries
+
+    • Steven Aldercrest: Eldrich's father; killed by Khalid around 1515. This is how Dorian's
+      group first learns about Khalid.
+
+
+
+
+                                                 25
+   • Shina: Zaan's wife. Asetra occupies her body until S3; her mind returns slowly, and she
+     dies in S4 at peace with Zaan.
+
+   • Raisa: behind the revival experiment; dies in Zaan's ritual. Her time-based research later
+     reaches Victor and Alistair and is used to revive Isaac.
+
+   • Anthony: kills the Borgia puppet leader, rebuilds the Nullborn on Anna's code, and dies in
+     1514. Nullborn later plants his essence in Derek's chip.
+
+   • Elina Quins: grows old and dies while Eldrich watches; she has a grave among his.
+
+   • Mara Duskmoor: Tedmond's daughter; burns corruption out of willing people; once
+     guided Rowan's mother.
+
+   • Sean Stone (Maverick #1): founds HWKS at 43; betrayed and killed in transit, which
+     ends HWKS.
+
+
+Part 5: Everyone Else in the SCU
+Short entries for every remaining named character found in the project files and chats, grouped
+by story. "Not recorded" means the files hold nothing more.
+
+Alternate universe
+
+   • Alt Ethan: comes to this universe as a villain. Catches David playing double agent and
+     takes the Cube from his own universe; regains his sanity, hands the Cube to Nyxia, and is
+     killed by Asetra at the S1 finale.
+
+   • Alt Rowan: a villain who betrays his own kind; killed by Rowan with Samuel's help in S1.
+
+   • Alt Weston: held prisoner by Alt David. He always had dimensional running, because his
+     universe has advanced tech; Lucan Vale is his clone. Dies from the aging cost in the S5
+     epilogue.
+
+   • Alt Zayn, Alt Xinea: listed in the chart; not recorded.
+
+   • Lucan Vale: the DEW speedster from the Velocity Genome Program, Alt Weston's clone;
+     fights Weston and Zayn in S2.
+
+DEW, ECAP and HWKS
+
+   • Riven Creed: the DEW operative in the Silent Node exosuit; an enemy in S1-S2.
+
+   • Sean Stone (Maverick #1): founds HWKS at 43 with Stitch and Victor as rookies;
+     captured by his own team and killed in transit on his vice captain's orders, which ends
+     HWKS.
+
+   • The HWKS vice captain: Sean's closest friend, bought by corrupt officials; arranges
+     Sean's murder; executed by Maverick #2.
+
+   • Maverick #2: suspected Russian; avenges Sean and vanishes.
+
+   • Maverick #3: young and voiceless; speaks through a device; works with Redline. His only
+     handwritten note to Arvin: "Quite the opposite."
+
+
+
+
+                                               26
+  • Orion: taken from a circus at 16 by Corvani in the early 2000s. His task force enters the
+    barrier ("The Silence"), where a wolf-eared man saves him; the team is stranded in another
+    realm in 2005. Also one of Robin's original Divine Beast characters.
+
+  • Kael Agharri: sent to kill the burned child Niharo; raises him instead and is later
+    murdered.
+
+  • Niharo's parents and mute sister: scientists of the old order who helped Freya hatch
+    Arthur; killed by a mob in 1692.
+
+  • Jada: killed by Asetra through a shadow portal in S2.
+
+  • Joe (Billy Joe Rainer): killed by Saya and Valeria in S3.
+
+Redline
+
+  • Arvin: a former paracommando who worked in the NSI; a core Redline character; hears
+    Maverick #3.
+
+  • Midory: a later Redline team member; little recorded.
+
+  • Kaizen and Isagi: Pride's sons. They hunt Mashiho, learn the truth, turn hero and join the
+    Obsidians.
+
+  • Corvani's wife and son: guarded in secret by Redline and Valeria after his death.
+
+  • The third seven-families leader: spared by Corvani because of the child in his car; later
+    kills Corvani.
+
+  • Mira: the woman Isaac loved; killed by the seven families with a bullet meant for him.
+
+  • The seven families: behind the old order that became DEW; they kill Mira; Samuel later
+    ends 11 leaders and officers tied to them. Their names are not recorded.
+
+Mateo Cruz's story
+
+  • Ernesto Cruz: Mateo's father, a businessman who raised him alone; framed and ruined by
+    Ricardo; paralysed; dies trying to peel an orange for his son.
+
+  • Rosario: Mateo's mother, who died when he was a baby; a hallway photograph and a
+    kitchen painting.
+
+  • Tomás Herrera: Mateo's best friend; dies in a road accident.
+
+  • Lucía: Mateo's girlfriend. Lonely, not unloving, she leaves after the smoking scene, before
+    Ernesto's death. Years later, in another city, he sees her holding another man's hand. Her
+    birthday watch is still on his wrist.
+
+  • Ricardo Salcedo: Ernesto's partner, who betrays and frames him.
+
+  • Señor Ibarra: the strict warehouse boss who lets Mateo go.
+
+  • Quiroga: the warehouse coworker who stands up for him.
+
+  • Doña Inés: Ernesto's carer.
+
+  • The bread woman (Valdés): the baker who sends Mateo running home.
+
+
+
+                                              27
+  • Iker: his rival.
+
+  • Dr Fabián Montero and Paloma: the DEW-connected doctor and the daughter Mateo
+    saves.
+
+Zaan, Khalid and Issabela (15th century)
+
+  • Raisa: behind the revival research; dies in Zaan's ritual. Her husband is Rahim Ibn
+    Suleiman.
+
+  • Grandma Ayesha Khatoon: Zaan's grandmother, killed with Shina. A different person
+    from Khalid's mother.
+
+  • Hisam: the village boy Zaan befriends with his last bread; Khalid later kills him.
+
+  • Dirham and Abbas: leaders of the Forgotten Ones; Abbas betrays Zaan for gold.
+
+  • Mizan and Raijan: villagers who kill Shina and Grandma Ayesha. Shahdat and Rahmat
+    are young villagers who admired Zaan.
+
+  • Francisco (Nasab ibn Khalil): Khalid's father, a Nullborn spy in Ottoman lands; killed
+    when Khalid is 14.
+
+  • Ayesha: Khalid's mother; killed by Khalid as Kelvan in 1461.
+
+  • Marco, Mehnaz, Abdul: Nullborn Rome cell members, all killed by Kelvan.
+
+  • Piedro: the beggar who steals Anna's sword, reforms, marries Issabela; killed by Khalid at
+    her grave around 1511.
+
+  • The Borgia (Rodrigo and Cesare): control the Nullborn through a puppet leader until
+    Anthony kills him.
+
+  • Hassan: a Nullborn keeper of the seal's knowledge who chooses death over telling Khalid.
+
+Legends, realms and powers
+
+  • The Architect: the creator, the god; the Architect Cube was split among the nine clans,
+    who became the bloodlines.
+
+  • The Judgement bearer: Asetra's partner, killed by humans; in BW2 his spirit, with Soa's,
+    helps Grace regain the Judgement.
+
+  • Mephisto (Maphistoe): one demonic entity; pacts with Khalid, Alistair, Nur's father and
+    Isaac's mother.
+
+  • Diablo (Right Hand of the Devil): invades in the first demon war; scarred in the second;
+    warns Khalid, "Don't let those two come after you."
+
+  • The Prince of Demons: killed by Agnus and Silas in the second demon war (called
+    "Sparda" in one AI file, unconfirmed).
+
+  • The Wind Guardian: arrogant; defeated by Ethan at Yasnaya in S5, not destroyed.
+
+  • The Water Guardian: destined to mentor Nilanjona.
+
+  • Windy: the wind Ethan talks to; at the riverside in the Redline 1 ending.
+
+
+
+                                              28
+   • Aleya, Saery and the stepmother: Nilanjona's mother, grandmother and the stepmother
+     she defeats.
+
+   • Sloth, Pride, Lust, Greed and the other Kurohana siblings: Arashi's siblings. Lust
+     assaults Arashi's wife; Greed raises Kazumi on lies; Sloth kills Arashi and is killed by
+     Yoshiko and Kazumi; Pride is killed by his son Mashiho.
+
+   • Arashi's wife: mother of Yoshiko and Kazumi; paralysed; granted death by her daughters.
+
+   • Tareq: taken through the mall's fourth-floor glass by the infected Arzuna.
+
+   • Graye (Gray), Azwain, Azwar, Orion: the original Divine Beasts characters (Jubayer on
+     Graye and Azwain, Robin on Azwar and Orion). See Part 6.
+
+   • Evan Grant: a Redline core team member; see Part 6.
+
+
+Part 6: Names Found in the Full File Sweep
+Every remaining name found by reading all 97 project files. Status labels: canon (Robin's
+words), kept (Robin approved, details open), developed in chat (built at Robin's request but
+not confirmed), proposed (Claude's suggestion, never confirmed), retired (old names no longer
+used).
+
+Divine Beasts (canon and kept)
+
+   • Azwain (canon): prince of the beast realm and a main protagonist; his search for his
+     father, the king, leads the heroes to the human realm. Created on Jubayer's side of the first
+     project.
+
+   • Azwar (canon): main protagonist; his friendship with Azwain is central. Created on Robin's
+     side.
+
+   • The Beast King, Azwain's father (canon): shown as a hero throughout Divine Beasts,
+     but secretly worked with the dragons to conquer every other realm; killed in the human
+     realm by Aariz. Azwain, Azwar and Aariz clash until they learn why, then unite against
+     Isaac.
+
+   • Orion (canon): the bridge between the realms with Aariz; connected to Azwar and Azwain;
+     the same Orion Corvani took from the circus.
+
+   • Graye (kept): a new Divine Beasts character, not Alistair (who was once "Alistair Graye");
+     role open. The original project spelled him "Gray".
+
+   • Saya and Maya (kept): twins in Divine Beasts. Robin confirmed this Saya is not the
+     Redline/Sentinels Saya. Roles open.
+
+   • The Ringmaster: the circus master in Orion's origin.
+
+Divine Beasts snake clans (developed in chat, 31 Oct, not
+confirmed)
+
+   • Sethan Vael: came from the krait judicial branch and went rogue; given protection by
+     Velmora.
+
+   • Velmora: Monocled Cobra; composed strategist who never acts without evidence.
+
+
+                                               29
+  • Kaelor: Indian Cobra; neurotoxic, sacred and deadly.
+
+  • Ophirion Drakhar: an apex predator who cannot stay near what he loves without
+    devouring it.
+
+  • Ravek: backstory tied to a "pure-signal" experiment.
+
+  • Viresh: krait investigator; first to document the Viper Covenant.
+
+  • Sulhan: krait healer with a philosophy you cannot quickly dismiss.
+
+  • Factions and places: the Viper Covenant; the Hollowreed (a small-beast community).
+
+Sentinels and Redline additions
+
+  • Evan Grant (canon chart): listed in the Redline core team (with Samuel, Ayaan, Corvani,
+    Valeria, Derek, Saya, Yoshiko, Kazumi, Mashiho). Nothing else recorded.
+
+  • Seren Kara (kept): Kara-bloodline curse-binder who never uses a weapon; binds invisible
+    protective curses into buildings, doorframes and everyday objects. Robin: "seren was
+    interesting and i will keep her… her technique is good." Her story may change.
+
+  • The Stalker (Project Voren) (from "The name is billy"): a former DEW experiment, a
+    beast/demonic hybrid mutant who escaped. Born fragile and kind; Saya was his only
+    connection, and when she denied knowing him to protect him, his empathy broke. His
+    human name is not given; other codenames suggested in that file were never chosen.
+
+  • Arvin's superior officer: blesses Arvin on his way out and tells him why they cannot act
+    against the government. Unnamed.
+
+  • Redline opponents (groups): Savages, Apex subjects, Aethel criminals, and the elite
+    world families.
+
+  • Penny: the cat Alistair names in the comedic legends scene ("Penny." "That's the least
+    impressive name possible."); a light scene, not story canon.
+
+Demonic hierarchy (developed in chat, confidence as marked there)
+
+  • Malachar (medium): called "Right Hand of the Devil", the strategist who withdrew from
+    fighting Tedmond. Conflict: canon gives that title to Diablo. Robin to decide whether
+    Malachar exists.
+
+  • Vorrax (medium): proposed name for the Prince of Demons, killed by Agnus and Silas.
+    Another AI file says "Sparda"; neither is confirmed.
+
+  • Serath the Hollow (low): works through slow erosion, poisoning water and food over
+    decades.
+
+  • Duskael (low): the only demon with a formal non-aggression understanding with
+    Mephisto.
+
+Proposed, never confirmed
+
+  • Soren Vael: a villain concept from the Hidden Ones community, with his own domain
+    "Vaelheim".
+
+
+
+
+                                             30
+  • Rania El-Mansur: a blade that intercepts others' violent intent (an El-Mansur from the
+    1700s gap).
+
+  • Ibrahim Al-Ahd: Al-Ahd archivist who reads seal resonance.
+
+  • Cyrus Aldercrest: corrects relationships between variables.
+
+  • Lena: survivor with the Clarevant eye; the "Velorath" eye-bloodline name was removed.
+
+  • Ezra: demonic hybrid who absorbs corruption.
+
+Full names and variants found in the files
+
+  • Zaan al-Murad ("The Cursed Prodigy") per the ZAAN profile sheet. One scene calls him
+    "Zaan ibn Adil", which is a variant to settle. To Grandma Ayesha he pretends to be Yusuf
+    ("Yousuf"); she knows he isn't, but treats him as her son.
+
+  • Shina Nasrin: Shina's full name.
+
+  • Ayesha Khatoon: Zaan's grandmother ("The blind woman who gave everyone vision").
+
+  • Raisa bint Khalid: Raisa's full name on the ZAAN sheet. Not Khalid the demon; the
+    names only match.
+
+  • Rahim Ibn Suleiman: Raisa's husband.
+
+  • David Zaman: the Dagger Wolf file names David "David Zaman", which clashes with
+    David El-Mansur. Robin to settle.
+
+  • Rowan Calloway / Colloway: both spellings appear.
+
+  • Issabela / Isabella, Ayesha / Aysha, Ramiz / Ramij: spelling variants in the files.
+
+Retired names
+
+  • Javed / Caziel → Mateo Cruz. Alistair Graye → Alistair Quinn. Valdris → Isaac Ezekiel
+    (removed). Umbral → Obsidians. Vethara, Nahari, Tessari, Vorrathi, Varun → Claude's
+    clan-name suggestions, replaced by the Nezha. John / Liam → Dorian / Eldrich.
+
+
+
+
+                                             31
+

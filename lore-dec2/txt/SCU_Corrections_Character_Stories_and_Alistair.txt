@@ -1,0 +1,130 @@
+SCU Corrections
+Character Stories (Isaac, Raisa) and Alistair Quinn. Corrected 12 December 2026 against Robin's latest canon. Sections not listed
+(Mateo, Mara, Kaizen and Isagi, The Thread, Kael, Seren, Azwain's Father, Divine Beasts newcomers) are unchanged; the originals
+still stand.
+
+
+
+
+Part A . Errata lis t
+  Where                         Old wording                       Corrected
+
+  Character Stories,            "a large series after Sentinels   There is no Sentinels 2 or 3. The order is Sentinels S1 to
+  section 7, series             2"; "Sentinels 2 ending";         S5, Bloodline 1, Redline, Nur's demon-realm arc, BW1,
+                                "Sentinels 3"                     Bloodline arc, BW2, with Divine Beast alongside. Isaac's
+                                                                  story runs through Between Worlds.
+
+  Section 7, upbringing         "raised by witches" with an       Human. His mother was a witch; witches raised and
+                                open question                     taught him after her death. His parents' names are a later
+                                                                  secret.
+
+  Section 7, Mira and the       "Hidden Ones elders", "seal-      Retired. Robin confirmed: the seven families came after
+  scar                          fragment energy", "a mask         HWKS and fired a bullet meant for Isaac. It tore his cheek
+                                that redirects it", "not          (the scar) and killed Mira. The mask comes after the time
+                                confirmed"                        loop.
+
+  Section 7, how it plays       "Weston gives his life"           Weston's sacrifice is removed. He has his own story.
+  out
+
+  Section 7, Weston and         Weston pulls the original         Grace's Judgement removes Elizah's soul from Ethan's
+  Ethan                         Ethan back                        body and restores Ethan. Ethan in Wind Guardian mode
+                                                                  ends Isaac, then becomes the Sky Guardian.
+
+  Section 7, the twist          Not present                       Isaac jumped through timelines and realms many times.
+                                                                  One life was Rahim, Raisa's betrothed. See Part B.
+
+  Section 3 (Raisa),            "No one knows his era, or         Answered: as Rahim he learned her research, which is
+  research chain item 4         whether he found Raisa's          how he knows Zaan and holds her papers.
+                                documents or invented it
+                                himself "
+
+  Section 3, "How does          Open                              Answered: a spear through her chest breaks the revival
+  Raisa's own life end?"                                          ritual. The wedding to Rahim was interrupted, so he was
+                                                                  betrothed, not her husband. The era is 1454 to 1455.
+
+  Alistair Quinn,               Centuries                         He crossed from the 1880s to the present, so about 140
+  "centuries of                                                   years of perspective.
+  perspective"
+
+  Alistair Quinn, "Every        A claim in the old file's voice   Do not rely on that line. The file is AI-written; only
+  detail confirmed ... no                                         Robin's lines count.
+  fabrication"
+Part B. Repl acemen t s ec tion 3, Raisa
+(re search chain an d o p en q ue s tio n s)
+The chain of the time-based research:
+ 1. Raisa creates the time-based method, recognizes it is wrong, and stops.
+ 2. Victor, investigating history with Stitch in their prime, finds the research without knowing it was Raisa's. He
+    understands it can cause massive incursion and never tells Stitch.
+ 3. Alistair Quinn finds it while researching Zaan, Shina, Raisa, Khalid and Issabela, and uses it to travel to the
+    present to warn about Isaac.
+ 4. Isaac Ezekiel learned it as Rahim, Raisa's partner, who was about to become her husband. Rahim is one of Isaac's
+    many lives, with no fixed order. This is revealed in the last scene of the time loop.
+Raisa's end. In Zaan's story, on the wedding day Zaan bursts in and takes her hand. At the lab they begin the ritual,
+and a spear through her chest breaks it. The wedding was interrupted. Rahim is tall, quiet, gentle ("I've never had a
+first love, Raisa. Not until a few weeks ago."). His fate and surname are not shown.
+Still open: Rahim's end; which life was Isaac's friendship with Iqaris; the first jump's trigger.
+
+
+
+
+Part C. Repl aceme nt se ction 7 , Isa ac
+E zekiel
+Isaac Ezekiel is the SCU's final villain: a human who saw every realm and system fail, set out to save the world from an
+incursion, and ended up deciding the world must be wiped and rebuilt. Series: Between Worlds (BW1, then the
+Bloodline arc, then BW2).
+Who he is
+    Human. His mother was a witch who taught him to be good and sold her soul to Mephisto to preserve his body.
+    Witches raised him after her death. Their names, and the source of his witch and Aldercrest knowledge, are
+    secrets for later.
+    The smartest character in the franchise: a Doom-type genius with a very fast mind and command of science, tech
+    and magic.
+    Domain: Thessavar, a mythical city far from humankind. Organization: The Unwritten (suggested by Claude,
+    accepted by Robin in August; a December review flagged the wording to check).
+    Marks: the cheek scar and the mask.
+His arsenal
+    Witch magic and Aldercrest magic.
+    Alt David's Earth tech, the complete ECAP and DEW records, and his own tech beyond all of them.
+    Raisa's time-based research, learned as Rahim.
+    In BW2, his past lives as variants: he can swap his consciousness with any of them at any time.
+His life, in order
+ 1. His father, a good family man, falls for a witch and weakens the human realm's seal, then other seals out of greed.
+    Tedmond kills the father and kills Isaac once.
+ 2. Revived with Raisa's research. Tedmond, warned by the Nezha, comes again, and Isaac sends him into the void by
+    instinct.
+ 3. Khalid wipes his mind and makes him a puppet. Isaac frees himself by manipulating his own mind, the only
+    human to beat Khalid.
+ 4. He jumps through timelines and realms, in sleep and from major emotional impact, after each heavy loss. Each
+    time he forgets, builds a new life, and chooses love and goodness. Lives include the HWKS life (friend of young
+    Stitch and Victor, loves Mira), Rahim, and Iqaris's friend. He was at the Asetra betrayal moment.
+ 5. In the HWKS life the seven families fire a bullet meant for him. It tears his cheek and kills Mira.
+ 6. The time loop restores his memories. He concludes every realm, species and system is rotten, and that he is the
+    chosen savior who must wipe it and start again. The arrogance starts here. The mask follows.
+ 7. Masked, he hires Mateo.
+BW1 and BW2
+   BW1 shows his magic at a basic level and ends with him as an antagonist trapped in a time loop.
+   BW2: he turns on the Sentinels and voids Grace. He believes Xinea is dead after Valeria's staged killing; she lives
+   in Aethmos and her concealed power reads as nothing to him. He recruits Damian. Damian summons legends by
+   pact (Agnus, Silas, Tedmond, Eldrich, Arthur; Khalid and young Niharo possible). Isaac kills Damian, as Alistair
+   predicted.
+   Grace returns with Tedmond and Xinea. Her Judgement removes Elizah's soul from Ethan's body and restores
+   Ethan. Ethan in Wind Guardian mode ends Isaac, not Grace or Xinea. Ethan then becomes the Sky Guardian.
+The irony. Isaac and Ethan both want to improve Earth and serve humanity in different ways. The heroes, who are
+human, defeat a man who wanted to rebuild the world.
+Wording to treat with care. "All remaining clans reunite against Isaac, except the witches, because Isaac is their own
+product" comes from AI fan-thread wording and was never locked by Robin.
+Retired. The Hidden Ones elders, the seal-fragment scar and the energy-redirecting mask. Also the names "Valdris"
+and "Velorath".
+
+
+
+
+Part D. Alistair Quinn, c o rre cte d
+points
+   He crossed from the 1880s to the present, not across "centuries".
+   Isaac's link: Isaac got Raisa's research by being Rahim. Alistair's note that "someone had already used it: Isaac" is
+   therefore consistent.
+   He warns Damian about the King card plan and predicts his death. This matches BW2: Isaac catches Damian and
+   kills him.
+   The rest of the file (the deal with Mephisto, Eveline, Raya, the smile, the Redline "interview") matches Robin's
+   Character Stories canon and stands.
+
