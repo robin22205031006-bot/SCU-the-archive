@@ -82,7 +82,6 @@ import { invalidateArchive } from "@/lib/archive-sync";
 import { useAbilityRegistryVersion } from "@/hooks/use-ability-registry";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { animationClass, tierDef } from "@/lib/character-tier";
-import { onSpoilerChange, spoilersHidden } from "@/lib/spoiler";
 import { SpoilerToggle, useSpoilerMask } from "@/lib/spoiler-mask";
 import type { DossierGroup } from "@/lib/export-dossier";
 import { getCombatStats } from "@/lib/combat-stats";
@@ -245,8 +244,8 @@ const CardBody = memo(function CardBody({
 }) {
   const tier = tierDef(e.character_tier);
   const theme = e.theme_color ?? tier?.color ?? null;
-  const [hideSpoilers, setHideSpoilers] = useState(spoilersHidden);
-  useEffect(() => onSpoilerChange(() => setHideSpoilers(spoilersHidden())), []);
+  // Role tags follow the shared "characters" spoiler mask (Admin panel), like every style.
+  const hideSpoilers = useSpoilerMask("characters");
   const meta =
     e.kind === "character"
       ? resolveDossierMeta(e, seriesId || null, seriesId ? seasonNumber : null)

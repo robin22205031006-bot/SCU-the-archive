@@ -1,5 +1,13 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { activeSealView } from "@/lib/spoiler-runtime";
+import {
+  applySealToCharacters,
+  applySealToTimeline,
+  isCharacterSealed,
+  sealedCharacterStub,
+  sealStatus,
+} from "@/lib/spoiler-settings";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type Entity = Tables<"entities">;
@@ -140,14 +148,18 @@ export const entitiesQuery = (kinds: string[]) =>
     gcTime: CACHE_GC_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("entities")
-        .select(ENTITY_SUMMARY_COLUMNS)
-        .in("kind", kinds as Entity["kind"][])
-        .order("name");
+      const [{ data, error }, seal] = await Promise.all([
+        supabase
+          .from("entities")
+          .select(ENTITY_SUMMARY_COLUMNS)
+          .in("kind", kinds as Entity["kind"][])
+          .order("name"),
+        kinds.includes("character") ? activeSealView() : Promise.resolve(null),
+      ]);
       if (error) throw error;
       const raw = ((data ?? []) as Partial<Entity>[]).map(withEntitySummaryDefaults);
-      return unifiedEntities(raw, kinds);
+      // Shared spoiler seal (Admin panel): readers never get people or deaths past it.
+      return applySealToCharacters(unifiedEntities(raw, kinds), seal);
     },
   });
 
@@ -160,8 +172,11 @@ export const entityByIdQuery = (id: string) => {
     gcTime: CACHE_GC_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
+      const seal = await activeSealView();
+      const sealed = (e: Entity | null): Entity | null =>
+        !e ? e : isCharacterSealed(e, seal) ? sealedCharacterStub(e) : sealStatus(e, seal);
       const canonOnly = canonOnlyCharacterById(targetId);
-      if (canonOnly) return hydrateCanonAbilities(canonOnly);
+      if (canonOnly) return sealed(hydrateCanonAbilities(canonOnly));
       if (isCanonOnlyId(targetId)) return null;
       const { data, error } = await supabase
         .from("entities")
@@ -177,7 +192,7 @@ export const entityByIdQuery = (id: string) => {
         }
         throw error;
       }
-      return data ? hydrateCanonAbilities(hydrateStoryCharacter(data, true)) : null;
+      return data ? sealed(hydrateCanonAbilities(hydrateStoryCharacter(data, true))) : null;
     },
   });
 };
@@ -345,9 +360,10 @@ export const timelineQuery = queryOptions({
   gcTime: CACHE_GC_MS,
   refetchOnWindowFocus: false,
   queryFn: async () => {
-    const [{ data, error }, edits] = await Promise.all([
+    const [{ data, error }, edits, seal] = await Promise.all([
       supabase.from("timeline_events").select("*").order("sort_order"),
       readCodexEdits(),
+      activeSealView(),
     ]);
     if (error) {
       if (
@@ -360,7 +376,7 @@ export const timelineQuery = queryOptions({
     // One timeline for every style: the Codex Chronicle (with shared staff edits), then the
     // archive's own events. Only readers who can read the archive timeline get either.
     if (!data?.length && !edits) return [] as TimelineEvent[];
-    return mergeTimelineWithCodex(data ?? [], edits) as TimelineEvent[];
+    return applySealToTimeline(mergeTimelineWithCodex(data ?? [], edits), seal) as TimelineEvent[];
   },
 });
 

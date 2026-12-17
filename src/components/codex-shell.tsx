@@ -7,7 +7,7 @@ import { entitiesQuery, entityRelationsQuery, timelineQuery } from "@/lib/entiti
 import { codexEditsQuery, saveCodexEdits } from "@/lib/codex-edits";
 import { archiveOnlyEvents, isCanonOnlyId } from "@/lib/story-dataset";
 import { ensureArchiveCard } from "@/lib/story-writes";
-import { useSpoilerMask } from "@/lib/spoiler-mask";
+import { useSpoilerMask, useSpoilerSettings } from "@/lib/spoiler-mask";
 import { supabase } from "@/integrations/supabase/client";
 import { seriesQuery } from "@/lib/series";
 import { abilityDef, allAbilityDefs } from "@/lib/abilities";
@@ -188,6 +188,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
   const maskAbil = useSpoilerMask("abilities");
   const maskArch = useSpoilerMask("archive");
   const maskSeries = useSpoilerMask("series");
+  const sealAt = useSpoilerSettings().seal;
   const feed = useMemo(() => {
     if (!enabled) return null;
     let abilities: {
@@ -224,6 +225,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
       },
       abilities,
       staff,
+      seal: { at: sealAt, applies: !staff },
       mode,
       modes: VISUAL_UI_MODES.map((m) => ({
         id: m.id,
@@ -248,6 +250,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
     maskAbil,
     maskArch,
     maskSeries,
+    sealAt,
     staff,
     mode,
   ]);

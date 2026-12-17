@@ -41,6 +41,7 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { ArchiveErrorState, ArchiveNotFound } from "@/components/archive-error-state";
 import { AdminWelcomeGate } from "@/components/admin-welcome-gate";
 import { ArchiveRealtime } from "@/components/archive-realtime";
+import { SealSync } from "@/lib/spoiler-mask";
 import { ReaderViewChip } from "@/components/role-view-switch";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { MotionConfig } from "framer-motion";
@@ -242,6 +243,7 @@ function RootContent({ offline }: { offline: boolean }) {
         <VisitRecorder path={pathname} />
         <LayoutModeEffects />
         <ArchiveRealtime />
+        <SealSync />
         {!codexCovers && <ReadingProgress />}
         {!codexCovers && <FloatingNav />}
         <Suspense fallback={null}>{mode === "classic" && <WelcomeVfx />}</Suspense>
