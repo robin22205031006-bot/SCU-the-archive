@@ -46,7 +46,6 @@ import {
   setAudioFiles,
   setMuted,
 } from "@/lib/scu-audio";
-import { onSpoilerChange, setSpoilersHidden, spoilersHidden } from "@/lib/spoiler";
 import { useNavHidden } from "@/lib/nav-visibility";
 import { navMode } from "./floating-nav";
 import { DayNightToggle } from "./day-night-toggle";
@@ -122,8 +121,6 @@ export function SiteNav() {
   const animOn = useAnimationsEnabled();
   const { motionActive, spec } = useAppMotion();
   const [ambient, setAmbient] = useState(false);
-  const [hideSpoilers, setHideSpoilers] = useState(spoilersHidden);
-  useEffect(() => onSpoilerChange(() => setHideSpoilers(spoilersHidden())), []);
   const toggleAmbient = () => {
     if (ambientPlaying() || ambient) {
       ambientStop();
@@ -315,12 +312,6 @@ export function SiteNav() {
               onClick: toggleAmbient,
               on: ambient,
             },
-            {
-              label: hideSpoilers ? "Roles hidden" : "Hide roles (spoilers)",
-              icon: EyeOff,
-              onClick: () => setSpoilersHidden(!hideSpoilers),
-              on: hideSpoilers,
-            },
           ]}
         />
         <Link
@@ -390,17 +381,6 @@ export function SiteNav() {
           className={`hidden md:grid h-7 w-7 shrink-0 place-items-center rounded-full ${ambient ? "text-accent" : "text-muted-foreground hover:text-foreground"}`}
         >
           <Music className="h-3.5 w-3.5" />
-        </button>
-        <button
-          aria-label={hideSpoilers ? "Show character roles" : "Hide character roles (spoiler-free)"}
-          title={hideSpoilers ? "Show roles" : "Hide roles"}
-          onClick={(e) => {
-            playClick(e);
-            setSpoilersHidden(!hideSpoilers);
-          }}
-          className={`hidden md:grid h-7 w-7 shrink-0 place-items-center rounded-full ${hideSpoilers ? "text-accent" : "text-muted-foreground hover:text-foreground"}`}
-        >
-          <EyeOff className="h-3.5 w-3.5" />
         </button>
         {user ? (
           <>
