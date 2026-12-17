@@ -64,7 +64,7 @@ describe("canonical series and standalone epics", () => {
       "Divine Beast",
       "Standalone Epics",
       "Between Worlds",
-      "Nur's demon-realm arc",
+      "To the Darkness",
     ]);
   });
 

@@ -23,8 +23,8 @@ const archive: ArchiveEntity[] = (entities as Array<{ name: string; kind: string
   }));
 
 describe("SCU Cast", () => {
-  it("keeps all 160 characters in the chart's story order", () => {
-    expect(SCU_CAST).toHaveLength(160);
+  it("keeps all 170 characters in the chart's story order", () => {
+    expect(SCU_CAST).toHaveLength(170);
     expect(SCU_CAST[0]?.name).toBe("Ethan");
     expect(SCU_CAST[1]?.name).toBe("Elizah");
     expect(SCU_CAST.at(-1)?.name).toBe("Ravek Stillfang");
@@ -38,6 +38,11 @@ describe("SCU Cast", () => {
     expect(castMemberFor("Lucan Vale")?.name).toBe("Lucan Vale");
     expect(castMemberFor("Saya")?.group).toBe("redline");
     expect(castMemberFor("Saya (Divine Beasts)")?.group).toBe("beasts");
+    // placeholder cards renamed in the 12-16 Dec update still match their card
+    expect(castMemberFor("Pride")?.name).toBe("Takamori");
+    expect(castMemberFor("Maverick #3")?.name).toBe("Idris");
+    expect(castMemberFor("Arashi’s wife")?.name).toBe("Amane");
+    expect(castMemberFor("The Judgement bearer")?.name).toBe("Balam");
   });
 
   it("sorts story-wise and filters by group", () => {
@@ -67,14 +72,19 @@ describe("SCU Cast", () => {
     expect(inserted.has("mateo cruz")).toBe(true);
     expect(inserted.has("kaelor ashvane")).toBe(true);
     expect(plan.entityInserts).toHaveLength(inserted.size);
-    // 88 chart characters already have cards (by name or alias); the other 72 are new.
-    expect(plan.entityInserts).toHaveLength(72);
-    expect(plan.entityInserts.length + 88).toBe(SCU_CAST.length);
+    // 89 chart characters already have cards (by name or alias); the other 81 are new.
+    expect(plan.entityInserts).toHaveLength(81);
+    expect(plan.entityInserts.length + 89).toBe(SCU_CAST.length);
   });
 
-  it("ships every chart character in the one-time archive migration", () => {
+  it("ships every chart character in the one-time archive migrations", () => {
     const sql = fs.readFileSync("drizzle/migrations/0014_seed_scu_cast.sql", "utf8");
-    for (const m of SCU_CAST) expect(sql).toContain(`('${m.name.replace(/'/g, "''")}', `);
+    // 0014 is never edited: characters named or added later ship in 0019 (12-16 Dec update)
+    const later = fs.readFileSync("drizzle/migrations/0019_lore_update_16_dec.sql", "utf8");
+    for (const m of SCU_CAST) {
+      const row = `('${m.name.replace(/'/g, "''")}', `;
+      expect(sql.includes(row) || later.includes(row)).toBe(true);
+    }
     expect(sql).toContain("NOT ('alias' = ANY");
     expect(sql).not.toMatch(/\b(DELETE FROM public\.entities|DROP TABLE|TRUNCATE)\b/);
   });

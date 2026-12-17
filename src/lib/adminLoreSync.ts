@@ -182,6 +182,21 @@ export const CHARACTER_ALIAS_MAP: Record<string, string> = {
   // SCU Cast chart spellings that refer to existing cards.
   "david (dawood)": "david",
   "ayesha (khalid's mother)": "ayesha",
+  // 12-16 Dec 2026 lore update: unnamed cards that now have canon names (old name stays an alias).
+  pride: "takamori",
+  greed: "kanemori",
+  lust: "shigure",
+  sloth: "zenji",
+  envy: "kuzuha",
+  gluttony: "ine",
+  "arashi's wife": "amane",
+  "the judgement bearer": "balam",
+  "maverick #3": "idris",
+  "corvani's wife": "nerina",
+  "corvani's son": "tito",
+  "agnus's wife and daughter": "wajda",
+  "niharo's parents and sister": "edric",
+  hana: "yoshiko arashi",
 };
 
 /** Historical/variant names → canonical entity name (normalized keys). */

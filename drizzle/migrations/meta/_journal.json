@@ -134,6 +134,13 @@
       "when": 1795356587480,
       "tag": "0018_unified_story_dataset",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795360187480,
+      "tag": "0019_lore_update_16_dec",
+      "breakpoints": true
     }
   ]
 }

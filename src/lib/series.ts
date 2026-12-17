@@ -65,14 +65,14 @@ export const DEFAULT_CANON_SERIES: Series[] = [
     id: "00000000-0000-4000-a000-000000000002",
     title: "Redline",
     description:
-      "Black-ops combat following Marcello Corvani's Redline team, led by Samuel Sterling and Ayaan Siddique.",
+      "Black-ops combat following Marcello Corvani's team (it has no name), led by Samuel Sterling and Ayaan Siddique.",
     cover_image_url: null,
     genres: ["Action", "Cyberpunk", "Sci-Fi", "Thriller"],
     season_count: 2,
     season_names: ["Season 1", "Season 2"],
     timeline_note:
       "After the Sentinels era (after Season 5); Orion has been stranded in another realm since 2005.",
-    updated_at: "2026-11-12T00:00:00.000Z",
+    updated_at: "2026-12-16T00:00:00.000Z",
   },
   {
     id: "00000000-0000-4000-a000-000000000003",
@@ -122,20 +122,20 @@ export const DEFAULT_CANON_SERIES: Series[] = [
     season_count: 2,
     season_names: ["Between Worlds 1", "Between Worlds 2"],
     timeline_note:
-      "After Redline and Nur's demon-realm arc; a Bloodline arc sits between Between Worlds 1 and 2.",
-    updated_at: "2026-12-11T00:00:00.000Z",
+      "After Redline and To the Darkness (Nur's demon-realm arc). There is no Bloodline arc: Bloodline 2 is its own series, slot undecided (before Between Worlds 1 or alongside it). Between Worlds 1 ends with Isaac escaping the time loop with Damian's help.",
+    updated_at: "2026-12-16T00:00:00.000Z",
   },
   {
     id: "00000000-0000-4000-a000-000000000007",
-    title: "Nur's demon-realm arc",
+    title: "To the Darkness",
     description:
-      'The next-generation arc exploring the demon realm, with Nur as lead. Its final name is open; it is not "Sentinels 2", and there is no Sentinels 2 or 3.',
+      'Nur\'s next-generation arc exploring the demon realm, with Nur as lead. It is not "Sentinels 2", and there is no Sentinels 2 or 3.',
     cover_image_url: null,
     genres: ["Dark Fantasy", "Supernatural"],
     season_count: 0,
     season_names: [],
     timeline_note: "After Redline, before Between Worlds.",
-    updated_at: "2026-12-11T00:00:00.000Z",
+    updated_at: "2026-12-16T00:00:00.000Z",
   },
 ];
 

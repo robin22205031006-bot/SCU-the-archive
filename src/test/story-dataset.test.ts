@@ -196,8 +196,12 @@ describe("unified story dataset", () => {
 
   it("ships every canon character in migration 0018, never deleting or touching locks", () => {
     const sql = fs.readFileSync("drizzle/migrations/0018_unified_story_dataset.sql", "utf8");
-    for (const c of codexCanon.cast)
-      expect(sql).toContain(`('${c.name.replace(/'/g, "''")}', ARRAY[`);
+    // characters named or added by the 12-16 Dec update ship in 0019 (0018 is never edited)
+    const later = fs.readFileSync("drizzle/migrations/0019_lore_update_16_dec.sql", "utf8");
+    for (const c of codexCanon.cast) {
+      const row = `('${c.name.replace(/'/g, "''")}', ARRAY[`;
+      expect(sql.includes(row) || later.includes(row)).toBe(true);
+    }
     for (const titles of Object.values(SUPERSEDED_TITLES))
       for (const t of titles) expect(sql).toContain(`'${t.replace(/'/g, "''")}'`);
     expect(sql).toContain("NOT ('alias' = ANY (locked))");
@@ -205,6 +209,42 @@ describe("unified story dataset", () => {
     expect(sql).toContain("NOT ('description' = ANY (locked))");
     expect(sql).not.toMatch(/\b(DELETE FROM public\.entities|DROP TABLE|TRUNCATE)\b/);
     expect(sql).not.toMatch(/SET locked_fields/);
+  });
+});
+
+describe("lore update of 12-16 Dec 2026 (migration 0019)", () => {
+  const sql = fs.readFileSync("drizzle/migrations/0019_lore_update_16_dec.sql", "utf8");
+
+  it("renames placeholder cards and marks the new canon deaths, respecting locks", () => {
+    for (const [name, old] of [
+      ["Takamori", "pride"],
+      ["Idris", "maverick #3"],
+      ["Amane", "arashi's wife"],
+      ["Balam", "the judgement bearer"],
+    ]) {
+      expect(sql).toContain(`('${name}', ARRAY[`);
+      expect(sql).toContain(`ARRAY['${old!.replace(/'/g, "''")}']`);
+    }
+    const dead = codexCanon.cast.filter((c) => c.status === "dead").map((c) => c.name);
+    for (const n of ["Niharo", "Jada", "Isaac Ezekiel", "Anna", "Elara Maddox", "Ansel"])
+      expect(dead).toContain(n);
+    expect(sql).toContain("NOT ('name' = ANY (locked))");
+    expect(sql).toContain("NOT ('status' = ANY (locked))");
+    expect(sql).toContain("NOT ('description' = ANY (locked))");
+    expect(sql).toContain("NOT ('stats' = ANY (locked))");
+    expect(sql).toContain("NOT ('alias' = ANY (locked))");
+    expect(sql).not.toMatch(/\b(DELETE FROM public\.entities|DROP TABLE|TRUNCATE)\b/);
+    expect(sql).not.toMatch(/SET locked_fields/);
+  });
+
+  it("keeps Robin's rulings in the Chronicle", () => {
+    const ev = (t: string) => codexCanon.events!.find((e) => e.title === t)!;
+    // Tedmond is not summoned in Between Worlds 2: he isn't dead
+    expect(ev("The legends return").text).toContain("fails on Tedmond, because he isn’t dead");
+    expect(ev("The legends return").text).not.toContain("Aeric");
+    expect(ev("Ethan ends Isaac").text).not.toContain("except the witches");
+    expect(codexCanon.cast.find((c) => c.name === "Tedmond Duskmoor")?.status).toBe("alive");
+    expect(codexCanon.cast.find((c) => c.name === "Nur")?.desc).toContain("To the Darkness");
   });
 });
 
