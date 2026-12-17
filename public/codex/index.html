@@ -1998,7 +1998,7 @@ window.__codexCanonStatus=n=>{const d=DEATH_AT[n],r=RETURN_AT[n];return{status:d
 function stAt(n,pp){const P0=pp===undefined?S.pos:pp,p=P0==null?Infinity:P0,ap=EVC[n],f=ap&&ap.length?ap[0]:undefined,d=DEATH_AT[n],r=RETURN_AT[n];
  // a staff-locked archive status (set in another style) wins for the whole-story view
  if(P0==null&&window.__codexStatusOv&&Object.prototype.hasOwnProperty.call(window.__codexStatusOv,n))return window.__codexStatusOv[n];
- if(f===undefined&&d===undefined)return P0==null?"alive":"unseen";
+ if(f===undefined&&d===undefined)return"alive";// not in the Chronicle: nothing to seal (same rule as the app, src/lib/spoiler-settings.ts)
  const start=Math.min(f===undefined?Infinity:f,d===undefined?Infinity:d);
  if(p<start)return"unseen";
  if(d!==undefined&&p>=d)return(r!==undefined&&p>=r)?"returned":"dead";
@@ -2595,7 +2595,7 @@ const _render6=render;render=function(){_render6();setTimeout(fitHit,80);};
 applyPrefs();applyReader();routeFromHash();
 
 $("bMenu").onclick=openMenu2;
-try{window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,editChar:typeof editChar==="function"?editChar:null,isAdm:typeof isAdm==="function"?isAdm:null}}catch(e){}
+try{window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,editChar:typeof editChar==="function"?editChar:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
 render();
 })();
 </script>
@@ -3559,6 +3559,1195 @@ html[data-motion="off"] body.cx-cine .cxb-bg::after {
   body.cx-cine .cxb-bg::after {
     animation: none !important;
   }
+}
+
+/* Shared spoiler seal indicator and masks (codex/bridge-seal.js) */
+.cxseal-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  animation: cxsealIn 0.22s ease-out;
+}
+.cxseal-box {
+  width: min(420px, 100%);
+  border: 1px solid color-mix(in srgb, #e6c57a 45%, var(--line));
+  border-radius: 20px;
+  background: var(--panel);
+  padding: 20px 20px 16px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+.cxseal-box h3 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.6rem;
+  margin: 6px 0 8px;
+  font-weight: 600;
+}
+.cxseal-box p {
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+.cxseal-box p.note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cxseal-box .row {
+  justify-content: center;
+  margin: 12px 0 0;
+}
+.cxseal-wax {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto;
+}
+.cxseal-wax svg {
+  width: 100%;
+  height: 100%;
+}
+.cxseal-wax circle {
+  fill: #9e2b2b;
+  stroke: #e6c57a;
+  stroke-width: 2;
+}
+.cxseal-wax path {
+  fill: #e6c57a;
+  opacity: 0.9;
+}
+@keyframes cxsealIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+html[data-motion="off"] .cxseal-pop {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cxseal-pop {
+    animation: none;
+  }
+}
+
+/* masks: the same kinds of detail other styles blur */
+html[data-spoil-characters] #sheet[data-cxkind="ch"] .stline,
+html[data-spoil-characters] #sheet[data-cxkind="ch"] .cxs-main,
+html[data-spoil-characters] #sheet[data-cxkind="ch"] .cxd,
+html[data-spoil-characters] [data-cxmask~="char"],
+html[data-spoil-abilities] #sheet[data-cxkind="ab"] .chip.canon,
+html[data-spoil-abilities] #sheet[data-cxkind="ab"] #mine,
+html[data-spoil-abilities] [data-cxmask~="ab"],
+html[data-spoil-series] [data-cxmask~="series"] {
+  filter: blur(7px);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Codex character folio (codex/bridge-folio.js): a full-screen illuminated manuscript page with
+ * an astrolabe frontispiece. Motion is transform/opacity only and stops for motion-off/reduced. */
+#sheet.cxf {
+  --gold: #9a7628;
+  --gold2: color-mix(in srgb, #c9a24a 45%, transparent);
+  inset: 0;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: auto;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 45;
+  background:
+    radial-gradient(
+      90% 50% at 50% 0%,
+      color-mix(in srgb, var(--c1) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 40% at 100% 100%,
+      color-mix(in srgb, var(--c2) 9%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+  animation: cxfIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#sheet.cxf::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, var(--gold2), transparent 60%),
+    radial-gradient(1px 1px at 72% 12%, var(--gold2), transparent 60%),
+    radial-gradient(1.4px 1.4px at 38% 64%, var(--gold2), transparent 60%),
+    radial-gradient(1px 1px at 86% 58%, var(--gold2), transparent 60%),
+    radial-gradient(1.2px 1.2px at 22% 86%, var(--gold2), transparent 60%),
+    radial-gradient(1px 1px at 58% 92%, var(--gold2), transparent 60%);
+}
+@keyframes cxfIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cxf-root {
+  position: relative;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.cxf-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 0 4px;
+}
+.cxf-bar .sback {
+  position: static;
+  margin: 0;
+}
+.cxf-bk {
+  justify-self: start;
+}
+.cxf-cl {
+  justify-self: end;
+}
+.cxf-crumb {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.cxf-crumb[data-ch]::after {
+  content: " · " attr(data-ch);
+  color: var(--muted);
+}
+@media (max-width: 420px) {
+  .cxf-crumb[data-ch]::after {
+    content: none;
+  }
+}
+
+/* frontispiece */
+.cxf-front {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 4px 0 18px;
+  text-align: center;
+}
+.cxf-astro {
+  position: relative;
+  width: min(78vw, 300px);
+  aspect-ratio: 1;
+  contain: layout paint;
+}
+.cxf-ly {
+  position: absolute;
+  inset: 0;
+}
+.cxf-ly svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.cxf-spin1 {
+  animation: cxfSpin 140s linear infinite;
+  will-change: transform;
+}
+.cxf-spin2 {
+  animation: cxfSpin 220s linear infinite reverse;
+  will-change: transform;
+}
+@keyframes cxfSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cxf-rim {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.2;
+  opacity: 0.8;
+}
+.cxf-rim2 {
+  fill: none;
+  stroke: var(--gold2);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 4;
+}
+.cxf-tk line {
+  stroke: var(--gold);
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+.cxf-arc path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.cxf-st {
+  opacity: 0.95;
+}
+.cxf-st.d {
+  stroke: #fff;
+  stroke-width: 1;
+}
+.cxf-srl {
+  transition: transform 0.8s cubic-bezier(0.3, 1.3, 0.4, 1);
+}
+.cxf-rim3 {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c1) 60%, transparent);
+  stroke-width: 1;
+}
+.cxf-sk {
+  cursor: pointer;
+  outline: none;
+}
+.cxf-sk > circle:not(.hit44) {
+  fill: var(--panel);
+  stroke: color-mix(in srgb, var(--c1) 70%, transparent);
+  stroke-width: 1.2;
+  transition: transform 0.3s;
+}
+.cxf-sk text {
+  font:
+    600 8px "Figtree",
+    system-ui,
+    sans-serif;
+  fill: var(--ink);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.cxf-sk.on > circle:not(.hit44) {
+  fill: var(--gold);
+  stroke: #fff;
+  transform: scale(1.25);
+}
+.cxf-sk.on text {
+  fill: #1b1606;
+}
+.cxf-sk:focus-visible > circle:not(.hit44) {
+  stroke: var(--gold);
+  stroke-width: 2.5;
+}
+.cxf-core {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--c1) 35%, var(--panel)),
+    var(--panel)
+  );
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 6px color-mix(in srgb, var(--c1) 25%, transparent),
+    0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.cxf-core svg {
+  width: 70%;
+  height: 70%;
+}
+.cxf-pt {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cxf-ptr {
+  position: absolute;
+  left: 50%;
+  top: calc(19.2% - 17px);
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top: 8px solid var(--gold);
+  pointer-events: none;
+}
+.cxf-id {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.cxf-eye {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cxf-id h2 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(2.1rem, 8vw, 3.4rem);
+  line-height: 1;
+  margin: 0;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, var(--ink), color-mix(in srgb, var(--c1) 55%, var(--ink)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cxf-cn {
+  margin: 0;
+  display: grid;
+  gap: 0;
+}
+.cxf-cn small {
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.cxf-cn b {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.cxf-ti {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  max-width: 56ch;
+}
+.cxf-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.cxf-seal,
+.cxf-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.cxf-seal i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4fcb97;
+}
+.cxf-seal.s-dead i {
+  background: #f05a66;
+}
+.cxf-seal.s-returned i {
+  background: var(--gold);
+}
+.cxf-seal.s-unseen i {
+  background: #a88bea;
+}
+.cxf-tier {
+  color: var(--tc);
+  border-color: color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.cxf-tally {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.cxf-tally div {
+  min-width: 58px;
+  padding: 6px 8px;
+  border: 1px solid var(--gold2);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+.cxf-tally dd {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.cxf-tally dt {
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* chapter tabs */
+.cxf-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 64px 0 16px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+.cxf-tabs::-webkit-scrollbar {
+  display: none;
+}
+.cxf-tabs button {
+  flex: 1 0 auto;
+  min-height: 48px;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 4px 12px 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.cxf-tabs button i {
+  font-family: "Cormorant Garamond", serif;
+  font-style: normal;
+  font-size: 1rem;
+  color: var(--gold);
+  opacity: 0.7;
+}
+.cxf-tabs button[aria-selected="true"] {
+  color: var(--ink);
+}
+.cxf-tabs button[aria-selected="true"] i {
+  opacity: 1;
+}
+.cxf-tline {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  transform-origin: 0 0;
+  transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.4, 1);
+  pointer-events: none;
+}
+
+/* panels: inactive ones keep their layout (so measurements work) but take no room */
+.cxf-p {
+  padding: 16px 0 8px;
+}
+.cxf-p:not(.on) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  padding: 0;
+}
+.cxf-in {
+  animation: cxfPage 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes cxfPage {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cxf-p > .sec,
+.cxf-p .sec {
+  margin-top: 18px;
+}
+.cxf-p .sh-top {
+  margin-top: 4px;
+}
+.cxf-lead {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cxf-h,
+.cxf-p h4 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.cxf-h::before,
+.cxf-orders h4::before {
+  content: "❦ ";
+  color: var(--gold);
+}
+
+/* powers: ability glyph orbit */
+.cxf-orbit {
+  position: relative;
+  width: min(84vw, 340px);
+  aspect-ratio: 1;
+  margin: 8px auto 4px;
+  contain: layout paint;
+}
+.cxf-orb-r,
+.cxf-orb-r2 {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.cxf-orb-r {
+  inset: 6%;
+  border: 1px dashed var(--gold2);
+}
+.cxf-orb-r2 {
+  inset: 22%;
+  border: 1px solid color-mix(in srgb, var(--c1) 35%, transparent);
+}
+.cxf-spin3 {
+  animation: cxfSpin 90s linear infinite;
+  will-change: transform;
+}
+.cxf-orb-c {
+  position: absolute;
+  inset: 33%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--c1) 30%, var(--panel)),
+    var(--panel)
+  );
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.cxf-orb-c svg {
+  width: 64%;
+  height: 64%;
+}
+.cxf-gl {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--gc) 70%, transparent);
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transform: rotate(var(--a)) translateX(calc(min(84vw, 340px) * 0.44)) rotate(calc(-1 * var(--a)));
+  animation: cxfGlyph 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 35ms);
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+.cxf-gli {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+.cxf-gli svg {
+  width: 30px;
+  height: 30px;
+}
+.cxf-glx {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--gc);
+}
+.cxf-gl[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent),
+    0 0 24px color-mix(in srgb, var(--gc) 55%, transparent);
+}
+@keyframes cxfGlyph {
+  from {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(0.3);
+  }
+}
+.cxf-abd {
+  min-height: 120px;
+}
+.cxf-abc {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--gc) 45%, var(--line));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--gc) 12%, var(--panel)),
+    var(--panel) 60%
+  );
+}
+.cxf-abc header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cxf-abc header > div {
+  flex: 1;
+  min-width: 0;
+}
+.cxf-abc small {
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cxf-abc h5 {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.05;
+}
+.cxf-abg svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+}
+.cxf-rk {
+  min-width: 42px;
+  height: 42px;
+  padding: 0 6px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: "Cormorant Garamond", serif;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #1b1606;
+  background: radial-gradient(circle at 35% 30%, #fff3c9, var(--gold) 60%, #a17f35);
+}
+.cxf-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.cxf-dl div {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel2) 85%, transparent);
+}
+.cxf-dl dt {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cxf-dl dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.cxf-abx {
+  margin: 12px 0 0;
+  color: var(--ink);
+  opacity: 0.9;
+}
+.cxf-evo,
+.cxf-ins {
+  margin-top: 12px;
+}
+.cxf-evo ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cxf-evo li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--gold2);
+  font-size: 0.8rem;
+}
+.cxf-evo li + li::before {
+  content: "→";
+  margin-right: 4px;
+  color: var(--gold);
+}
+.cxf-evo b {
+  font-family: "Cormorant Garamond", serif;
+  color: var(--gold);
+  font-size: 1rem;
+}
+.cxf-ins .chip.off {
+  opacity: 0.45;
+}
+
+/* chronicle: the life thread */
+.cxf-thread {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0 0 0 22px;
+  position: relative;
+}
+.cxf-thread::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: linear-gradient(
+    var(--gold),
+    color-mix(in srgb, var(--c1) 60%, transparent),
+    var(--gold2)
+  );
+  border-radius: 2px;
+}
+.cxf-era {
+  margin: 14px 0 6px -22px;
+  padding-left: 22px;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ec);
+}
+.cxf-era:first-child {
+  margin-top: 0;
+}
+.cxf-ev {
+  position: relative;
+  animation: cxfPage 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 22ms);
+}
+.cxf-ev button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin: 2px 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: none;
+  min-height: 44px;
+}
+.cxf-ev button:hover,
+.cxf-ev button:focus-visible {
+  border-color: var(--line);
+  background: var(--panel);
+}
+.cxf-ev small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.cxf-ev b {
+  font-weight: 600;
+}
+.cxf-knot {
+  position: absolute;
+  left: -19px;
+  top: 17px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ec);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.cxf-ev.d .cxf-knot {
+  background: #f05a66;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+.cxf-ev.d small {
+  color: #f05a66;
+}
+.cxf-ev.r .cxf-knot {
+  background: var(--gold);
+}
+.cxf-shut {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.cxf-shut span {
+  color: var(--gold);
+}
+.cxf-pgs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 8px 0 10px;
+  padding-bottom: 2px;
+}
+.cxf-pgs::-webkit-scrollbar {
+  display: none;
+}
+.cxf-pgs button {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 0.82rem;
+}
+.cxf-pgs button i {
+  font-style: normal;
+  font-family: "Cormorant Garamond", serif;
+  color: var(--gold);
+}
+.cxf-pgs button[aria-selected="true"] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, var(--panel));
+}
+.cxf-pgn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cxf-pgn span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.cxf-pgn button[disabled] {
+  opacity: 0.4;
+}
+.cxf-p .cxsd .cxsd-s {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--gold2);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+}
+.cxf-p .cxsd .cxsd-s > small:first-child {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+/* lineage: star chart */
+.cxf-chart {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.cxf-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.cxf-orbs circle {
+  fill: none;
+  stroke: var(--gold2);
+  stroke-width: 0.8;
+  stroke-dasharray: 1 5;
+}
+.cxf-lines line {
+  stroke-width: 1;
+  opacity: 0.55;
+  stroke-dasharray: 3 3;
+}
+.cxf-ls {
+  cursor: pointer;
+  outline: none;
+}
+.cxf-lh {
+  fill: transparent;
+}
+.cxf-lst {
+  fill: var(--sc);
+  transition: transform 0.25s;
+}
+.cxf-ls text {
+  font:
+    600 8.5px "Figtree",
+    system-ui,
+    sans-serif;
+  fill: var(--ink);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}
+.cxf-ls:hover .cxf-lst,
+.cxf-ls:focus-visible .cxf-lst {
+  transform: scale(1.6);
+}
+.cxf-ls:focus-visible .cxf-lh {
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+.cxf-me circle {
+  fill: color-mix(in srgb, var(--c1) 30%, var(--panel));
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+.cxf-me path {
+  fill: var(--gold);
+}
+.cxf-key {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.cxf-key li::before {
+  content: "✦ ";
+  color: var(--sc);
+}
+.cxf-lg {
+  margin-top: 14px;
+}
+.cxf-lg > small {
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sc);
+}
+.cxf-lg .chip em,
+.cxf-orders .chip em {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.cxf-sd {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--sc, var(--gold));
+}
+.cxf-orders .chip.off {
+  opacity: 0.7;
+}
+
+.cxf-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--gold2);
+}
+.cxf-foot .row {
+  margin: 0;
+}
+.cxf-unseen .sealedbox {
+  max-width: 480px;
+  margin: 8px auto 0;
+}
+.cxf-unseen .cxf-core {
+  filter: grayscale(1) blur(2px);
+}
+
+/* wide screens: a two-page spread */
+@media (min-width: 860px) {
+  .cxf-front {
+    grid-template-columns: minmax(260px, 340px) 1fr;
+    justify-items: start;
+    text-align: left;
+    align-items: center;
+    gap: 32px;
+    padding: 8px 8px 24px;
+  }
+  .cxf-astro {
+    width: 100%;
+  }
+  .cxf-id {
+    justify-items: start;
+  }
+  .cxf-pills,
+  .cxf-tally {
+    justify-content: flex-start;
+  }
+  .cxf-tabs {
+    margin: 0;
+    padding: 6px 64px 0 8px;
+    border: 1px solid var(--gold2);
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+  }
+  .cxf-tabs button {
+    flex: 0 0 auto;
+    padding: 4px 22px 8px;
+  }
+  .cxf-p[data-p="powers"].on {
+    display: grid;
+    grid-template-columns: minmax(300px, 380px) 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .cxf-p[data-p="powers"].on > * {
+    min-width: 0;
+  }
+  .cxf-p[data-p="lineage"].on {
+    display: grid;
+    grid-template-columns: minmax(320px, 440px) 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .cxf-p[data-p="lineage"].on > .cxf-chart {
+    grid-row: span 4;
+  }
+  .cxf-p[data-p="chron"].on {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.2fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .cxf-p[data-p="chron"].on > .cxf-h {
+    grid-column: 1;
+  }
+  .cxf-p[data-p="chron"].on > .cxf-thread,
+  .cxf-p[data-p="chron"].on > .cxf-shut {
+    grid-column: 1;
+  }
+  .cxf-p[data-p="chron"].on > .cxsd,
+  .cxf-p[data-p="chron"].on > .cxst {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    margin-top: 0;
+  }
+  .cxf-p[data-p="chron"].on > .cxst {
+    grid-row: auto;
+  }
+}
+
+/* motion off / reduced: one still frame */
+html[data-motion="off"] #sheet.cxf,
+html[data-motion="off"] .cxf-spin1,
+html[data-motion="off"] .cxf-spin2,
+html[data-motion="off"] .cxf-spin3,
+html[data-motion="off"] .cxf-in,
+html[data-motion="off"] .cxf-gl,
+html[data-motion="off"] .cxf-ev {
+  animation: none;
+}
+html[data-motion="off"] .cxf-srl,
+html[data-motion="off"] .cxf-tline,
+html[data-motion="off"] .cxf-lst,
+html[data-motion="off"] .cxf-sk > circle:not(.hit44) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sheet.cxf,
+  .cxf-spin1,
+  .cxf-spin2,
+  .cxf-spin3,
+  .cxf-in,
+  .cxf-gl,
+  .cxf-ev {
+    animation: none;
+  }
+  .cxf-srl,
+  .cxf-tline,
+  .cxf-lst,
+  .cxf-sk > circle:not(.hit44) {
+    transition: none;
+  }
+}
+
+/* phones: five chapters fit beside the close button; the tally stays on one line */
+@media (max-width: 859px) {
+  .cxf-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 2px 8px;
+    font-size: 0.72rem;
+    letter-spacing: 0;
+  }
+  .cxf-tally {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 440px;
+  }
+  .cxf-tally div {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 4px;
+  }
+  .cxf-tally dt {
+    font-size: 0.5rem;
+    letter-spacing: 0.06em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+:root[data-theme="dark"] #sheet.cxf {
+  --gold: #e6c57a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #sheet.cxf {
+    --gold: #e6c57a;
+  }
+}
+/* the lens behind portraits and emblems stays dark in both themes, like the Codex tiles */
+.cxf-core,
+.cxf-orb-c {
+  background: radial-gradient(circle, color-mix(in srgb, var(--c1) 38%, #10131c), #0b0d14 72%) !important;
 }
 
 </style>
@@ -8462,6 +9651,1573 @@ try {
     apply();
   });
   place();
+})();
+
+/* SCU Codex: shared spoiler seal and masks (app_settings `spoiler_mask`, set in the app's Admin
+ * panel and sent in the feed). The Codex no longer keeps its own per-device reveal dial or PIN
+ * reader mode: readers read up to the shared seal, staff read the whole story, and the masks
+ * blur the same kinds of detail as every other style. Read-only here, by design. */
+(function () {
+  "use strict";
+  var $id = function (id) {
+    return document.getElementById(id);
+  };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  };
+  var feed = function () {
+    return window.__codexFeed || null;
+  };
+  var host = function () {
+    return window.__codexHost || null;
+  };
+
+  function eventIndex(at) {
+    if (!at || typeof EV === "undefined") return null;
+    for (var i = 0; i < EV.length; i++) if (EV[i]._k === at) return i;
+    for (var j = 0; j < EV.length; j++) if (EV[j].t === at) return j;
+    return null;
+  }
+  /** What the shared seal says for this viewer: the open index, and the label staff see. */
+  function sealState() {
+    var f = feed();
+    var s = (f && f.seal) || null;
+    var at = s && s.at ? s.at : null;
+    var idx = eventIndex(at);
+    return {
+      host: !!f,
+      at: at,
+      idx: idx,
+      applies: !!(s && s.applies && idx != null),
+      label: idx != null ? EV[idx].t : "",
+      total: typeof EV !== "undefined" ? EV.length : 0,
+    };
+  }
+  window.__codexSeal = sealState;
+
+  function applyMasks() {
+    var f = feed();
+    var m = (f && f.masked) || {};
+    var r = document.documentElement;
+    ["characters", "abilities", "archive", "series"].forEach(function (k) {
+      if (m[k]) r.setAttribute("data-spoil-" + k, "");
+      else r.removeAttribute("data-spoil-" + k);
+    });
+  }
+
+  function paintRevealButton(st) {
+    var b = $id("bReveal");
+    if (!b) return;
+    b.onclick = openSealInfo;
+    b.setAttribute("aria-label", "Story seal");
+    b.setAttribute("data-tip", "Story seal");
+    b.style.color = st.applies ? "#E6C57A" : "";
+  }
+
+  function applySeal(rerender) {
+    var st = sealState();
+    if (!st.host || typeof S === "undefined") return;
+    applyMasks();
+    var want = st.applies ? st.idx : null;
+    var changed = false;
+    if (S.lock) {
+      // the old device-local reader mode (PIN lock) is replaced by the shared seal
+      S.lock = null;
+      document.body.classList.remove("reader");
+      changed = true;
+    }
+    if (S.pos !== want) {
+      S.pos = want;
+      changed = true;
+    }
+    if (st.applies) document.documentElement.setAttribute("data-cx-sealed", "");
+    else document.documentElement.removeAttribute("data-cx-sealed");
+    if (changed) {
+      try {
+        save();
+      } catch (e) {}
+      if (rerender && typeof render === "function") {
+        try {
+          render();
+        } catch (e) {}
+      }
+    }
+    paintRevealButton(st);
+  }
+
+  /* ---- read-only seal indicator (the reveal dial button opens it) ---- */
+  var lastFocus = null;
+  function closeSealInfo() {
+    var el = $id("cxSealPop");
+    if (!el) return;
+    el.remove();
+    if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
+    lastFocus = null;
+  }
+  function sealText(st) {
+    var f = feed();
+    var staff = !!(f && f.staff);
+    if (st.idx != null && st.applies)
+      return (
+        "The story is sealed after <b>“" +
+        esc(st.label) +
+        "”</b> (event " +
+        (st.idx + 1) +
+        " of " +
+        st.total +
+        "). Later events, people who appear later and later deaths stay sealed."
+      );
+    if (st.idx != null && staff)
+      return (
+        "Readers see the story up to <b>“" +
+        esc(st.label) +
+        "”</b> (event " +
+        (st.idx + 1) +
+        " of " +
+        st.total +
+        "). You see the whole story because you are staff."
+      );
+    return "The whole story is open. Nothing is sealed.";
+  }
+  function openSealInfo() {
+    closeSealInfo();
+    var st = sealState();
+    var f = feed();
+    var staff = !!(f && f.staff);
+    lastFocus = document.activeElement;
+    var el = document.createElement("div");
+    el.id = "cxSealPop";
+    el.className = "cxseal-pop";
+    el.innerHTML =
+      '<div class="cxseal-box" role="dialog" aria-modal="true" aria-labelledby="cxSealT">' +
+      '<div class="cxseal-wax" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><path d="M32 14l4 12h12l-10 8 4 12-10-8-10 8 4-12-10-8h12z"/></svg></div>' +
+      '<h3 id="cxSealT">Story seal</h3><p>' +
+      sealText(st) +
+      '</p><p class="note">Spoiler masks and the seal are set by staff in the Admin panel and apply to every interface.</p>' +
+      '<div class="row">' +
+      (staff && host() && host().navigate
+        ? '<button class="btn ghost" id="cxSealAdm">Open Admin panel</button>'
+        : "") +
+      '<button class="btn" id="cxSealOk" data-autofocus>Close</button></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener("click", function (e) {
+      if (e.target === el) closeSealInfo();
+    });
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeSealInfo();
+      }
+    });
+    $id("cxSealOk").onclick = closeSealInfo;
+    var adm = $id("cxSealAdm");
+    if (adm)
+      adm.onclick = function () {
+        closeSealInfo();
+        host().navigate("/admin");
+      };
+    $id("cxSealOk").focus();
+  }
+
+  /* ---- settings: drop the local reveal dial and PIN reader mode, show the shared seal ---- */
+  function patchSettings() {
+    var box = $id("stylebox");
+    if (!box || box.dataset.cxseal === "1" || !sealState().host) return;
+    box.dataset.cxseal = "1";
+    var rev = box.querySelector("#sRev");
+    if (rev) rev.remove();
+    box.querySelectorAll("h4.xh").forEach(function (h) {
+      if (!/Reader mode/i.test(h.textContent || "")) return;
+      var n = h.nextElementSibling;
+      while (n && !(n.tagName === "H4")) {
+        var next = n.nextElementSibling;
+        n.remove();
+        n = next;
+      }
+      h.remove();
+    });
+    var st = sealState();
+    var h4 = box.querySelector(":scope > h4");
+    (h4 || box).insertAdjacentHTML(
+      h4 ? "beforebegin" : "beforeend",
+      '<div class="xopt cxseal-row"><span><b>Story seal and spoilers</b><i>' +
+        (st.applies
+          ? "Sealed after “" + esc(st.label) + "”."
+          : st.idx != null
+            ? "Readers are sealed after “" + esc(st.label) + "”. Staff see everything."
+            : "The whole story is open.") +
+        ' Set by staff in the Admin panel for every interface.</i></span><button class="btn ghost" id="cxSealMore">Details</button></div>',
+    );
+    var more = $id("cxSealMore");
+    if (more) more.onclick = openSealInfo;
+  }
+  var slide = $id("slide");
+  if (slide && window.MutationObserver) {
+    new MutationObserver(function () {
+      if (slide.dataset.open === "true" || !slide.hidden) patchSettings();
+    }).observe(slide, { childList: true });
+  }
+
+  /* ---- sheets: no local "move the reveal" buttons; tag the sheet kind for the masks ---- */
+  function tag(kind) {
+    var sh = $id("sheet");
+    if (sh) sh.setAttribute("data-cxkind", kind);
+  }
+  function stripReveal() {
+    if (!sealState().host) return;
+    ["bHere", "bReveal1"].forEach(function (id) {
+      var b = $id(id);
+      if (b) b.remove();
+    });
+  }
+  if (typeof renderEvent === "function") {
+    var _re = renderEvent;
+    // eslint-disable-next-line no-global-assign
+    renderEvent = function () {
+      _re.apply(this, arguments);
+      tag("ev");
+      stripReveal();
+    };
+  }
+  if (typeof renderChar === "function") {
+    var _rc = renderChar;
+    // eslint-disable-next-line no-global-assign
+    renderChar = function () {
+      _rc.apply(this, arguments);
+      tag("ch");
+      stripReveal();
+    };
+  }
+  if (typeof openSheet === "function") {
+    var _os = openSheet;
+    // eslint-disable-next-line no-global-assign
+    openSheet = function () {
+      _os.apply(this, arguments);
+      tag("ab");
+    };
+  }
+
+  var prevUpdate = window.__codexFeedUpdate;
+  window.__codexFeedUpdate = function (next) {
+    if (typeof prevUpdate === "function") prevUpdate(next);
+    else window.__codexFeed = next;
+    applySeal(true);
+  };
+  applySeal(true);
+})();
+
+/* SCU Codex: the full character folio. A tap on any character opens a full-screen illuminated
+ * folio in the Codex's own astrolabe/manuscript look: a frontispiece astrolabe (season ring,
+ * the person's Chronicle stars), and five chapters: Folio (identity and lore), Astrolabe (the
+ * season dossier: stats per season and per ability), Powers (ability glyph orbit with ranks,
+ * tiers, branches and season membership), Chronicle (their life thread, story pages and status
+ * history) and Lineage (a star chart of blood, bonds and conflicts, houses and orders).
+ * Everything is read from data the Codex already holds or the app feed sends; nothing is
+ * invented. Existing sheet parts (season dossier, story, family, admin controls) are moved in
+ * whole, so their behaviour stays. Motion is transform/opacity only and stops when motion is
+ * off or reduced (CSS). */
+(function () {
+  "use strict";
+  var $id = function (id) {
+    return document.getElementById(id);
+  };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  };
+  var feed = function () {
+    return window.__codexFeed || null;
+  };
+  var API = function () {
+    return window.__codexApi || {};
+  };
+  var nz = function (x) {
+    return window.__codexNorm
+      ? window.__codexNorm(x)
+      : String(x || "")
+          .toLowerCase()
+          .trim();
+  };
+  var alnum = function (x) {
+    return String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  };
+  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  var TABS = [
+    { id: "folio", n: "I", label: "Folio" },
+    { id: "astro", n: "II", label: "Astrolabe" },
+    { id: "powers", n: "III", label: "Powers" },
+    { id: "chron", n: "IV", label: "Chronicle" },
+    { id: "lineage", n: "V", label: "Lineage" },
+  ];
+  var tabNow = "folio";
+  var keepTab = false;
+  var cur = null; // { n, abilities, sel }
+
+  /* ---------- data helpers (Codex globals + the app feed) ---------- */
+  function g(fn, fb) {
+    try {
+      var v = fn();
+      return v === undefined ? fb : v;
+    } catch (e) {
+      return fb;
+    }
+  }
+  function appNames(n) {
+    var map = window.__codexNameMap || {};
+    var out = [n];
+    for (var app in map) if (map[app] === n && out.indexOf(app) < 0) out.push(app);
+    return out;
+  }
+  function fromFeed(obj, n) {
+    if (!obj) return null;
+    var names = appNames(n);
+    for (var i = 0; i < names.length; i++) if (obj[names[i]]) return obj[names[i]];
+    var want = nz(n);
+    for (var k in obj) if (nz(k) === want) return obj[k];
+    return null;
+  }
+  function feedChar(n) {
+    var f = feed();
+    if (!f || !f.characters) return null;
+    var names = appNames(n);
+    for (var i = 0; i < f.characters.length; i++) {
+      var c = f.characters[i];
+      if (names.indexOf(c.name) >= 0 || c.codex === n) return c;
+    }
+    return null;
+  }
+  function stAt(n) {
+    return g(function () {
+      return API().stAt(n);
+    }, "alive");
+  }
+  function sealedPerson(n) {
+    return g(function () {
+      return S.pos != null && API().stAt(n) === "unseen";
+    }, false);
+  }
+  function masked(kind) {
+    var f = feed();
+    return !!(f && f.masked && f.masked[kind]);
+  }
+  function openIdx() {
+    return g(function () {
+      return S.pos == null ? Infinity : S.pos;
+    }, Infinity);
+  }
+  function eraOf(i) {
+    var e = EV[i];
+    for (var k = 0; k < ERAS.length; k++) if (ERAS[k].id === e.e) return ERAS[k];
+    return { id: e.e, name: e.e };
+  }
+  function eraCol(id) {
+    return g(function () {
+      return ERAC[id][0];
+    }, "#8FB0D8");
+  }
+  function portrait(n) {
+    var url = window.__codexPortrait && window.__codexPortrait[n];
+    if (url) return '<img class="cxf-pt" alt="" decoding="async" src="' + esc(url) + '">';
+    return g(function () {
+      return emC(n, 96);
+    }, "");
+  }
+  function keyName(k) {
+    return g(function () {
+      return info(k).name;
+    }, k);
+  }
+
+  /** Abilities for the Powers orbit: Codex canon first, then device assignments, then archive. */
+  function abilitiesOf(n, d) {
+    var out = [];
+    var seen = {};
+    var add = function (it) {
+      var id = nz(it.name);
+      if (!id || seen[id]) return;
+      seen[id] = 1;
+      out.push(it);
+    };
+    var canon = g(function () {
+      return (HOLD[n] || []).slice().sort(function (a, b) {
+        return a.n - b.n;
+      });
+    }, []);
+    canon.forEach(function (h) {
+      var i = g(function () {
+        return info(h.k);
+      }, null);
+      if (i) add({ name: i.name, key: h.k, holders: h.n, info: i, src: "canon" });
+    });
+    g(function () {
+      return mineKeys(n);
+    }, []).forEach(function (k) {
+      var i = g(function () {
+        return info(k);
+      }, null);
+      if (i) add({ name: i.name, key: k, holders: (i.h || []).length, info: i, src: "you" });
+    });
+    // archive abilities the Codex lists under nobody else (season dossiers)
+    if (d && d.seasons && !canon.length)
+      d.seasons.forEach(function (s) {
+        (s.abilities || []).forEach(function (a) {
+          add({ name: a, key: null, holders: 0, info: null, src: "archive" });
+        });
+      });
+    return out.slice(0, 18);
+  }
+  function seasonsWith(d, name) {
+    if (!d || !d.seasons) return [];
+    var want = nz(name);
+    return d.seasons.filter(function (s) {
+      return (s.abilities || []).some(function (a) {
+        return nz(a) === want;
+      });
+    });
+  }
+  function rankOf(map, name) {
+    if (!map) return 0;
+    if (map[name]) return map[name];
+    var want = nz(name);
+    for (var k in map) if (nz(k) === want) return map[k];
+    return 0;
+  }
+  function rankMeta(r) {
+    var f = feed();
+    return (
+      (f && f.rankMeta && f.rankMeta[r - 1]) || { roman: ROMAN[r - 1] || String(r), title: "" }
+    );
+  }
+
+  /** Lineage: Codex Bloodlines web first, family relations and archive bonds where it is silent. */
+  function lineageOf(n) {
+    var out = [];
+    var seen = {};
+    var push = function (o, type, label, src) {
+      if (!o || o === n) return;
+      var k = o + "|" + type + "|" + label;
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push({ n: o, type: type, label: label || "", src: src, sealed: sealedPerson(o) });
+    };
+    var pairs = {};
+    g(function () {
+      var byId = {};
+      BL.N.forEach(function (x) {
+        byId[x.id] =
+          g(function () {
+            return castOf(x.n);
+          }, null) || x.n;
+      });
+      BL.E.forEach(function (e) {
+        var a = byId[e[0]];
+        var b = byId[e[1]];
+        if (a !== n && b !== n) return;
+        var o = a === n ? b : a;
+        pairs[o] = 1;
+        push(o, e[2] || "bond", e[3] || "", "codex");
+      });
+    });
+    var f = feed() || {};
+    var cx = function (app) {
+      var map = window.__codexNameMap || {};
+      return map[app] || app;
+    };
+    var me = appNames(n);
+    var rel2 = {};
+    (f.relations || []).forEach(function (r) {
+      var a = cx(r.a);
+      var b = cx(r.b);
+      if (me.indexOf(r.a) < 0 && me.indexOf(r.b) < 0 && a !== n && b !== n) return;
+      var mine = a === n || me.indexOf(r.a) >= 0;
+      var o = mine ? b : a;
+      var lbl =
+        r.rel === "parent"
+          ? mine
+            ? "Child"
+            : "Parent"
+          : r.rel === "ancestor"
+            ? mine
+              ? "Descendant"
+              : "Ancestor"
+            : r.rel === "spouse"
+              ? "Spouse"
+              : "Sibling";
+      if (pairs[o]) return;
+      push(o, "blood", lbl, "archive");
+      rel2[o] = 1;
+    });
+    (f.bonds || []).forEach(function (b) {
+      var a = cx(b.a);
+      var c = cx(b.b);
+      if (a !== n && c !== n && me.indexOf(b.a) < 0 && me.indexOf(b.b) < 0) return;
+      var o = a === n || me.indexOf(b.a) >= 0 ? c : a;
+      if ((pairs[o] || rel2[o]) && !b.fresh) return;
+      var rel = String(b.rel || "");
+      var t =
+        /parent|child|sibling|brother|sister|spouse|father|mother|son|daughter|ancestor|cousin|blood/.test(
+          rel,
+        )
+          ? "blood"
+          : /enemy|rival|kill|conflict|foe|war|oppos/.test(rel)
+            ? "conflict"
+            : /contract|pact|vow|oath/.test(rel)
+              ? "contract"
+              : "bond";
+      push(o, t, b.label ? rel + ": " + b.label : rel, "archive");
+    });
+    return out;
+  }
+  var RING = { blood: 1, bond: 2, contract: 2, conflict: 3 };
+  var TYPE_COL = { blood: "#E5544A", bond: "#7FA8DC", contract: "#B79CFF", conflict: "#F2A15A" };
+  var TYPE_NAME = { blood: "Blood", bond: "Bonds", contract: "Contracts", conflict: "Conflicts" };
+
+  function groupsOf(n) {
+    var f = feed();
+    var names = appNames(n);
+    var out = { member: [], named: [] };
+    ((f && f.groups) || []).forEach(function (gr) {
+      if (
+        gr.members.some(function (m) {
+          return names.indexOf(m) >= 0;
+        })
+      )
+        out.member.push(gr);
+      else if (
+        (gr.named || []).some(function (m) {
+          return names.indexOf(m) >= 0;
+        })
+      )
+        out.named.push(gr);
+    });
+    return out;
+  }
+
+  /* ---------- frontispiece: the astrolabe ---------- */
+  function astrolabeHTML(n, d, evs) {
+    var C = 120;
+    var ticks = "";
+    for (var t = 0; t < 72; t++) {
+      var a = (t / 72) * Math.PI * 2;
+      var r1 = t % 6 === 0 ? 104 : 108;
+      ticks +=
+        '<line x1="' +
+        (C + Math.cos(a) * r1).toFixed(1) +
+        '" y1="' +
+        (C + Math.sin(a) * r1).toFixed(1) +
+        '" x2="' +
+        (C + Math.cos(a) * 113).toFixed(1) +
+        '" y2="' +
+        (C + Math.sin(a) * 113).toFixed(1) +
+        '"/>';
+    }
+    // their Chronicle as stars on the outer band, placed by where each event falls in the story
+    var N = EV.length || 1;
+    var stars = evs
+      .map(function (i) {
+        var a = (i / N) * Math.PI * 2 - Math.PI / 2;
+        var dead = g(function () {
+          return API().deathAt[n] === i;
+        }, false);
+        return (
+          '<circle class="cxf-st' +
+          (dead ? " d" : "") +
+          '" cx="' +
+          (C + Math.cos(a) * 96).toFixed(1) +
+          '" cy="' +
+          (C + Math.sin(a) * 96).toFixed(1) +
+          '" r="' +
+          (dead ? 3.6 : 2.4) +
+          '" style="fill:' +
+          eraCol(EV[i].e) +
+          '"/>'
+        );
+      })
+      .join("");
+    // era arcs (where each age sits in the Chronicle)
+    var arcs = "";
+    var start = 0;
+    ERAS.forEach(function (era) {
+      var cnt = EV.filter(function (e) {
+        return e.e === era.id;
+      }).length;
+      if (!cnt) return;
+      var a0 = (start / N) * Math.PI * 2 - Math.PI / 2 + 0.02;
+      var a1 = ((start + cnt) / N) * Math.PI * 2 - Math.PI / 2 - 0.02;
+      start += cnt;
+      var R = 88;
+      arcs +=
+        '<path d="M' +
+        (C + Math.cos(a0) * R).toFixed(1) +
+        " " +
+        (C + Math.sin(a0) * R).toFixed(1) +
+        " A" +
+        R +
+        " " +
+        R +
+        " 0 " +
+        (a1 - a0 > Math.PI ? 1 : 0) +
+        " 1 " +
+        (C + Math.cos(a1) * R).toFixed(1) +
+        " " +
+        (C + Math.sin(a1) * R).toFixed(1) +
+        '" style="stroke:' +
+        eraCol(era.id) +
+        '"/>';
+    });
+    var seasons = d && d.seasons ? d.seasons : [];
+    var sr = "";
+    seasons.forEach(function (s, i) {
+      var a = (i / seasons.length) * Math.PI * 2 - Math.PI / 2;
+      var x = C + Math.cos(a) * 74;
+      var y = C + Math.sin(a) * 74;
+      sr +=
+        '<g class="cxf-sk" data-cxfs="' +
+        i +
+        '" role="button" tabindex="0" aria-label="Season: ' +
+        esc((s.series ? s.series + " · " : "") + s.label) +
+        '" transform="translate(' +
+        x.toFixed(1) +
+        " " +
+        y.toFixed(1) +
+        ')"><circle r="9"/><text dy="3.2" transform="rotate(0)">' +
+        esc(s.key === "all" ? "∗" : String(i + (seasons[0] && seasons[0].key === "all" ? 0 : 1))) +
+        "</text></g>";
+    });
+    return (
+      '<div class="cxf-astro">' +
+      '<div class="cxf-ly cxf-spin1" aria-hidden="true"><svg viewBox="0 0 240 240"><circle class="cxf-rim" cx="120" cy="120" r="116"/><g class="cxf-tk">' +
+      ticks +
+      '</g><circle class="cxf-rim2" cx="120" cy="120" r="100"/></svg></div>' +
+      '<div class="cxf-ly cxf-spin2" aria-hidden="true"><svg viewBox="0 0 240 240"><g class="cxf-arc">' +
+      arcs +
+      "</g>" +
+      stars +
+      "</svg></div>" +
+      '<div class="cxf-ly cxf-srl"><svg viewBox="0 0 240 240" class="cxf-sring"><circle class="cxf-rim3" cx="120" cy="120" r="74"/>' +
+      sr +
+      "</svg></div>" +
+      '<div class="cxf-core">' +
+      portrait(n) +
+      "</div>" +
+      '<span class="cxf-ptr" aria-hidden="true"></span></div>'
+    );
+  }
+
+  /* ---------- chapter: Powers (ability glyph orbit) ---------- */
+  function powersHTML(n, d, abs) {
+    if (!abs.length) return '<p class="note">No abilities are recorded for this person.</p>';
+    var nodes = abs
+      .map(function (a, i) {
+        var ang = (i / abs.length) * 360 - 90;
+        var em = a.key
+          ? g(function () {
+              return emA(a.key, 30);
+            }, "")
+          : '<span class="cxf-glx">' + esc(a.name.charAt(0)) + "</span>";
+        var col = a.info ? a.info.br.c1 : "var(--c1)";
+        return (
+          '<button type="button" class="cxf-gl" data-cxgl="' +
+          i +
+          '" aria-pressed="false" aria-label="' +
+          esc(a.name) +
+          '" style="--a:' +
+          ang.toFixed(1) +
+          "deg;--i:" +
+          i +
+          ";--gc:" +
+          esc(col) +
+          '"><span class="cxf-gli">' +
+          em +
+          "</span></button>"
+        );
+      })
+      .join("");
+    return (
+      '<div class="cxf-orbit" style="--k:' +
+      abs.length +
+      '"><div class="cxf-orb-r cxf-spin3" aria-hidden="true"></div><div class="cxf-orb-r2" aria-hidden="true"></div>' +
+      '<div class="cxf-orb-c">' +
+      portrait(n) +
+      "</div>" +
+      nodes +
+      '</div><div class="cxf-abd" aria-live="polite"></div>'
+    );
+  }
+  function abilityDetail(n, d, a) {
+    var f = feed() || {};
+    var rk = fromFeed(f.ranks, n);
+    var base = rk ? rankOf(rk.base, a.name) : 0;
+    var evo = [];
+    if (base) evo.push(["Base", base]);
+    (d && d.seasons ? d.seasons : []).forEach(function (s) {
+      var r = rk && rk.seasons ? rankOf(rk.seasons[s.key], a.name) : 0;
+      if (r) evo.push([s.label, r]);
+    });
+    var ins = seasonsWith(d, a.name);
+    var i = a.info;
+    var holders = i ? (i.h || []).length : a.holders;
+    var rows = [];
+    if (i) {
+      rows.push(["Branch", i.br.nm]);
+      rows.push(["Tier", i.br.tier]);
+      if (i.leaf)
+        rows.push([
+          "Technique of",
+          g(function () {
+            return info(a.key.split("|").slice(0, 2).join("|")).name;
+          }, ""),
+        ]);
+    }
+    rows.push([
+      "Held by",
+      a.src === "you"
+        ? "Assigned on this device"
+        : holders <= 1
+          ? "Only " + n.split(" ")[0]
+          : holders + " people in the Codex",
+    ]);
+    var top = evo.length ? evo[evo.length - 1][1] : 0;
+    return (
+      '<article class="cxf-abc" style="--gc:' +
+      esc(i ? i.br.c1 : "var(--c1)") +
+      '"><header><span class="cxf-abg">' +
+      (a.key
+        ? g(function () {
+            return emA(a.key, 44);
+          }, "")
+        : "") +
+      "</span><div><small>" +
+      esc(a.src === "canon" ? "Codex canon" : a.src === "you" ? "Your assignment" : "Archive") +
+      "</small><h5>" +
+      esc(a.name) +
+      "</h5></div>" +
+      (top
+        ? '<span class="cxf-rk" title="' +
+          esc(rankMeta(top).title) +
+          '">' +
+          esc(rankMeta(top).roman) +
+          "</span>"
+        : "") +
+      "</header>" +
+      '<dl class="cxf-dl">' +
+      rows
+        .filter(function (r) {
+          return r[1];
+        })
+        .map(function (r) {
+          return (
+            "<div><dt>" +
+            esc(r[0]) +
+            "</dt><dd" +
+            (r[0] === "Held by" ? ' data-cxmask="ab"' : "") +
+            ">" +
+            esc(r[1]) +
+            "</dd></div>"
+          );
+        })
+        .join("") +
+      "</dl>" +
+      (i && i.desc ? '<p class="cxf-abx">' + esc(i.desc) + "</p>" : "") +
+      (evo.length
+        ? '<div class="cxf-evo"><small>Rank through the seasons</small><ol>' +
+          evo
+            .map(function (e) {
+              return (
+                "<li><b>" + esc(rankMeta(e[1]).roman) + "</b><span>" + esc(e[0]) + "</span></li>"
+              );
+            })
+            .join("") +
+          "</ol></div>"
+        : "") +
+      (d && d.seasons && d.seasons.length > 1
+        ? '<div class="cxf-ins"><small>Listed in</small><div class="chips">' +
+          d.seasons
+            .map(function (s) {
+              var on = ins.indexOf(s) >= 0;
+              return '<span class="chip' + (on ? " you" : " off") + '">' + esc(s.label) + "</span>";
+            })
+            .join("") +
+          "</div></div>"
+        : "") +
+      (a.key
+        ? '<div class="row"><button class="btn ghost" data-go="' +
+          esc(a.key) +
+          '">Open in the ability tree</button></div>'
+        : "") +
+      "</article>"
+    );
+  }
+
+  /* ---------- chapter: Chronicle (life thread) ---------- */
+  function threadHTML(n, evs) {
+    var p = openIdx();
+    var open = evs.filter(function (i) {
+      return i <= p;
+    });
+    var shut = evs.length - open.length;
+    if (!open.length)
+      return shut
+        ? '<p class="note">All ' + shut + " of their Chronicle events are sealed.</p>"
+        : '<p class="note">The Chronicle does not name this person yet.</p>';
+    var dAt = g(function () {
+      return API().deathAt[n];
+    }, undefined);
+    var rAt = g(function () {
+      return API().returnAt[n];
+    }, undefined);
+    var lastEra = "";
+    var html = '<ol class="cxf-thread">';
+    open.forEach(function (i, k) {
+      var era = eraOf(i);
+      if (era.id !== lastEra) {
+        lastEra = era.id;
+        html +=
+          '<li class="cxf-era" style="--ec:' +
+          eraCol(era.id) +
+          '"><span>' +
+          esc(era.name) +
+          "</span></li>";
+      }
+      var mark = i === dAt ? "d" : i === rAt ? "r" : "";
+      html +=
+        '<li class="cxf-ev' +
+        (mark ? " " + mark : "") +
+        '" style="--ec:' +
+        eraCol(era.id) +
+        ";--i:" +
+        Math.min(k, 20) +
+        '"><button type="button" data-xev="' +
+        i +
+        '"><i class="cxf-knot" aria-hidden="true"></i><small>' +
+        esc(EV[i].y || "") +
+        (mark === "d" ? " · Death" : mark === "r" ? " · Return" : "") +
+        "</small><b>" +
+        esc(EV[i].t) +
+        "</b></button></li>";
+    });
+    html += "</ol>";
+    if (shut)
+      html +=
+        '<p class="note cxf-shut"><span aria-hidden="true">✶</span> ' +
+        shut +
+        " later event" +
+        (shut === 1 ? " is" : "s are") +
+        " sealed.</p>";
+    return html;
+  }
+  /** Story dossier as pages: a chapter strip, one section at a time. */
+  function pageStory(sec) {
+    if (!sec || sec.dataset.cxfp) return;
+    sec.dataset.cxfp = "1";
+    var pages = Array.prototype.slice.call(sec.querySelectorAll(":scope > .cxsd-s"));
+    if (pages.length < 2) return;
+    var strip = document.createElement("div");
+    strip.className = "cxf-pgs";
+    strip.setAttribute("role", "tablist");
+    strip.setAttribute("aria-label", "Story chapters");
+    strip.innerHTML = pages
+      .map(function (p, i) {
+        var lb = (p.querySelector("small") || {}).textContent || "Page " + (i + 1);
+        return (
+          '<button type="button" role="tab" data-cxpg="' +
+          i +
+          '" aria-selected="' +
+          (i === 0) +
+          '" tabindex="' +
+          (i === 0 ? 0 : -1) +
+          '"><i>' +
+          (ROMAN[i] || i + 1) +
+          "</i>" +
+          esc(lb) +
+          "</button>"
+        );
+      })
+      .join("");
+    pages[0].parentNode.insertBefore(strip, pages[0]);
+    var nav = document.createElement("div");
+    nav.className = "cxf-pgn";
+    nav.innerHTML =
+      '<button type="button" class="btn ghost" data-cxpgs="-1">‹ Previous</button><span></span><button type="button" class="btn ghost" data-cxpgs="1">Next ›</button>';
+    pages[pages.length - 1].after(nav);
+    var at = 0;
+    var show = function (i, focus) {
+      at = Math.max(0, Math.min(pages.length - 1, i));
+      pages.forEach(function (p, j) {
+        p.hidden = j !== at;
+        if (j === at) {
+          p.classList.remove("cxf-in");
+          void p.offsetWidth;
+          p.classList.add("cxf-in");
+        }
+      });
+      strip.querySelectorAll("[data-cxpg]").forEach(function (b, j) {
+        b.setAttribute("aria-selected", String(j === at));
+        b.tabIndex = j === at ? 0 : -1;
+        if (j === at && focus) b.focus();
+      });
+      var on = strip.querySelector('[aria-selected="true"]');
+      if (on && strip.scrollTo) strip.scrollTo({ left: on.offsetLeft - 16, behavior: "auto" });
+      nav.querySelector("span").textContent = "Page " + (at + 1) + " of " + pages.length;
+      nav.querySelector('[data-cxpgs="-1"]').disabled = at === 0;
+      nav.querySelector('[data-cxpgs="1"]').disabled = at === pages.length - 1;
+    };
+    strip.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-cxpg]");
+      if (b) show(+b.dataset.cxpg);
+    });
+    strip.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        show(at + (e.key === "ArrowRight" ? 1 : -1), true);
+      }
+    });
+    nav.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-cxpgs]");
+      if (b) show(at + +b.dataset.cxpgs);
+    });
+    show(0);
+  }
+
+  /* ---------- chapter: Lineage (star chart) ---------- */
+  function lineageHTML(n, links) {
+    var shown = links.filter(function (l) {
+      return !l.sealed;
+    });
+    var sealedN = links.length - shown.length;
+    var byRing = { 1: [], 2: [], 3: [] };
+    var seenP = {};
+    shown.forEach(function (l) {
+      if (seenP[l.n]) return;
+      seenP[l.n] = 1;
+      byRing[RING[l.type] || 2].push(l);
+    });
+    var C = 160;
+    var R = { 1: 62, 2: 104, 3: 142 };
+    var lines = "";
+    var stars = "";
+    [1, 2, 3].forEach(function (ring) {
+      var arr = byRing[ring].slice(0, ring === 1 ? 10 : 14);
+      arr.forEach(function (l, i) {
+        var a = (i / arr.length) * Math.PI * 2 - Math.PI / 2 + ring * 0.37;
+        var x = C + Math.cos(a) * R[ring];
+        var y = C + Math.sin(a) * R[ring];
+        var col = TYPE_COL[l.type] || "#7FA8DC";
+        lines +=
+          '<line x1="160" y1="160" x2="' +
+          x.toFixed(1) +
+          '" y2="' +
+          y.toFixed(1) +
+          '" style="stroke:' +
+          col +
+          ";--i:" +
+          i +
+          '"/>';
+        var short = l.n.split(" ")[0];
+        stars +=
+          '<g class="cxf-ls" role="button" tabindex="0" data-cxch="' +
+          esc(l.n) +
+          '" aria-label="' +
+          esc(l.n + (l.label ? ", " + l.label : "")) +
+          '" transform="translate(' +
+          x.toFixed(1) +
+          " " +
+          y.toFixed(1) +
+          ')" style="--sc:' +
+          col +
+          '"><circle class="cxf-lh" r="16"/><path class="cxf-lst" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6Z"/><text y="16">' +
+          esc(short.length > 11 ? short.slice(0, 10) + "…" : short) +
+          "</text></g>";
+      });
+    });
+    var chart =
+      '<div class="cxf-chart"><svg viewBox="0 0 320 320" role="group" aria-label="Lineage star chart">' +
+      '<g class="cxf-orbs" aria-hidden="true"><circle cx="160" cy="160" r="62"/><circle cx="160" cy="160" r="104"/><circle cx="160" cy="160" r="142"/></g>' +
+      '<g class="cxf-lines" aria-hidden="true">' +
+      lines +
+      "</g>" +
+      stars +
+      '<g class="cxf-me" aria-hidden="true"><circle r="22" cx="160" cy="160"/><path transform="translate(160 160) scale(1.9)" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6Z"/></g>' +
+      "</svg>" +
+      '<ul class="cxf-key" aria-hidden="true"><li style="--sc:#E5544A">Blood · inner</li><li style="--sc:#7FA8DC">Bonds &amp; contracts</li><li style="--sc:#F2A15A">Conflicts · outer</li></ul></div>';
+    var groups = {};
+    shown.forEach(function (l) {
+      (groups[l.type] = groups[l.type] || []).push(l);
+    });
+    var lists = ["blood", "bond", "contract", "conflict"]
+      .filter(function (t) {
+        return groups[t];
+      })
+      .map(function (t) {
+        return (
+          '<div class="cxf-lg" style="--sc:' +
+          TYPE_COL[t] +
+          '"><small>' +
+          TYPE_NAME[t] +
+          '</small><div class="chips">' +
+          groups[t]
+            .map(function (l) {
+              return (
+                '<button type="button" class="chip" data-cxch="' +
+                esc(l.n) +
+                '"><i class="cxf-sd" aria-hidden="true"></i>' +
+                esc(l.n) +
+                (l.label ? "<em>" + esc(l.label) + "</em>" : "") +
+                "</button>"
+              );
+            })
+            .join("") +
+          "</div></div>"
+        );
+      })
+      .join("");
+    return (
+      (shown.length
+        ? chart + lists
+        : '<p class="note">No bonds are recorded for this person yet.</p>') +
+      (sealedN
+        ? '<p class="note cxf-shut"><span aria-hidden="true">✶</span> ' +
+          sealedN +
+          " tie" +
+          (sealedN === 1 ? " is" : "s are") +
+          " sealed for now.</p>"
+        : "")
+    );
+  }
+  function ordersHTML(n, c, d) {
+    var gr = groupsOf(n);
+    var grp = g(function () {
+      return GRP[c[5]] || null;
+    }, null);
+    var orgs = {};
+    (d && d.seasons ? d.seasons : []).forEach(function (s) {
+      (s.orgs || []).forEach(function (o) {
+        orgs[o] = 1;
+      });
+    });
+    var chips = [];
+    if (grp)
+      chips.push(
+        '<span class="chip" style="--sc:' +
+          grp[1] +
+          '"><i class="cxf-sd"></i>' +
+          esc(grp[0]) +
+          "<em>Codex group</em></span>",
+      );
+    gr.member.forEach(function (x) {
+      if (grp && nz(grp[0]) === nz(x.name)) return;
+      chips.push(
+        '<span class="chip"><i class="cxf-sd"></i>' + esc(x.name) + "<em>Member</em></span>",
+      );
+    });
+    Object.keys(orgs).forEach(function (o) {
+      if (
+        gr.member.some(function (x) {
+          return nz(x.name) === nz(o);
+        })
+      )
+        return;
+      chips.push(
+        '<span class="chip"><i class="cxf-sd"></i>' + esc(o) + "<em>Season dossier</em></span>",
+      );
+    });
+    gr.named.forEach(function (x) {
+      chips.push(
+        '<span class="chip off"><i class="cxf-sd"></i>' +
+          esc(x.name) +
+          "<em>Named alongside it</em></span>",
+      );
+    });
+    if (!chips.length) return "";
+    return (
+      '<div class="sec cxf-orders"><h4>Houses, teams and orders</h4><div class="chips">' +
+      chips.join("") +
+      "</div></div>"
+    );
+  }
+
+  /* ---------- building the folio ---------- */
+  function statusSeal(n) {
+    var st = stAt(n);
+    var f = feedChar(n);
+    var words = { alive: "Alive", dead: "Dead", returned: "Returned", unseen: "Sealed" };
+    return (
+      '<span class="cxf-seal s-' +
+      esc(st) +
+      '" data-cxmask="char"><i aria-hidden="true"></i>' +
+      esc(words[st] || st) +
+      "</span>" +
+      (f && f.tier
+        ? '<span class="cxf-tier" data-cxmask="char" style="--tc:' +
+          esc(f.tier.color) +
+          '">' +
+          esc(f.tier.label) +
+          "</span>"
+        : "")
+    );
+  }
+  function powerIndex(d) {
+    if (!d || !d.seasons || !d.seasons.length) return null;
+    var s = d.seasons[d.seasons.length - 1];
+    if (
+      !s.stats ||
+      !s.stats.length ||
+      !s.stats.some(function (x) {
+        return x.value > 0;
+      })
+    )
+      return null;
+    return Math.round(
+      s.stats.reduce(function (a, x) {
+        return a + x.value;
+      }, 0) / s.stats.length,
+    );
+  }
+
+  function build(n) {
+    var sh = $id("sheet");
+    if (!sh || sh.querySelector(".cxf-root")) return;
+    var c = g(
+      function () {
+        return castRow(n);
+      },
+      [n, "", "", "", "", "custom"],
+    );
+    var vars =
+      g(function () {
+        return charVars(n);
+      }, "") || "";
+    var dossier = fromFeed(feed() && feed().dossiers, n);
+    var evsAll = g(function () {
+      return EVC[n] || [];
+    }, []);
+    var p = openIdx();
+    var evs = evsAll.filter(function (i) {
+      return i <= p;
+    });
+    var root = document.createElement("div");
+    root.className = "cxf-root";
+    root.setAttribute("style", vars);
+    var num = g(function () {
+      return CASTN.indexOf(n) + 1;
+    }, 0);
+    var unseen = !!sh.querySelector(".sealedbox");
+    var close = sh.querySelector(":scope > .cx-close");
+    var back = sh.querySelector(".sback");
+
+    var bar =
+      '<div class="cxf-bar"><span class="cxf-bk"></span><span class="cxf-crumb">Codex folio' +
+      (num > 0 ? " · Nº " + num : "") +
+      '</span><span></span></div>';
+    var abs = unseen ? [] : abilitiesOf(n, dossier);
+    var links = unseen ? [] : lineageOf(n);
+    var pi = unseen ? null : powerIndex(dossier);
+    var tally = unseen
+      ? ""
+      : '<dl class="cxf-tally" data-cxmask="char">' +
+        [
+          [dossier && dossier.seasons ? dossier.seasons.length : 0, "Seasons"],
+          [abs.length, "Abilities"],
+          [evs.length, "Chronicle"],
+          [
+            links.filter(function (l) {
+              return !l.sealed;
+            }).length,
+            "Ties",
+          ],
+        ]
+          .concat(pi != null ? [[pi, "Power index"]] : [])
+          .map(function (x) {
+            return "<div><dd>" + esc(x[0]) + "</dd><dt>" + esc(x[1]) + "</dt></div>";
+          })
+          .join("") +
+        "</dl>";
+    var codename = "";
+    if (dossier && dossier.seasons && dossier.seasons.length) {
+      var last = dossier.seasons[dossier.seasons.length - 1];
+      codename = last.codename || "";
+    }
+    var front =
+      '<header class="cxf-front">' +
+      astrolabeHTML(n, unseen ? null : dossier, unseen ? [] : evs) +
+      '<div class="cxf-id"><small class="cxf-eye">' +
+      esc(
+        unseen
+          ? "Sealed folio"
+          : (g(function () {
+              return GRP[c[5]][0];
+            }, "") || "Codex") + (c[1] ? " · " + c[1] : ""),
+      ) +
+      "</small><h2>" +
+      esc(n) +
+      "</h2>" +
+      '<p class="cxf-cn" data-cxmask="series"' +
+      (codename && !unseen ? "" : " hidden") +
+      "><small>Codename</small><b>" +
+      esc(codename) +
+      "</b></p>" +
+      (c[2] && !unseen && alnum(c[2]) !== alnum(codename) ? '<p class="cxf-ti">' + esc(c[2]) + "</p>" : "") +
+      '<div class="cxf-pills">' +
+      (unseen
+        ? '<span class="cxf-seal s-unseen"><i aria-hidden="true"></i>Sealed</span>'
+        : statusSeal(n)) +
+      "</div>" +
+      tally +
+      "</div></header>";
+    root.innerHTML = bar + front;
+    if (unseen) {
+      root.classList.add("cxf-unseen");
+      var box = sh.querySelector(".sealedbox");
+      if (box) {
+        // name only, like every other style: nothing from later in the story
+        var msg = box.querySelector("p");
+        if (msg)
+          msg.textContent =
+            "This person has not appeared in the part of the story that is open yet. The archive staff set the seal for every interface.";
+        root.appendChild(box);
+      }
+    } else {
+      var tabs =
+        '<nav class="cxf-tabs" role="tablist" aria-label="Folio chapters">' +
+        TABS.map(function (t) {
+          return (
+            '<button type="button" role="tab" id="cxft-' +
+            t.id +
+            '" aria-controls="cxfp-' +
+            t.id +
+            '" data-cxft="' +
+            t.id +
+            '"><i>' +
+            t.n +
+            "</i><span>" +
+            t.label +
+            "</span></button>"
+          );
+        }).join("") +
+        '<span class="cxf-tline" aria-hidden="true"></span></nav>';
+      root.insertAdjacentHTML("beforeend", tabs);
+      var panes = {};
+      TABS.forEach(function (t) {
+        var s = document.createElement("section");
+        s.className = "cxf-p";
+        s.id = "cxfp-" + t.id;
+        s.setAttribute("role", "tabpanel");
+        s.setAttribute("aria-labelledby", "cxft-" + t.id);
+        s.dataset.p = t.id;
+        root.appendChild(s);
+        panes[t.id] = s;
+      });
+      var take = function (sel, pane) {
+        var el = typeof sel === "string" ? sh.querySelector(":scope > " + sel) : sel;
+        if (el && el.parentNode === sh) pane.appendChild(el);
+        return el;
+      };
+      // Folio: the banner, identity, lore, journey
+      ["div.sh-top", "div.cxs-head", "button.cxs-main", "p.stline", "p.note", "p.desc"].forEach(
+        function (s) {
+          take(s, panes.folio);
+        },
+      );
+      var secs = Array.prototype.slice.call(sh.querySelectorAll(":scope > .sec, :scope > div.sec"));
+      var head = function (el) {
+        return ((el.querySelector("h4") || {}).textContent || "").trim();
+      };
+      // Astrolabe: the season dossier
+      var cxd = sh.querySelector(":scope > .cxd");
+      if (cxd) {
+        panes.astro.insertAdjacentHTML(
+          "beforeend",
+          '<p class="cxf-lead">Turn the season ring above or the rail below; tap an ability glyph on the wheel to read its own profile.</p>',
+        );
+        panes.astro.appendChild(cxd);
+        cxd.setAttribute("data-cxmask", "series");
+      } else
+        panes.astro.innerHTML =
+          '<p class="note">' +
+          (masked("series")
+            ? "Season dossiers are hidden by the spoiler mask."
+            : "No season dossier is recorded for this person yet.") +
+          "</p>";
+      // Powers
+      panes.powers.insertAdjacentHTML(
+        "beforeend",
+        '<div data-cxmask="char">' + powersHTML(n, dossier, abs) + "</div>",
+      );
+      // Chronicle
+      panes.chron.insertAdjacentHTML(
+        "beforeend",
+        '<h4 class="cxf-h">Life thread</h4>' + threadHTML(n, evsAll),
+      );
+      var story = sh.querySelector(":scope > .cxsd");
+      var st = sh.querySelector(":scope > .cxst");
+      if (story) {
+        panes.chron.appendChild(story);
+        pageStory(story);
+      }
+      if (st) panes.chron.appendChild(st);
+      // Lineage
+      panes.lineage.insertAdjacentHTML(
+        "beforeend",
+        lineageHTML(n, links) + ordersHTML(n, c, dossier),
+      );
+      var rel = sh.querySelector(":scope > .cxrel");
+      if (rel) panes.lineage.appendChild(rel);
+      secs.forEach(function (el) {
+        if (el.parentNode !== sh) return;
+        var h = head(el);
+        if (/^In the Chronicle/.test(h)) el.remove();
+        else if (/^Bloodlines/.test(h)) panes.lineage.appendChild(el);
+        else if (/^Abilities in the Codex|^Assigned by you/.test(h)) {
+          el.setAttribute("data-cxmask", "char");
+          panes.powers.appendChild(el);
+        } else panes.folio.appendChild(el);
+      });
+      // anything else another bridge added (notices, editors) stays on the first page
+      Array.prototype.slice.call(sh.children).forEach(function (el) {
+        if (
+          el === close ||
+          el === back ||
+          el.classList.contains("grip") ||
+          el.classList.contains("row")
+        )
+          return;
+        panes.folio.appendChild(el);
+      });
+    }
+    // footer actions: the sheet's own row (close, staff edit) plus compare
+    var row = sh.querySelector(":scope > .row");
+    var foot = document.createElement("div");
+    foot.className = "cxf-foot";
+    if (!unseen)
+      foot.innerHTML =
+        '<button type="button" class="btn ghost" data-cxvs="' +
+        esc(n) +
+        '">Compare in Versus</button>';
+    if (row) foot.appendChild(row);
+    root.appendChild(foot);
+    if (back) root.querySelector(".cxf-bk").appendChild(back);
+    var grip = sh.querySelector(":scope > .grip");
+    if (grip) grip.remove();
+    sh.appendChild(root);
+    sh.classList.add("cxf");
+    sh.scrollTop = 0;
+    cur = { n: n, abs: abs, d: dossier, sel: -1 };
+    wire(root, n);
+    var t = keepTab ? tabNow : "folio";
+    keepTab = false;
+    selectTab(root, unseen ? null : t, false);
+    syncSeason(root);
+  }
+
+  function selectTab(root, id, focus) {
+    if (!id) return;
+    tabNow = id;
+    root.querySelectorAll("[data-cxft]").forEach(function (b) {
+      var on = b.dataset.cxft === id;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    root.querySelectorAll(".cxf-p").forEach(function (p) {
+      var on = p.dataset.p === id;
+      p.classList.toggle("on", on);
+      if (on) {
+        p.removeAttribute("inert");
+        p.removeAttribute("aria-hidden");
+        p.classList.remove("cxf-in");
+        void p.offsetWidth;
+        p.classList.add("cxf-in");
+      } else {
+        p.setAttribute("inert", "");
+        p.setAttribute("aria-hidden", "true");
+      }
+    });
+    var tb = root.querySelector('[data-cxft="' + id + '"]');
+    var line = root.querySelector(".cxf-tline");
+    if (tb && line) {
+      line.style.transform =
+        "translateX(" + tb.offsetLeft + "px) scaleX(" + tb.offsetWidth / 100 + ")";
+    }
+    var crumb = root.querySelector(".cxf-crumb");
+    var t = TABS.find(function (x) {
+      return x.id === id;
+    });
+    if (crumb && t) crumb.dataset.ch = t.n + " · " + t.label;
+    if (id === "powers" && cur && cur.sel < 0 && cur.abs.length) pickAbility(root, 0, false);
+  }
+
+  /** After a chapter change, start reading at its top when the tabs are already pinned. */
+  function toChapter(root) {
+    var sh = $id("sheet");
+    var tabs = root.querySelector(".cxf-tabs");
+    var p = root.querySelector(".cxf-p.on");
+    if (!sh || !tabs || !p) return;
+    var delta = p.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom;
+    if (delta < 0) sh.scrollTop += delta;
+  }
+  function pickAbility(root, i, focus) {
+    if (!cur || !cur.abs[i]) return;
+    cur.sel = i;
+    root.querySelectorAll(".cxf-gl").forEach(function (b, j) {
+      b.setAttribute("aria-pressed", String(j === i));
+      if (j === i && focus) b.focus();
+    });
+    var box = root.querySelector(".cxf-abd");
+    if (box) {
+      box.innerHTML = abilityDetail(cur.n, cur.d, cur.abs[i]);
+      var a = box.firstElementChild;
+      if (a) a.classList.add("cxf-in");
+    }
+  }
+
+  /** Mirror the dossier's season selection on the astrolabe ring and the codename line. */
+  function syncSeason(root) {
+    var pills = root.querySelectorAll(".cxd .cxr-p");
+    if (!pills.length || !cur || !cur.d) return;
+    var idx = 0;
+    pills.forEach(function (b, j) {
+      if (b.getAttribute("aria-selected") === "true") idx = j;
+    });
+    var s = cur.d.seasons[idx];
+    var ring = root.querySelector(".cxf-srl");
+    var k = cur.d.seasons.length;
+    if (ring) ring.style.transform = "rotate(" + (-(idx / k) * 360).toFixed(2) + "deg)";
+    root.querySelectorAll(".cxf-sk").forEach(function (gk, j) {
+      gk.classList.toggle("on", j === idx);
+      gk.setAttribute("aria-pressed", String(j === idx));
+      var tx = gk.querySelector("text");
+      if (tx) tx.setAttribute("transform", "rotate(" + ((idx / k) * 360).toFixed(2) + ")");
+    });
+    var cn = root.querySelector(".cxf-cn");
+    if (cn && s) {
+      cn.hidden = !s.codename;
+      cn.querySelector("b").textContent = s.codename || "";
+      cn.querySelector("small").textContent = "Codename · " + s.label;
+    }
+  }
+
+  function wire(root, n) {
+    root.addEventListener("click", function (e) {
+      var t = e.target;
+      var tb = t.closest("[data-cxft]");
+      if (tb) {
+        selectTab(root, tb.dataset.cxft, false);
+        toChapter(root);
+        return;
+      }
+      var gl = t.closest("[data-cxgl]");
+      if (gl) {
+        pickAbility(root, +gl.dataset.cxgl, false);
+        return;
+      }
+      var sk = t.closest("[data-cxfs]");
+      if (sk) {
+        var pill = root.querySelectorAll(".cxd .cxr-p")[+sk.dataset.cxfs];
+        if (pill) {
+          pill.click();
+          if (tabNow !== "astro") selectTab(root, "astro", false);
+        }
+        requestAnimationFrame(function () {
+          syncSeason(root);
+        });
+        return;
+      }
+      if (t.closest(".cxd .cxr-p, .cxd .cxr")) {
+        requestAnimationFrame(function () {
+          syncSeason(root);
+        });
+      }
+      if (t.closest("[data-cxseason]")) selectTab(root, "astro", false);
+      if (t.closest("[data-cxch]")) keepTab = !!t.closest(".cxf-p");
+      var vs = t.closest("[data-cxvs]");
+      if (vs) {
+        var other =
+          (cur &&
+            lineageOf(n).filter(function (l) {
+              return (
+                !l.sealed &&
+                g(function () {
+                  return CASTN.indexOf(l.n) >= 0;
+                }, false)
+              );
+            })[0]) ||
+          null;
+        var b = other
+          ? other.n
+          : g(function () {
+              return CASTN.find(function (x) {
+                return x !== n && !sealedPerson(x);
+              });
+            }, null);
+        try {
+          if (API().setVs) API().setVs(n, b || n);
+          API().showTab("versus");
+        } catch (err) {}
+      }
+    });
+    root.addEventListener("keydown", function (e) {
+      var t = e.target;
+      if (
+        t.closest &&
+        t.closest("[data-cxft]") &&
+        (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End")
+      ) {
+        e.preventDefault();
+        var i = TABS.findIndex(function (x) {
+          return x.id === tabNow;
+        });
+        i =
+          e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? TABS.length - 1
+              : (i + (e.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length;
+        selectTab(root, TABS[i].id, true);
+        toChapter(root);
+        return;
+      }
+      if (t.closest && t.closest("[data-cxgl]") && /Arrow/.test(e.key) && cur) {
+        e.preventDefault();
+        var d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
+        pickAbility(root, (cur.sel + d + cur.abs.length) % cur.abs.length, true);
+        return;
+      }
+      if (
+        (e.key === "Enter" || e.key === " ") &&
+        t.getAttribute &&
+        t.getAttribute("role") === "button" &&
+        t.tagName !== "BUTTON"
+      ) {
+        e.preventDefault();
+        t.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      }
+    });
+  }
+
+  /* the sheet goes back to a plain sheet for abilities, events and bloodlines */
+  var sheet = $id("sheet");
+  if (sheet && window.MutationObserver)
+    new MutationObserver(function () {
+      sheet.classList.toggle("cxf", !!sheet.querySelector(":scope > .cxf-root"));
+    }).observe(sheet, { childList: true });
+
+  if (typeof renderChar === "function") {
+    var _rcf = renderChar;
+    // eslint-disable-next-line no-global-assign
+    renderChar = function (n) {
+      _rcf.apply(this, arguments);
+      try {
+        build(n);
+      } catch (e) {
+        if (window.console) console.warn("[codex] folio skipped", e);
+        var sh = $id("sheet");
+        if (sh) sh.classList.remove("cxf");
+      }
+    };
+  }
 })();
 
 </script>

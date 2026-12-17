@@ -1,0 +1,1099 @@
+/* Codex character folio (codex/bridge-folio.js): a full-screen illuminated manuscript page with
+ * an astrolabe frontispiece. Motion is transform/opacity only and stops for motion-off/reduced. */
+#sheet.cxf {
+  --gold: #9a7628;
+  --gold2: color-mix(in srgb, #c9a24a 45%, transparent);
+  inset: 0;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: auto;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 45;
+  background:
+    radial-gradient(
+      90% 50% at 50% 0%,
+      color-mix(in srgb, var(--c1) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 40% at 100% 100%,
+      color-mix(in srgb, var(--c2) 9%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+  animation: cxfIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#sheet.cxf::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, var(--gold2), transparent 60%),
+    radial-gradient(1px 1px at 72% 12%, var(--gold2), transparent 60%),
+    radial-gradient(1.4px 1.4px at 38% 64%, var(--gold2), transparent 60%),
+    radial-gradient(1px 1px at 86% 58%, var(--gold2), transparent 60%),
+    radial-gradient(1.2px 1.2px at 22% 86%, var(--gold2), transparent 60%),
+    radial-gradient(1px 1px at 58% 92%, var(--gold2), transparent 60%);
+}
+@keyframes cxfIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cxf-root {
+  position: relative;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.cxf-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 0 4px;
+}
+.cxf-bar .sback {
+  position: static;
+  margin: 0;
+}
+.cxf-bk {
+  justify-self: start;
+}
+.cxf-cl {
+  justify-self: end;
+}
+.cxf-crumb {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 0.82rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.cxf-crumb[data-ch]::after {
+  content: " · " attr(data-ch);
+  color: var(--muted);
+}
+@media (max-width: 420px) {
+  .cxf-crumb[data-ch]::after {
+    content: none;
+  }
+}
+
+/* frontispiece */
+.cxf-front {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 4px 0 18px;
+  text-align: center;
+}
+.cxf-astro {
+  position: relative;
+  width: min(78vw, 300px);
+  aspect-ratio: 1;
+  contain: layout paint;
+}
+.cxf-ly {
+  position: absolute;
+  inset: 0;
+}
+.cxf-ly svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.cxf-spin1 {
+  animation: cxfSpin 140s linear infinite;
+  will-change: transform;
+}
+.cxf-spin2 {
+  animation: cxfSpin 220s linear infinite reverse;
+  will-change: transform;
+}
+@keyframes cxfSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cxf-rim {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.2;
+  opacity: 0.8;
+}
+.cxf-rim2 {
+  fill: none;
+  stroke: var(--gold2);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 4;
+}
+.cxf-tk line {
+  stroke: var(--gold);
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+.cxf-arc path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.cxf-st {
+  opacity: 0.95;
+}
+.cxf-st.d {
+  stroke: #fff;
+  stroke-width: 1;
+}
+.cxf-srl {
+  transition: transform 0.8s cubic-bezier(0.3, 1.3, 0.4, 1);
+}
+.cxf-rim3 {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c1) 60%, transparent);
+  stroke-width: 1;
+}
+.cxf-sk {
+  cursor: pointer;
+  outline: none;
+}
+.cxf-sk > circle:not(.hit44) {
+  fill: var(--panel);
+  stroke: color-mix(in srgb, var(--c1) 70%, transparent);
+  stroke-width: 1.2;
+  transition: transform 0.3s;
+}
+.cxf-sk text {
+  font:
+    600 8px "Figtree",
+    system-ui,
+    sans-serif;
+  fill: var(--ink);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.cxf-sk.on > circle:not(.hit44) {
+  fill: var(--gold);
+  stroke: #fff;
+  transform: scale(1.25);
+}
+.cxf-sk.on text {
+  fill: #1b1606;
+}
+.cxf-sk:focus-visible > circle:not(.hit44) {
+  stroke: var(--gold);
+  stroke-width: 2.5;
+}
+.cxf-core {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--c1) 35%, var(--panel)),
+    var(--panel)
+  );
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 0 6px color-mix(in srgb, var(--c1) 25%, transparent),
+    0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.cxf-core svg {
+  width: 70%;
+  height: 70%;
+}
+.cxf-pt {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cxf-ptr {
+  position: absolute;
+  left: 50%;
+  top: calc(19.2% - 17px);
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top: 8px solid var(--gold);
+  pointer-events: none;
+}
+.cxf-id {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.cxf-eye {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cxf-id h2 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(2.1rem, 8vw, 3.4rem);
+  line-height: 1;
+  margin: 0;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, var(--ink), color-mix(in srgb, var(--c1) 55%, var(--ink)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cxf-cn {
+  margin: 0;
+  display: grid;
+  gap: 0;
+}
+.cxf-cn small {
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.cxf-cn b {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.cxf-ti {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  max-width: 56ch;
+}
+.cxf-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.cxf-seal,
+.cxf-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.cxf-seal i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4fcb97;
+}
+.cxf-seal.s-dead i {
+  background: #f05a66;
+}
+.cxf-seal.s-returned i {
+  background: var(--gold);
+}
+.cxf-seal.s-unseen i {
+  background: #a88bea;
+}
+.cxf-tier {
+  color: var(--tc);
+  border-color: color-mix(in srgb, var(--tc) 50%, transparent);
+}
+.cxf-tally {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.cxf-tally div {
+  min-width: 58px;
+  padding: 6px 8px;
+  border: 1px solid var(--gold2);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+.cxf-tally dd {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.cxf-tally dt {
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* chapter tabs */
+.cxf-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 64px 0 16px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+.cxf-tabs::-webkit-scrollbar {
+  display: none;
+}
+.cxf-tabs button {
+  flex: 1 0 auto;
+  min-height: 48px;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 4px 12px 8px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.cxf-tabs button i {
+  font-family: "Cormorant Garamond", serif;
+  font-style: normal;
+  font-size: 1rem;
+  color: var(--gold);
+  opacity: 0.7;
+}
+.cxf-tabs button[aria-selected="true"] {
+  color: var(--ink);
+}
+.cxf-tabs button[aria-selected="true"] i {
+  opacity: 1;
+}
+.cxf-tline {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  transform-origin: 0 0;
+  transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.4, 1);
+  pointer-events: none;
+}
+
+/* panels: inactive ones keep their layout (so measurements work) but take no room */
+.cxf-p {
+  padding: 16px 0 8px;
+}
+.cxf-p:not(.on) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  padding: 0;
+}
+.cxf-in {
+  animation: cxfPage 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes cxfPage {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cxf-p > .sec,
+.cxf-p .sec {
+  margin-top: 18px;
+}
+.cxf-p .sh-top {
+  margin-top: 4px;
+}
+.cxf-lead {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cxf-h,
+.cxf-p h4 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.cxf-h::before,
+.cxf-orders h4::before {
+  content: "❦ ";
+  color: var(--gold);
+}
+
+/* powers: ability glyph orbit */
+.cxf-orbit {
+  position: relative;
+  width: min(84vw, 340px);
+  aspect-ratio: 1;
+  margin: 8px auto 4px;
+  contain: layout paint;
+}
+.cxf-orb-r,
+.cxf-orb-r2 {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.cxf-orb-r {
+  inset: 6%;
+  border: 1px dashed var(--gold2);
+}
+.cxf-orb-r2 {
+  inset: 22%;
+  border: 1px solid color-mix(in srgb, var(--c1) 35%, transparent);
+}
+.cxf-spin3 {
+  animation: cxfSpin 90s linear infinite;
+  will-change: transform;
+}
+.cxf-orb-c {
+  position: absolute;
+  inset: 33%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--c1) 30%, var(--panel)),
+    var(--panel)
+  );
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.cxf-orb-c svg {
+  width: 64%;
+  height: 64%;
+}
+.cxf-gl {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--gc) 70%, transparent);
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transform: rotate(var(--a)) translateX(calc(min(84vw, 340px) * 0.44)) rotate(calc(-1 * var(--a)));
+  animation: cxfGlyph 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 35ms);
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+.cxf-gli {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+.cxf-gli svg {
+  width: 30px;
+  height: 30px;
+}
+.cxf-glx {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--gc);
+}
+.cxf-gl[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent),
+    0 0 24px color-mix(in srgb, var(--gc) 55%, transparent);
+}
+@keyframes cxfGlyph {
+  from {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(0) rotate(calc(-1 * var(--a))) scale(0.3);
+  }
+}
+.cxf-abd {
+  min-height: 120px;
+}
+.cxf-abc {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--gc) 45%, var(--line));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--gc) 12%, var(--panel)),
+    var(--panel) 60%
+  );
+}
+.cxf-abc header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cxf-abc header > div {
+  flex: 1;
+  min-width: 0;
+}
+.cxf-abc small {
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cxf-abc h5 {
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.05;
+}
+.cxf-abg svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+}
+.cxf-rk {
+  min-width: 42px;
+  height: 42px;
+  padding: 0 6px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: "Cormorant Garamond", serif;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #1b1606;
+  background: radial-gradient(circle at 35% 30%, #fff3c9, var(--gold) 60%, #a17f35);
+}
+.cxf-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.cxf-dl div {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel2) 85%, transparent);
+}
+.cxf-dl dt {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cxf-dl dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.cxf-abx {
+  margin: 12px 0 0;
+  color: var(--ink);
+  opacity: 0.9;
+}
+.cxf-evo,
+.cxf-ins {
+  margin-top: 12px;
+}
+.cxf-evo ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cxf-evo li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--gold2);
+  font-size: 0.8rem;
+}
+.cxf-evo li + li::before {
+  content: "→";
+  margin-right: 4px;
+  color: var(--gold);
+}
+.cxf-evo b {
+  font-family: "Cormorant Garamond", serif;
+  color: var(--gold);
+  font-size: 1rem;
+}
+.cxf-ins .chip.off {
+  opacity: 0.45;
+}
+
+/* chronicle: the life thread */
+.cxf-thread {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0 0 0 22px;
+  position: relative;
+}
+.cxf-thread::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: linear-gradient(
+    var(--gold),
+    color-mix(in srgb, var(--c1) 60%, transparent),
+    var(--gold2)
+  );
+  border-radius: 2px;
+}
+.cxf-era {
+  margin: 14px 0 6px -22px;
+  padding-left: 22px;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ec);
+}
+.cxf-era:first-child {
+  margin-top: 0;
+}
+.cxf-ev {
+  position: relative;
+  animation: cxfPage 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 22ms);
+}
+.cxf-ev button {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin: 2px 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: none;
+  min-height: 44px;
+}
+.cxf-ev button:hover,
+.cxf-ev button:focus-visible {
+  border-color: var(--line);
+  background: var(--panel);
+}
+.cxf-ev small {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.cxf-ev b {
+  font-weight: 600;
+}
+.cxf-knot {
+  position: absolute;
+  left: -19px;
+  top: 17px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ec);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.cxf-ev.d .cxf-knot {
+  background: #f05a66;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+.cxf-ev.d small {
+  color: #f05a66;
+}
+.cxf-ev.r .cxf-knot {
+  background: var(--gold);
+}
+.cxf-shut {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.cxf-shut span {
+  color: var(--gold);
+}
+.cxf-pgs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 8px 0 10px;
+  padding-bottom: 2px;
+}
+.cxf-pgs::-webkit-scrollbar {
+  display: none;
+}
+.cxf-pgs button {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 0.82rem;
+}
+.cxf-pgs button i {
+  font-style: normal;
+  font-family: "Cormorant Garamond", serif;
+  color: var(--gold);
+}
+.cxf-pgs button[aria-selected="true"] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, var(--panel));
+}
+.cxf-pgn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cxf-pgn span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.cxf-pgn button[disabled] {
+  opacity: 0.4;
+}
+.cxf-p .cxsd .cxsd-s {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--gold2);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+}
+.cxf-p .cxsd .cxsd-s > small:first-child {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+/* lineage: star chart */
+.cxf-chart {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.cxf-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.cxf-orbs circle {
+  fill: none;
+  stroke: var(--gold2);
+  stroke-width: 0.8;
+  stroke-dasharray: 1 5;
+}
+.cxf-lines line {
+  stroke-width: 1;
+  opacity: 0.55;
+  stroke-dasharray: 3 3;
+}
+.cxf-ls {
+  cursor: pointer;
+  outline: none;
+}
+.cxf-lh {
+  fill: transparent;
+}
+.cxf-lst {
+  fill: var(--sc);
+  transition: transform 0.25s;
+}
+.cxf-ls text {
+  font:
+    600 8.5px "Figtree",
+    system-ui,
+    sans-serif;
+  fill: var(--ink);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}
+.cxf-ls:hover .cxf-lst,
+.cxf-ls:focus-visible .cxf-lst {
+  transform: scale(1.6);
+}
+.cxf-ls:focus-visible .cxf-lh {
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+.cxf-me circle {
+  fill: color-mix(in srgb, var(--c1) 30%, var(--panel));
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+.cxf-me path {
+  fill: var(--gold);
+}
+.cxf-key {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding: 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.cxf-key li::before {
+  content: "✦ ";
+  color: var(--sc);
+}
+.cxf-lg {
+  margin-top: 14px;
+}
+.cxf-lg > small {
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sc);
+}
+.cxf-lg .chip em,
+.cxf-orders .chip em {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.cxf-sd {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--sc, var(--gold));
+}
+.cxf-orders .chip.off {
+  opacity: 0.7;
+}
+
+.cxf-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--gold2);
+}
+.cxf-foot .row {
+  margin: 0;
+}
+.cxf-unseen .sealedbox {
+  max-width: 480px;
+  margin: 8px auto 0;
+}
+.cxf-unseen .cxf-core {
+  filter: grayscale(1) blur(2px);
+}
+
+/* wide screens: a two-page spread */
+@media (min-width: 860px) {
+  .cxf-front {
+    grid-template-columns: minmax(260px, 340px) 1fr;
+    justify-items: start;
+    text-align: left;
+    align-items: center;
+    gap: 32px;
+    padding: 8px 8px 24px;
+  }
+  .cxf-astro {
+    width: 100%;
+  }
+  .cxf-id {
+    justify-items: start;
+  }
+  .cxf-pills,
+  .cxf-tally {
+    justify-content: flex-start;
+  }
+  .cxf-tabs {
+    margin: 0;
+    padding: 6px 64px 0 8px;
+    border: 1px solid var(--gold2);
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+  }
+  .cxf-tabs button {
+    flex: 0 0 auto;
+    padding: 4px 22px 8px;
+  }
+  .cxf-p[data-p="powers"].on {
+    display: grid;
+    grid-template-columns: minmax(300px, 380px) 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .cxf-p[data-p="powers"].on > * {
+    min-width: 0;
+  }
+  .cxf-p[data-p="lineage"].on {
+    display: grid;
+    grid-template-columns: minmax(320px, 440px) 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .cxf-p[data-p="lineage"].on > .cxf-chart {
+    grid-row: span 4;
+  }
+  .cxf-p[data-p="chron"].on {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.2fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .cxf-p[data-p="chron"].on > .cxf-h {
+    grid-column: 1;
+  }
+  .cxf-p[data-p="chron"].on > .cxf-thread,
+  .cxf-p[data-p="chron"].on > .cxf-shut {
+    grid-column: 1;
+  }
+  .cxf-p[data-p="chron"].on > .cxsd,
+  .cxf-p[data-p="chron"].on > .cxst {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    margin-top: 0;
+  }
+  .cxf-p[data-p="chron"].on > .cxst {
+    grid-row: auto;
+  }
+}
+
+/* motion off / reduced: one still frame */
+html[data-motion="off"] #sheet.cxf,
+html[data-motion="off"] .cxf-spin1,
+html[data-motion="off"] .cxf-spin2,
+html[data-motion="off"] .cxf-spin3,
+html[data-motion="off"] .cxf-in,
+html[data-motion="off"] .cxf-gl,
+html[data-motion="off"] .cxf-ev {
+  animation: none;
+}
+html[data-motion="off"] .cxf-srl,
+html[data-motion="off"] .cxf-tline,
+html[data-motion="off"] .cxf-lst,
+html[data-motion="off"] .cxf-sk > circle:not(.hit44) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sheet.cxf,
+  .cxf-spin1,
+  .cxf-spin2,
+  .cxf-spin3,
+  .cxf-in,
+  .cxf-gl,
+  .cxf-ev {
+    animation: none;
+  }
+  .cxf-srl,
+  .cxf-tline,
+  .cxf-lst,
+  .cxf-sk > circle:not(.hit44) {
+    transition: none;
+  }
+}
+
+/* phones: five chapters fit beside the close button; the tally stays on one line */
+@media (max-width: 859px) {
+  .cxf-tabs button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 2px 8px;
+    font-size: 0.72rem;
+    letter-spacing: 0;
+  }
+  .cxf-tally {
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 440px;
+  }
+  .cxf-tally div {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 4px;
+  }
+  .cxf-tally dt {
+    font-size: 0.5rem;
+    letter-spacing: 0.06em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+:root[data-theme="dark"] #sheet.cxf {
+  --gold: #e6c57a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #sheet.cxf {
+    --gold: #e6c57a;
+  }
+}
+/* the lens behind portraits and emblems stays dark in both themes, like the Codex tiles */
+.cxf-core,
+.cxf-orb-c {
+  background: radial-gradient(circle, color-mix(in srgb, var(--c1) 38%, #10131c), #0b0d14 72%) !important;
+}

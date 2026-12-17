@@ -1549,7 +1549,7 @@ window.__codexCanonStatus=n=>{const d=DEATH_AT[n],r=RETURN_AT[n];return{status:d
 function stAt(n,pp){const P0=pp===undefined?S.pos:pp,p=P0==null?Infinity:P0,ap=EVC[n],f=ap&&ap.length?ap[0]:undefined,d=DEATH_AT[n],r=RETURN_AT[n];
  // a staff-locked archive status (set in another style) wins for the whole-story view
  if(P0==null&&window.__codexStatusOv&&Object.prototype.hasOwnProperty.call(window.__codexStatusOv,n))return window.__codexStatusOv[n];
- if(f===undefined&&d===undefined)return P0==null?"alive":"unseen";
+ if(f===undefined&&d===undefined)return"alive";// not in the Chronicle: nothing to seal (same rule as the app, src/lib/spoiler-settings.ts)
  const start=Math.min(f===undefined?Infinity:f,d===undefined?Infinity:d);
  if(p<start)return"unseen";
  if(d!==undefined&&p>=d)return(r!==undefined&&p>=r)?"returned":"dead";

@@ -166,7 +166,9 @@ export function loreQuestionsBlocked(mask: unknown) {
   return (
     settings["characters"] === true ||
     settings["abilities"] === true ||
-    settings["archive"] === true
+    settings["archive"] === true ||
+    // A story seal (Admin panel) closes later events, so answers could spoil them.
+    (typeof settings["seal"] === "string" && settings["seal"].trim() !== "")
   );
 }
 

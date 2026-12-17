@@ -12,8 +12,8 @@ const read = (p) => readFileSync(resolve(root, p), "utf8");
 
 let html = read("codex/codex.base.html");
 const head = read("codex/bridge-head.js");
-const body = read("codex/bridge.js") + "\n" + read("codex/bridge-carto.js") + "\n" + read("codex/bridge-atlas.js") + "\n" + read("codex/bridge-cards.js") + "\n" + read("codex/bridge-gradient.js");
-const css = read("codex/bridge.css") + "\n" + read("codex/bridge-atlas.css") + "\n" + read("codex/bridge-cards.css") + "\n" + read("codex/bridge-gradient.css");
+const body = read("codex/bridge.js") + "\n" + read("codex/bridge-carto.js") + "\n" + read("codex/bridge-atlas.js") + "\n" + read("codex/bridge-cards.js") + "\n" + read("codex/bridge-gradient.js") + "\n" + read("codex/bridge-seal.js") + "\n" + read("codex/bridge-folio.js");
+const css = read("codex/bridge.css") + "\n" + read("codex/bridge-atlas.css") + "\n" + read("codex/bridge-cards.css") + "\n" + read("codex/bridge-gradient.css") + "\n" + read("codex/bridge-seal.css") + "\n" + read("codex/bridge-folio.css");
 
 function patch(label, re, fn) {
   const next = html.replace(re, fn);
@@ -35,7 +35,7 @@ patch("events", /\nconst BASE_EV=/, (m) => `\ntry{window.__codexHook&&window.__c
 // 4. extra host destinations in the dock
 patch("tabs", /(\nconst NT=\[.*\];)/, (m) => `${m}\ntry{NT.push.apply(NT,window.__codexExtraTabs||[]);if(window.__codexLocalMap)NT.forEach(function(n){if(n[0]==="map")n[4]="local";});}catch(e){}`);
 // 5. expose the dock router to the bridge
-patch("api", /\nrender\(\);\n\}\)\(\);\n<\/script>\n<\/body>/, () => `\ntry{window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,editChar:typeof editChar==="function"?editChar:null,isAdm:typeof isAdm==="function"?isAdm:null}}catch(e){}\nrender();\n})();\n</script>\n<style id="codex-host-css">\n${css}\n</style>\n<script id="codex-host-bridge">\n${body}\n</script>\n</body>`);
+patch("api", /\nrender\(\);\n\}\)\(\);\n<\/script>\n<\/body>/, () => `\ntry{window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,editChar:typeof editChar==="function"?editChar:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}\nrender();\n})();\n</script>\n<style id="codex-host-css">\n${css}\n</style>\n<script id="codex-host-bridge">\n${body}\n</script>\n</body>`);
 
 html = html.replace("<title>SCU Codex</title>", "<title>SCU Codex</title>\n<meta name=\"robots\" content=\"noindex\">");
 

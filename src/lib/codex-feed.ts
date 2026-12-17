@@ -9,6 +9,7 @@ import {
   relationshipLinks,
 } from "@/lib/story-dossier";
 import { lookupAbility } from "@/lib/abilities";
+import { tierDef } from "@/lib/character-tier";
 import {
   ABILITY_RANK_META,
   buildAbilityRankMap,
@@ -49,6 +50,8 @@ export interface CodexFeedCharacter {
   title?: string | undefined;
   text?: string | undefined;
   status?: "alive" | "dead" | undefined;
+  /** Character tier the other styles show (Mythic, Guardian, Legendary, ...). */
+  tier?: { label: string; color: string } | undefined;
 }
 /** An archive timeline event the Codex Chronicle does not have yet. */
 export interface CodexFeedEvent {
@@ -125,6 +128,12 @@ export interface CodexFeedMask {
   archive: boolean;
   series: boolean;
 }
+/** Shared story seal (Admin panel): readers' Codex reads only up to this Chronicle event. */
+export interface CodexFeedSeal {
+  at: string | null;
+  /** False for staff, who always see the whole story. */
+  applies: boolean;
+}
 export interface CodexFeedAbility {
   name: string;
   desc?: string | undefined;
@@ -187,6 +196,7 @@ export interface CodexFeed {
   atlas?: CodexFeedAtlas | undefined;
   /** Shared spoiler mask. Masked scopes are removed from the feed itself, not just hidden. */
   masked: CodexFeedMask;
+  seal?: CodexFeedSeal;
   /** Archive-only timeline events, added to the Codex Chronicle. */
   events?: CodexFeedEvent[];
   /** Staff story edits shared through app_settings `codex_edits` (null = none saved yet). */
@@ -205,6 +215,7 @@ export interface CodexEntityInput {
   abilities?: string[] | null;
   stats?: unknown;
   locked_fields?: string[] | null;
+  character_tier?: string | null;
   /** Full description, when known (summary rows leave it out). */
   description?: string | null;
 }
@@ -363,7 +374,9 @@ export function buildCodexFeed({
   masked = { characters: false, abilities: false, archive: false, series: false },
   events = [],
   edits = null,
+  seal = { at: null, applies: false },
 }: {
+  seal?: CodexFeedSeal;
   events?: ReadonlyArray<{
     title: string;
     era?: string | null;
@@ -411,6 +424,10 @@ export function buildCodexFeed({
       image: safePortrait(e.image_url),
       codex: codexCastName(name, e.alias ?? null),
       ...(masked.characters ? {} : lockedStory(e)),
+      ...(() => {
+        const t = masked.characters ? null : tierDef(e.character_tier);
+        return t ? { tier: { label: t.label, color: t.color } } : {};
+      })(),
     });
     if (masked.characters) continue;
     for (const ab of list(e.abilities)) {
@@ -636,6 +653,7 @@ export function buildCodexFeed({
       color: ABILITY_RANK_META[r].ringColor,
     })),
     masked,
+    seal: { at: seal.at ? clip(seal.at, 200) : null, applies: !!seal.at && seal.applies },
   };
 }
 

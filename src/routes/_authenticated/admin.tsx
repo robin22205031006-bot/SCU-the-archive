@@ -27,6 +27,7 @@ import { AdminCharacterAbilities } from "@/components/admin-character-abilities"
 import { AdminAccordion } from "@/components/admin-accordion";
 import { AdminUiToggles } from "@/components/admin-ui-toggles";
 import { AdminAuditLog } from "@/components/admin-audit-log";
+import { AdminSpoilers } from "@/components/admin-spoilers";
 import { MotionPage, MotionSection } from "@/components/app-motion";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -263,6 +264,13 @@ function Admin() {
           </div>
         )}
       </MotionSection>
+
+      <AdminAccordion
+        title="Spoiler masks and story seal"
+        defaultOpen={typeof window !== "undefined" && window.location.hash === "#spoilers"}
+      >
+        <AdminSpoilers />
+      </AdminAccordion>
 
       <AdminAccordion title="Members Management">
         {isAdmin && (
