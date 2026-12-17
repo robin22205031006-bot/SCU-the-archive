@@ -35,7 +35,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogPortal, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
-import { ThemeDrawer } from "./theme-drawer";
+import { ThemeDrawer } from "./theme-drawer-lazy";
 import { UiStylePicker } from "./ui-style-picker";
 import { HeaderUiModeSelect } from "./header-ui-mode-select";
 import { useNavHidden } from "@/lib/nav-visibility";

@@ -50,7 +50,7 @@ import { onSpoilerChange, setSpoilersHidden, spoilersHidden } from "@/lib/spoile
 import { useNavHidden } from "@/lib/nav-visibility";
 import { navMode } from "./floating-nav";
 import { DayNightToggle } from "./day-night-toggle";
-import { ThemeDrawer } from "./theme-drawer";
+import { ThemeDrawer } from "./theme-drawer-lazy";
 import { UniversalSearch } from "./universal-search";
 import { MobileMenu } from "./mobile-menu";
 import { HeaderThemeSelect } from "./header-theme-select";

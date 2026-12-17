@@ -48,7 +48,8 @@ import {
 export function ThemeDrawer({
   open,
   onOpenChange,
-}: { open?: boolean; onOpenChange?: (o: boolean) => void } = {}) {
+  hideTrigger = false,
+}: { open?: boolean; onOpenChange?: (o: boolean) => void; hideTrigger?: boolean } = {}) {
   const { theme, setTheme, zoom, scaleIndex, dark, setDark } = useAppearance();
   const nexus = useUiStyle() === "nexus";
   const visualMode = useVisualMode();
@@ -70,14 +71,16 @@ export function ThemeDrawer({
   const visible = tab === "live" ? liveThemes : plainThemes;
   return (
     <Sheet {...(open !== undefined ? { open } : {})} {...(onOpenChange ? { onOpenChange } : {})}>
-      <SheetTrigger asChild>
-        <button
-          aria-label="Appearance"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-accent hover:glow-ring"
-        >
-          <Palette className="h-3.5 w-3.5" />
-        </button>
-      </SheetTrigger>
+      {!hideTrigger && (
+        <SheetTrigger asChild>
+          <button
+            aria-label="Appearance"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-accent hover:glow-ring"
+          >
+            <Palette className="h-3.5 w-3.5" />
+          </button>
+        </SheetTrigger>
+      )}
       <SheetContent side="bottom" className="max-h-[82vh] overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="font-display text-xl">Appearance</SheetTitle>

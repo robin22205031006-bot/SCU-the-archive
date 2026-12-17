@@ -1,12 +1,15 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { DEFAULT_ARTIFACTS } from "@/lib/arsenal-art";
 import { readDossier } from "@/lib/nexus-season";
 
 const isMissingTable = (error: { message?: string; code?: string } | null, table: string) =>
   !!error &&
   (error.code === "PGRST205" ||
     new RegExp(`${table}|schema cache|does not exist`, "i").test(error.message ?? ""));
+
+// The built-in relic list (with its art table) loads only when the archive has none, so the
+// Arsenal route config does not pull it into the entry bundle.
+const defaultArtifacts = () => import("@/lib/arsenal-art").then((m) => m.DEFAULT_ARTIFACTS);
 
 export const artifactsQuery = queryOptions({
   queryKey: ["artifacts"],
@@ -16,10 +19,10 @@ export const artifactsQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase.from("artifacts").select("*").order("name");
     if (error) {
-      if (isMissingTable(error, "artifacts")) return DEFAULT_ARTIFACTS;
+      if (isMissingTable(error, "artifacts")) return defaultArtifacts();
       throw error;
     }
-    return data && data.length > 0 ? data : DEFAULT_ARTIFACTS;
+    return data && data.length > 0 ? data : defaultArtifacts();
   },
 });
 

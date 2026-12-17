@@ -34,7 +34,7 @@ import {
   canonicalAbilityUsageKey,
   getAllAbilityUsageCounts,
   recordAbilityUsage,
-} from "@/lib/ability-benefits";
+} from "@/lib/ability-usage";
 import {
   triggerAbilityRankUpHaptic,
   triggerLegendaryRankUpConfetti,

@@ -7,6 +7,8 @@ function useCanvasLoop(
   draw: (ctx: CanvasRenderingContext2D, w: number, h: number, t: number, dpr: number) => void,
   deps: unknown[] = [],
   enabled = true,
+  /** Faint full-screen backdrops can render at a lower pixel ratio with no visible difference. */
+  maxDpr = 2,
 ) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
@@ -20,16 +22,23 @@ function useCanvasLoop(
     let visible = false;
     let width = 0;
     let height = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const resize = () => {
-      const r = canvas.getBoundingClientRect();
-      width = r.width;
-      height = r.height;
-      canvas.width = Math.max(1, r.width * dpr);
-      canvas.height = Math.max(1, r.height * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const drawStill = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawRef.current(ctx, width, height, 0, dpr);
     };
-    resize();
-    const ro = new ResizeObserver(resize);
+    // Sizes come from the ResizeObserver (its first callback runs after layout), never from a
+    // synchronous getBoundingClientRect: with one canvas per card, measuring in the effect forced
+    // a layout per card and froze long grids for seconds on phones.
+    const ro = new ResizeObserver((entries) => {
+      const box = entries[entries.length - 1]?.contentRect;
+      if (!box) return;
+      width = box.width;
+      height = box.height;
+      canvas.width = Math.max(1, Math.round(box.width * dpr));
+      canvas.height = Math.max(1, Math.round(box.height * dpr));
+      if (!enabled) drawStill();
+    });
     ro.observe(canvas);
     const tick = (now: number) => {
       raf = 0;
@@ -56,10 +65,6 @@ function useCanvasLoop(
       kick();
     };
     document.addEventListener("visibilitychange", onVis);
-    if (!enabled) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawRef.current(ctx, width, height, 0, dpr);
-    }
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -374,6 +379,7 @@ export function CrimsonBloodlineTheme({ className }: { className?: string }) {
     },
     [],
     animOn,
+    1,
   );
 
   const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -493,6 +499,7 @@ export function CyanNeuralPlexusTheme({ className }: { className?: string }) {
     },
     [],
     animOn,
+    1,
   );
 
   return (
