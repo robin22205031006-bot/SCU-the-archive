@@ -111,10 +111,13 @@ describe("Full UI, Auth Protection & Route Stability", () => {
       localStorage.setItem("scu-ui-mode", mode);
       localStorage.setItem("scu-primary-system", mode);
       const { view } = await renderRoute("/");
-      const text = view.container.textContent?.trim() ?? "";
-      const signInCount = view.container.querySelectorAll('a[href="/auth"]').length;
-      expect(text.length, `${mode} / should render non-empty text`).toBeGreaterThan(50);
-      expect(signInCount, `${mode} / should expose at least one Sign in link`).toBeGreaterThan(0);
+      // Style chrome (Nexus/Manga headers) is lazy, so wait for it rather than a fixed delay.
+      await waitFor(() => {
+        const text = view.container.textContent?.trim() ?? "";
+        const signInCount = view.container.querySelectorAll('a[href="/auth"]').length;
+        expect(text.length, `${mode} / should render non-empty text`).toBeGreaterThan(50);
+        expect(signInCount, `${mode} / should expose at least one Sign in link`).toBeGreaterThan(0);
+      });
     }
 
     for (const mode of ["classic", "nexus", "minimal", "manga"] as const) {

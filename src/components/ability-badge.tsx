@@ -14,12 +14,17 @@ import {
   resolveAssignedAbilityRank,
   tierToIntrinsicRank,
 } from "@/lib/ability-rank";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useNexusAdvancedFx } from "@/hooks/use-nexus-advanced-fx";
 import { useAbilityRegistryVersion } from "@/hooks/use-ability-registry";
-import { AbilityFxShowcase } from "@/components/ability-fx-showcase";
 import { triggerAnimeActionCut } from "@/hooks/use-anime-hitstop";
 import { useOptionalAbilityContext } from "@/context/AbilityContext";
+
+// The FX showcase (canvas painters, combat sim, rank radar chart) loads when a badge is first
+// played, so every page that lists abilities no longer downloads the chart and FX bundle.
+const AbilityFxShowcase = lazy(() =>
+  import("@/components/ability-fx-showcase").then((m) => ({ default: m.AbilityFxShowcase })),
+);
 
 const TIER_RANK: Record<AbilityTier, number> = {
   Mythic: 7,
@@ -52,6 +57,8 @@ export function AbilityBadge({
   const activeGenre = useActiveGenre();
   const advanced = useNexusAdvancedFx();
   const [fxOpen, setFxOpen] = useState(false);
+  const [fxMounted, setFxMounted] = useState(false);
+  if (fxOpen && !fxMounted) setFxMounted(true);
   const abilityCtx = useOptionalAbilityContext();
   useAbilityRegistryVersion();
   const roleDef = roleEmblemDef(name);
@@ -161,12 +168,16 @@ export function AbilityBadge({
           <span>{def.label}</span>
           {resolvedRank && <AbilityRankPips rank={resolvedRank} compact />}
         </button>
-        <AbilityFxShowcase
-          name={def.key}
-          initialRank={resolvedRank}
-          open={fxOpen}
-          onOpenChange={setFxOpen}
-        />
+        {fxMounted && (
+          <Suspense fallback={null}>
+            <AbilityFxShowcase
+              name={def.key}
+              initialRank={resolvedRank}
+              open={fxOpen}
+              onOpenChange={setFxOpen}
+            />
+          </Suspense>
+        )}
       </>
     );
   if (nexus)

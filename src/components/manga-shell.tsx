@@ -10,7 +10,7 @@ import { useOptionalAuth } from "@/context/AuthContext";
 import { TABS, STAFF_TAB, tabIndex } from "@/lib/nav";
 import { useNavMode } from "@/lib/nav-mode";
 import { useAnimationsEnabled, setAnimationsEnabled } from "@/lib/animations";
-import { ThemeDrawer } from "@/components/theme-drawer";
+import { ThemeDrawer } from "@/components/theme-drawer-lazy";
 import { HeaderThemeSelect } from "@/components/header-theme-select";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { NexusNavGlyph } from "@/components/nexus-nav-glyph";
