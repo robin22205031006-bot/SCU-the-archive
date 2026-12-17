@@ -782,7 +782,7 @@ export const ATLAS: AtlasLocation[] = [
         height: 1024,
         fx: ["rift", "embers", "mist"],
         summary:
-          "A slow-time fracture outside ordinary space and time. Aeric Valenheart fell here in 1354 AD and forged Kara Yazgi; Marcello Corvani arrived in 2005, lost an eye to Alt David, and Zaan fought Khalid among its floating obsidian shards before Aeric and Corvani escaped in 2025.",
+          "A slow-time fracture outside ordinary space and time. Aeric Valenheart fell here in 1354 AD, after forging Kara Yazgi; Marcello Corvani arrived in 2005 and lost an eye to Alt David here during Season 1, and Zaan fought Khalid among its floating obsidian shards before Aeric and Corvani escaped in 2025.",
         routes: [
           ["vortex", "forge"],
           ["forge", "gate"],

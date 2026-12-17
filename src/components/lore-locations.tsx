@@ -115,7 +115,7 @@ const LOCATIONS: Location[] = [
         state: "Slow-Time Obsidian Fracture",
         tone: "hidden",
         description:
-          "A natural slow-time fracture where Aeric Valenheart fell in 1354 AD and forged Kara Yazgi, Marcello Corvani fought Alt David in 2005, and Zaan confronted Khalid before Corvani and Aeric escaped in 2025.",
+          "A natural slow-time fracture where Aeric Valenheart fell in 1354 AD after forging Kara Yazgi, Marcello Corvani arrived in 2005 and lost an eye to Alt David during Season 1, and Zaan confronted Khalid before Corvani and Aeric escaped in 2025.",
         visual:
           "Suspended obsidian shards cracked with crimson and azure rifts beneath a swirling cosmic time vortex.",
         status: "Timeless · Dilated continuum",
