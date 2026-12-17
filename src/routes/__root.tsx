@@ -21,6 +21,9 @@ import { SiteNav } from "@/components/site-nav";
 import { UniversalSearch } from "@/components/universal-search";
 import { recordVisit } from "@/lib/recent-visits";
 import { applyReadingMode, readReadingMode } from "@/lib/reading-mode";
+import { LAYOUT_KEY, PHONE_FRAME_NAME, PC_VIEWPORT_WIDTH } from "@/lib/layout-mode";
+import { useLayoutMode, usePhoneFrame } from "@/hooks/use-layout-mode";
+import { LayoutModeEffects, PhoneLayoutFrame } from "@/components/layout-frame";
 import { FloatingNav } from "@/components/floating-nav";
 import { AmbientField } from "@/components/ambient-field";
 import { ScrollProgress } from "@/components/scroll-progress";
@@ -151,6 +154,9 @@ const STALE_RECOVERY = `(function(){var K="scu-stale-reload";function go(){try{v
 // so the page paints immediately, then switch to "all" once downloaded (display=swap).
 const ASYNC_FONTS = `(function(){document.querySelectorAll("link[data-async-font]").forEach(function(l){function s(){l.media="all"}if(l.sheet)s();else l.addEventListener("load",s,{once:true})})})();`;
 
+// Layout mode before first paint: PC widens the viewport so a phone renders the desktop layout.
+const LAYOUT_EARLY = `(function(){try{var m=localStorage.getItem(${JSON.stringify(LAYOUT_KEY)});if(m!=="pc"&&m!=="phone")return;document.documentElement.setAttribute("data-layout",m);if(m==="pc"&&window.name!==${JSON.stringify(PHONE_FRAME_NAME)}){document.querySelectorAll('meta[name="viewport"]').forEach(function(v){v.setAttribute("content","width=${PC_VIEWPORT_WIDTH}, viewport-fit=cover");});}}catch(e){}})();`;
+
 const PRE_THEME_STYLE =
   "html:not([data-theme]),html:not([data-theme]) body{background-color:#020408;color-scheme:dark}";
 
@@ -164,6 +170,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <style>{PRE_THEME_STYLE}</style>
         <script dangerouslySetInnerHTML={{ __html: STALE_RECOVERY }} />
         <script dangerouslySetInnerHTML={{ __html: ASYNC_FONTS }} />
+        <script dangerouslySetInnerHTML={{ __html: LAYOUT_EARLY }} />
       </head>
       <body>
         {children}
@@ -233,6 +240,7 @@ function RootContent({ offline }: { offline: boolean }) {
           <UniversalSearch showTrigger={false} />
         )}
         <VisitRecorder path={pathname} />
+        <LayoutModeEffects />
         <ArchiveRealtime />
         {!codexCovers && <ReadingProgress />}
         {!codexCovers && <FloatingNav />}
@@ -286,7 +294,27 @@ function RootContent({ offline }: { offline: boolean }) {
   );
 }
 
+/** Phone layout on a wide screen shows the app inside a phone column instead of mounting it here. */
 function RootComponent() {
+  const layout = useLayoutMode();
+  const framed = usePhoneFrame(layout);
+  const router = useRouter();
+  const wasFramed = useRef(false);
+  useEffect(() => {
+    // The frame mirrored its address into this page's URL; resync the router when it closes.
+    if (wasFramed.current && !framed) {
+      void router.navigate({
+        href: window.location.pathname + window.location.search + window.location.hash,
+        replace: true,
+      });
+    }
+    wasFramed.current = framed;
+  }, [framed, router]);
+  if (framed) return <PhoneLayoutFrame />;
+  return <RootApp />;
+}
+
+function RootApp() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const [offline, setOffline] = useState(false);

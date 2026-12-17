@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LayoutModePicker } from "@/components/layout-mode-select";
 import { Palette } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAppearance } from "@/hooks/use-appearance";
@@ -84,6 +85,10 @@ export function ThemeDrawer({
         <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
           <span className="mr-auto text-sm text-muted-foreground">UI Style</span>
           <UiStylePicker />
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+          <span className="mr-auto text-sm text-muted-foreground">Layout</span>
+          <LayoutModePicker />
         </div>
         {visualMode === "manga" && (
           <section

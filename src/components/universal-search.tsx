@@ -6,6 +6,7 @@ import {
   Clock,
   FileLock,
   Home,
+  MonitorSmartphone,
   Search,
   Shield,
   Sparkles,
@@ -32,6 +33,7 @@ import {
   type RecentVisit,
 } from "@/lib/recent-visits";
 import { readReadingMode, setReadingMode } from "@/lib/reading-mode";
+import { LAYOUT_MODES, readLayoutMode, setLayoutMode, type LayoutMode } from "@/lib/layout-mode";
 
 const PAGES = [
   { to: "/", label: "Home", icon: Home },
@@ -58,8 +60,10 @@ export function UniversalSearch({ showTrigger = true }: { showTrigger?: boolean 
     setPins(readPins());
     setHere(window.location.pathname);
     setReading(readReadingMode());
+    setLayout(readLayoutMode());
   }, [open]);
   const [reading, setReading] = useState(false);
+  const [layout, setLayout] = useState<LayoutMode>("auto");
   const herePinned = pins.some((p) => p.path === here);
   const nav = useNavigate();
   const { data: user } = useSession();
@@ -163,6 +167,23 @@ export function UniversalSearch({ showTrigger = true }: { showTrigger?: boolean 
               <BookOpen className="mr-2 h-3.5 w-3.5 text-accent" />
               {reading ? "Turn reading mode off" : "Turn reading mode on"}
             </CommandItem>
+            {LAYOUT_MODES.map((m) => (
+              <CommandItem
+                key={m.id}
+                value={`layout ${m.label} ${m.desc} pc phone desktop mobile`}
+                onSelect={() => {
+                  playClick();
+                  setLayoutMode(m.id);
+                  setLayout(m.id);
+                }}
+              >
+                <MonitorSmartphone className="mr-2 h-3.5 w-3.5 text-accent" />
+                Layout: {m.label}
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {layout === m.id ? "· in use" : `· ${m.desc}`}
+                </span>
+              </CommandItem>
+            ))}
           </CommandGroup>
           {user && (pins.length > 0 || shouldTrack(here)) && (
             <CommandGroup heading="Pinned">

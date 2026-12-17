@@ -1768,6 +1768,7 @@ function openSettings(){const sc=$("stylebox")?$("stylebox").scrollTop:0;
  SLIDE.innerHTML=`<div class="mbox wide"><h3>Look and feel</h3><div class="list" id="stylebox" style="margin-top:0">
  <div class="xopt"><span><b>Theme</b><i>Dark ink, warm paper, or follow your device.</i></span>${seg("theme",S.theme,[["dark","Dark"],["light","Light"],["auto","Auto"]])}</div>
  <div class="xopt"><span><b>Motion</b><i>Page reveals, dock lift and sheet springs.</i></span>${seg("motion",S.motion,[["auto","Auto"],["off","Off"]])}</div>
+ ${window.__codexLayoutSeg?window.__codexLayoutSeg():""}
  <div class="xopt"><span><b>Admin editing</b><i>Shows edit controls. Here it is a local switch; in the app it follows real admin roles.</i></span>${seg("adm",S.adm==="on"?"on":"off",[["on","On"],["off","Off"]])}</div>
  <button class="ab" id="sRev"><span><b>Reveal dial</b><i>Currently: ${esc(lbl())}</i></span></button>
  ${embHTML()}</div><div class="row" style="margin:0"><button class="btn" id="sdone2">Done</button></div></div>`;
@@ -1989,6 +1990,7 @@ function openSettings(){const sc=$("stylebox")?$("stylebox").scrollTop:0;
  SLIDE.innerHTML=`<div class="mbox wide"><h3 id="slideT">Look and feel</h3><div class="list" id="stylebox" style="margin-top:0">
  <div class="xopt"><span><b>Theme</b><i>Dark ink, warm paper, or follow your device.</i></span>${seg("theme",S.theme,[["dark","Dark"],["light","Light"],["auto","Auto"]])}</div>
  <div class="xopt"><span><b>Motion</b><i>Page changes, dock lift and panel slides.</i></span>${seg("motion",S.motion,[["auto","Auto"],["off","Off"]])}</div>
+ ${window.__codexLayoutSeg?window.__codexLayoutSeg():""}
  ${S.lock?"":`<div class="xopt"><span><b>Admin editing</b><i>Shows edit controls. Here it is a local switch; in the app it follows real admin roles.</i></span>${seg("adm",S.adm==="on"?"on":"off",[["on","On"],["off","Off"]])}</div>`}
  ${S.lock?"":`<button class="ab" id="sRev"><span><b>Reveal dial</b><i>Currently: ${esc(lbl())}</i></span></button>`}
  <h4 class="xh">Reader mode</h4>${readerHTML()}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { LayoutModeSelect } from "@/components/layout-mode-select";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
@@ -252,6 +253,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
             {/* Compact utility stamps */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <HeaderUiModeSelect variant="manga" />
+              <LayoutModeSelect variant="manga" />
               <HeaderThemeSelect variant="manga" className="hidden sm:inline-flex" />
               <button
                 type="button"

@@ -24,6 +24,86 @@
     if (host && host.motion === false) document.documentElement.dataset.motion = "off";
   } catch (e) {}
 
+  /* Layout mode (the app's src/lib/layout-mode.ts): auto | pc | phone, device-local.
+   * Inside the app the frame already has the app's width (a phone column in Phone mode, the
+   * desktop width in PC mode); here the Codex mirrors it as html[data-layout] and offers the
+   * same switch in its settings. Opened on its own, PC also widens the viewport. */
+  var LKEY = "scu-layout-mode";
+  function validLayout(m) {
+    return m === "pc" || m === "phone" ? m : "auto";
+  }
+  var layout = "auto";
+  try {
+    layout = validLayout((host && host.layout) || localStorage.getItem(LKEY));
+  } catch (e) {
+    layout = validLayout(host && host.layout);
+  }
+  function applyLayout() {
+    var h = document.documentElement;
+    if (layout === "auto") h.removeAttribute("data-layout");
+    else h.setAttribute("data-layout", layout);
+    if (host) return;
+    var v = document.querySelector('meta[name="viewport"]');
+    if (v)
+      v.setAttribute(
+        "content",
+        layout === "pc" ? "width=1280, viewport-fit=cover" : "width=device-width, initial-scale=1, viewport-fit=cover",
+      );
+  }
+  applyLayout();
+  function paintLayoutSeg() {
+    document.querySelectorAll("[data-cxlay]").forEach(function (b) {
+      var on = b.getAttribute("data-cxlay") === layout;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+  window.__codexLayoutUpdate = function (m) {
+    layout = validLayout(m);
+    applyLayout();
+    paintLayoutSeg();
+  };
+  window.__codexLayoutSeg = function () {
+    var opts = [
+      ["auto", "Auto"],
+      ["pc", "PC"],
+      ["phone", "Phone"],
+    ];
+    return (
+      '<div class="xopt"><span><b>Layout</b><i>PC or phone layout on any device. Auto follows this screen.</i></span>' +
+      '<div class="xseg" role="radiogroup" aria-label="Layout">' +
+      opts
+        .map(function (o) {
+          var on = o[0] === layout;
+          return (
+            '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? "on" : "") + '" data-cxlay="' + o[0] + '">' + o[1] + "</button>"
+          );
+        })
+        .join("") +
+      "</div></div>"
+    );
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-cxlay]") : null;
+    if (!b) return;
+    e.preventDefault();
+    var m = validLayout(b.getAttribute("data-cxlay"));
+    if (host && host.setLayout) {
+      try {
+        host.setLayout(m);
+      } catch (err) {}
+    } else {
+      try {
+        localStorage.setItem(LKEY, m);
+      } catch (err) {}
+    }
+    window.__codexLayoutUpdate(m);
+  });
+  if (!host)
+    window.addEventListener("storage", function (e) {
+      if (e.key === LKEY) window.__codexLayoutUpdate(e.newValue);
+    });
+
   function norm(s) {
     return String(s || "")
       .toLowerCase()
