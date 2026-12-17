@@ -1058,7 +1058,7 @@ function treesHTML(){
   <div class="orbs" id="orbs">${orbs}</div><div class="tree" id="tree" style="${cv(br)}">${tree}</div>`;
 }
 function charsHTML(){
-  const all=allChars();const map={};Object.keys(S.A).forEach(k=>A(k).forEach(n=>{(map[n]=map[n]||[]).push(k);}));
+  const all=allChars();const map={};Object.keys(S.A).forEach(k=>{if(validKey(k)&&Array.isArray(S.A[k]))A(k).forEach(n=>{(map[n]=map[n]||[]).push(k);});});
   const q=qChars.trim().toLowerCase();
   let list=all.filter(c=>!q||(c[0]+" "+c[1]+" "+c[2]).toLowerCase().includes(q));
   list.sort((a,b)=>((map[b[0]]||[]).length-(map[a[0]]||[]).length)||a[0].localeCompare(b[0]));
@@ -1212,7 +1212,9 @@ const castRow=n=>CAST.find(c=>c[0]===n)||[n,"","","","","custom"];
 const EVC={};EV.forEach((e,i)=>{const seen=new Set();e.w.forEach(w=>{const c=castOf(w);if(c&&!seen.has(c)){seen.add(c);(EVC[c]=EVC[c]||[]).push(i);}});});
 const HOLD={};BR.forEach((br,b)=>br.g.forEach((g,gi)=>g.h.forEach(h=>{(HOLD[h]=HOLD[h]||[]).push({k:kG(b,gi),n:g.h.length});})));
 function primaryKey(name){const a=HOLD[name];if(!a||!a.length)return null;return a.slice().sort((x,y)=>x.n-y.n)[0].k;}
-function mineKeys(name){const o=[];Object.keys(S.A).forEach(k=>{if(S.A[k].includes(name))o.push(k);});return o;}
+/* Assignments are device-local and keyed by tree position; keys the current tree no longer has (lore updates, archive extras) are skipped, never rendered. */
+function validKey(k){const p=String(k).split("|").map(Number);if(p.length<2||p.length>3||p.some(x=>!Number.isInteger(x)||x<0))return false;const br=BR[p[0]],gr=br&&br.g[p[1]];return !!gr&&(p.length<3||!!(gr.k&&gr.k[p[2]]));}
+function mineKeys(name){const o=[];Object.keys(S.A).forEach(k=>{if(Array.isArray(S.A[k])&&S.A[k].includes(name)&&validKey(k))o.push(k);});return o;}
 const DEFC={sentinels:"shield",redline:"blade",legends:"crown",villains:"horns",kara:"seal",beasts:"paw",alt:"mirror",others:"gem",custom:"star4"};
 const charVars=n=>{const pk=primaryKey(n);if(pk)return cv(info(pk).br);const c=GCOL[castRow(n)[5]]||GCOL.custom;return`--c1:${c};--c2:${lite(c)}`;};
 function emC(n,sz,st){st=st||S.style;const pk=primaryKey(n);if(pk)return emA(pk,sz,st);const key=`C|${st}|${n}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS("c"+n));return EC[key]=wrapSvg(st,compose(st,MOT[DEFC[castRow(n)[5]]||"star4"],rng,{sc:.7,orn:true,flip:false,swap:rng()<.22}),sz);}

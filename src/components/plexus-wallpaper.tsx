@@ -1,11 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useRouterState } from "@tanstack/react-router";
+import { useAnimationsEnabled } from "@/lib/animations";
 
 /**
  * 3D "plexus" live wallpaper: drifting points in depth, joined by glowing
  * lines when close, slowly rotating. Crimson on story pages, blue on
- * archive/browsing pages. Pauses when hidden or reduced motion is set.
+ * archive/browsing pages. Pauses when hidden, reduced motion is set or animations are off
+ * (one still frame). Lines and dots are batched into a few alpha bands so each frame issues a
+ * handful of strokes instead of one per link.
  */
+const BANDS = 8;
 const BLUE_ROUTES = ["/characters", "/archive", "/reader", "/abilities", "/timeline"];
 
 export function PlexusWallpaper() {
@@ -13,6 +17,7 @@ export function PlexusWallpaper() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const hidden = path === "/character"; // dossier has its own elemental wallpaper
   const rgb = BLUE_ROUTES.some((r) => path.startsWith(r)) ? "59,130,246" : "220,38,38";
+  const animOn = useAnimationsEnabled();
 
   useEffect(() => {
     if (hidden) return;
@@ -20,7 +25,7 @@ export function PlexusWallpaper() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = !animOn || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const N = window.innerWidth < 640 ? 60 : 110;
     const pts = Array.from({ length: N }, () => ({
       x: (Math.random() - 0.5) * 2,
@@ -45,6 +50,10 @@ export function PlexusWallpaper() {
     resize();
     window.addEventListener("resize", resize);
     const proj = new Array(N);
+    const lineBands: number[][] = Array.from({ length: BANDS }, () => []);
+    const dotBands: number[][] = Array.from({ length: BANDS }, () => []);
+    const band = (alpha: number, max: number) =>
+      Math.max(0, Math.min(BANDS - 1, Math.floor((alpha / max) * BANDS)));
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
       angle += 0.0012;
@@ -71,7 +80,10 @@ export function PlexusWallpaper() {
           wz: p.z,
         };
       }
-      ctx.lineWidth = 0.7;
+      for (let b = 0; b < BANDS; b++) {
+        lineBands[b]!.length = 0;
+        dotBands[b]!.length = 0;
+      }
       for (let i = 0; i < N; i++) {
         const a = proj[i];
         for (let j = i + 1; j < N; j++) {
@@ -81,16 +93,33 @@ export function PlexusWallpaper() {
             dz = a.wz - b.wz;
           const dd = dx * dx + dy * dy + dz * dz;
           if (dd < 0.12) {
-            ctx.strokeStyle = `rgba(${rgb},${(1 - dd / 0.12) * 0.35 * a.d})`;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.stroke();
+            const alpha = (1 - dd / 0.12) * 0.35 * a.d;
+            lineBands[band(alpha, 0.5)]!.push(a.x, a.y, b.x, b.y);
           }
         }
-        ctx.fillStyle = `rgba(${rgb},${0.5 * a.d + 0.2})`;
+        dotBands[band(0.5 * a.d + 0.2, 0.9)]!.push(a.x, a.y, 1.6 * a.d);
+      }
+      ctx.lineWidth = 0.7;
+      for (let b = 0; b < BANDS; b++) {
+        const seg = lineBands[b]!;
+        if (!seg.length) continue;
+        ctx.strokeStyle = `rgba(${rgb},${(((b + 0.5) / BANDS) * 0.5).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(a.x, a.y, 1.6 * a.d, 0, Math.PI * 2);
+        for (let k = 0; k < seg.length; k += 4) {
+          ctx.moveTo(seg[k]!, seg[k + 1]!);
+          ctx.lineTo(seg[k + 2]!, seg[k + 3]!);
+        }
+        ctx.stroke();
+      }
+      for (let b = 0; b < BANDS; b++) {
+        const dots = dotBands[b]!;
+        if (!dots.length) continue;
+        ctx.fillStyle = `rgba(${rgb},${(((b + 0.5) / BANDS) * 0.9).toFixed(3)})`;
+        ctx.beginPath();
+        for (let k = 0; k < dots.length; k += 3) {
+          ctx.moveTo(dots[k]! + dots[k + 2]!, dots[k + 1]!);
+          ctx.arc(dots[k]!, dots[k + 1]!, dots[k + 2]!, 0, Math.PI * 2);
+        }
         ctx.fill();
       }
       if (!reduced && !document.hidden) raf = requestAnimationFrame(draw);
@@ -106,7 +135,7 @@ export function PlexusWallpaper() {
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [hidden, rgb]);
+  }, [hidden, rgb, animOn]);
 
   if (hidden) return null;
   return (

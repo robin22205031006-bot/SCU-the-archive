@@ -3,7 +3,9 @@ import { useMemo } from "react";
 /**
  * Ambient tactical backdrop: a few slow-drifting glow orbs and rising ember
  * particles. Pure CSS transform/opacity animation — no JS per frame, no
- * layout thrash, safe behind all content (pointer-events: none).
+ * layout thrash, safe behind all content (pointer-events: none). Pinned to the viewport
+ * (fixed), so the orbs never jump when a route changes the page height (that move counted
+ * as a 0.5+ layout shift and repainted a 90px blur on every navigation).
  */
 export function AmbientField() {
   // Deterministic particle layout — stable across renders, no hydration drift.
@@ -21,7 +23,7 @@ export function AmbientField() {
   );
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
       {/* Deep crimson / amber glow orbs */}
       <div className="scu-orb scu-orb-a" />
       <div className="scu-orb scu-orb-b" />

@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABS, STAFF_TAB } from "@/lib/nav";
 import { useAnimationsEnabled, setAnimationsEnabled } from "@/lib/animations";
 import { Button } from "@/components/ui/button";
-import { ThemeDrawer } from "@/components/theme-drawer";
+import { ThemeDrawer } from "@/components/theme-drawer-lazy";
 import { HeaderThemeSelect } from "@/components/header-theme-select";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { UiStylePicker } from "@/components/ui-style-picker";

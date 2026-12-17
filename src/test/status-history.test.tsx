@@ -392,6 +392,10 @@ describe("Character status history tracking & Lore Explorer status update loggin
     expect(readLoreStatusEvents()).toHaveLength(1);
 
     // Re-saving without modifying the status does not duplicate status history or Lore Explorer events
+    // (wait for the first save's refetches to settle so the button is enabled again)
+    await waitFor(() => {
+      expect(saveBtn).not.toBeDisabled();
+    });
     fireEvent.click(saveBtn);
     await waitFor(() => {
       expect(updateCalls.filter((c) => c.table === "entities")).toHaveLength(2);
