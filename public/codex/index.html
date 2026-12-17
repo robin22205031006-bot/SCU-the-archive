@@ -3116,38 +3116,38 @@ html[data-motion="off"] .ca-plan .ca-draw{stroke-dashoffset:0}
   100% { transform: translate3d(54px, -8px, 0) scale(1.05); opacity: 0 }
 }
 /* per style particles */
-.cxb[data-sty="verdant"] .cxb-fx > span { width: calc(16px * var(--s)); height: calc(16px * var(--s)); background: radial-gradient(circle, color-mix(in srgb, var(--b2) 70%, #fff) 0, color-mix(in srgb, var(--b1) 60%, transparent) 55%, transparent 72%); }
-.cxb[data-sty="prism"] .cxb-fx > span, .cxb[data-sty="regal"] .cxb-fx > span {
+.cxb[data-cxsty="verdant"] .cxb-fx > span { width: calc(16px * var(--s)); height: calc(16px * var(--s)); background: radial-gradient(circle, color-mix(in srgb, var(--b2) 70%, #fff) 0, color-mix(in srgb, var(--b1) 60%, transparent) 55%, transparent 72%); }
+.cxb[data-cxsty="prism"] .cxb-fx > span, .cxb[data-cxsty="regal"] .cxb-fx > span {
   border-radius: 1px; width: calc(5px * var(--s)); height: calc(5px * var(--s));
   background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
-.cxb[data-sty="regal"] .cxb-fx > span { background: #ffe9a8; width: calc(8px * var(--s)); height: calc(8px * var(--s)); }
-.cxb[data-sty="ember"] .cxb-fx > span {
+.cxb[data-cxsty="regal"] .cxb-fx > span { background: #ffe9a8; width: calc(8px * var(--s)); height: calc(8px * var(--s)); }
+.cxb[data-cxsty="ember"] .cxb-fx > span {
   border-radius: 0; width: calc(9px * var(--s)); height: calc(9px * var(--s)); background: color-mix(in srgb, var(--b2) 60%, #ff6b6b);
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
-.cxb[data-sty="tide"] .cxb-fx > span {
+.cxb[data-cxsty="tide"] .cxb-fx > span {
   width: calc(11px * var(--s)); height: calc(11px * var(--s));
   background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.9) 0 14%, transparent 18%), radial-gradient(circle, transparent 58%, rgba(255,255,255,.75) 62%, transparent 72%);
 }
-.cxb[data-sty="tide"] .cxb-fx > span, .cxb[data-sty="umbra"] .cxb-fx > span { animation-name: cxbRise; }
+.cxb[data-cxsty="tide"] .cxb-fx > span, .cxb[data-cxsty="umbra"] .cxb-fx > span { animation-name: cxbRise; }
 @keyframes cxbRise { 0% { transform: translate3d(0, 6px, 0) scale(.5); opacity: 0 } 20% { opacity: .9 } 100% { transform: translate3d(30px, -22px, 0) scale(1.1); opacity: 0 } }
-.cxb[data-sty="bloom"] .cxb-fx > span { border-radius: 70% 0 70% 0; width: calc(9px * var(--s)); height: calc(6px * var(--s)); background: linear-gradient(135deg, #ffd59a, color-mix(in srgb, var(--b2) 60%, #ff9a5c)); }
-.cxb[data-sty="fae"] .cxb-fx > span { width: calc(6px * var(--s)); height: calc(6px * var(--s)); background: radial-gradient(circle, #fff 0, #e9d5ff 40%, transparent 70%); }
-.cxb[data-sty="astral"] .cxb-fx > span { width: calc(4px * var(--s)); height: calc(4px * var(--s)); background: #fff; box-shadow: 0 0 6px #fff; }
-.cxb[data-sty="astral"] .cxb-fx > span { animation-name: cxbTwinkle; }
+.cxb[data-cxsty="bloom"] .cxb-fx > span { border-radius: 70% 0 70% 0; width: calc(9px * var(--s)); height: calc(6px * var(--s)); background: linear-gradient(135deg, #ffd59a, color-mix(in srgb, var(--b2) 60%, #ff9a5c)); }
+.cxb[data-cxsty="fae"] .cxb-fx > span { width: calc(6px * var(--s)); height: calc(6px * var(--s)); background: radial-gradient(circle, #fff 0, #e9d5ff 40%, transparent 70%); }
+.cxb[data-cxsty="astral"] .cxb-fx > span { width: calc(4px * var(--s)); height: calc(4px * var(--s)); background: #fff; box-shadow: 0 0 6px #fff; }
+.cxb[data-cxsty="astral"] .cxb-fx > span { animation-name: cxbTwinkle; }
 @keyframes cxbTwinkle { 0%, 100% { transform: scale(.4); opacity: .1 } 50% { transform: scale(1.2); opacity: 1 } }
-.cxb[data-sty="gale"] .cxb-fx > span { border-radius: 4px; width: calc(22px * var(--s)); height: 1.6px; background: linear-gradient(90deg, transparent, #fff, transparent); }
-.cxb[data-sty="gale"] .cxb-fx > span { animation-name: cxbGale; animation-duration: calc(var(--t) * .55); }
+.cxb[data-cxsty="gale"] .cxb-fx > span { border-radius: 4px; width: calc(22px * var(--s)); height: 1.6px; background: linear-gradient(90deg, transparent, #fff, transparent); }
+.cxb[data-cxsty="gale"] .cxb-fx > span { animation-name: cxbGale; animation-duration: calc(var(--t) * .55); }
 @keyframes cxbGale { 0% { transform: translate3d(-10px, 0, 0) scaleX(.4); opacity: 0 } 25% { opacity: .9 } 100% { transform: translate3d(70px, -4px, 0) scaleX(1.2); opacity: 0 } }
-.cxb[data-sty="storm"] .cxb-fx > span {
+.cxb[data-cxsty="storm"] .cxb-fx > span {
   border-radius: 0; width: calc(6px * var(--s)); height: calc(12px * var(--s)); background: color-mix(in srgb, var(--b2) 50%, #fff);
   clip-path: polygon(60% 0, 20% 55%, 50% 55%, 30% 100%, 85% 40%, 55% 40%, 75% 0);
 }
-.cxb[data-sty="storm"] .cxb-fx > span { animation-name: cxbFlick; }
+.cxb[data-cxsty="storm"] .cxb-fx > span { animation-name: cxbFlick; }
 @keyframes cxbFlick { 0%, 100% { opacity: 0; transform: scale(.7) } 8% { opacity: 1; transform: scale(1) } 12% { opacity: .2 } 16% { opacity: .9 } 30% { opacity: 0; transform: translate3d(8px, 0, 0) } }
-.cxb[data-sty="umbra"] .cxb-fx > span { width: calc(18px * var(--s)); height: calc(18px * var(--s)); background: radial-gradient(circle, rgba(10,6,20,.75) 0, color-mix(in srgb, var(--b1) 40%, transparent) 50%, transparent 72%); }
-.cxb[data-sty="steel"] .cxb-fx > span { border-radius: 2px; width: calc(8px * var(--s)); height: 1.6px; background: linear-gradient(90deg, #fff, #ffb45c); }
+.cxb[data-cxsty="umbra"] .cxb-fx > span { width: calc(18px * var(--s)); height: calc(18px * var(--s)); background: radial-gradient(circle, rgba(10,6,20,.75) 0, color-mix(in srgb, var(--b1) 40%, transparent) 50%, transparent 72%); }
+.cxb[data-cxsty="steel"] .cxb-fx > span { border-radius: 2px; width: calc(8px * var(--s)); height: 1.6px; background: linear-gradient(90deg, #fff, #ffb45c); }
 /* round socket around the emblem */
 .cxb .tile { position: relative; border-radius: 50% !important; background: radial-gradient(circle, #1b1828, #07060c) !important; overflow: visible; }
 .cxb-ring {
@@ -3155,8 +3155,8 @@ html[data-motion="off"] .ca-plan .ca-draw{stroke-dashoffset:0}
   border: 2.5px solid color-mix(in srgb, var(--b2) 80%, #fff);
   box-shadow: 0 0 12px color-mix(in srgb, var(--b1) 80%, transparent), inset 0 0 8px rgba(0,0,0,.5);
 }
-.cxb[data-sty="regal"] .cxb-ring, .cxb[data-sty="astral"] .cxb-ring { border-color: #ffd36b; box-shadow: 0 0 12px rgba(255,200,90,.65), inset 0 0 8px rgba(0,0,0,.5); }
-.cxb[data-sty="fae"] .cxb-ring { border-color: #ddd6fe; border-style: double; border-width: 3.5px; }
+.cxb[data-cxsty="regal"] .cxb-ring, .cxb[data-cxsty="astral"] .cxb-ring { border-color: #ffd36b; box-shadow: 0 0 12px rgba(255,200,90,.65), inset 0 0 8px rgba(0,0,0,.5); }
+.cxb[data-cxsty="fae"] .cxb-ring { border-color: #ddd6fe; border-style: double; border-width: 3.5px; }
 .cxb-x { position: absolute; pointer-events: none; z-index: 2; }
 .cxb-x.top { width: 26px; left: 50%; top: -14px; transform: translateX(-50%); }
 .cxb-x.wing { width: 150%; left: -25%; top: 50%; transform: translateY(-50%); z-index: -1; }
@@ -3244,17 +3244,17 @@ html[data-motion="off"] .ca-plan .ca-draw{stroke-dashoffset:0}
   background: var(--panel2); color: inherit; font: inherit; font-size: .74rem; cursor: pointer; text-align: left; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
 .cxe-s small { font-size: .64rem; color: var(--muted); }
 .cxe-s > i { display: inline-block; width: 26px; height: 6px; border-radius: 6px; margin-bottom: 2px; background: linear-gradient(90deg, #4ade80, #0d0b16); }
-.cxe-s[data-sty="prism"] > i { background: linear-gradient(90deg, #c4b5fd, #0d0b16); }
-.cxe-s[data-sty="ember"] > i { background: linear-gradient(90deg, #ef4444, #0d0b16); }
-.cxe-s[data-sty="tide"] > i { background: linear-gradient(90deg, #60a5fa, #0d0b16); }
-.cxe-s[data-sty="bloom"] > i { background: linear-gradient(90deg, #f59e0b, #0d0b16); }
-.cxe-s[data-sty="fae"] > i { background: linear-gradient(90deg, #ddd6fe, #0d0b16); }
-.cxe-s[data-sty="astral"] > i { background: linear-gradient(90deg, #8b5cf6, #ffd36b); }
-.cxe-s[data-sty="regal"] > i { background: linear-gradient(90deg, #ffd36b, #f59e0b); }
-.cxe-s[data-sty="gale"] > i { background: linear-gradient(90deg, #8ef0dc, #0d0b16); }
-.cxe-s[data-sty="storm"] > i { background: linear-gradient(90deg, #ffe14a, #0d0b16); }
-.cxe-s[data-sty="umbra"] > i { background: linear-gradient(90deg, #7a5cd8, #000); }
-.cxe-s[data-sty="steel"] > i { background: linear-gradient(90deg, #cbd5e3, #0d0b16); }
+.cxe-s[data-cxsty="prism"] > i { background: linear-gradient(90deg, #c4b5fd, #0d0b16); }
+.cxe-s[data-cxsty="ember"] > i { background: linear-gradient(90deg, #ef4444, #0d0b16); }
+.cxe-s[data-cxsty="tide"] > i { background: linear-gradient(90deg, #60a5fa, #0d0b16); }
+.cxe-s[data-cxsty="bloom"] > i { background: linear-gradient(90deg, #f59e0b, #0d0b16); }
+.cxe-s[data-cxsty="fae"] > i { background: linear-gradient(90deg, #ddd6fe, #0d0b16); }
+.cxe-s[data-cxsty="astral"] > i { background: linear-gradient(90deg, #8b5cf6, #ffd36b); }
+.cxe-s[data-cxsty="regal"] > i { background: linear-gradient(90deg, #ffd36b, #f59e0b); }
+.cxe-s[data-cxsty="gale"] > i { background: linear-gradient(90deg, #8ef0dc, #0d0b16); }
+.cxe-s[data-cxsty="storm"] > i { background: linear-gradient(90deg, #ffe14a, #0d0b16); }
+.cxe-s[data-cxsty="umbra"] > i { background: linear-gradient(90deg, #7a5cd8, #000); }
+.cxe-s[data-cxsty="steel"] > i { background: linear-gradient(90deg, #cbd5e3, #0d0b16); }
 .cxe-s[aria-pressed="true"] { border-color: var(--c1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c1) 55%, transparent); transform: scale(1.03); }
 .cxe-msg { min-height: 1.1em; margin: 2px 0 8px; font-size: .78rem; color: var(--muted); }
 .cxe-msg.bad { color: #d23b4c; }
@@ -7339,7 +7339,7 @@ try {
     if (row.dataset.cxb === sig) return;
     row.dataset.cxb = sig;
     row.classList.add("cxb");
-    row.setAttribute("data-sty", lk.style);
+    row.setAttribute("data-cxsty", lk.style);
     row.style.setProperty("--b1", lk.c1);
     row.style.setProperty("--b2", lk.c2);
     var inner = row.querySelector(".in") || row;
@@ -7411,7 +7411,7 @@ try {
     if (isChar) {
       var lk = lookOfChar(name);
       top.classList.add("cxb", "cxb-big");
-      top.setAttribute("data-sty", lk.style);
+      top.setAttribute("data-cxsty", lk.style);
       top.style.setProperty("--b1", lk.c1);
       top.style.setProperty("--b2", lk.c2);
       top.querySelectorAll(".cxb-bg,.cxb-ring,.cxb-x").forEach(function (x) {
@@ -7523,7 +7523,7 @@ try {
         element: d.look.element || auto.element, frame: d.look.frame != null ? d.look.frame : auto.frame,
       };
       return (
-        '<div class="cxe-prev"><div class="xgh ch cxb cx-live" data-sty="' + lk.style + '" style="' + styleVars(lk) + '"><span class="in ch">' + bannerLayers(lk, false) +
+        '<div class="cxe-prev"><div class="xgh ch cxb cx-live" data-cxsty="' + lk.style + '" style="' + styleVars(lk) + '"><span class="in ch">' + bannerLayers(lk, false) +
         '<span class="tile ch">' + (function () {
           try {
             return emC(d.key, 34);
@@ -7553,7 +7553,7 @@ try {
     var styleBtns = isChar
       ? '<div class="cxe-f"><span>Card style</span><div class="cxe-sty" role="radiogroup" aria-label="Card style"><button type="button" class="cxe-s" data-cxs="" aria-pressed="' + !draft.look.style + '">Auto<small>' + escC(STYLE_NAME[auto.style]) + "</small></button>" +
         STYLES.map(function (s) {
-          return '<button type="button" class="cxe-s" data-cxs="' + s + '" data-sty="' + s + '" aria-pressed="' + (draft.look.style === s) + '"><i></i>' + escC(STYLE_NAME[s]) + "</button>";
+          return '<button type="button" class="cxe-s" data-cxs="' + s + '" data-cxsty="' + s + '" aria-pressed="' + (draft.look.style === s) + '"><i></i>' + escC(STYLE_NAME[s]) + "</button>";
         }).join("") + "</div></div>"
       : "";
     var els = [["", "Auto (" + auto.element + ")"]].concat(ELEMENTS.map(function (e) {

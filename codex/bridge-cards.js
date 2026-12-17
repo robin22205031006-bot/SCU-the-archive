@@ -420,7 +420,7 @@
     if (row.dataset.cxb === sig) return;
     row.dataset.cxb = sig;
     row.classList.add("cxb");
-    row.setAttribute("data-sty", lk.style);
+    row.setAttribute("data-cxsty", lk.style);
     row.style.setProperty("--b1", lk.c1);
     row.style.setProperty("--b2", lk.c2);
     var inner = row.querySelector(".in") || row;
@@ -492,7 +492,7 @@
     if (isChar) {
       var lk = lookOfChar(name);
       top.classList.add("cxb", "cxb-big");
-      top.setAttribute("data-sty", lk.style);
+      top.setAttribute("data-cxsty", lk.style);
       top.style.setProperty("--b1", lk.c1);
       top.style.setProperty("--b2", lk.c2);
       top.querySelectorAll(".cxb-bg,.cxb-ring,.cxb-x").forEach(function (x) {
@@ -604,7 +604,7 @@
         element: d.look.element || auto.element, frame: d.look.frame != null ? d.look.frame : auto.frame,
       };
       return (
-        '<div class="cxe-prev"><div class="xgh ch cxb cx-live" data-sty="' + lk.style + '" style="' + styleVars(lk) + '"><span class="in ch">' + bannerLayers(lk, false) +
+        '<div class="cxe-prev"><div class="xgh ch cxb cx-live" data-cxsty="' + lk.style + '" style="' + styleVars(lk) + '"><span class="in ch">' + bannerLayers(lk, false) +
         '<span class="tile ch">' + (function () {
           try {
             return emC(d.key, 34);
@@ -634,7 +634,7 @@
     var styleBtns = isChar
       ? '<div class="cxe-f"><span>Card style</span><div class="cxe-sty" role="radiogroup" aria-label="Card style"><button type="button" class="cxe-s" data-cxs="" aria-pressed="' + !draft.look.style + '">Auto<small>' + escC(STYLE_NAME[auto.style]) + "</small></button>" +
         STYLES.map(function (s) {
-          return '<button type="button" class="cxe-s" data-cxs="' + s + '" data-sty="' + s + '" aria-pressed="' + (draft.look.style === s) + '"><i></i>' + escC(STYLE_NAME[s]) + "</button>";
+          return '<button type="button" class="cxe-s" data-cxs="' + s + '" data-cxsty="' + s + '" aria-pressed="' + (draft.look.style === s) + '"><i></i>' + escC(STYLE_NAME[s]) + "</button>";
         }).join("") + "</div></div>"
       : "";
     var els = [["", "Auto (" + auto.element + ")"]].concat(ELEMENTS.map(function (e) {
