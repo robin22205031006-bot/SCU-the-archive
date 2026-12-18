@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import confetti from "canvas-confetti";
 import { AbilityRankEmblem, AbilityRankProgressionStrip } from "@/components/ability-rank-emblem";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
@@ -217,6 +217,22 @@ function configureMockMobileEnv(opts: {
 }
 
 describe("Ability rank audio cues, benefits modal, usage tracking, comparison, and Rank 5 confetti", () => {
+  // The emblem lazy-loads its benefits modal on first open. Open it once up front so the
+  // synchronous assertions below (and tests run on their own with -t) see it straight away.
+  beforeAll(async () => {
+    render(
+      <TestShell>
+        <AbilityRankEmblem ability="red_lightning" rank={1} />
+      </TestShell>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Inspect Red Lightning/i }));
+    await waitFor(() =>
+      expect(document.querySelector("[data-ability-benefits-modal]")).toBeTruthy(),
+    );
+    cleanup();
+    localStorage.clear();
+  });
+
   beforeEach(() => {
     localStorage.clear();
     resetAbilityUsageCounts();
@@ -340,7 +356,7 @@ describe("Ability rank audio cues, benefits modal, usage tracking, comparison, a
     expect(cmp.newlyUnlockedBenefits.some((b) => b.unlockedAtRank === 3)).toBe(true);
   });
 
-  it("opens expandable AbilityBenefitsModal on emblem click with benefits, usage count, and side-by-side comparison", () => {
+  it("opens expandable AbilityBenefitsModal on emblem click with benefits, usage count, and side-by-side comparison", async () => {
     recordAbilityUsage("red_lightning", 4);
     recordAbilityUsage("aether", 2);
 
@@ -353,6 +369,10 @@ describe("Ability rank audio cues, benefits modal, usage tracking, comparison, a
     const trigger = screen.getByRole("button", { name: /Inspect Red Lightning/i });
     fireEvent.click(trigger);
 
+    // The modal is lazy-loaded on first open (it carries the recharts radar).
+    await waitFor(() =>
+      expect(document.querySelector('[data-ability-benefits-modal="red_lightning"]')).toBeTruthy(),
+    );
     const modal = document.querySelector('[data-ability-benefits-modal="red_lightning"]');
     expect(modal).toBeTruthy();
     expect(modal?.getAttribute("data-modal-layout")).toBe("panel");

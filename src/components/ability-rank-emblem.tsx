@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useId,
   useMemo,
@@ -33,7 +35,11 @@ import {
   triggerAbilityRankUpHaptic,
 } from "@/lib/ability-celebration";
 import { useOptionalAbilityContext } from "@/context/AbilityContext";
-import { AbilityBenefitsModal } from "@/components/ability-benefits-modal";
+// The benefits modal pulls the recharts radar and the synergy graph; load it on first open
+// so pages that only show emblems never download the chart library.
+const AbilityBenefitsModal = lazy(() =>
+  import("@/components/ability-benefits-modal").then((m) => ({ default: m.AbilityBenefitsModal })),
+);
 
 export type EmblemRankTransitionEffect =
   "initiate-seal" | "adept-surge" | "veteran-attune" | "master-ascend" | "legendary-aura";
@@ -824,17 +830,19 @@ export function AbilityRankEmblem({
         </button>
         {tooltipNode}
         {benefitsOpen && (
-          <AbilityBenefitsModal
-            ability={def.key}
-            rank={resolvedRank}
-            open={benefitsOpen}
-            onOpenChange={setBenefitsOpen}
-            playRankAudio={false}
-            onRankChange={(next) => {
-              setModalRankOverride(next);
-              onRankChange?.(next);
-            }}
-          />
+          <Suspense fallback={null}>
+            <AbilityBenefitsModal
+              ability={def.key}
+              rank={resolvedRank}
+              open={benefitsOpen}
+              onOpenChange={setBenefitsOpen}
+              playRankAudio={false}
+              onRankChange={(next) => {
+                setModalRankOverride(next);
+                onRankChange?.(next);
+              }}
+            />
+          </Suspense>
         )}
       </span>
     );

@@ -1,6 +1,6 @@
 import { seasonJourneyRows } from "@/lib/journey";
 import { JourneyLine } from "@/components/journey-line";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { stripMerged } from "@/lib/sanitize-lore";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -55,9 +55,22 @@ import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { LoreBreadcrumb } from "@/components/lore-breadcrumb";
 import { useIsManga } from "@/hooks/use-ui-mode";
-import { MangaCharacterSpread } from "@/components/manga-view";
+import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import { StoryDossierPanel } from "@/components/story-dossier-panel";
 import { useDossierVariant } from "@/hooks/use-dossier-variant";
+
+// Manga-only dossier layout (~200 KB); other styles never download it.
+const MangaCharacterSpread = lazy(() =>
+  import("@/components/manga-view").then((m) => ({ default: m.MangaCharacterSpread })),
+);
+// The spreads render their own <main>, so the placeholder keeps that landmark while loading.
+function MangaSpreadFallback() {
+  return (
+    <main>
+      <ArchiveSkeleton />
+    </main>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/character")({
   validateSearch: (
@@ -318,12 +331,14 @@ function CharacterDossier() {
   if (isManga) {
     if (!id) return <MangaDossierRedirect />;
     return (
-      <MangaCharacterSpread
-        key={`${id}:${series ?? ""}:${season ?? ""}`}
-        id={id}
-        initialSeries={series}
-        initialSeason={season}
-      />
+      <Suspense fallback={<MangaSpreadFallback />}>
+        <MangaCharacterSpread
+          key={`${id}:${series ?? ""}:${season ?? ""}`}
+          id={id}
+          initialSeries={series}
+          initialSeason={season}
+        />
+      </Suspense>
     );
   }
   if (nexus && data && data.kind === "character")
