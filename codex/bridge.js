@@ -19,10 +19,22 @@
   var feed = function () {
     return window.__codexFeed || null;
   };
+  var reducedMq = null,
+    reducedNow = false;
   function reduced() {
     try {
       if (document.documentElement.dataset.motion === "off") return true;
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // one MediaQueryList with a cached value: reduced() runs in pointer and frame handlers,
+      // where creating or reading a media query forced style work on every call
+      if (!reducedMq) {
+        reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+        reducedNow = reducedMq.matches;
+        if (reducedMq.addEventListener)
+          reducedMq.addEventListener("change", function () {
+            reducedNow = reducedMq.matches;
+          });
+      }
+      return reducedNow;
     } catch (e) {
       return false;
     }
@@ -2360,13 +2372,16 @@
     function stagger(root, cap) {
       if (reduced()) return;
       var list = root.querySelectorAll(ITEMS);
-      for (var i = 0; i < list.length && i < cap; i++) {
-        var el = list[i];
-        el.style.setProperty("--ci", String(i));
-        el.classList.remove("cx-in");
-        void el.offsetWidth;
-        el.classList.add("cx-in");
+      var n = Math.min(list.length, cap);
+      var i;
+      // remove all, restart with one reflow, then add all: a reflow per card (24 forced
+      // layouts in a row) made each tab switch stall on phones
+      for (i = 0; i < n; i++) {
+        list[i].style.setProperty("--ci", String(i));
+        list[i].classList.remove("cx-in");
       }
+      if (n) void root.offsetWidth;
+      for (i = 0; i < n; i++) list[i].classList.add("cx-in");
     }
     // Cards rise in only when a page is first shown, never on redraws within it (filtering,
     // assigning, toggling), so lists never blank out while you use them.

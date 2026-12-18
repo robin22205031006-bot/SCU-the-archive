@@ -7,11 +7,18 @@
 (function () {
   "use strict";
   var doc = document;
+  // One MediaQueryList, not a new one per frame: still() runs in every rAF, and creating
+  // or reading a media query there showed up as main-thread time on phones.
+  // Reading .matches can force a style update, so the value is cached and kept current by the
+  // change event.
+  var reducedMq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var reducedNow = !!(reducedMq && reducedMq.matches);
+  if (reducedMq && reducedMq.addEventListener)
+    reducedMq.addEventListener("change", function () {
+      reducedNow = reducedMq.matches;
+    });
   function still() {
-    return (
-      doc.documentElement.dataset.motion === "off" ||
-      (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)
-    );
+    return reducedNow || doc.documentElement.dataset.motion === "off";
   }
   function hex(c, fb) {
     c = String(c || "").trim();
@@ -140,9 +147,16 @@
         kick();
       });
       doc.addEventListener("visibilitychange", kick);
+      // Theme colours are re-read at most once per frame: the html style attribute changes
+      // often (scroll and layout variables), and each read forces a style recalculation.
+      var readQueued = 0;
       new MutationObserver(function () {
-        read();
-        kick();
+        if (readQueued) return;
+        readQueued = requestAnimationFrame(function () {
+          readQueued = 0;
+          read();
+          kick();
+        });
       }).observe(doc.documentElement, {
         attributes: true,
         attributeFilter: ["style", "data-motion", "class"],

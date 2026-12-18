@@ -9,6 +9,8 @@ function useCanvasLoop(
   enabled = true,
   /** Faint full-screen backdrops can render at a lower pixel ratio with no visible difference. */
   maxDpr = 2,
+  /** Frame cap; faint per-card particles read the same at 30 fps and halve their main-thread cost. */
+  maxFps = 60,
 ) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
@@ -19,6 +21,8 @@ function useCanvasLoop(
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     let raf = 0;
+    let lastDraw = 0;
+    const minFrameMs = maxFps >= 60 ? 0 : 1000 / maxFps - 2;
     let visible = false;
     let width = 0;
     let height = 0;
@@ -43,8 +47,11 @@ function useCanvasLoop(
     const tick = (now: number) => {
       raf = 0;
       if (!enabled || !visible || document.hidden) return;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawRef.current(ctx, width, height, now / 1000, dpr);
+      if (!minFrameMs || now - lastDraw >= minFrameMs) {
+        lastDraw = now;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawRef.current(ctx, width, height, now / 1000, dpr);
+      }
       raf = requestAnimationFrame(tick);
     };
     const kick = () => {
@@ -253,6 +260,8 @@ export function AbilityCardCanvas({
     },
     [theme, density],
     animOn,
+    1.5,
+    30,
   );
 
   return (
@@ -380,6 +389,7 @@ export function CrimsonBloodlineTheme({ className }: { className?: string }) {
     [],
     animOn,
     1,
+    30,
   );
 
   const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -500,6 +510,7 @@ export function CyanNeuralPlexusTheme({ className }: { className?: string }) {
     [],
     animOn,
     1,
+    30,
   );
 
   return (

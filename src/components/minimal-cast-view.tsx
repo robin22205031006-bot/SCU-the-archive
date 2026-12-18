@@ -1,4 +1,11 @@
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import {
+  memo,
+  useDeferredValue,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import type { Entity } from "@/lib/entities";
 import { CAST_GROUPS, castGroupMeta, castMemberFor, type CastGroup } from "@/lib/scu-cast";
 
@@ -60,12 +67,12 @@ export function MinimalCastView({
   loading: boolean;
   toolbar?: ReactNode;
 }) {
-  const open = (e: Entity) => (ev: KeyboardEvent) => {
-    if (ev.key === "Enter" || ev.key === " ") {
-      ev.preventDefault();
-      onOpen(e);
-    }
-  };
+  // Typing and chip taps paint first; the 170-card grid follows in a deferred render and
+  // skips re-rendering while only the input changes.
+  const deferredList = useDeferredValue(list);
+  const deferredQuery = useDeferredValue(query);
+  const onOpenRef = useRef(onOpen);
+  onOpenRef.current = onOpen;
   return (
     <section className="mcast" aria-label="The SCU Cast">
       <header className="mcast-hero">
@@ -118,66 +125,7 @@ export function MinimalCastView({
       {!loading && list.length === 0 ? (
         <p className="mcast-empty">No one matches that yet.</p>
       ) : (
-        <div className="mcast-grid">
-          {list.map((e) => {
-            const cast = castMemberFor(e.name);
-            const g = castGroupMeta(cast?.group)?.id ?? "others";
-            const title = cast?.title || e.alias || "";
-            const bloodline = cast?.bloodline || e.category || "";
-            const abilities = cast?.abilities || e.description || "Not recorded in the files.";
-            return (
-              <article
-                key={e.id}
-                className="mcast-card"
-                style={{ "--g": `var(--mc-${g})` } as CSSProperties}
-                role="button"
-                tabIndex={0}
-                aria-label={`Open ${e.name}`}
-                onClick={() => onOpen(e)}
-                onKeyDown={open(e)}
-                data-cast-group={g}
-              >
-                <div className="mcast-top">
-                  <div className="mcast-av" aria-hidden="true" data-spoiler="char">
-                    {e.image_url ? (
-                      <img src={e.image_url} alt="" loading="lazy" />
-                    ) : (
-                      initials(e.name)
-                    )}
-                  </div>
-                  <div data-spoiler="char">
-                    <h2>
-                      <Highlight text={e.name} term={query} />
-                    </h2>
-                    {title && (
-                      <p className="mcast-title">
-                        <Highlight text={title} term={query} />
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="mcast-meta" data-spoiler="char">
-                  {cast?.realName ? (
-                    <span className="mcast-tag mcast-real">
-                      Real name: <Highlight text={cast.realName} term={query} />
-                    </span>
-                  ) : (
-                    <span className="mcast-tag">No real name yet</span>
-                  )}
-                  {bloodline && (
-                    <span className="mcast-tag">
-                      <Highlight text={bloodline} term={query} />
-                    </span>
-                  )}
-                </div>
-                <p className="mcast-lbl">Abilities</p>
-                <p data-spoiler="char">
-                  <Highlight text={abilities} term={query} />
-                </p>
-              </article>
-            );
-          })}
-        </div>
+        <CastGrid list={deferredList} query={deferredQuery} onOpenRef={onOpenRef} />
       )}
       <footer className="mcast-foot">
         Real names come from the character chart; characters added later don’t have one yet. Where
@@ -186,3 +134,78 @@ export function MinimalCastView({
     </section>
   );
 }
+
+const CastGrid = memo(function CastGrid({
+  list,
+  query,
+  onOpenRef,
+}: {
+  list: Entity[];
+  query: string;
+  onOpenRef: { current: (e: Entity) => void };
+}) {
+  const open = (e: Entity) => (ev: KeyboardEvent) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      onOpenRef.current(e);
+    }
+  };
+  return (
+    <div className="mcast-grid">
+      {list.map((e) => {
+        const cast = castMemberFor(e.name);
+        const g = castGroupMeta(cast?.group)?.id ?? "others";
+        const title = cast?.title || e.alias || "";
+        const bloodline = cast?.bloodline || e.category || "";
+        const abilities = cast?.abilities || e.description || "Not recorded in the files.";
+        return (
+          <article
+            key={e.id}
+            className="mcast-card"
+            style={{ "--g": `var(--mc-${g})` } as CSSProperties}
+            role="button"
+            tabIndex={0}
+            aria-label={`Open ${e.name}`}
+            onClick={() => onOpenRef.current(e)}
+            onKeyDown={open(e)}
+            data-cast-group={g}
+          >
+            <div className="mcast-top">
+              <div className="mcast-av" aria-hidden="true" data-spoiler="char">
+                {e.image_url ? <img src={e.image_url} alt="" loading="lazy" /> : initials(e.name)}
+              </div>
+              <div data-spoiler="char">
+                <h2>
+                  <Highlight text={e.name} term={query} />
+                </h2>
+                {title && (
+                  <p className="mcast-title">
+                    <Highlight text={title} term={query} />
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="mcast-meta" data-spoiler="char">
+              {cast?.realName ? (
+                <span className="mcast-tag mcast-real">
+                  Real name: <Highlight text={cast.realName} term={query} />
+                </span>
+              ) : (
+                <span className="mcast-tag">No real name yet</span>
+              )}
+              {bloodline && (
+                <span className="mcast-tag">
+                  <Highlight text={bloodline} term={query} />
+                </span>
+              )}
+            </div>
+            <p className="mcast-lbl">Abilities</p>
+            <p data-spoiler="char">
+              <Highlight text={abilities} term={query} />
+            </p>
+          </article>
+        );
+      })}
+    </div>
+  );
+});

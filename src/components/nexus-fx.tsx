@@ -244,6 +244,42 @@ function CanvasDisposal() {
   }, [gl, scene]);
   return null;
 }
+/**
+ * Phones (coarse pointer) draw the background scene at 30 fps: the canvas runs in "demand" mode
+ * and this clock invalidates it, so the WebGL frame no longer competes with every tap at 60 fps.
+ */
+function FrameCap({ fps }: { fps: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    const step = 1000 / fps - 2;
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (now - last >= step) {
+        last = now;
+        invalidate();
+      }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [fps, invalidate]);
+  return null;
+}
+
+function useCoarsePointer(): boolean {
+  const [coarse, setCoarse] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia?.("(pointer: coarse)");
+    if (!mq) return;
+    const sync = () => setCoarse(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+  return coarse;
+}
+
 export function NexusFxLayer({ children }: { children: ReactNode }) {
   const moving = useNexusMotion();
   const theme = useNexusTheme();
@@ -252,6 +288,8 @@ export function NexusFxLayer({ children }: { children: ReactNode }) {
   const background = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   const [supported, setSupported] = useState(false);
+  const capped = useCoarsePointer();
+  const animating = moving && visible;
   useEffect(() => {
     try {
       const canvas = document.createElement("canvas");
@@ -298,7 +336,7 @@ export function NexusFxLayer({ children }: { children: ReactNode }) {
             <FxBoundary>
               <Canvas
                 dpr={[1, 1.25]}
-                frameloop={moving && visible ? "always" : "demand"}
+                frameloop={animating && !capped ? "always" : "demand"}
                 camera={{ position: [0, 0, 7], fov: 45 }}
                 gl={{ alpha: true, antialias: false }}
               >
@@ -314,6 +352,7 @@ export function NexusFxLayer({ children }: { children: ReactNode }) {
                   background
                 />
                 <Ready container={background} />
+                {animating && capped && <FrameCap fps={30} />}
                 <CanvasDisposal />
               </Canvas>
             </FxBoundary>
