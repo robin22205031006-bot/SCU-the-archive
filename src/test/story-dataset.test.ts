@@ -143,7 +143,8 @@ describe("unified story dataset", () => {
     const damian = hydrateStoryCharacter(
       card({ name: "Damian Brown", alias: "Rohan Aldercrest · The Arcane Tactician" }),
     );
-    expect(damian.alias).toBe("The Card Mage · Rohan Aldercrest");
+    // 0021 ruling: the retired real name Rohan Aldercrest is dropped from the title
+    expect(damian.alias).toBe("The Card Mage");
 
     const lockedCard = card({
       name: "Damian Brown",

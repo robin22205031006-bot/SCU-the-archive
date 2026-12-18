@@ -89,7 +89,7 @@ describe("sync check migration markers come from the migrations themselves", () 
 describe("checkMigrations", () => {
   it("reports Not applied on an empty archive", () => {
     const res = checkMigrations({ entities: [], aliasNorms: [], series: [] });
-    expect(res.map((m) => m.id)).toEqual(["0014", "0017", "0018", "0019"]);
+    expect(res.map((m) => m.id)).toEqual(["0014", "0017", "0018", "0019", "0022"]);
     expect(res.every((m) => m.state === "missing")).toBe(true);
     expect(res[0]?.action).toMatch(/apply migration 0014/);
   });
@@ -101,7 +101,49 @@ describe("checkMigrations", () => {
       ["0017", "applied"],
       ["0018", "applied"],
       ["0019", "applied"],
+      ["0022", "applied"],
     ]);
+  });
+
+  it("reads the 0020 and 0021 markers from the timeline and the cards", () => {
+    const a = appliedArchive();
+    const ev = (title: string, source: string | null = null, era: string | null = null) => ({
+      id: `id-${title}`,
+      title,
+      era,
+      series: null,
+      source,
+    });
+    const before = checkMigrations({
+      ...a,
+      entities: [
+        ...a.entities,
+        { id: "g", kind: "character", name: "Ghost" },
+        { id: "gr", kind: "character", name: "Grace", alias: "angel", locked_fields: ["alias"] },
+      ],
+      events: [
+        ev("John and Liam Defeat Khalid"),
+        ev("Asetra sealed", null, "380 BC"),
+        ev("Elizah vs Stitch", null, "Season 2"),
+      ],
+      edits: null,
+    });
+    expect(before.find((m) => m.id === "0020")?.state).toBe("missing");
+    const m21 = before.find((m) => m.id === "0022")!;
+    expect(m21.state).toBe("partial");
+    expect(m21.evidence.map((e) => e.ok)).toEqual([false, false, true, true, false, false, true]);
+
+    const after = checkMigrations({
+      ...a,
+      events: [
+        ev("Dorian and Eldrich Defeat Khalid", "Folded into: The great battle against Khalid"),
+        ev("Asetra sealed", "Folded into: The Nine Clans seal Asetra", "380 BC"),
+        ev("Elizah vs Stitch", null, "Season 2"),
+      ],
+      edits: { evSer: { "Elizah vs Stitch": { s: "sentinels", n: 2 } } },
+    });
+    expect(after.find((m) => m.id === "0020")?.state).toBe("applied");
+    expect(after.find((m) => m.id === "0022")?.state).toBe("applied");
   });
 
   it("reports Partial for 0019 when placeholder cards were not renamed", () => {

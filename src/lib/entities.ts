@@ -81,7 +81,8 @@ import {
 } from "./character-card-merge";
 import { canonicalCharacterName } from "./adminLoreSync";
 import { CANON_CHARACTER_ABILITIES } from "./abilities";
-import { mergeAbilitiesWithCodex, mergeRelationsWithCodex } from "./codex-canon";
+import { codexAbilitiesFor, mergeAbilitiesWithCodex, mergeRelationsWithCodex } from "./codex-canon";
+import { abilityRulingFor, canonFirstAbilities } from "./sync-fixes";
 import { readCodexEdits } from "./codex-edits";
 import {
   canonOnlyCharacterById,
@@ -119,7 +120,16 @@ export function withEntitySummaryDefaults(row: Partial<Entity>): Entity {
  */
 function hydrateCanonAbilities<T extends Entity>(entity: T): T {
   if (entity.kind !== "character") return entity;
-  if (entity.locked_fields?.includes("abilities")) return entity;
+  if (entity.locked_fields?.includes("abilities")) {
+    // Robin's 0021 ruling: these locked lists read canon-first, own extras kept.
+    if (!abilityRulingFor(entity.name)) return entity;
+    const canon = codexAbilitiesFor(entity.name, entity.alias ?? null);
+    const own = entity.abilities ?? [];
+    const next = canonFirstAbilities(canon, own);
+    return next.length === own.length && next.every((a, i) => a === own[i])
+      ? entity
+      : { ...entity, abilities: next };
+  }
   const own = entity.abilities ?? [];
   const archive = own.length
     ? own

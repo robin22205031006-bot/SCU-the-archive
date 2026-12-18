@@ -11,6 +11,7 @@ import {
   type CodexCanonEvent,
 } from "./codex-canon";
 import { canonizeRetiredNames } from "./retired-names";
+import { applyEventRulings, applyFieldRulings, foldArchiveEvents } from "./sync-fixes";
 import {
   archiveEventEra,
   hasSavedPlacement,
@@ -146,8 +147,10 @@ const asRecord = (v: unknown): Record<string, unknown> =>
  * One archive card as every style shows it, after the canon merge rule. `full` is true when the
  * row holds the real description (summary rows leave it blank, so it is not filled there).
  */
-export function hydrateStoryCharacter<T extends Entity>(entity: T, full = false): T {
-  if (entity.kind !== "character" || isCanonOnlyId(entity.id)) return entity;
+export function hydrateStoryCharacter<T extends Entity>(input: T, full = false): T {
+  if (input.kind !== "character" || isCanonOnlyId(input.id)) return input;
+  // Robin's 0021 rulings: locked fields that held retired/wrong values read as canon.
+  const entity = applyFieldRulings(input);
   const canon = canonCharacterFor(entity.name, entity.alias);
   if (!canon) return entity;
   const locked = new Set(entity.locked_fields ?? []);
@@ -214,7 +217,7 @@ export function hydrateStoryCharacter<T extends Entity>(entity: T, full = false)
       changed = true;
     }
   }
-  return changed ? next : entity;
+  return changed || entity !== input ? next : input;
 }
 
 /** A read-only card for a canon character the archive has no card for yet. */
@@ -381,9 +384,9 @@ export function mergeTimelineWithCodex<T extends TimelineRow>(
   edits?: CodexStoryEdits | null,
   seriesCatalogue: ReadonlyArray<ArchiveSeriesLike> = [],
 ): Array<T | TimelineRow> {
-  const rows = canonArchiveRows(rawRows);
   const chronicle = codexChronicle(edits);
   const titles = new Set(chronicle.map((e) => normalize(e.title)));
+  const rows = canonArchiveRows(rawRows, titles);
   // Series follow the shared placement (Codex evSer), so a rename or a staff placement in any
   // style shows in every timeline.
   const list = placementSeriesList(edits, seriesCatalogue);
@@ -418,13 +421,24 @@ export function mergeTimelineWithCodex<T extends TimelineRow>(
   return [...codexRows, ...kept];
 }
 
-/** Archive rows with retired draft/real names swapped for canon names (display only). */
-function canonArchiveRows<T extends TimelineRow>(rows: readonly T[]): T[] {
-  return rows.map((r) => {
-    const title = canonizeRetiredNames(r.title);
-    const description = canonizeRetiredNames(r.description);
-    return title === r.title && description === r.description ? r : { ...r, title, description };
-  });
+/**
+ * Archive rows with retired draft/real names swapped for canon names and the 0021 rulings applied
+ * (Robin resolved by context, repeats of a Chronicle event or of another archive row folded).
+ */
+function canonArchiveRows<T extends TimelineRow>(
+  rows: readonly T[],
+  chronicleTitles: ReadonlySet<string>,
+): T[] {
+  return foldArchiveEvents(
+    rows.map((r) => {
+      const title = canonizeRetiredNames(r.title);
+      const description = canonizeRetiredNames(r.description);
+      return applyEventRulings(
+        title === r.title && description === r.description ? r : { ...r, title, description },
+      );
+    }),
+    chronicleTitles,
+  );
 }
 
 /** Archive timeline rows the Codex does not have, for the Codex feed. */
@@ -433,7 +447,7 @@ export function archiveOnlyEvents<T extends TimelineRow>(
   edits?: CodexStoryEdits | null,
 ): T[] {
   const titles = new Set(codexChronicle(edits).map((e) => normalize(e.title)));
-  return canonArchiveRows(rows).filter(
+  return canonArchiveRows(rows, titles).filter(
     (r) => !isCanonOnlyId(r.id) && !titles.has(normalize(r.title)),
   );
 }

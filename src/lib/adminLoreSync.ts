@@ -197,6 +197,14 @@ export const CHARACTER_ALIAS_MAP: Record<string, string> = {
   "agnus's wife and daughter": "wajda",
   "niharo's parents and sister": "edric",
   hana: "yoshiko arashi",
+  // 18 Dec 2026 Sync check (migration 0021): duplicate cards merged into the canon card.
+  "maverick #2": "adrian kessler",
+  "xinea vale": "xinea",
+  "arvin solace": "arvin",
+  "judgement bearer": "balam",
+  ringmaster: "the ringmaster",
+  "rodrigo borgia": "the borgia (rodrigo and cesare)",
+  "cesare borgia": "the borgia (rodrigo and cesare)",
 };
 
 /** Historical/variant names → canonical entity name (normalized keys). */

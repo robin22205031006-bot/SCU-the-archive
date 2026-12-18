@@ -1,0 +1,492 @@
+{
+  "source": "Admin Sync check reports of 18 Dec 2026 (05:35 and 05:40), fixes approved by Robin",
+  "fields": [
+    {
+      "name": "Grace",
+      "field": "alias",
+      "old": "angel",
+      "value": "Bearer of Athena’s Judgement",
+      "reason": "Informal placeholder; canon title is Bearer of Athena’s Judgement."
+    },
+    {
+      "name": "Damian Brown",
+      "field": "alias",
+      "old": "Rohan Aldercrest · The Arcane Tactician",
+      "value": "The Card Mage",
+      "reason": "Rohan is a retired real name and Arcane Tactician a title the 11 Dec canon retired."
+    },
+    {
+      "name": "Dorian Cross",
+      "field": "alias",
+      "old": "john",
+      "value": "The Red Lightning",
+      "reason": "John is a retired draft name."
+    },
+    {
+      "name": "Eldrich Aldercrest",
+      "field": "alias",
+      "old": "Liam Aldercrest",
+      "value": "The Warden",
+      "reason": "Liam is a retired draft name."
+    },
+    {
+      "name": "Norman",
+      "field": "alias",
+      "old": "The Paleborn",
+      "value": "The Paleborne",
+      "reason": "Canon spelling is The Paleborne."
+    },
+    {
+      "name": "Tedmond Duskmoor",
+      "field": "alias",
+      "old": "Tedmond · The Dragon Slayer",
+      "value": "The Dragon Hunter",
+      "reason": "Dragon Slayer is Silas’s title (retired for Tedmond); his own name is not a title."
+    },
+    {
+      "name": "Samuel Sterling",
+      "field": "alias",
+      "old": "Ghost 001 / Ghost · Ghost",
+      "value": "Ghost-01 · Ghost",
+      "reason": "Codename is spelled Ghost-01; Ghost kept once as his nickname."
+    },
+    {
+      "name": "Weston Hale",
+      "field": "alias",
+      "old": "",
+      "value": "Velocity Beast",
+      "reason": "Locked empty, so readers saw no title; canon title is Velocity Beast."
+    },
+    {
+      "name": "Ayaan Siddique",
+      "field": "alias",
+      "old": "",
+      "value": "Echogrim",
+      "reason": "Locked empty, so readers saw no title; canon title is Echogrim."
+    },
+    {
+      "name": "Gabriel",
+      "field": "status",
+      "old": "Dead",
+      "value": "Alive",
+      "reason": "Canon records no death: he abandons Freya after 1692 and is alive."
+    },
+    {
+      "name": "Shigure",
+      "field": "status",
+      "old": "Dead",
+      "value": "Alive",
+      "reason": "Canon: defeated by Arashi, not killed; not among the recorded deaths."
+    },
+    {
+      "name": "Orion",
+      "field": "status",
+      "old": "Presumed Dead",
+      "value": "Alive",
+      "reason": "Canon: stranded in 2005, then the bridge between realms in Divine Beasts."
+    },
+    {
+      "name": "Aleya",
+      "field": "status",
+      "old": "Dead",
+      "value": "Alive",
+      "reason": "Canon: revealed alive in the Season 2 Water Guardian arc."
+    },
+    {
+      "name": "Asetra",
+      "field": "status",
+      "old": "Presumed Dead",
+      "value": "Dead",
+      "reason": "Canon: destroyed by Nyxia at the Season 3 finale."
+    },
+    {
+      "name": "Ethan Thorne",
+      "field": "bloodline",
+      "old": "Zaan and Khalid Descendant — maternal side from Zaan, father side from Khalid",
+      "value": "Wind is his own. Zaan’s line through his maternal side; the Zaan and Khalid blood is hosted by Elizah, not by Ethan’s body",
+      "reason": "Chronicle v1.12: his body rejected the Zaan and Khalid blood; Elizah hosts it."
+    },
+    {
+      "name": "Elizah",
+      "field": "bloodline",
+      "old": "Zaan and Khalid Descendant — maternal side from Zaan, father side from Khalid",
+      "value": "Hosts the Zaan and Khalid blood that Ethan’s body rejected",
+      "reason": "Chronicle v1.12: Elizah is the host of the blood, not a descendant by birth."
+    },
+    {
+      "name": "Nur",
+      "field": "bloodline",
+      "old": "Demon Clan",
+      "value": "Demon by birth (Mephisto deal)",
+      "reason": "The demon clan was exterminated in 285 BC; Nur is a demon by birth through the 2003 Mephisto deal."
+    }
+  ],
+  "kept": [
+    {
+      "name": "Ethan Thorne",
+      "field": "title",
+      "reason": "Gale Warden is a canon title; later titles are not added over the lock."
+    },
+    {
+      "name": "Ethan Thorne",
+      "field": "real name",
+      "reason": "Robin (Bunny) is canon plus Robin’s nickname detail."
+    },
+    {
+      "name": "Elizah",
+      "field": "real name",
+      "reason": "Robin (Robi) is canon plus Robin’s nickname detail."
+    },
+    {
+      "name": "Zayn Hayes",
+      "field": "title",
+      "reason": "Duskblade / Black Knight differs from canon only in formatting."
+    },
+    {
+      "name": "Zayn Hayes",
+      "field": "bloodline",
+      "reason": "Same fact as canon, shorter wording."
+    },
+    { "name": "Nilanjona", "field": "title", "reason": "Velonda is a canon title." },
+    {
+      "name": "Weston Hale",
+      "field": "bloodline",
+      "reason": "Mixed — El-Mansur / Unknown is the canon fact."
+    },
+    {
+      "name": "David (Dawood)",
+      "field": "bloodline",
+      "reason": "Same fact as canon (Altan is Agnus)."
+    },
+    {
+      "name": "Amaya",
+      "field": "bloodline",
+      "reason": "Canon says None, the card says Fairy; not a retired name, so it needs Robin’s call."
+    },
+    {
+      "name": "Yoshiko Arashi",
+      "field": "bloodline",
+      "reason": "Same fact as canon, more detail."
+    },
+    {
+      "name": "Derek Miles",
+      "field": "title",
+      "reason": "Vanguard is his in-story name; canon adds the -X."
+    },
+    {
+      "name": "Dorian Cross",
+      "field": "bloodline",
+      "reason": "El-Mansur is consistent with canon (he rejected the name)."
+    },
+    {
+      "name": "Norman",
+      "field": "bloodline",
+      "reason": "Demon Clan is consistent with canon (turned)."
+    },
+    { "name": "Silas Duskmoor", "field": "title", "reason": "Formatting only." },
+    { "name": "Silas Duskmoor", "field": "bloodline", "reason": "Same fact as canon." },
+    {
+      "name": "Kensho Arashi",
+      "field": "bloodline",
+      "reason": "Same clan and bloodline as canon."
+    },
+    { "name": "Anna", "field": "bloodline", "reason": "Same fact as canon." },
+    { "name": "Issabela", "field": "bloodline", "reason": "Same fact as canon." },
+    { "name": "Stitch", "field": "title", "reason": "Major General plus Robin’s nickname detail." },
+    { "name": "Kazumi", "field": "bloodline", "reason": "Same fact as canon." },
+    {
+      "name": "Arzuna",
+      "field": "title",
+      "reason": "Robin’s own epithet; canon’s Blue Lament is unofficial."
+    },
+    { "name": "Arthur", "field": "bloodline", "reason": "Formatting only." },
+    {
+      "name": "Freya",
+      "field": "title",
+      "reason": "Queen Of Dragons is Robin’s epithet, not a retired title."
+    },
+    {
+      "name": "Mashiho Kurohana",
+      "field": "bloodline",
+      "reason": "Same clan as canon, less detail."
+    },
+    { "name": "Khalid", "field": "title", "reason": "Kelvan plus Robin’s Error Core detail." },
+    { "name": "Isagi", "field": "bloodline", "reason": "Kara is consistent with canon." }
+  ],
+  "abilities": [
+    "Ethan Thorne",
+    "Elizah",
+    "Zayn Hayes",
+    "Valeria",
+    "Nilanjona",
+    "Grace",
+    "Weston Hale",
+    "Damian Brown",
+    "Rowan Colloway",
+    "Ayaan Siddique",
+    "Samuel Sterling",
+    "David (Dawood)",
+    "Maliha",
+    "Nur",
+    "Aariz Maddox",
+    "Saya",
+    "Nytheris",
+    "Amaya",
+    "Yoshiko Arashi",
+    "Derek Miles",
+    "Dorian Cross",
+    "Eldrich Aldercrest",
+    "Norman",
+    "Altan El-Mansur",
+    "Silas Duskmoor",
+    "Kensho Arashi",
+    "Ramiz Al-Ahd",
+    "Arzuna",
+    "Arthur",
+    "Niharo",
+    "Tedmond Duskmoor",
+    "Mashiho Kurohana",
+    "Asetra",
+    "Isaac Ezekiel",
+    "Mephisto",
+    "Zaan al-Murad",
+    "Aeric Valenheart"
+  ],
+  "abilityCardNames": { "David (Dawood)": ["david"], "Zaan al-Murad": ["zaan"] },
+  "merges": [
+    { "keep": "Samuel Sterling", "drop": ["Ghost"], "reason": "Ghost is Samuel’s codename card." },
+    { "keep": "Kensho Arashi", "drop": ["Arashi"], "reason": "Same person." },
+    { "keep": "Pristine", "drop": ["Elizabeth Pristine"], "reason": "Same person." },
+    {
+      "keep": "Alt David",
+      "drop": ["Alter David", "Covenant Leader"],
+      "reason": "The Covenant leader is revealed as Alt David (Season 4)."
+    },
+    {
+      "keep": "Adrian Kessler",
+      "drop": ["Maverick #2"],
+      "reason": "Adrian Kessler is Maverick #2."
+    },
+    {
+      "keep": "Steven Aldercrest",
+      "drop": ["The Guardian"],
+      "reason": "Steven Aldercrest is the Guardian Khalid kills."
+    },
+    {
+      "keep": "Xinea",
+      "drop": ["Xinea Vale"],
+      "reason": "Canon card name is Xinea (Nyxia Vale is her codename)."
+    },
+    { "keep": "Arvin", "drop": ["Arvin Solace"], "reason": "Canon card name is Arvin." },
+    {
+      "keep": "Balam",
+      "drop": ["Judgement bearer"],
+      "reason": "The first Judgement bearer is Balam (16 Dec canon)."
+    },
+    { "keep": "The Ringmaster", "drop": ["Ringmaster"], "reason": "Same person." },
+    {
+      "keep": "The Borgia (Rodrigo and Cesare)",
+      "drop": ["Rodrigo Borgia", "Cesare Borgia"],
+      "reason": "The canon records the Borgia pair as one entry."
+    }
+  ],
+  "notMerged": [
+    {
+      "name": "Ramiz Duskmoor",
+      "reason": "No canon Ramiz outside the Al-Ahd line; needs Robin’s call."
+    },
+    { "name": "the boy", "reason": "Unnamed archive card; no canon match." },
+    { "name": "the killer", "reason": "Unnamed archive card; no canon match." },
+    { "name": "The Drunkard", "reason": "Unnamed archive card; no canon match." }
+  ],
+  "eventFolds": [
+    ["War of the Nine Clans Against Jessy", "The Nine Clans seal Asetra"],
+    ["The Nine Clans seal Jessy’s soul", "The Nine Clans seal Asetra"],
+    ["Asetra sealed", "The Nine Clans seal Asetra"],
+    ["The Clans Formally Structured", "The clans are formally structured"],
+    ["Clans formally structured", "The clans are formally structured"],
+    ["The Demon Accusation", "The demon clan is exterminated"],
+    ["Demon clan exterminated", "The demon clan is exterminated"],
+    ["Eight clans exterminate the ninth", "The demon clan is exterminated"],
+    ["Species separate", "The species separate"],
+    ["The Separation", "The species separate"],
+    ["Realms separated by invisible barriers", "The species separate"],
+    ["Dragons arrive", "Dragons slip into the human world"],
+    ["Freya and the Dragons Enter the World", "Dragons slip into the human world"],
+    [
+      "Aeric Valenheart Vanishes into the Pocket Dimension",
+      "Aeric falls into the pocket dimension"
+    ],
+    ["Nullborn Assembly", "The Nullborn is founded"],
+    ["Nullborn assembled", "The Nullborn is founded"],
+    ["The Architect Cube Mission", "The Cube mission"],
+    ["Nullborn Ottoman mission", "The Cube mission"],
+    ["The Massacre at Ayesha's Home", "Zaan’s family is murdered"],
+    ["Founding of the Hidden Ones", "The Hidden Ones are born"],
+    ["Collapse of the Nullborn Rome Cell", "Kelvan unmasked"],
+    ["Khalid kills Anna", "Kelvan unmasked"],
+    ["Death of Anna", "Kelvan unmasked"],
+    ["Khalid unlocks Jessy’s soul for power", "Kelvan unmasked"],
+    ["Khalid's contract and Asetra's release", "Kelvan unmasked"],
+    ["Jessy’s freed soul possesses Shina", "Kelvan unmasked"],
+    ["Asetra possesses Shina", "Kelvan unmasked"],
+    ["Jessy takes Shina’s body", "Kelvan unmasked"],
+    ["Khalid finds Freya after Gabriel rejects her", "Khalid finds Freya"],
+    ["Birth of Dorian Cross", "Dorian, Eldrich and Norman are born"],
+    ["Birth of Pristine", "Pristine is born and thrown"],
+    ["The Diablo War Era", "The first demon war"],
+    ["Diablo War casualties and retreat", "The first demon war"],
+    ["Desecration at Issabela's Grave", "Issabela dies at seventy"],
+    ["The Desecration at Issabela's Grave", "Issabela dies at seventy"],
+    ["Piedro is killed at Issabela’s grave", "Issabela dies at seventy"],
+    ["Soa Aldercrest’s Death", "Soa Aldercrest’s tragedy"],
+    ["Soa's suicide and Dorian's ideological fracture", "Soa Aldercrest’s tragedy"],
+    ["Soa's death changes Dorian's philosophy", "Soa Aldercrest’s tragedy"],
+    ["Tedmond’s Recruitment Attempt", "Tedmond’s offer"],
+    ["Khalid gets Pristine", "Khalid finds Pristine"],
+    ["Death of Anthony", "Anthony dies"],
+    ["The Death of the Guardian", "Khalid’s ambush"],
+    ["The Fall of Steven Aldercrest", "Khalid’s ambush"],
+    ["The Cursing of Norman", "Khalid’s ambush"],
+    ["Norman's Curse in the Alley", "Khalid’s ambush"],
+    ["The Birth of the Vampire Norman", "Khalid’s ambush"],
+    ["Khalid forces his blood on Norman", "Khalid’s ambush"],
+    ["Norman becomes a vampire", "Khalid’s ambush"],
+    ["Dorian and Eldrich Defeat Khalid", "The great battle against Khalid"],
+    ["Dorian's Last Stand and Eldrich's Awakening", "The great battle against Khalid"],
+    ["Dorian’s last stand", "The great battle against Khalid"],
+    ["Khalid’s Curse on Eldrich", "The great battle against Khalid"],
+    ["Khalid curses Eldrich", "The great battle against Khalid"],
+    ["The Awakening of the Paleborn", "Norman becomes the Paleborne"],
+    ["The Betrayal and Awakening of the Paleborn", "Norman becomes the Paleborne"],
+    ["Norman the Paleborn emerges", "Norman becomes the Paleborne"],
+    ["Norman becomes the Paleborne again", "Norman becomes the Paleborne"],
+    ["Khalid Encounters the Dragon Slayer", "Khalid meets the dragon hunter"],
+    ["Encounter with the Dragon Slayer", "Khalid meets the dragon hunter"],
+    ["Khalid curses the dragon slayer", "Khalid meets the dragon hunter"],
+    ["Birth of Niharo", "Niharo is born"],
+    ["Hatching of the Dragon Egg", "Arthur hatches"],
+    ["Niharo's family killed", "Arthur hatches"],
+    ["Death of Niharo's Parents", "Arthur hatches"],
+    ["Niharo's parents are killed", "Arthur hatches"],
+    ["Alistair Quinn's Deal with Mephisto", "Alistair’s contract"],
+    ["Alistair's nineteenth-century deal", "Alistair’s contract"],
+    ["The Agnus–Silas–Eldrich–Aeric Team Era", "The second demon war"],
+    ["Founding of H.W.K.S.", "HWKS is founded"],
+    ["Founding of E.C.A.P.", "ECAP is founded"],
+    ["Maverick #2 kills the vice captain", "Maverick returns"],
+    ["Recruitment of Orion", "Corvani and Orion"],
+    ["Recruitment of Orion from Circo del Miracolo", "Corvani and Orion"],
+    ["Corvani takes Orion from the circus", "Corvani and Orion"],
+    ["Orion leaves the circus with Corvani", "Corvani and Orion"],
+    ["The Mephisto Deal", "Nur is born"],
+    ["Mephisto deal for Nur's birth", "Nur is born"],
+    ["Arashi refuses to kill Nyxia and leaves Nullborn leadership", "Arashi leaves the Nullborn"],
+    ["Collapse of the Old ECAP Era and Corvani's Disappearance", "The ECAP fracture"],
+    ["ECAP leadership changes", "The ECAP fracture"],
+    ["Victor's son dies", "The ECAP fracture"],
+    ["Founding of the Covenant", "The Covenant is born"],
+    ["Alt David's Arrival", "The Covenant is born"],
+    ["Mall Zombie Outbreak", "The mall outbreak"],
+    ["The Mall Incident", "The mall outbreak"],
+    ["Nyxia receives the cube", "The Cube passes to Nyxia"],
+    ["Ethan is beaten and thrown into the ocean", "The ocean"],
+    ["Zayn kills his father", "Zayn kills Agnus"],
+    ["Agnus dies after leaving Zayn a hidden message", "Zayn kills Agnus"],
+    ["Victor's Death", "Victor dies"],
+    ["David dies saving Maliha", "David and Norman"],
+    ["David’s death", "David and Norman"],
+    ["Stitch killed", "Stitch falls"],
+    ["The Execution of Stitch", "Stitch falls"],
+    ["The Covenant Leader kills Stitch", "Stitch falls"],
+    ["The Death of Elizabeth Pristine", "Pristine dies"],
+    ["Rowan defeats the ailing Silas", "Silas loses to Rowan"],
+    ["Arthur kills Silas after Rowan's battle", "Silas falls to Arthur"],
+    ["Silas dies at Arthur's hands", "Silas falls to Arthur"],
+    ["The Death of Silas Duskmoor", "Silas falls to Arthur"],
+    ["Silas Duskmoor falls", "Silas falls to Arthur"],
+    ["Asetra confronts Nyxia", "Asetra is destroyed"],
+    ["Nyxia confronts Asetra", "Asetra is destroyed"],
+    ["Death of Khalid", "Khalid is ended"],
+    ["Ravenblade kills Khalid", "Khalid is ended"],
+    ["Zaan dies peacefully", "Zaan finds peace"],
+    ["Arashi killed", "Arashi is killed"],
+    ["Death of Arashi", "Arashi is killed"],
+    ["Arashi dies watching Kazumi", "Arashi is killed"],
+    ["Kurohana and Kara slaughtered", "The Kurohana are slaughtered"],
+    ["Slaughter of the Kurohana and Kara", "The Kurohana are slaughtered"],
+    ["Slaughter of the Kurohana Clan", "The Kurohana are slaughtered"],
+    ["Grace returns", "Judgement Reversal"],
+    ["Arzuna kills Maliha", "Maliha’s end"],
+    ["Alt David destroyed", "Alt David is destroyed"],
+    ["Destruction of Alt David", "Alt David is destroyed"],
+    ["Ethan defeats the guardian at Yasnaya", "Ethan beats the Wind Guardian"],
+    ["Corvani's death and Yoshiko's departure", "Corvani is killed"]
+  ],
+  "eventRenames": [
+    {
+      "from": "Robin refuses to fight for Khalid",
+      "to": "Elizah refuses to fight for Khalid",
+      "who": "Elizah",
+      "reason": "Khalid’s blood context: Elizah hosts the blood."
+    },
+    {
+      "from": "Robin and Valeria defeat Khalid",
+      "to": "Elizah and Valeria defeat Khalid",
+      "who": "Elizah",
+      "reason": "Elizah gave Valeria Khalid’s secrets; blood/demon context."
+    },
+    {
+      "from": "Khalid’s soul finds Robin",
+      "to": "Khalid’s soul finds Elizah",
+      "who": "Elizah",
+      "reason": "Khalid’s blood is hosted by Elizah."
+    },
+    {
+      "from": "Jessy frames Shadow Robin",
+      "to": "Jessy frames Alt Ethan",
+      "who": "Alt Ethan",
+      "reason": "Shadow Robin is Alt Ethan."
+    },
+    {
+      "from": "Shadow Robin dies at peace",
+      "to": "Alt Ethan dies at peace",
+      "who": "Alt Ethan",
+      "reason": "Shadow Robin is Alt Ethan."
+    },
+    {
+      "from": "Zayn pursues Robin",
+      "to": "Zayn pursues Alt Ethan",
+      "who": "Alt Ethan",
+      "reason": "The Great Frame Job: the framed man Zayn chases is Shadow Robin (Alt Ethan)."
+    },
+    {
+      "from": "Robin accidentally maims Zayn",
+      "to": "Alt Ethan accidentally maims Zayn",
+      "who": "Alt Ethan",
+      "reason": "The Great Frame Job: the framed Alt Ethan, pursued by Zayn."
+    }
+  ],
+  "zaanEpisodes": [
+    "Raisa arrives at the Institute",
+    "The human revival pact",
+    "The stolen experimental subject",
+    "The experiment electrocutes Zaan",
+    "Raisa revives Zaan",
+    "Raisa confines Zaan",
+    "Dirham and Abbas rescue Zaan",
+    "Ottoman soldiers attack the camp",
+    "Zaan recovers his memories",
+    "Guards shoot Abbas",
+    "Zaan and Shina marry",
+    "The drunkard spreads a demonic accusation",
+    "The mob marches on Ayesha's home",
+    "Shina identifies Mizan before dying",
+    "Raisa is struck during the ritual",
+    "The resurrection ritual fails",
+    "Zaan's berserk awakening",
+    "The drunkard's remains are discovered",
+    "Zaan returns Raisa's body",
+    "Movement in the abandoned laboratory"
+  ]
+}
