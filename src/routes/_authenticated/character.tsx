@@ -569,7 +569,7 @@ function ClassicDossier() {
         </Link>
         <nav className="hidden items-center gap-6 text-[11px] uppercase tracking-widest text-muted-foreground md:flex">
           <Link to="/graph" className="text-accent hover:text-foreground">
-            Character Graph of all season together
+            Character stats across all seasons
           </Link>
         </nav>
         <div className="flex min-w-0 items-center gap-1 sm:gap-2">

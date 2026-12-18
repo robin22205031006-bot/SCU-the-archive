@@ -114,9 +114,12 @@ function Reader() {
     );
   if (!entity) {
     return (
-      <main className="mx-auto max-w-3xl px-4 pb-24 pt-32">
-        <p className="text-sm text-muted-foreground">No entry selected.</p>
-        <Button asChild variant="secondary" className="mt-4">
+      <main className="mx-auto grid max-w-md place-items-center gap-3 px-4 pb-24 pt-40 text-center">
+        <h1 className="font-display text-2xl">Nothing open in the reader</h1>
+        <p className="text-sm text-muted-foreground">
+          Pick a character and choose reader mode to read their entry here.
+        </p>
+        <Button asChild className="mt-2">
           <Link to="/characters">Browse characters</Link>
         </Button>
       </main>
