@@ -827,6 +827,9 @@ export function CodexStage() {
           key={frameKey}
           ref={frameRef}
           title="SCU Codex"
+          // the Codex HUD's "Rotate / full screen" asks for real full screen + landscape lock
+          allow="fullscreen"
+          allowFullScreen
           src={`/codex/index.html#/${bootTab}`}
           className="codex-frame"
           onLoad={() => setLoaded(true)}
