@@ -12,8 +12,8 @@ const read = (p) => readFileSync(resolve(root, p), "utf8");
 
 let html = read("codex/codex.base.html");
 const head = read("codex/bridge-head.js");
-const body = read("codex/bridge.js") + "\n" + read("codex/bridge-carto.js") + "\n" + read("codex/bridge-atlas.js") + "\n" + read("codex/bridge-cards.js") + "\n" + read("codex/bridge-gradient.js") + "\n" + read("codex/bridge-seal.js") + "\n" + read("codex/bridge-folio.js");
-const css = read("codex/bridge.css") + "\n" + read("codex/bridge-atlas.css") + "\n" + read("codex/bridge-cards.css") + "\n" + read("codex/bridge-gradient.css") + "\n" + read("codex/bridge-seal.css") + "\n" + read("codex/bridge-folio.css");
+const body = read("codex/bridge.js") + "\n" + read("codex/bridge-carto.js") + "\n" + read("codex/bridge-atlas.js") + "\n" + read("codex/bridge-cards.js") + "\n" + read("codex/bridge-gradient.js") + "\n" + read("codex/bridge-seal.js") + "\n" + read("codex/bridge-folio.js") + "\n" + read("codex/bridge-hud.js") + "\n" + read("codex/bridge-assign.js");
+const css = read("codex/bridge.css") + "\n" + read("codex/bridge-atlas.css") + "\n" + read("codex/bridge-cards.css") + "\n" + read("codex/bridge-gradient.css") + "\n" + read("codex/bridge-seal.css") + "\n" + read("codex/bridge-folio.css") + "\n" + read("codex/bridge-hud.css");
 
 function patch(label, re, fn) {
   const next = html.replace(re, fn);

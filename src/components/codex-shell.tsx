@@ -45,6 +45,7 @@ import { planCharacterPatch, planSeasonTitles } from "@/lib/codex-sync";
 import { saveSeasonTitles } from "@/lib/series-lore.functions";
 import { seriesSeasonNames } from "@/lib/series-seasons";
 import { invalidateArchive } from "@/lib/archive-sync";
+import { openAbilityAssign } from "@/lib/ability-assign-open";
 import type { Entity } from "@/lib/entities";
 import type { Series } from "@/lib/series";
 
@@ -97,6 +98,10 @@ type CodexHost = {
   /** Real admin (not 'view as reader'): shows the pencil on cards. */
   admin?: boolean;
   saveCards?: (next: CodexCards) => Promise<SyncResult & { cards?: CodexCards }>;
+  /** Staff: opens the shared ability-assignment dialog (seasons, ranks, sub-ability carry-over). */
+  assignAbility?: (ability: string) => boolean;
+  /** Real staff (effective roles: hidden in reader view): shows the Codex's archive assign button. */
+  staff?: boolean;
   /** Admin: change a character's base ability rank (1..5) on an existing archive row. */
   saveAbilityRank?: (codexName: string, ability: string, rank: number) => Promise<SyncResult>;
 };
@@ -284,6 +289,7 @@ export function CodexStage() {
   const visible = enabled && tab !== null;
   const { feed, settled } = useCodexFeed(enabled);
   const isAdmin = useIsAdmin();
+  const isStaff = useIsStaff();
   const cardsQ = useQuery({ ...codexCardsQuery, enabled });
   const cards = cardsQ.data;
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -693,6 +699,12 @@ export function CodexStage() {
       admin: isAdmin,
       saveCards,
       saveAbilityRank,
+      staff: isStaff,
+      assignAbility: (ability: string) => {
+        if (!isStaff || typeof ability !== "string" || !ability.trim()) return false;
+        openAbilityAssign({ ability });
+        return true;
+      },
       // Published Lovable addresses overlay an "Edit with Lovable" badge at the bottom right.
       // The editor preview (embedded, or an id-preview/preview host) has no badge, so the
       // dock stays at the bottom there instead of floating above an empty gap.
@@ -718,6 +730,7 @@ export function CodexStage() {
     isAdmin,
     saveCards,
     saveAbilityRank,
+    isStaff,
     layoutMode,
   ]);
   // The Codex mirrors the layout mode (html[data-layout] and its settings control).
@@ -827,6 +840,9 @@ export function CodexStage() {
           key={frameKey}
           ref={frameRef}
           title="SCU Codex"
+          // the Codex HUD's "Rotate / full screen" asks for real full screen + landscape lock
+          allow="fullscreen"
+          allowFullScreen
           src={`/codex/index.html#/${bootTab}`}
           className="codex-frame"
           onLoad={() => setLoaded(true)}

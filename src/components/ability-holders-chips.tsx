@@ -9,6 +9,10 @@ import {
 } from "@/lib/ability-rank";
 import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { useOptionalAbilityContext } from "@/context/AbilityContext";
+import { useQuery } from "@tanstack/react-query";
+import { seriesQuery } from "@/lib/series";
+import { compareSeason, refOf } from "@/lib/ability-assign";
+import { useTimelineOrder } from "@/lib/series-order";
 
 export function useAbilityHolderSummary(abilityKey: string) {
   const { holdersMap, canonNamesMap } = useAbilityHolders();
@@ -37,6 +41,8 @@ export function AbilityHoldersChips({
   const { entities, canonFallbacks, totalCount } = useAbilityHolderSummary(abilityKey);
   const ctx = useOptionalAbilityContext();
   const targetCanon = resolveAbilityAliasPure(abilityDef(abilityKey).key);
+  const { data: seriesList = [] } = useQuery(seriesQuery);
+  const seriesOrder = useTimelineOrder();
 
   if (totalCount === 0) {
     return compact ? null : (
@@ -75,6 +81,13 @@ export function AbilityHoldersChips({
               return lv > best ? lv : best;
             }, clampDbAbilityLevel(entityRows[0]!.level))
           : null;
+        // earliest placed season of this tie, so the ability page shows where it starts
+        const firstPlaced = entityRows
+          .filter((r) => r.series_id)
+          .sort((a, b) => compareSeason(refOf(a), refOf(b), seriesOrder))[0];
+        const since = firstPlaced
+          ? `${(seriesList.find((s) => s.id === firstPlaced.series_id)?.title ?? "Series").replace(/^The\s+/i, "")}${firstPlaced.season_number != null ? ` S${firstPlaced.season_number}` : ""}`
+          : null;
 
         return (
           <span
@@ -95,6 +108,15 @@ export function AbilityHoldersChips({
                 title={`Assigned mastery: ${ABILITY_RANK_META[highestRank].label}`}
               >
                 {ABILITY_RANK_META[highestRank].roman}
+              </span>
+            )}
+            {since && (
+              <span
+                className="border-l border-border/70 px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                title={`Held from ${since}`}
+                data-testid="holder-since"
+              >
+                from {since}
               </span>
             )}
           </span>

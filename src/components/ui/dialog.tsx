@@ -36,16 +36,26 @@ const DialogContent = React.forwardRef<
     /** Read-only dialogs (search, info, compare): Escape closes. Edit forms keep it blocked so a
      * stray key never drops unsaved work; their Close button stays the way out. */
     escapeCloses?: boolean;
+    /** Extra overlay classes (e.g. a higher z-index above the full-screen Codex stage). */
+    overlayClassName?: string;
   }
 >(
   (
-    { className, children, escapeCloses = false, onOpenAutoFocus, onCloseAutoFocus, ...props },
+    {
+      className,
+      children,
+      escapeCloses = false,
+      overlayClassName,
+      onOpenAutoFocus,
+      onCloseAutoFocus,
+      ...props
+    },
     ref,
   ) => {
     const returnFocus = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
     return (
       <DialogPortal>
-        <DialogOverlay />
+        <DialogOverlay className={overlayClassName} />
         <DialogPrimitive.Content
           ref={ref}
           className={cn(
