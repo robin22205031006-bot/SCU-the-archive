@@ -22,10 +22,11 @@ export function GenreThemeOverlay() {
 
   if (!isManga) return null;
 
+  // Phones pick genres from the header STYLE row; the floating pill covered page buttons there.
   return (
     <div
       data-genre-overlay="true"
-      className="fixed bottom-4 left-4 z-40 flex flex-col items-start gap-2"
+      className="fixed bottom-4 left-4 z-40 hidden flex-col items-start gap-2 md:flex"
     >
       {open && (
         <section

@@ -5,7 +5,6 @@ import { filterGrounded, normalize } from "./lore-merge";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { loreExtractionPrompt, loreJsonSchema, parseLoreExtraction } from "./lore-extraction";
-import { isSuperadminEmail } from "./roles";
 import {
   ALIAS_MAP,
   aliasesForCanonical,
@@ -17,19 +16,14 @@ import { executeSyncPlan } from "./lore-sync-exec";
 
 const kinds = ["character", "organization", "clan", "bloodline", "faction"] as const;
 
-async function assertAdmin(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  email?: string | null,
-) {
-  if (isSuperadminEmail(email)) return;
+/**
+ * Admin check through the persisted role only. The Superadmin gets a real `admin`
+ * row (signup trigger / ensureSuperadminAccess), so an unconfirmed JWT email claim
+ * never grants access.
+ */
+async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
   const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (error || !data) throw new Error("Only the admin can do this.");
-}
-
-function claimEmail(claims: unknown): string | null {
-  const email = (claims as { email?: unknown } | null | undefined)?.email;
-  return typeof email === "string" ? email : null;
 }
 
 /** Load custom runtime aliases from entity_name_aliases if the table exists. */
@@ -55,7 +49,7 @@ export const analyzeLore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ text: z.string().min(20).max(400_000) }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase, context.userId, claimEmail(context.claims));
+    await assertAdmin(context.supabase, context.userId);
     const [{ data: existing, error }, dynamicAliases] = await Promise.all([
       context.supabase.from("entities").select("name, kind, alias"),
       loadDynamicAliases(context.supabase),
@@ -170,7 +164,7 @@ export const applyLore = createServerFn({ method: "POST" })
   .inputValidator((d) => applySchema.parse(d))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    await assertAdmin(sb, context.userId, claimEmail(context.claims));
+    await assertAdmin(sb, context.userId);
     const src = data.filename;
     const dynamicAliases = await loadDynamicAliases(sb);
     const grounded = filterGrounded(data, data.source_text, (name) =>
@@ -286,7 +280,7 @@ export const syncLoreExport = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    await assertAdmin(sb, context.userId, claimEmail(context.claims));
+    await assertAdmin(sb, context.userId);
 
     const [archive, existingTimeline, dynamicAliases] = await Promise.all([
       sb.from("entities").select("id, name, alias, kind, status, category, locked_fields"),

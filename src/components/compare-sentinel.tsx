@@ -79,7 +79,7 @@ export function CompareSentinel({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent escapeCloses className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 font-display text-2xl">
             <GitCompareArrows className="h-5 w-5 text-accent" /> Compare Sentinel

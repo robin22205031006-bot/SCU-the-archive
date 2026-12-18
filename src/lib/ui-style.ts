@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 /** Reader-chosen interface style. "classic" = original cards, "nexus" = constellation UI. */
 export type UiStyle = "classic" | "nexus" | "minimal";
 export const UI_STYLES = [
-  { value: "classic", label: "Descrete" },
+  { value: "classic", label: "Classic" },
   { value: "nexus", label: "Nexus" },
   { value: "minimal", label: "Minimal" },
 ] as const;

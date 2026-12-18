@@ -153,8 +153,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 // Recovers from a white screen caused by an outdated cached copy after an update:
-// if app files fail to load, clear caches and reload once (at most every 60s).
-const STALE_RECOVERY = `(function(){var K="scu-stale-reload";function go(){try{var t=+sessionStorage.getItem(K)||0;if(Date.now()-t<60000)return;sessionStorage.setItem(K,String(Date.now()));}catch(e){}var done=function(){var u=new URL(location.href);u.searchParams.set("r",String(Date.now()));location.replace(u.toString());};try{var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(done,done);}catch(e){done();}}window.addEventListener("vite:preloadError",function(e){e.preventDefault();go();});window.addEventListener("error",function(e){var t=e.target;if(t&&(t.tagName==="SCRIPT"||t.tagName==="LINK")&&/\\/assets\\//.test(t.src||t.href||""))go();},true);window.addEventListener("unhandledrejection",function(e){var m=String(e.reason&&e.reason.message||e.reason||"");if(/dynamically imported module|Importing a module script failed|error loading dynamically/i.test(m))go();});setTimeout(function(){var b=document.body;if(b&&!b.innerText.trim()&&!document.querySelector("canvas,img,svg"))go();},12000);})();`;
+// if app files fail to load, clear caches and reload once (at most every 60s). Not while
+// offline: a lazy chunk that cannot download offline is not stale, and the reload would
+// replace the open archive with the browser's offline error page.
+const STALE_RECOVERY = `(function(){var K="scu-stale-reload";function go(){if(navigator.onLine===false)return;try{var t=+sessionStorage.getItem(K)||0;if(Date.now()-t<60000)return;sessionStorage.setItem(K,String(Date.now()));}catch(e){}var done=function(){var u=new URL(location.href);u.searchParams.set("r",String(Date.now()));location.replace(u.toString());};try{var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(done,done);}catch(e){done();}}window.addEventListener("vite:preloadError",function(e){e.preventDefault();go();});window.addEventListener("error",function(e){var t=e.target;if(t&&(t.tagName==="SCRIPT"||t.tagName==="LINK")&&/\\/assets\\//.test(t.src||t.href||""))go();},true);window.addEventListener("unhandledrejection",function(e){var m=String(e.reason&&e.reason.message||e.reason||"");if(/dynamically imported module|Importing a module script failed|error loading dynamically/i.test(m))go();});setTimeout(function(){var b=document.body;if(b&&!b.innerText.trim()&&!document.querySelector("canvas,img,svg"))go();},12000);})();`;
 
 // Google Fonts stylesheets are render-blocking by default. They ship with media="print"
 // so the page paints immediately, then switch to "all" once downloaded (display=swap).
@@ -224,6 +226,28 @@ function RootContent({ offline }: { offline: boolean }) {
                   : "ambient-bg"
         }`}
       >
+        {/* First tab stop in every style: jumps past the header and style controls. */}
+        {!codexCovers && (
+          <a
+            href="#main-content"
+            onClick={(e) => {
+              // Prefer the page's own <main> (some pages draw their own header inside the outlet).
+              const target =
+                document.querySelector<HTMLElement>("#main-content main") ??
+                document.getElementById("main-content");
+              if (!target) return;
+              e.preventDefault();
+              if (!target.hasAttribute("tabindex")) {
+                target.setAttribute("tabindex", "-1");
+                target.style.outline = "none";
+              }
+              target.focus();
+            }}
+            className="sr-only z-[100] rounded-md bg-background px-4 py-2 text-sm font-medium text-foreground shadow-lg ring-2 ring-ring focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+          >
+            Skip to content
+          </a>
+        )}
         {mode === "classic" && <AmbientField />}
         <Suspense fallback={null}>
           {mode === "classic" && <PlexusWallpaper />}
@@ -267,6 +291,9 @@ function RootContent({ offline }: { offline: boolean }) {
         )}
         <div
           ref={pageContainerRef}
+          id="main-content"
+          tabIndex={-1}
+          style={{ outline: "none" }}
           data-classic-page={mode === "classic" ? pageSlug : undefined}
           data-minimal-page={isMinimal ? pageSlug : undefined}
           data-nexus-page={mode === "nexus" ? pageSlug : undefined}

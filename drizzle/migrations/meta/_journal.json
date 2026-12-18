@@ -162,6 +162,13 @@
       "when": 1797575787312,
       "tag": "0022_sync_check_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797579387312,
+      "tag": "0023_security_hardening",
+      "breakpoints": true
     }
   ]
 }

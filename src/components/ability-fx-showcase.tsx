@@ -233,7 +233,10 @@ export function AbilityFxShowcase({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[min(96vw,44rem)] max-w-none overflow-y-auto border-accent/40 bg-background/95 p-4 sm:p-6">
+      <DialogContent
+        escapeCloses
+        className="max-h-[92dvh] w-[min(96vw,44rem)] max-w-none overflow-y-auto border-accent/40 bg-background/95 p-4 sm:p-6"
+      >
         <DialogTitle className="flex flex-wrap items-center gap-2.5 text-xl">
           <AbilityRankEmblem
             ability={def.key}

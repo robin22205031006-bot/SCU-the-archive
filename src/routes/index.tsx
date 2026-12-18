@@ -43,7 +43,7 @@ function SeriesSection() {
           </div>
         }
       >
-        <LazySeriesPage />
+        <LazySeriesPage embedded />
       </Suspense>
     </SectionBoundary>
   );
@@ -173,7 +173,10 @@ function Index() {
         </section>
 
         {/* embedded Series page: drop its own page gutter so it lines up with the plates */}
-        <MotionSection delay={0.08} className="mt-8 [&_main]:max-w-none [&_main]:px-0">
+        <MotionSection
+          delay={0.08}
+          className="mt-8 [&_.series-embedded]:max-w-none [&_.series-embedded]:px-0"
+        >
           <SeriesSection />
         </MotionSection>
 

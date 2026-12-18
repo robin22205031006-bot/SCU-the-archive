@@ -68,10 +68,17 @@ function SeasonPage() {
   const series = allSeries.find((s) => s.id === seriesId);
   if (!series)
     return (
-      <main className="mx-auto max-w-4xl px-4 pb-24 pt-28">
-        <p className="text-sm text-muted-foreground">Series not found.</p>
-        <Link to="/archive" className="text-accent">
-          Back to Archive
+      <main className="mx-auto grid max-w-md place-items-center gap-3 px-4 pb-24 pt-40 text-center">
+        <h1 className="font-display text-2xl">Series not found</h1>
+        <p className="text-sm text-muted-foreground">
+          This link points to a series the archive doesn't have. It may have been renamed or
+          removed.
+        </p>
+        <Link
+          to="/series"
+          className="mt-2 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground"
+        >
+          Browse series
         </Link>
       </main>
     );

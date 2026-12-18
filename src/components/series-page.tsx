@@ -722,7 +722,8 @@ const SeriesCard = memo(function SeriesCard({
   );
 });
 
-export function SeriesPage() {
+/** `embedded` renders it as a section of another page (Home): no second main landmark or h1. */
+export function SeriesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { isMinimal, motionActive } = useAppMotion();
   const isManga = useIsManga();
   const uiStyle = useUiStyle();
@@ -800,8 +801,9 @@ export function SeriesPage() {
 
   return (
     <MotionPage
-      as="main"
-      className={`mx-auto w-full max-w-5xl px-4 pb-24 sm:px-5 ${isManga ? "pt-6" : "pt-28"}`}
+      as={embedded ? "section" : "main"}
+      aria-label={embedded ? "Series" : undefined}
+      className={`${embedded ? "series-embedded " : ""}mx-auto w-full max-w-5xl px-4 pb-24 sm:px-5 ${isManga ? "pt-6" : "pt-28"}`}
       style={sectionStyle}
     >
       {isManga ? (
@@ -812,6 +814,7 @@ export function SeriesPage() {
             title="Series"
             subtitle="Serialized story arcs and volume indices — track who lived, vanished, or stood at center stage."
             stamp="連載"
+            headingLevel={embedded ? 2 : 1}
             actions={<SpoilerToggle scope="series" />}
           />
           <StaffSeriesManager />
@@ -819,7 +822,11 @@ export function SeriesPage() {
       ) : (
         <MotionSection as="header" className="mb-8">
           <p className="text-[11px] uppercase tracking-[0.25em] text-accent">Archive</p>
-          <h1 className="mt-2 text-5xl font-medium glow-text">Series</h1>
+          {embedded ? (
+            <h2 className="mt-2 text-5xl font-medium glow-text">Series</h2>
+          ) : (
+            <h1 className="mt-2 text-5xl font-medium glow-text">Series</h1>
+          )}
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
             Story arcs and sagas — who lived, died, or vanished in each.
           </p>

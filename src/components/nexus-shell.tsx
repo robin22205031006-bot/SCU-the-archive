@@ -5,6 +5,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useNexusMotion } from "@/hooks/use-nexus-motion";
+import { useEscapeClose } from "@/hooks/use-escape-close";
 import { Compass, LogIn, Palette, X, User, Sparkles } from "lucide-react";
 import { useIsStaff } from "@/hooks/use-admin";
 import { useOptionalAuth } from "@/context/AuthContext";
@@ -39,6 +40,8 @@ export function NexusChrome() {
   const anime = useNexusSymbolSettings().anime ?? false;
   const { triggerNavigation: playSnap, triggerClick: playClick } = useUIFeedback({ mode: "nexus" });
   const [open, setOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  useEscapeClose(open, () => setOpen(false), menuButtonRef);
   const [themeOpen, setThemeOpen] = useState(false);
   const { data: visibility } = useQuery({
     queryKey: ["app-settings", "nav_visibility"],
@@ -102,6 +105,7 @@ export function NexusChrome() {
           <Button
             variant="ghost"
             size="icon"
+            ref={menuButtonRef}
             aria-label="Nexus navigation"
             aria-expanded={open}
             onClick={(e) => {

@@ -303,7 +303,7 @@ export function NexusDossier({
       reducedMotion={moving ? "user" : "always"}
       transition={{ duration: moving ? 0.7 : 0, ease: EASE }}
     >
-      <div
+      <main
         data-role={roleTone}
         data-nx-status={nexusStatusTone(status)}
         className="nexus-dossier relative min-h-dvh overflow-x-hidden bg-background text-foreground"
@@ -1103,7 +1103,7 @@ export function NexusDossier({
             }}
           />
         )}
-      </div>
+      </main>
     </MotionConfig>
   );
 }
