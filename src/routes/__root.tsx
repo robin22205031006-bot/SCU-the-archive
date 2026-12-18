@@ -21,7 +21,12 @@ import { SiteNav } from "@/components/site-nav";
 import { UniversalSearch } from "@/components/universal-search";
 import { recordVisit } from "@/lib/recent-visits";
 import { applyReadingMode, readReadingMode } from "@/lib/reading-mode";
-import { LAYOUT_KEY, PHONE_FRAME_NAME, PC_VIEWPORT_WIDTH } from "@/lib/layout-mode";
+import {
+  DEFAULT_VIEWPORT,
+  LAYOUT_KEY,
+  PHONE_FRAME_NAME,
+  PC_VIEWPORT_WIDTH,
+} from "@/lib/layout-mode";
 import { useLayoutMode, usePhoneFrame } from "@/hooks/use-layout-mode";
 import { LayoutModeEffects, PhoneLayoutFrame } from "@/components/layout-frame";
 import { FloatingNav } from "@/components/floating-nav";
@@ -96,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "viewport", content: DEFAULT_VIEWPORT },
       { title: "SCU - The Archive" },
       {
         name: "description",
@@ -155,8 +160,9 @@ const STALE_RECOVERY = `(function(){var K="scu-stale-reload";function go(){try{v
 // so the page paints immediately, then switch to "all" once downloaded (display=swap).
 const ASYNC_FONTS = `(function(){document.querySelectorAll("link[data-async-font]").forEach(function(l){function s(){l.media="all"}if(l.sheet)s();else l.addEventListener("load",s,{once:true})})})();`;
 
-// Layout mode before first paint: PC widens the viewport so a phone renders the desktop layout.
-const LAYOUT_EARLY = `(function(){try{var m=localStorage.getItem(${JSON.stringify(LAYOUT_KEY)});if(m!=="pc"&&m!=="phone")return;document.documentElement.setAttribute("data-layout",m);if(m==="pc"&&window.name!==${JSON.stringify(PHONE_FRAME_NAME)}){document.querySelectorAll('meta[name="viewport"]').forEach(function(v){v.setAttribute("content","width=${PC_VIEWPORT_WIDTH}, viewport-fit=cover");});}}catch(e){}})();`;
+// Layout mode before first paint: PC widens the viewport so a phone renders the desktop layout;
+// every other mode restores the device-width viewport (a phone always fits its own screen).
+const LAYOUT_EARLY = `(function(){try{var m=null;try{m=localStorage.getItem(${JSON.stringify(LAYOUT_KEY)});}catch(e){}var h=document.documentElement;if(m==="pc"||m==="phone")h.setAttribute("data-layout",m);else h.removeAttribute("data-layout");if(window.name===${JSON.stringify(PHONE_FRAME_NAME)})return;var c=m==="pc"?"width=${PC_VIEWPORT_WIDTH}, viewport-fit=cover":${JSON.stringify(DEFAULT_VIEWPORT)};document.querySelectorAll('meta[name="viewport"]').forEach(function(v){if(v.getAttribute("content")!==c)v.setAttribute("content",c);});}catch(e){}})();`;
 
 const PRE_THEME_STYLE =
   "html:not([data-theme]),html:not([data-theme]) body{background-color:#020408;color-scheme:dark}";
