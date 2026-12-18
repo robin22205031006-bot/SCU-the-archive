@@ -15,7 +15,8 @@ function preload() {
 export function ThemeDrawer({
   open,
   onOpenChange,
-}: { open?: boolean; onOpenChange?: (o: boolean) => void } = {}) {
+  triggerClassName = "",
+}: { open?: boolean; onOpenChange?: (o: boolean) => void; triggerClassName?: string } = {}) {
   const [localOpen, setLocalOpen] = useState(false);
   const controlled = open !== undefined;
   const isOpen = controlled ? open : localOpen;
@@ -36,7 +37,7 @@ export function ThemeDrawer({
         onClick={() => setOpen(true)}
         onPointerEnter={preload}
         onFocus={preload}
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-accent hover:glow-ring"
+        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-accent hover:glow-ring ${triggerClassName}`}
       >
         <Palette className="h-3.5 w-3.5" />
       </button>

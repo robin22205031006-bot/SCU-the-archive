@@ -159,7 +159,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
       {!hud && !hideHeader && (
         <header
           data-manga-header
-          className={`manga-masthead sticky top-0 z-40 transition-colors duration-300 ${
+          className={`manga-masthead scu-hdr sticky top-0 z-40 transition-colors duration-300 ${
             isFantasy
               ? "fantasy-scroll-banner mx-auto border-b-2 border-[#c5a869] text-[#15221b]"
               : "border-b-2 border-border bg-card text-foreground"
@@ -253,7 +253,8 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
             {/* Compact utility stamps */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <HeaderUiModeSelect variant="manga" />
-              <LayoutModeSelect variant="manga" />
+              {/* Below 400px the layout choice lives in the Appearance drawer. */}
+              <LayoutModeSelect variant="manga" className="max-[400px]:hidden" />
               <HeaderThemeSelect variant="manga" className="hidden sm:inline-flex" />
               <button
                 type="button"
@@ -301,7 +302,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
                   onClick={(e) => playClick(e)}
                   aria-label="Profile"
                   title="Reader Profile"
-                  className={`manga-ink-btn inline-flex items-center gap-1 border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                  className={`manga-ink-btn inline-flex items-center pointer-coarse:min-h-9 gap-1 border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
                     pathname === "/profile"
                       ? "border-[#c5a869] bg-foreground text-background"
                       : isFantasy
@@ -318,7 +319,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
                   onClick={(e) => playClick(e)}
                   aria-label="Sign in"
                   title="Sign in"
-                  className={`manga-ink-btn inline-flex shrink-0 items-center gap-1 whitespace-nowrap border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider sm:px-2.5 ${
+                  className={`manga-ink-btn inline-flex shrink-0 pointer-coarse:min-h-9 items-center gap-1 whitespace-nowrap border px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider sm:px-2.5 ${
                     isFantasy
                       ? "border-[#c5a869] bg-[#15221b] text-[#5ce1b8] hover:bg-[#2e5a52]"
                       : "border-primary bg-primary text-primary-foreground hover:opacity-90"

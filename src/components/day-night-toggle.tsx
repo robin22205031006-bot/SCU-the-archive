@@ -15,9 +15,17 @@ export function DayNightToggle() {
         playClick(e);
         setDark(!dark);
       }}
-      className="relative h-7 w-14 shrink-0 overflow-hidden rounded-full border"
+      // Fixed 52x28 box (36px tall in touch headers); the art is clipped to the pill with
+      // clip-path as well as overflow, because iOS Safari lets composited layers escape a
+      // rounded overflow box.
+      className="relative isolate h-[28px] w-[52px] shrink-0 overflow-hidden rounded-full border [clip-path:inset(0_round_9999px)]"
     >
-      <svg viewBox="0 0 56 28" className="absolute inset-0 h-full w-full" aria-hidden>
+      <svg
+        viewBox="0 0 56 28"
+        preserveAspectRatio="xMidYMid slice"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        aria-hidden
+      >
         <defs>
           <linearGradient id="dn-day" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#f6a46b" />
@@ -44,12 +52,14 @@ export function DayNightToggle() {
           <path d="M0 25 Q14 21 28 24 T56 24 V28 H0Z" fill="#241a2a" />
         </g>
       </svg>
+      {/* Knob: 22px, 2px inset; slides by transform only (52 - 22 - 2*2 - 2px border = 24px). */}
       <span
-        className="absolute top-0.5 grid h-5.5 w-5.5 place-items-center rounded-full shadow-md transition-all duration-500"
+        aria-hidden
+        className="pointer-events-none absolute left-[2px] top-1/2 grid place-items-center rounded-full shadow-md transition-[transform,background-color] duration-500 motion-reduce:transition-none"
         style={{
-          left: dark ? "calc(100% - 1.5rem)" : "0.125rem",
           width: 22,
           height: 22,
+          transform: `translate(${dark ? 24 : 0}px, -50%)`,
           background: dark ? "#e8e6f0" : "#ffd36b",
         }}
       >

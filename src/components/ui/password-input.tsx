@@ -20,12 +20,14 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
       onShowPasswordChange?.(next);
     };
 
+    // The eye sits inside the field: the input keeps its own (per-style) border, background,
+    // radius and focus ring (shown while either part has focus), and reserves room on the right so text never runs under the button.
     return (
-      <div className="relative flex w-full items-center">
+      <div className="relative w-full min-w-0 [&:has(>button:focus-visible)>input]:ring-1 [&:has(>button:focus-visible)>input]:ring-ring">
         <Input
           ref={ref}
           type={isVisible ? "text" : "password"}
-          className={cn("pr-20", className)}
+          className={cn("pr-11", className)}
           {...props}
         />
         <button
@@ -33,11 +35,12 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
           onClick={toggle}
           aria-pressed={isVisible}
           aria-label={isVisible ? "Turn show password mode off" : "Turn show password mode on"}
+          title={isVisible ? "Hide password" : "Show password"}
           data-testid="password-visibility-toggle"
-          className="absolute right-1.5 inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/85 px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="scu-field-btn absolute inset-y-px right-px grid w-10 place-items-center rounded-r-md bg-transparent text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
         >
-          {isVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-          <span>{isVisible ? "On" : "Off"}</span>
+          {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          <span className="sr-only">{isVisible ? "On" : "Off"}</span>
         </button>
       </div>
     );

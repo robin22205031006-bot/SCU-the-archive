@@ -754,6 +754,26 @@ canvas {
   }
 }
 
+/* Header controls (.scu-hdr: SiteNav pill, Nexus command bar, Manga masthead) stay 36px on
+   touch screens instead of the 44px above, so every style's header fits a 320px phone.
+   Buttons embedded in a field (.scu-field-btn, the password eye) follow the field's height. */
+@media (pointer: coarse) {
+  .scu-hdr button,
+  .scu-hdr [role="button"],
+  .scu-hdr button[class*="h-7"],
+  .scu-hdr button[class*="h-8"] {
+    min-height: 2.25rem;
+  }
+  .scu-hdr button[class*="h-7"],
+  .scu-hdr button[class*="h-8"] {
+    min-width: 2.25rem;
+  }
+  button.scu-field-btn {
+    min-height: 0;
+    min-width: 0;
+  }
+}
+
 /* Prevent iOS input zoom + safe-area padding for notched devices */
 input,
 textarea,
