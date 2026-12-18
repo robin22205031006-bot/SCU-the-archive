@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -29,6 +29,10 @@ import { AdminUiToggles } from "@/components/admin-ui-toggles";
 import { AdminAuditLog } from "@/components/admin-audit-log";
 import { AdminSpoilers } from "@/components/admin-spoilers";
 import { MotionPage, MotionSection } from "@/components/app-motion";
+
+const AdminSyncCheck = lazy(() =>
+  import("@/components/admin-sync-check").then((m) => ({ default: m.AdminSyncCheck })),
+);
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -270,6 +274,17 @@ function Admin() {
         defaultOpen={typeof window !== "undefined" && window.location.hash === "#spoilers"}
       >
         <AdminSpoilers />
+      </AdminAccordion>
+
+      <AdminAccordion
+        title="Sync check: why styles differ"
+        defaultOpen={typeof window !== "undefined" && window.location.hash === "#sync-check"}
+      >
+        <Suspense
+          fallback={<p className="text-sm text-muted-foreground">Loading the sync check…</p>}
+        >
+          <AdminSyncCheck />
+        </Suspense>
       </AdminAccordion>
 
       <AdminAccordion title="Members Management">
