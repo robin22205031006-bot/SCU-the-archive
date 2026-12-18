@@ -912,7 +912,10 @@ export function ArsenalIsolatedView({
             Relic & Weapon Vault ({filtered.length})
           </h3>
           <div className="relative w-full sm:w-60">
-            <Search className="absolute left-2.5 top-2.5 size-3.5 text-muted-foreground" />
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute z-10 left-2.5 top-2.5 size-3.5 text-muted-foreground"
+            />
             <Input
               value={search}
               onChange={(e) => {

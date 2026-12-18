@@ -255,7 +255,7 @@ export function NexusView({
         }}
       />
       <div className="relative mb-5 flex flex-wrap items-end gap-3">
-        <label className="grid min-w-0 flex-1 gap-1 text-xs">
+        <label className="grid min-w-[8.5rem] flex-1 gap-1 text-xs">
           Series
           <select
             aria-label="Character series"
@@ -281,7 +281,7 @@ export function NexusView({
             ))}
           </select>
         </label>
-        <label className="grid min-w-0 flex-1 gap-1 text-xs">
+        <label className="grid min-w-[8.5rem] flex-1 gap-1 text-xs">
           Season
           <select
             aria-label="Character season"
@@ -395,7 +395,10 @@ export function NexusView({
                 <ArrowLeft className="h-3.5 w-3.5" /> Back
               </button>
               <div className="relative ml-auto w-full max-w-xs sm:w-60">
-                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-nexus-muted" />
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute z-10 left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-nexus-muted"
+                />
                 <input
                   value={q}
                   onChange={(ev) => setQ(ev.target.value)}
