@@ -50,20 +50,24 @@ export function HeaderUiModeSelect({
 
   const triggerClass =
     variant === "nexus"
-      ? "scu-tactile h-7 w-auto min-w-[88px] shrink-0 gap-1.5 whitespace-nowrap rounded-full border-cyan-400/35 bg-slate-900/75 px-2.5 text-[11px] font-medium text-cyan-200 hover:border-cyan-300/60"
+      ? "scu-tactile h-7 w-auto min-w-[88px] shrink-0 max-[400px]:min-w-0 gap-1.5 whitespace-nowrap rounded-full border-cyan-400/35 bg-slate-900/75 px-2.5 text-[11px] font-medium text-cyan-200 hover:border-cyan-300/60"
       : variant === "manga"
-        ? "scu-tactile h-7 w-auto min-w-[84px] shrink-0 gap-1.5 whitespace-nowrap rounded-none border border-border bg-background px-2 font-mono text-[10px] font-bold uppercase tracking-wider text-foreground hover:border-primary"
-        : "scu-tactile h-7 w-auto min-w-[88px] shrink-0 gap-1.5 whitespace-nowrap rounded-full border-border/70 bg-secondary/70 px-2.5 text-[11px] font-medium text-foreground";
+        ? "scu-tactile h-7 w-auto min-w-[84px] shrink-0 max-[400px]:min-w-0 gap-1.5 whitespace-nowrap rounded-none border border-border bg-background px-2 font-mono text-[10px] font-bold uppercase tracking-wider text-foreground hover:border-primary"
+        : "scu-tactile h-7 w-auto min-w-[88px] shrink-0 max-[400px]:min-w-0 gap-1.5 whitespace-nowrap rounded-full border-border/70 bg-secondary/70 px-2.5 text-[11px] font-medium text-foreground";
 
   return (
     <Select value={activeMode} onValueChange={handleSelect}>
       <SelectTrigger
         aria-label="Switch UI style"
+        title={`UI style: ${SHORT_UI_LABELS[activeMode]}`}
         data-testid="header-ui-mode-select"
         className={`${triggerClass} ${className}`}
       >
         <LayoutTemplate className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
-        <SelectValue placeholder="UI">{SHORT_UI_LABELS[activeMode]}</SelectValue>
+        {/* Icon-only below 400px so headers fit small phones; the name stays for screen readers. */}
+        <span className="max-[400px]:sr-only">
+          <SelectValue placeholder="UI">{SHORT_UI_LABELS[activeMode]}</SelectValue>
+        </span>
       </SelectTrigger>
       <SelectContent align="end">
         <SelectGroup>

@@ -82,16 +82,17 @@ export function NexusChrome() {
       <NexusFxLayer>{null}</NexusFxLayer>
       {!hud && (
         <header
-          className={`nexus-command fixed z-40 flex items-center gap-2 rounded-2xl border border-cyan-400/35 bg-slate-950/90 p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl ${pathname === "/character" ? "bottom-4 right-4" : "left-4 right-4 top-4"}`}
+          className={`nexus-command scu-hdr fixed z-40 flex min-w-0 items-center gap-1.5 sm:gap-2 rounded-2xl border border-cyan-400/35 bg-slate-950/90 p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl ${pathname === "/character" ? "bottom-4 right-4" : "left-4 right-4 top-4"}`}
         >
           {pathname !== "/character" && (
             <Link
               to="/"
               onClick={(e) => playClick(e)}
-              className="mr-auto flex items-center gap-2 font-mono text-xs tracking-widest text-cyan-300 transition-colors hover:text-amber-300"
+              aria-label="SCU Nexus home"
+              className="mr-auto flex min-w-0 items-center gap-2 font-mono text-xs tracking-widest text-cyan-300 transition-colors hover:text-amber-300"
             >
-              <Compass className="h-5 w-5 animate-[spin_25s_linear_infinite]" />
-              <span>SCU / NEXUS</span>
+              <Compass className="h-5 w-5 shrink-0 animate-[spin_25s_linear_infinite]" />
+              <span className="hidden truncate sm:inline">SCU / NEXUS</span>
               <span
                 aria-hidden="true"
                 className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]"
@@ -113,8 +114,10 @@ export function NexusChrome() {
             {open ? <X /> : <Compass />}
           </Button>
           <HeaderUiModeSelect variant="nexus" />
-          <LayoutModeSelect variant="nexus" />
-          <HeaderThemeSelect variant="nexus" />
+          {/* Below 400px the layout select lives in the Nexus menu; below sm the visual theme
+              select lives in the Appearance drawer (palette). */}
+          <LayoutModeSelect variant="nexus" className="max-[400px]:hidden" />
+          <HeaderThemeSelect variant="nexus" className="hidden sm:inline-flex" />
           <Button
             variant="ghost"
             size="icon"
@@ -163,11 +166,11 @@ export function NexusChrome() {
               asChild
               variant="outline"
               size="sm"
-              className="border-cyan-400/45 bg-cyan-500/10 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 hover:text-white"
+              className="shrink-0 border-cyan-400/45 bg-cyan-500/10 px-2 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 hover:text-white sm:px-3"
             >
               <Link to="/auth" aria-label="Sign in" title="Sign in" onClick={(e) => playClick(e)}>
                 <LogIn className="h-3.5 w-3.5" />
-                <span>Sign in</span>
+                <span className="hidden min-[360px]:inline">Sign in</span>
               </Link>
             </Button>
           )}

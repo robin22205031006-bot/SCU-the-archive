@@ -11,6 +11,8 @@ type Tool = {
   icon: ComponentType<{ className?: string }>;
   onClick: () => void;
   on?: boolean;
+  /** Close the menu first (for tools that open their own panel). */
+  closeMenu?: boolean;
 };
 type Item = { to: string; label: string; icon: ComponentType<{ className?: string }> };
 
@@ -83,6 +85,7 @@ export function MobileMenu({
                 key={t.label}
                 onClick={(e) => {
                   playClick(e);
+                  if (t.closeMenu) setOpen(false);
                   t.onClick();
                 }}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:text-foreground ${t.on ? "text-accent" : "text-muted-foreground"}`}

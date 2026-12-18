@@ -16,6 +16,7 @@ import {
   MessagesSquare,
   Music,
   Network,
+  Palette,
   Shield,
   Sparkles,
   User,
@@ -131,6 +132,7 @@ export function SiteNav() {
     }
   };
   const { zoom } = useAppearance();
+  const [themeOpen, setThemeOpen] = useState(false);
   const qc = useQueryClient();
   const nav = useNavigate();
   const { pathname } = useLocation();
@@ -247,8 +249,10 @@ export function SiteNav() {
       className={`fixed inset-x-0 top-3 z-40 flex flex-col items-center gap-1.5 px-2 ${autoHidden || hudMode ? "pointer-events-none" : ""}`}
       aria-hidden={autoHidden || hudMode ? true : undefined}
     >
-      <div className="glass glow-ring flex w-full max-w-full md:w-auto items-center gap-0.5 rounded-full px-1.5 py-1.5">
-        <div className="relative flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none]">
+      {/* scu-hdr: compact 36px touch controls. Below sm the tab strip gives way to the menu (it had
+          no room left on phones); below 400px the layout select and Appearance move into the menu. */}
+      <div className="scu-hdr glass glow-ring flex w-full max-w-full min-w-0 md:w-auto items-center justify-between gap-0.5 rounded-full px-1.5 py-1 sm:justify-start sm:py-1.5">
+        <div className="relative hidden min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] sm:flex">
           <span
             className={`absolute inset-y-0 left-0 origin-left rounded-full bg-secondary will-change-transform ${
               motionActive
@@ -284,7 +288,7 @@ export function SiteNav() {
             );
           })}
         </div>
-        <span className="mx-1 h-4 w-px shrink-0 bg-border" />
+        <span className="mx-1 hidden h-4 w-px shrink-0 bg-border sm:block" />
         <MobileMenu
           main={tabs.map((t) => ({ to: t.to, label: t.label, icon: ICONS[t.icon] }))}
           extra={[
@@ -312,6 +316,12 @@ export function SiteNav() {
               onClick: toggleAmbient,
               on: ambient,
             },
+            {
+              label: "Appearance",
+              icon: Palette,
+              onClick: () => setThemeOpen(true),
+              closeMenu: true,
+            },
           ]}
         />
         <Link
@@ -325,9 +335,13 @@ export function SiteNav() {
         </Link>
         <UniversalSearch />
         <HeaderUiModeSelect />
-        <LayoutModeSelect />
+        <LayoutModeSelect className="max-[400px]:hidden" />
         <HeaderThemeSelect className="hidden sm:inline-flex" />
-        <ThemeDrawer />
+        <ThemeDrawer
+          open={themeOpen}
+          onOpenChange={setThemeOpen}
+          triggerClassName="max-[400px]:hidden"
+        />
         <button
           aria-label="Zoom out text"
           onClick={(e) => {
@@ -408,7 +422,7 @@ export function SiteNav() {
           <Link
             to="/auth"
             onClick={(e) => playClick(e)}
-            className="whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+            className="shrink-0 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
           >
             Sign in
           </Link>
