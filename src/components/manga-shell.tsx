@@ -77,6 +77,12 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
   const isFantasy = activeGenre === "fantasy";
   const motionActive = enabled && !themeCtx?.isMinimal;
 
+  // The manga dossier/cast spreads load lazily so other styles never download them; start the
+  // fetch as soon as the Manga chrome mounts so manga pages do not wait on it.
+  useEffect(() => {
+    void import("@/components/manga-view").catch(() => {});
+  }, []);
+
   const activeMeta = getGenreThemeMeta(activeGenre);
   const { triggerInteractionSfx } = useMangaSfx();
   const { triggerNavigation: playSnap, triggerClick: playClick, triggerFeedback } = useUIFeedback();

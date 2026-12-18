@@ -2,7 +2,9 @@ import { isCanonOnlyId } from "@/lib/story-dataset";
 import { seasonJourneyRows } from "@/lib/journey";
 import { JourneyLine } from "@/components/journey-line";
 import {
+  lazy,
   memo,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -95,7 +97,7 @@ import { StatusTooltip } from "@/components/status-tooltip";
 import { StatusHistoryTimeline } from "@/components/status-history-timeline";
 import { Character3dFrame } from "@/components/character-3d-frame";
 import { useIsManga } from "@/hooks/use-ui-mode";
-import { MangaEntitySpread } from "./manga-view";
+import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import { MangaPanel } from "./manga-primitives";
 import { GroupGenreEmblem } from "@/components/group-emblem";
 import { RoleEmblemStrip, RoleMultiPicker } from "@/components/role-emblem";
@@ -125,6 +127,19 @@ import {
   useLoreBreadcrumbParent,
   type LoreBreadcrumbSegment,
 } from "@/components/lore-breadcrumb";
+
+// Manga-only layout (~200 KB); other styles never download it.
+const MangaEntitySpread = lazy(() =>
+  import("./manga-view").then((m) => ({ default: m.MangaEntitySpread })),
+);
+// The spreads render their own <main>, so the placeholder keeps that landmark while loading.
+function MangaSpreadFallback() {
+  return (
+    <main>
+      <ArchiveSkeleton />
+    </main>
+  );
+}
 
 const statusClass: Record<string, string> = {
   Alive: "text-status-alive",
@@ -2134,138 +2149,140 @@ export function EntitySection({
     <>
       {isManga ? (
         <div style={sectionStyle}>
-          <MangaEntitySpread
-            entities={list}
-            kind={kinds[0] ?? "character"}
-            chapter={view === "characters" ? "CH. 02 // DOSSIERS" : "CH. 12 // FACTIONS"}
-            title={title}
-            subtitle={subtitle}
-            loading={isLoading}
-            isAdmin={isAdmin}
-            breadcrumbSlot={
-              showEntityBreadcrumb || view === "characters" ? (
-                <>
-                  {showEntityBreadcrumb && <LoreBreadcrumb segments={entityBreadcrumbSegments} />}
-                  {view === "characters" && (
-                    <CastGroupChips value={castGroup} onChange={setCastGroup} className="my-3" />
-                  )}
-                </>
-              ) : undefined
-            }
-            onSelect={(e) => {
-              if (e.kind === "character") {
-                void nav({
-                  to: "/character",
-                  search: {
-                    e: e.id,
-                    ...(rosterSeriesId ? { series: rosterSeriesId, season: rosterSeason } : {}),
-                  },
-                });
-              } else {
-                setOpen({ id: e.id, rect: null });
+          <Suspense fallback={<MangaSpreadFallback />}>
+            <MangaEntitySpread
+              entities={list}
+              kind={kinds[0] ?? "character"}
+              chapter={view === "characters" ? "CH. 02 // DOSSIERS" : "CH. 12 // FACTIONS"}
+              title={title}
+              subtitle={subtitle}
+              loading={isLoading}
+              isAdmin={isAdmin}
+              breadcrumbSlot={
+                showEntityBreadcrumb || view === "characters" ? (
+                  <>
+                    {showEntityBreadcrumb && <LoreBreadcrumb segments={entityBreadcrumbSegments} />}
+                    {view === "characters" && (
+                      <CastGroupChips value={castGroup} onChange={setCastGroup} className="my-3" />
+                    )}
+                  </>
+                ) : undefined
               }
-            }}
-            onAdd={() => setEditing(null)}
-            onEdit={(e) => setEditing(e)}
-            onDelete={(e) => setDeleting(e)}
-            onMerge={(e) => setMerging(e)}
-            compareIds={view === "characters" ? compareIds : undefined}
-            onToggleCompare={view === "characters" ? toggleCompare : undefined}
-            onOpenCompare={() => setCompareOpen(true)}
-            search={q}
-            onSearchChange={setQ}
-            spoilerScope={view === "characters" ? "characters" : "archive"}
-            spotlightBanner={
-              view === "characters" ? (
-                <MangaPanel
-                  caption="ARCHIVE EDITION & EDITION STYLE // 書式設定"
-                  badge={`${total} ${countWord.toUpperCase()}`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        {["all", ...allCategories].map((k) => (
-                          <button
-                            key={k}
-                            type="button"
-                            onClick={() => setCat(k)}
-                            className={`border-2 border-foreground px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
-                              cat === k
-                                ? "bg-foreground text-background"
-                                : "bg-background text-foreground hover:bg-secondary"
-                            }`}
-                          >
-                            {k === "all" ? "ALL ROLES" : k}
-                          </button>
-                        ))}
+              onSelect={(e) => {
+                if (e.kind === "character") {
+                  void nav({
+                    to: "/character",
+                    search: {
+                      e: e.id,
+                      ...(rosterSeriesId ? { series: rosterSeriesId, season: rosterSeason } : {}),
+                    },
+                  });
+                } else {
+                  setOpen({ id: e.id, rect: null });
+                }
+              }}
+              onAdd={() => setEditing(null)}
+              onEdit={(e) => setEditing(e)}
+              onDelete={(e) => setDeleting(e)}
+              onMerge={(e) => setMerging(e)}
+              compareIds={view === "characters" ? compareIds : undefined}
+              onToggleCompare={view === "characters" ? toggleCompare : undefined}
+              onOpenCompare={() => setCompareOpen(true)}
+              search={q}
+              onSearchChange={setQ}
+              spoilerScope={view === "characters" ? "characters" : "archive"}
+              spotlightBanner={
+                view === "characters" ? (
+                  <MangaPanel
+                    caption="ARCHIVE EDITION & EDITION STYLE // 書式設定"
+                    badge={`${total} ${countWord.toUpperCase()}`}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          {["all", ...allCategories].map((k) => (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => setCat(k)}
+                              className={`border-2 border-foreground px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
+                                cat === k
+                                  ? "bg-foreground text-background"
+                                  : "bg-background text-foreground hover:bg-secondary"
+                              }`}
+                            >
+                              {k === "all" ? "ALL ROLES" : k}
+                            </button>
+                          ))}
+                        </div>
+                        <div role="group" aria-label="Interface style">
+                          <UiStylePicker />
+                        </div>
                       </div>
-                      <div role="group" aria-label="Interface style">
-                        <UiStylePicker />
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 border-t border-foreground/20 pt-2 font-mono text-[11px]">
-                      <select
-                        aria-label="Manga series roster filter"
-                        value={rosterSeriesId}
-                        onChange={(ev) => {
-                          setRosterSeriesId(ev.target.value);
-                          setRosterSeason(1);
-                        }}
-                        className="h-8 border-2 border-foreground bg-background px-2"
-                      >
-                        <option value="">ALL SERIES ROSTER</option>
-                        {allSeriesList.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.title}
-                          </option>
-                        ))}
-                      </select>
-                      {rosterSeriesId && (
+                      <div className="flex flex-wrap items-center gap-2 border-t border-foreground/20 pt-2 font-mono text-[11px]">
                         <select
-                          aria-label="Manga season roster filter"
-                          value={rosterSeason}
-                          onChange={(ev) => setRosterSeason(Number(ev.target.value))}
+                          aria-label="Manga series roster filter"
+                          value={rosterSeriesId}
+                          onChange={(ev) => {
+                            setRosterSeriesId(ev.target.value);
+                            setRosterSeason(1);
+                          }}
                           className="h-8 border-2 border-foreground bg-background px-2"
                         >
-                          {activeSeasonNames.map((label, idx) => (
-                            <option key={idx} value={idx + 1}>
-                              {label}
+                          <option value="">ALL SERIES ROSTER</option>
+                          {allSeriesList.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.title}
                             </option>
                           ))}
                         </select>
-                      )}
-                      {isAdmin && allSeriesList.length > 0 && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="ml-auto h-8 rounded-none border-2 border-foreground"
-                          onClick={() => {
-                            if (!rosterSeriesId && allSeriesList[0]) {
-                              setRosterSeriesId(allSeriesList[0].id);
-                              setRosterSeason(1);
-                            }
-                            setRosterOpen(true);
-                          }}
-                        >
-                          <Plus className="mr-1 h-3.5 w-3.5" />
-                          SEASON ROSTER
-                        </Button>
+                        {rosterSeriesId && (
+                          <select
+                            aria-label="Manga season roster filter"
+                            value={rosterSeason}
+                            onChange={(ev) => setRosterSeason(Number(ev.target.value))}
+                            className="h-8 border-2 border-foreground bg-background px-2"
+                          >
+                            {activeSeasonNames.map((label, idx) => (
+                              <option key={idx} value={idx + 1}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {isAdmin && allSeriesList.length > 0 && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="ml-auto h-8 rounded-none border-2 border-foreground"
+                            onClick={() => {
+                              if (!rosterSeriesId && allSeriesList[0]) {
+                                setRosterSeriesId(allSeriesList[0].id);
+                                setRosterSeason(1);
+                              }
+                              setRosterOpen(true);
+                            }}
+                          >
+                            <Plus className="mr-1 h-3.5 w-3.5" />
+                            SEASON ROSTER
+                          </Button>
+                        )}
+                      </div>
+                      {rosterSeriesId && (
+                        <div className="border border-foreground/30 bg-secondary/40 p-2 font-mono text-[11px]">
+                          <span className="font-bold">CHARS ({seasonCharacters.length}):</span>{" "}
+                          {seasonCharacters.map((c) => c.name).join(", ") || "—"} ·{" "}
+                          <span className="font-bold">ORGS ({seasonOrganizations.length}):</span>{" "}
+                          {seasonOrganizations.map((o) => o.name).join(", ") || "—"}
+                        </div>
                       )}
                     </div>
-                    {rosterSeriesId && (
-                      <div className="border border-foreground/30 bg-secondary/40 p-2 font-mono text-[11px]">
-                        <span className="font-bold">CHARS ({seasonCharacters.length}):</span>{" "}
-                        {seasonCharacters.map((c) => c.name).join(", ") || "—"} ·{" "}
-                        <span className="font-bold">ORGS ({seasonOrganizations.length}):</span>{" "}
-                        {seasonOrganizations.map((o) => o.name).join(", ") || "—"}
-                      </div>
-                    )}
-                  </div>
-                </MangaPanel>
-              ) : undefined
-            }
-          />
+                  </MangaPanel>
+                ) : undefined
+              }
+            />
+          </Suspense>
         </div>
       ) : uiStyle === "minimal" && view === "characters" ? (
         <main className="mx-auto max-w-6xl px-4 pb-24 pt-24 sm:px-5" style={sectionStyle}>

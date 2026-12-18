@@ -20,6 +20,20 @@ const activeReveal = {
   transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
 };
 
+/**
+ * Map frames are `w-auto` boxes sized by their image, so before an image loads they collapse to
+ * 0x0 and every lazy map on the page counts as in view (a phone downloaded ~10 MB on /atlas).
+ * Giving the frame the width it settles at once loaded (container, natural width, or the
+ * max-height cap times the ratio, whichever is smallest) keeps the same layout, lets lazy
+ * loading work, and stops the page from jumping as maps arrive.
+ */
+function mapFrame(width: number, height: number, maxDvh: number) {
+  return {
+    aspectRatio: `${width} / ${height}`,
+    width: `min(100%, ${width}px, calc(${maxDvh}dvh * ${width} / ${height}))`,
+  };
+}
+
 function OpenButtons({
   loc,
   open,
@@ -65,7 +79,7 @@ export function WorldAtlasSections() {
           className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-2xl"
         />
         <div
-          style={{ aspectRatio: `${WORLD_IMAGE_WIDTH} / ${WORLD_IMAGE_HEIGHT}` }}
+          style={mapFrame(WORLD_IMAGE_WIDTH, WORLD_IMAGE_HEIGHT, 78)}
           className="relative max-h-[78dvh] w-auto max-w-full overflow-hidden rounded-2xl border border-border/60 shadow-2xl"
         >
           <img
@@ -118,10 +132,12 @@ export function WorldAtlasSections() {
                   src={latest.image}
                   alt=""
                   aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
                   className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-xl"
                 />
                 <div
-                  style={{ aspectRatio: `${latest.width} / ${latest.height}` }}
+                  style={mapFrame(latest.width, latest.height, 62)}
                   className="relative max-h-[62dvh] w-auto max-w-full overflow-hidden rounded-2xl"
                 >
                   <img
@@ -197,7 +213,7 @@ export function PlaceAtlasSections({ loc }: { loc: AtlasLocation }) {
               className="relative flex w-full items-center justify-center overflow-hidden rounded-2xl bg-background/60 p-2"
             >
               <div
-                style={{ aspectRatio: `${e.width} / ${e.height}` }}
+                style={mapFrame(e.width, e.height, 65)}
                 className="relative max-h-[65dvh] w-auto max-w-full overflow-hidden rounded-xl"
               >
                 <img
@@ -239,7 +255,7 @@ export function PlaceAtlasSections({ loc }: { loc: AtlasLocation }) {
           className="relative flex w-full items-center justify-center overflow-hidden rounded-3xl border border-border bg-card/40 p-3"
         >
           <div
-            style={{ aspectRatio: `${loc.top.width} / ${loc.top.height}` }}
+            style={mapFrame(loc.top.width, loc.top.height, 78)}
             className="relative max-h-[78dvh] w-auto max-w-full overflow-hidden rounded-2xl"
           >
             <img
