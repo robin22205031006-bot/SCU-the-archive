@@ -4,6 +4,7 @@ import {
   LAYOUT_KEY,
   isPhoneFrame,
   readLayoutMode,
+  readScreen,
   shouldUsePhoneFrame,
   type LayoutMode,
 } from "@/lib/layout-mode";
@@ -32,7 +33,18 @@ export function usePhoneFrame(mode: LayoutMode): boolean {
     const on = () => setWidth(window.innerWidth);
     on();
     window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
+    window.addEventListener("orientationchange", on);
+    window.addEventListener(LAYOUT_EVENT, on);
+    return () => {
+      window.removeEventListener("resize", on);
+      window.removeEventListener("orientationchange", on);
+      window.removeEventListener(LAYOUT_EVENT, on);
+    };
   }, []);
-  return shouldUsePhoneFrame(mode, width, isPhoneFrame());
+  return shouldUsePhoneFrame(
+    mode,
+    width,
+    isPhoneFrame(),
+    typeof window === "undefined" ? null : readScreen(window),
+  );
 }

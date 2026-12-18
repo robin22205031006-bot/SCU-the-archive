@@ -6,7 +6,8 @@
  *   ratio and the browser scales it (pinch to zoom). Desktop browsers ignore the meta.
  * - Phone on a wide screen renders the whole app inside a centred phone-width frame (same
  *   origin, same session), so every style's own breakpoints see a phone viewport. On a real
- *   phone it changes nothing.
+ *   phone (decided from the physical screen, never innerWidth) it behaves exactly like Auto.
+ * - Every mode but PC restores the device-width viewport meta, so leaving PC re-fits the phone.
  * Applied as html[data-layout] at the shared shell; every style and the Codex frame read it.
  */
 export type LayoutMode = "auto" | "pc" | "phone";
@@ -57,13 +58,61 @@ export function isPhoneFrame(win: { name?: string } | undefined = globalThis.win
   }
 }
 
-/** Phone mode wraps the app in a phone column only when the screen is wider than a phone. */
+/** Shortest side (CSS px) of a screen that counts as a phone. */
+export const PHONE_SCREEN_MAX = 600;
+
+export interface ScreenInfo {
+  /** screen.width / screen.height (CSS px; unaffected by the viewport meta). */
+  width: number;
+  height: number;
+  /** matchMedia("(pointer: coarse)") */
+  coarse?: boolean;
+}
+
+/** The physical screen, read from `screen` (never innerWidth, which follows the viewport meta). */
+export function readScreen(win: Window | undefined = globalThis.window): ScreenInfo | null {
+  try {
+    if (!win || !win.screen) return null;
+    const w = win.screen.width || win.screen.availWidth || 0;
+    const h = win.screen.height || win.screen.availHeight || 0;
+    if (!w || !h) return null;
+    let coarse = false;
+    try {
+      coarse = !!win.matchMedia?.("(pointer: coarse)").matches;
+    } catch {
+      coarse = false;
+    }
+    return { width: w, height: h, coarse };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when the device itself is phone-sized: its screen's shortest side is a phone's. This
+ * comes from the physical screen, so a phone that was laid out at the PC width (viewport meta
+ * width=1280, or still zoomed out after switching back) is still recognised as a phone.
+ */
+export function isPhoneScreen(screenInfo: ScreenInfo | null | undefined): boolean {
+  if (!screenInfo) return false;
+  const short = Math.min(screenInfo.width, screenInfo.height);
+  return short > 0 && short <= PHONE_SCREEN_MAX;
+}
+
+/**
+ * Phone mode wraps the app in a phone column only on a genuinely wide screen. On a phone-sized
+ * device Phone behaves exactly like Auto (full width, no frame), whatever innerWidth reports.
+ */
 export function shouldUsePhoneFrame(
   mode: LayoutMode,
   viewportWidth: number,
   inFrame: boolean,
+  screenInfo: ScreenInfo | null = null,
 ): boolean {
-  return mode === "phone" && !inFrame && viewportWidth > PHONE_FRAME_WIDTH + 80;
+  if (mode !== "phone" || inFrame) return false;
+  if (isPhoneScreen(screenInfo)) return false;
+  const width = screenInfo ? Math.min(viewportWidth, screenInfo.width) : viewportWidth;
+  return width > PHONE_FRAME_WIDTH + 80;
 }
 
 export function applyLayoutMode(
@@ -85,6 +134,20 @@ export function applyLayoutMode(
     metas.push(meta);
   }
   const want = viewportContentFor(mode);
+  const leavingWide = mode !== "pc" && metas.some((m) => m.content !== want);
+  if (leavingWide) {
+    // Leaving PC: mobile browsers keep the zoomed-out scale after the width changes back, so
+    // pin the scale to 1 for a moment to re-fit the real screen, then restore pinch zoom.
+    const pinned = `${DEFAULT_VIEWPORT}, maximum-scale=1`;
+    for (const meta of metas) meta.content = pinned;
+    const restore = () => {
+      for (const meta of metas) if (meta.content === pinned) meta.content = want;
+    };
+    const win = doc.defaultView;
+    if (win) win.setTimeout(restore, 120);
+    else restore();
+    return;
+  }
   for (const meta of metas) if (meta.content !== want) meta.content = want;
 }
 
