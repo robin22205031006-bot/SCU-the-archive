@@ -11,6 +11,11 @@
  *  - Tapping an ability node slides a panel in from the right with that ability's data and the
  *    characters holding it (season, series and rank from the feed when present). Character names
  *    open the Codex sheet through openCharacter. Only Codex globals and the host feed are read.
+ *  - Upgrade chains come from feed.chains (the app's FX lineages incl. admin overrides; "not an
+ *    upgrade" chains are never sent). Confirmed chains are an ordered list with arrows, "order
+ *    unconfirmed" ones a plain set under their label. The current ability is highlighted and
+ *    every step on the wheel is a button that turns the wheel to it (__codexAbilityChain gives
+ *    the best chain's names, matched by defaultKeyOf identity).
  * Re-inits replace the #hud element first, because the Codex's bindHud adds listeners to the
  * element on every initHud (a resize used to stack duplicate tap handlers). */
 (function () {
@@ -614,13 +619,191 @@
     });
     return { seasons: per, base: base, top: top };
   }
-  function chainOf(i) {
-    var fn = window.__codexAbilityChain;
-    if (typeof fn !== "function") return [];
-    var c = g(function () {
-      return fn(i.name, i.k);
-    }, []);
-    return Array.isArray(c) ? c.filter(Boolean).map(String) : [];
+  /* ---------- upgrade chains (feed.chains, from the app's FX lineages) ---------- */
+  /* Same identity as defaultKeyOf in src/lib/ability-assign.ts. */
+  function akey(name) {
+    return String(name == null ? "" : name)
+      .replace(/[\u2019'`]/g, "")
+      .replace(/\*$/, "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+  }
+  function feedChains() {
+    var f = feed();
+    return f && Array.isArray(f.chains) ? f.chains : [];
+  }
+  function stepHas(step, id) {
+    return !!(step && Array.isArray(step.m) && id && step.m.indexOf(id) >= 0);
+  }
+  /* Chains holding this ability: confirmed first, then those where it is the apex. */
+  function chainsFor(name) {
+    var id = akey(name);
+    if (!id) return [];
+    var out = feedChains().filter(function (c) {
+      return (
+        c &&
+        Array.isArray(c.steps) &&
+        c.steps.some(function (s) {
+          return stepHas(s, id);
+        })
+      );
+    });
+    var rank = function (c) {
+      return (c.confirmed ? 0 : 2) + (stepHas(c.steps[c.steps.length - 1], id) ? 0 : 1);
+    };
+    return out
+      .map(function (c, n) {
+        return { c: c, r: rank(c), n: n };
+      })
+      .sort(function (a, b) {
+        return a.r - b.r || a.n - b.n;
+      })
+      .map(function (x) {
+        return x.c;
+      });
+  }
+  window.__codexAbilityChainInfo = function (name) {
+    return chainsFor(name).map(function (c) {
+      return {
+        label: c.label,
+        confirmed: !!c.confirmed,
+        steps: c.steps.map(function (s) {
+          return s.n;
+        }),
+      };
+    });
+  };
+  /* Ordered names of the best matching chain (lowest first), or [] when none. */
+  window.__codexAbilityChain = function (name) {
+    var c = chainsFor(name)[0];
+    return c
+      ? c.steps.map(function (s) {
+          return s.n;
+        })
+      : [];
+  };
+  /* Wheel position ("b|g" or "b|g|l") of each ability and technique, by identity. */
+  function wheelKeys() {
+    var m = {};
+    g(function () {
+      BR.forEach(function (br, bi) {
+        (br.g || []).forEach(function (gr, gi) {
+          var a = akey(gr.n);
+          if (a && !m[a]) m[a] = kG(bi, gi);
+          (gr.k || []).forEach(function (lf, li) {
+            var b = akey(lf.n);
+            if (b && !m[b]) m[b] = kL(bi, gi, li);
+          });
+        });
+      });
+    }, null);
+    return m;
+  }
+  function wheelKeyOf(step, map) {
+    for (var j = 0; j < (step.m || []).length; j++) if (map[step.m[j]]) return map[step.m[j]];
+    return null;
+  }
+  /* Turn the wheel to an ability: enter its branch sector, its group and (for techniques)
+   * bring the technique to the top of the outer ring. */
+  function wheelFocus(k) {
+    return g(function () {
+      if (!HD || HD.busy || !hudShown()) return false;
+      var p = String(k).split("|").map(Number);
+      var br = BR[p[0]];
+      if (!br || !br.g[p[1]]) return false;
+      stopAnim();
+      if (HD.mode !== "sector") {
+        $id("hubL").classList.add("out", "hide");
+        $id("secL").classList.remove("pre");
+        HD.mode = "sector";
+        $id("hback").hidden = false;
+        $id("harL").hidden = false;
+        $id("harR").hidden = false;
+      }
+      S.hudb = p[0];
+      S.hudg = p[1];
+      S.last = p[0];
+      if (HD.b !== p[0]) setTheme();
+      secBuild(p[0], p[1]);
+      if (p.length > 2) {
+        var ring = HD.rings[1];
+        var node = ring && ring.nodes[p[2]];
+        if (node) {
+          ring.rot = -nrm(node.base - TOP);
+          layRing(ring);
+          HD.k = node.key;
+          markOn();
+          updateInfo();
+        }
+      }
+      save();
+      return true;
+    }, false);
+  }
+  function chainHTML(i) {
+    var list = chainsFor(i.name).slice(0, 3);
+    if (!list.length) return "";
+    var here = akey(i.name);
+    var map = wheelKeys();
+    return (
+      '<section class="cxh-sec"><h4>Upgrade chain' +
+      (list.length > 1 ? "s" : "") +
+      "</h4>" +
+      list
+        .map(function (c) {
+          var tag = c.confirmed ? "ol" : "ul";
+          var label = String(c.label || "");
+          return (
+            '<div class="cxh-chainb' +
+            (c.confirmed ? "" : " u") +
+            '"><p class="cxh-chainl">' +
+            esc(label) +
+            (c.confirmed || /order unconfirmed/i.test(label)
+              ? ""
+              : ' <span class="cxh-chainq">(order unconfirmed)</span>') +
+            "</p><" +
+            tag +
+            ' class="cxh-chain' +
+            (c.confirmed ? "" : " u") +
+            '"' +
+            (c.confirmed ? ' aria-label="Lowest first"' : "") +
+            ">" +
+            c.steps
+              .map(function (s) {
+                var cur = stepHas(s, here);
+                var wk = cur ? null : wheelKeyOf(s, map);
+                var a = cur ? ' aria-current="true"' : "";
+                return (
+                  "<li" +
+                  a +
+                  ">" +
+                  (wk
+                    ? '<button type="button" class="cxh-step" data-cxh-focus="' +
+                      esc(wk) +
+                      '">' +
+                      esc(s.n) +
+                      "</button>"
+                    : '<span class="cxh-step' +
+                      (cur ? "" : " off") +
+                      '"' +
+                      (cur ? "" : ' title="Not on the wheel"') +
+                      ">" +
+                      esc(s.n) +
+                      "</span>") +
+                  "</li>"
+                );
+              })
+              .join("") +
+            "</" +
+            tag +
+            "></div>"
+          );
+        })
+        .join("") +
+      "</section>"
+    );
   }
 
   function panelHTML(k) {
@@ -708,18 +891,9 @@
         (sib ? '<h4>Alongside</h4><div class="cxh-chips">' + sib + "</div>" : "") +
         "</section>";
     }
-    var chain = chainOf(i);
-    var chainH = chain.length
-      ? '<section class="cxh-sec"><h4>Upgrade chain</h4><ol class="cxh-chain">' +
-        chain
-          .map(function (c) {
-            return (
-              "<li" + (nz(c) === nz(i.name) ? ' aria-current="true"' : "") + ">" + esc(c) + "</li>"
-            );
-          })
-          .join("") +
-        "</ol></section>"
-      : "";
+    var chainH = g(function () {
+      return chainHTML(i);
+    }, "");
     var links = (i.x && i.x.length ? i.x : [])
       .map(function (id) {
         return BR.findIndex(function (b) {
@@ -951,6 +1125,12 @@
     }
     if (!t.closest("#cxhPanel")) return;
     if (t.closest("[data-cxh-close]")) return closePanel();
+    var fk = t.closest("[data-cxh-focus]");
+    if (fk) {
+      var wk = fk.dataset.cxhFocus;
+      wheelFocus(wk);
+      return renderPanel(wk, true);
+    }
     var kk = t.closest("[data-cxh-k]");
     if (kk) return renderPanel(kk.dataset.cxhK, true);
     var ch = t.closest("[data-cxh-char]");
@@ -1004,6 +1184,20 @@
     reduceMq.addEventListener("change", function () {
       root.classList.toggle("cxh-still", motionOff());
     });
+
+  /* feed updates (new admin chains, holders, ties) redraw an open panel in place */
+  var prevFeedUpdate = window.__codexFeedUpdate;
+  window.__codexFeedUpdate = function (next) {
+    if (typeof prevFeedUpdate === "function") prevFeedUpdate(next);
+    else window.__codexFeed = next;
+    if (st.panelK)
+      try {
+        var p = $id("cxhPanel");
+        var top = p ? p.scrollTop : 0;
+        renderPanel(st.panelK, false);
+        if (p) p.scrollTop = top;
+      } catch (e) {}
+  };
 
   /* the HUD may already be on screen (boot ran render before this script) */
   if (hudShown()) reinit();
