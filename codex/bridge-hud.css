@@ -284,8 +284,12 @@ html.cxh-full #hud.cxh-on.cxh-land .hinfo .btn {
     opacity 200ms ease-out,
     visibility 0s;
 }
+/* full screen: the panel starts below the toolbar so Exit full screen stays visible and
+   tappable next to the panel's own close button */
 html.cxh-full #hud.cxh-on .cxh-panel {
-  padding-top: env(safe-area-inset-top, 0px);
+  top: calc(60px + env(safe-area-inset-top, 0px));
+  border-top: 1px solid color-mix(in srgb, var(--c1) 35%, var(--line));
+  border-top-left-radius: 18px;
   padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
