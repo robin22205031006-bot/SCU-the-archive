@@ -34,7 +34,6 @@
   width: calc(7px * var(--s)); height: calc(7px * var(--s));
   border-radius: 50%; opacity: 0;
   background: radial-gradient(circle, #fff 0, color-mix(in srgb, var(--b2) 80%, #fff) 40%, transparent 72%);
-  will-change: transform, opacity;
 }
 .cx-live .cxb-fx > span { animation: cxbFlow var(--t) linear var(--d) infinite; }
 @keyframes cxbFlow {

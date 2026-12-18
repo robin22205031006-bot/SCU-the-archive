@@ -23,10 +23,22 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   };
+  var reducedMq = null,
+    reducedNow = false;
   function reduced() {
     try {
       if (document.documentElement.dataset.motion === "off") return true;
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // one MediaQueryList with a cached value: reduced() runs in pointer and frame handlers,
+      // where creating or reading a media query forced style work on every call
+      if (!reducedMq) {
+        reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+        reducedNow = reducedMq.matches;
+        if (reducedMq.addEventListener)
+          reducedMq.addEventListener("change", function () {
+            reducedNow = reducedMq.matches;
+          });
+      }
+      return reducedNow;
     } catch (e) {
       return false;
     }

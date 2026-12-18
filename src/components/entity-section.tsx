@@ -5,6 +5,7 @@ import {
   lazy,
   memo,
   Suspense,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -16,6 +17,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, type MotionStyle } from "framer-motion";
 import { useAppMotion } from "@/hooks/use-app-motion";
+import { useProgressiveList } from "@/hooks/use-progressive-list";
 import {
   BookOpen,
   FileDown,
@@ -1920,6 +1922,21 @@ export function EntitySection({
     view,
     castGroup,
   ]);
+  // A filter tap paints its pressed state first; the grid follows in a background render and
+  // mounts in slices (useProgressiveList), so 170 animated cards never mount in one task.
+  const gridList = useDeferredValue(list);
+  const {
+    visible: gridVisible,
+    sentinelRef: gridSentinelRef,
+    done: gridDone,
+  } = useProgressiveList(gridList, {
+    resetKey: `${cat}|${statusFilter}|${roleFilter}|${genderFilter}|${castGroup}|${q}|${rosterSeriesId}|${rosterSeason}|${viewMode}`,
+  });
+  const deferredCastGroup = useDeferredValue(castGroup);
+  const nexusCast = useMemo(
+    () => sortByStoryOrder(filterByCastGroup(data ?? [], deferredCastGroup)),
+    [data, deferredCastGroup],
+  );
   const openedInList = (data ?? []).find((e) => e.id === open?.id);
   // Load full entity details (description, sketches, theme audio) lazily when opened.
   const { data: openedFetched } = useQuery({
@@ -2151,7 +2168,7 @@ export function EntitySection({
         <div style={sectionStyle}>
           <Suspense fallback={<MangaSpreadFallback />}>
             <MangaEntitySpread
-              entities={list}
+              entities={gridList}
               kind={kinds[0] ?? "character"}
               chapter={view === "characters" ? "CH. 02 // DOSSIERS" : "CH. 12 // FACTIONS"}
               title={title}
@@ -2365,7 +2382,7 @@ export function EntitySection({
               <>
                 <CastGroupChips value={castGroup} onChange={setCastGroup} className="mb-4" />
                 <NexusView
-                  data={sortByStoryOrder(filterByCastGroup(data ?? [], castGroup))}
+                  data={nexusCast}
                   categories={allCategories}
                   isAdmin={isAdmin}
                   onEdit={(e) => setEditing(e)}
@@ -2600,7 +2617,7 @@ export function EntitySection({
                 </p>
               ) : viewMode === "showcase" ? (
                 <ShowcaseView
-                  list={list}
+                  list={gridList}
                   onOpen={(e) => {
                     sfx.tierReveal(e.character_tier);
                   }}
@@ -2613,7 +2630,7 @@ export function EntitySection({
                       : "scu-card-grid grid gap-3"
                   }
                 >
-                  {list.map((e, i) => (
+                  {gridVisible.map((e, i) => (
                     <EntityGridCard
                       key={e.id}
                       e={e}
@@ -2632,6 +2649,9 @@ export function EntitySection({
                     />
                   ))}
                 </div>
+              )}
+              {!gridDone && viewMode !== "showcase" && (
+                <div ref={gridSentinelRef} aria-hidden="true" className="h-px" />
               )}
             </>
           )}

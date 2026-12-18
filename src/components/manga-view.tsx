@@ -74,6 +74,7 @@ import { useActiveGenre, useIsManga } from "@/hooks/use-ui-mode";
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { useOptionalThemeContext } from "@/context/ThemeContext";
 import { useAnimationsEnabled } from "@/lib/animations";
+import { useProgressiveList } from "@/hooks/use-progressive-list";
 import { useSensoryFeedback } from "@/hooks/use-sensory-feedback";
 import { SeasonStatComparison } from "@/components/season-stat-comparison";
 import { type GenreThemeId } from "@/lib/genre-themes";
@@ -561,6 +562,14 @@ export function MangaEntitySpread({
       (e) => (e.category || e.kind || "General").trim().toLowerCase() === groupFilter.toLowerCase(),
     );
   }, [entities, groupFilter]);
+  // Mount the panel grid in slices so a filter tap never mounts 170 inked panels at once.
+  const {
+    visible: shownCards,
+    sentinelRef,
+    done: allShown,
+  } = useProgressiveList(visible, {
+    resetKey: `${groupFilter}|${visible.length}|${visible[0]?.id ?? ""}`,
+  });
 
   return (
     <main ref={spreadRef} className="mx-auto max-w-6xl px-3 pb-24 pt-5 sm:px-5">
@@ -671,7 +680,7 @@ export function MangaEntitySpread({
         <div
           className={`manga-spread-grid grid grid-cols-1 ${MANGA_SCALE.grid} sm:grid-cols-2 lg:grid-cols-3`}
         >
-          {visible.map((e, idx) => (
+          {shownCards.map((e, idx) => (
             <MangaEntityCard
               key={e.id}
               e={e}
@@ -697,6 +706,7 @@ export function MangaEntitySpread({
           ))}
         </div>
       )}
+      {!loading && !allShown && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
     </main>
   );
 }

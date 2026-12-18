@@ -384,7 +384,9 @@ html[data-motion="off"] .dk.sig::after,html[data-motion="off"] #view.cx-flow,htm
 @keyframes cxCard{from{opacity:.15;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 #sheet .cx-sin{animation:cxSec 560ms var(--cx-soft) backwards;animation-delay:min(calc(var(--si,0) * 55ms),500ms)}
 @keyframes cxSec{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.xgh,.gh,.stycard,.cc{transform-style:preserve-3d;will-change:transform}
+/* the pointer tilt runs on mouse/pen only; a permanent will-change/preserve-3d on every card made
+   each banner and its particles a GPU layer (2,400+ on the Cast) and stalled taps on phones */
+@media (hover:hover) and (pointer:fine){.xgh,.gh,.stycard,.cc{transform-style:preserve-3d}.xgh:hover,.gh:hover,.stycard:hover,.cc:hover{will-change:transform}}
 @media (prefers-reduced-motion:reduce){.cx-ambient,.cx-in,#sheet .cx-sin{animation:none!important}.cx-ambient{display:none}}
 html[data-motion="off"] .cx-ambient{display:none}
 html[data-motion="off"] .cx-in,html[data-motion="off"] #sheet .cx-sin{animation:none!important}

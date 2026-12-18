@@ -59,19 +59,24 @@ export function ElementalWallpaper({ element, enabled }: { element: Element; ena
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Faint full-screen backdrop: DPR 1 and 30 fps look the same and cost a fraction. The size
+    // comes from the ResizeObserver (after layout), never a synchronous getBoundingClientRect,
+    // which forced a layout of the whole freshly mounted dossier on every open.
+    const dpr = 1;
+    const minFrameMs = 1000 / 30 - 2;
     let w = 0,
       h = 0,
-      raf = 0;
-    const resize = () => {
-      const r = canvas.getBoundingClientRect();
-      w = r.width;
-      h = r.height;
-      canvas.width = Math.max(1, w * dpr);
-      canvas.height = Math.max(1, h * dpr);
-    };
-    resize();
-    const ro = new ResizeObserver(resize);
+      raf = 0,
+      last = 0;
+    const ro = new ResizeObserver((entries) => {
+      const box = entries[entries.length - 1]?.contentRect;
+      if (!box) return;
+      w = box.width;
+      h = box.height;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      if (!raf) draw(last / 1000);
+    });
     ro.observe(canvas);
     const [c1, c2] = COLORS[element];
     const parts = Array.from({ length: 70 }, (_, i) => ({
@@ -182,7 +187,11 @@ export function ElementalWallpaper({ element, enabled }: { element: Element; ena
     };
 
     const tick = (now: number) => {
-      draw(now / 1000);
+      raf = 0;
+      if (now - last >= minFrameMs) {
+        last = now;
+        draw(now / 1000);
+      }
       raf = !document.hidden && enabled && !reduce ? requestAnimationFrame(tick) : 0;
     };
     const onVis = () => {

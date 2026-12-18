@@ -3037,7 +3037,9 @@ html[data-motion="off"] .dk.sig::after,html[data-motion="off"] #view.cx-flow,htm
 @keyframes cxCard{from{opacity:.15;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 #sheet .cx-sin{animation:cxSec 560ms var(--cx-soft) backwards;animation-delay:min(calc(var(--si,0) * 55ms),500ms)}
 @keyframes cxSec{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.xgh,.gh,.stycard,.cc{transform-style:preserve-3d;will-change:transform}
+/* the pointer tilt runs on mouse/pen only; a permanent will-change/preserve-3d on every card made
+   each banner and its particles a GPU layer (2,400+ on the Cast) and stalled taps on phones */
+@media (hover:hover) and (pointer:fine){.xgh,.gh,.stycard,.cc{transform-style:preserve-3d}.xgh:hover,.gh:hover,.stycard:hover,.cc:hover{will-change:transform}}
 @media (prefers-reduced-motion:reduce){.cx-ambient,.cx-in,#sheet .cx-sin{animation:none!important}.cx-ambient{display:none}}
 html[data-motion="off"] .cx-ambient{display:none}
 html[data-motion="off"] .cx-in,html[data-motion="off"] #sheet .cx-sin{animation:none!important}
@@ -3289,7 +3291,6 @@ html[data-motion="off"] .ca-plan .ca-draw{stroke-dashoffset:0}
   width: calc(7px * var(--s)); height: calc(7px * var(--s));
   border-radius: 50%; opacity: 0;
   background: radial-gradient(circle, #fff 0, color-mix(in srgb, var(--b2) 80%, #fff) 40%, transparent 72%);
-  will-change: transform, opacity;
 }
 .cx-live .cxb-fx > span { animation: cxbFlow var(--t) linear var(--d) infinite; }
 @keyframes cxbFlow {
@@ -4944,10 +4945,22 @@ html[data-motion="off"] #sheet.cxf .cxf-tabs {
   var feed = function () {
     return window.__codexFeed || null;
   };
+  var reducedMq = null,
+    reducedNow = false;
   function reduced() {
     try {
       if (document.documentElement.dataset.motion === "off") return true;
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // one MediaQueryList with a cached value: reduced() runs in pointer and frame handlers,
+      // where creating or reading a media query forced style work on every call
+      if (!reducedMq) {
+        reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+        reducedNow = reducedMq.matches;
+        if (reducedMq.addEventListener)
+          reducedMq.addEventListener("change", function () {
+            reducedNow = reducedMq.matches;
+          });
+      }
+      return reducedNow;
     } catch (e) {
       return false;
     }
@@ -7285,13 +7298,16 @@ html[data-motion="off"] #sheet.cxf .cxf-tabs {
     function stagger(root, cap) {
       if (reduced()) return;
       var list = root.querySelectorAll(ITEMS);
-      for (var i = 0; i < list.length && i < cap; i++) {
-        var el = list[i];
-        el.style.setProperty("--ci", String(i));
-        el.classList.remove("cx-in");
-        void el.offsetWidth;
-        el.classList.add("cx-in");
+      var n = Math.min(list.length, cap);
+      var i;
+      // remove all, restart with one reflow, then add all: a reflow per card (24 forced
+      // layouts in a row) made each tab switch stall on phones
+      for (i = 0; i < n; i++) {
+        list[i].style.setProperty("--ci", String(i));
+        list[i].classList.remove("cx-in");
       }
+      if (n) void root.offsetWidth;
+      for (i = 0; i < n; i++) list[i].classList.add("cx-in");
     }
     // Cards rise in only when a page is first shown, never on redraws within it (filtering,
     // assigning, toggling), so lists never blank out while you use them.
@@ -8216,10 +8232,22 @@ try {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   };
+  var reducedMq = null,
+    reducedNow = false;
   function reduced() {
     try {
       if (document.documentElement.dataset.motion === "off") return true;
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // one MediaQueryList with a cached value: reduced() runs in pointer and frame handlers,
+      // where creating or reading a media query forced style work on every call
+      if (!reducedMq) {
+        reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+        reducedNow = reducedMq.matches;
+        if (reducedMq.addEventListener)
+          reducedMq.addEventListener("change", function () {
+            reducedNow = reducedMq.matches;
+          });
+      }
+      return reducedNow;
     } catch (e) {
       return false;
     }
@@ -8987,11 +9015,14 @@ try {
       return false;
     }
   }
+  var reducedMq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var reducedNow = !!(reducedMq && reducedMq.matches);
+  if (reducedMq && reducedMq.addEventListener)
+    reducedMq.addEventListener("change", function () {
+      reducedNow = reducedMq.matches;
+    });
   function motionOff() {
-    return (
-      doc.documentElement.dataset.motion === "off" ||
-      (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)
-    );
+    return reducedNow || doc.documentElement.dataset.motion === "off";
   }
 
   /* ---------- data: element, colours, style, frame ---------- */
@@ -9791,11 +9822,18 @@ try {
 (function () {
   "use strict";
   var doc = document;
+  // One MediaQueryList, not a new one per frame: still() runs in every rAF, and creating
+  // or reading a media query there showed up as main-thread time on phones.
+  // Reading .matches can force a style update, so the value is cached and kept current by the
+  // change event.
+  var reducedMq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var reducedNow = !!(reducedMq && reducedMq.matches);
+  if (reducedMq && reducedMq.addEventListener)
+    reducedMq.addEventListener("change", function () {
+      reducedNow = reducedMq.matches;
+    });
   function still() {
-    return (
-      doc.documentElement.dataset.motion === "off" ||
-      (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)
-    );
+    return reducedNow || doc.documentElement.dataset.motion === "off";
   }
   function hex(c, fb) {
     c = String(c || "").trim();
@@ -9924,9 +9962,16 @@ try {
         kick();
       });
       doc.addEventListener("visibilitychange", kick);
+      // Theme colours are re-read at most once per frame: the html style attribute changes
+      // often (scroll and layout variables), and each read forces a style recalculation.
+      var readQueued = 0;
       new MutationObserver(function () {
-        read();
-        kick();
+        if (readQueued) return;
+        readQueued = requestAnimationFrame(function () {
+          readQueued = 0;
+          read();
+          kick();
+        });
       }).observe(doc.documentElement, {
         attributes: true,
         attributeFilter: ["style", "data-motion", "class"],

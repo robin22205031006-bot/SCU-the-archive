@@ -52,11 +52,14 @@
       return false;
     }
   }
+  var reducedMq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var reducedNow = !!(reducedMq && reducedMq.matches);
+  if (reducedMq && reducedMq.addEventListener)
+    reducedMq.addEventListener("change", function () {
+      reducedNow = reducedMq.matches;
+    });
   function motionOff() {
-    return (
-      doc.documentElement.dataset.motion === "off" ||
-      (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)
-    );
+    return reducedNow || doc.documentElement.dataset.motion === "off";
   }
 
   /* ---------- data: element, colours, style, frame ---------- */
