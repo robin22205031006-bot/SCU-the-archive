@@ -1471,7 +1471,7 @@ function AbilityInfoDialog({
 
   return (
     <Dialog open={!!name} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent escapeCloses className="sm:max-w-md">
         {def && (
           <>
             <DialogHeader>

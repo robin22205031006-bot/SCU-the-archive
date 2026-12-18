@@ -14,6 +14,7 @@ export function MangaChapterBanner({
   subtitle,
   stamp = "正典",
   actions,
+  headingLevel = 1,
 }: {
   chapter: string;
   jp?: string;
@@ -21,8 +22,11 @@ export function MangaChapterBanner({
   subtitle?: string;
   stamp?: string;
   actions?: ReactNode;
+  /** 2 when the banner titles a section embedded in another page (one h1 per page). */
+  headingLevel?: 1 | 2;
 }) {
   const activeGenre = useActiveGenre() ?? "manga-ink";
+  const Heading = headingLevel === 2 ? "h2" : "h1";
   return (
     <header
       className={`manga-panel manga-halftone-edge ${MANGA_SCALE.banner} relative mb-5 border-2 border-border bg-card`}
@@ -44,9 +48,11 @@ export function MangaChapterBanner({
             )}
             <HankoStamp kanji={stamp} tilt={-4} />
           </div>
-          <h1 className={`manga-display-title ${MANGA_SCALE.heroTitle} mt-2 break-words uppercase`}>
+          <Heading
+            className={`manga-display-title ${MANGA_SCALE.heroTitle} mt-2 break-words uppercase`}
+          >
             {title}
-          </h1>
+          </Heading>
           {subtitle && (
             <p
               className={`mt-1.5 max-w-2xl border-l-2 border-primary pl-2.5 ${MANGA_SCALE.body} font-medium text-muted-foreground`}

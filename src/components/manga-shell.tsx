@@ -11,6 +11,7 @@ import { TABS, STAFF_TAB, tabIndex } from "@/lib/nav";
 import { useNavMode } from "@/lib/nav-mode";
 import { useAnimationsEnabled, setAnimationsEnabled } from "@/lib/animations";
 import { ThemeDrawer } from "@/components/theme-drawer-lazy";
+import { useEscapeClose } from "@/hooks/use-escape-close";
 import { HeaderThemeSelect } from "@/components/header-theme-select";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { NexusNavGlyph } from "@/components/nexus-nav-glyph";
@@ -82,6 +83,8 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
   const playSwitch = (target?: Parameters<typeof playClick>[0]) =>
     triggerFeedback("switch", target);
   const [tocOpen, setTocOpen] = useState(false);
+  const tocButtonRef = useRef<HTMLButtonElement>(null);
+  useEscapeClose(tocOpen, () => setTocOpen(false), tocButtonRef);
   const [themeOpen, setThemeOpen] = useState(false);
 
   const { data: visibility } = useQuery({
@@ -331,6 +334,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
                 </Link>
               )}
               <button
+                ref={tocButtonRef}
                 type="button"
                 aria-label={tocOpen ? "Close full chapter index" : "Open full chapter index"}
                 aria-expanded={tocOpen}

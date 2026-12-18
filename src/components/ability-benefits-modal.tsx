@@ -305,6 +305,7 @@ export function AbilityBenefitsModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        escapeCloses
         data-ability-benefits-modal={def.key}
         data-modal-layout={expanded ? "expanded" : "panel"}
         className={

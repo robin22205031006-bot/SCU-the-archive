@@ -222,6 +222,7 @@ function CompareJourney({
         <span className="text-accent">Compare Journey</span>
         {picked.length < 3 && (
           <select
+            aria-label="Add a character to the journey comparison"
             value=""
             onChange={(ev) => ev.target.value && setPicked((p) => [...p, ev.target.value])}
             className="rounded border border-white/15 bg-black/60 px-2 py-1 text-[11px] normal-case tracking-normal"
@@ -678,7 +679,7 @@ function ClassicDossier() {
       </span>
 
       {/* 3-COLUMN GRID */}
-      <div className="relative grid min-h-0 grid-cols-1 min-[860px]:grid-cols-[240px_minmax(0,1fr)_clamp(150px,22vw,350px)]">
+      <main className="relative grid min-h-0 grid-cols-1 min-[860px]:grid-cols-[240px_minmax(0,1fr)_clamp(150px,22vw,350px)]">
         {/* LEFT — series & season accordion */}
         <aside className="hidden min-h-0 flex-col border-r border-white/10 bg-black/50 p-3 min-[860px]:flex">
           {/* Character switcher */}
@@ -1438,7 +1439,7 @@ function ClassicDossier() {
             ))}
           </nav>
         </div>
-      </div>
+      </main>
       {isStaff && editingSeason && (
         <SeasonEditor
           open
