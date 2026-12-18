@@ -148,6 +148,13 @@
       "when": 1795363787480,
       "tag": "0020_retired_names_and_open_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797572187312,
+      "tag": "0021_apply_pending_scu_archive_migrations",
+      "breakpoints": true
     }
   ]
 }

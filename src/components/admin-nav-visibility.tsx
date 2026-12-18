@@ -37,7 +37,7 @@ export function AdminNavVisibility() {
     try {
       const { error } = await supabase
         .from("app_settings")
-        .upsert({ key: KEY, value: next as unknown as Json, updated_at: new Date().toISOString() });
+        .upsert({ key: KEY, value: next as unknown as NonNullable<Json>, updated_at: new Date().toISOString() });
       if (error) throw error;
       qc.setQueryData(["app-settings", KEY], next);
       toast.success(

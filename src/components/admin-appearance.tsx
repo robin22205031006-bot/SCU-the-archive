@@ -33,7 +33,7 @@ export function AdminAppearance() {
     try {
       const { error } = await supabase.from("app_settings").upsert({
         key: "ui_typography",
-        value: s as unknown as Json,
+        value: s as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;

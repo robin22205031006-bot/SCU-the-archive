@@ -194,7 +194,7 @@ export async function executeSyncPlan(
     warnings: plan.warnings,
   };
   checked(
-    await sb.from("ingest_jobs").insert({ filename, summary: summary as unknown as Json }),
+    await sb.from("ingest_jobs").insert({ filename, summary: summary as unknown as NonNullable<Json> }),
     "ingest_jobs insert",
   );
   return summary;

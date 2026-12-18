@@ -247,7 +247,7 @@ export function EntityDialog({
             COMBAT_STATS.filter(({ key }) => combat[key] > 0).map(({ key }) => [key, combat[key]]),
           ),
         }
-      : parsed) as unknown as Json;
+      : parsed) as unknown as NonNullable<Json>;
     const row = {
       kind,
       name: form.name.trim(),
