@@ -625,10 +625,13 @@ export function CodexStage() {
       admin: isAdmin,
       saveCards,
       saveAbilityRank,
-      // Lovable-hosted addresses overlay an "Edit with Lovable" badge at the bottom right.
-      badge: /(^|\.)(lovable\.app|lovable\.dev|lovableproject\.com)$/.test(
-        window.location.hostname,
-      ),
+      // Published Lovable addresses overlay an "Edit with Lovable" badge at the bottom right.
+      // The editor preview (embedded, or an id-preview/preview host) has no badge, so the
+      // dock stays at the bottom there instead of floating above an empty gap.
+      badge:
+        window.self === window.top &&
+        /(^|\.)(lovable\.app|lovableproject\.com)$/.test(window.location.hostname) &&
+        !/^(id-)?preview--/.test(window.location.hostname),
     };
   }, [
     enabled,
@@ -651,7 +654,9 @@ export function CodexStage() {
   useEffect(() => {
     if (!enabled) return;
     const win = frameRef.current?.contentWindow as
-      (Window & { __codexLayoutUpdate?: (mode: string) => void }) | null | undefined;
+      | (Window & { __codexLayoutUpdate?: (mode: string) => void })
+      | null
+      | undefined;
     try {
       win?.__codexLayoutUpdate?.(layoutMode);
     } catch {
@@ -662,7 +667,9 @@ export function CodexStage() {
   useEffect(() => {
     if (!enabled) return;
     const win = frameRef.current?.contentWindow as
-      (Window & { __codexCardsUpdate?: () => void }) | null | undefined;
+      | (Window & { __codexCardsUpdate?: () => void })
+      | null
+      | undefined;
     try {
       win?.__codexCardsUpdate?.();
     } catch {
@@ -710,7 +717,9 @@ export function CodexStage() {
       return;
     }
     const win = frameRef.current?.contentWindow as
-      (CodexFrameWindow & { __codexOfferRefresh?: () => void }) | null | undefined;
+      | (CodexFrameWindow & { __codexOfferRefresh?: () => void })
+      | null
+      | undefined;
     try {
       win?.__codexOfferRefresh?.();
     } catch {

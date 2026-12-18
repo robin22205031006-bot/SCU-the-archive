@@ -209,7 +209,21 @@ html[data-motion="off"] .cxb-fx > span { opacity: .55; }
 .xgh.cxb > .in > .cxe-pen { position: absolute; top: -7px; right: -4px; width: 26px; height: 26px; margin: 0;
   background: rgba(16,12,28,.82); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--b2) 70%, #fff), 0 4px 10px rgba(0,0,0,.3); }
 .xgh.cxb > .in > .cxe-pen svg { width: 13px; height: 13px; }
-.cxs-top.cxb .pill { color: #fff !important; border-color: rgba(255,255,255,.45) !important; background: rgba(10,8,20,.42) !important; }
+/* banner tags read as part of the banner: plain inline text (group, then real name), no boxed chips */
+.cxs-top.cxb .pill, .cxb .gt .pill { display: inline; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; color: color-mix(in srgb, var(--b2) 30%, #fff) !important;
+  font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+.cxs-top.cxb p .pill:first-of-type::before { content: "\A"; white-space: pre; }
+.cxs-top.cxb p .pill + .pill::before { content: "·"; margin: 0 .5em; opacity: .7; }
+.cxs-top.cxb p .pill + .pill { text-transform: none; letter-spacing: .02em; font-weight: 500; font-style: italic; font-size: .8rem; }
+/* pencils sit on the card's top-right edge, never over its text, with a 44px touch area */
+.cxe-pen { position: relative; }
+.cxe-pen::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.xgh.cxb { overflow: visible !important; }
+.xgh.cxb > .in > .cxe-pen { top: -11px; right: -2px; width: 26px; height: 26px; }
+.xgh.cxb > .in > .cxe-pen::after { inset: -9px; }
+.cxs-top > .cxe-pen, .cxs-top.cxb > .cxe-pen { position: absolute; z-index: 3; top: -13px; right: 10px; width: 32px; height: 32px; margin: 0;
+  background: rgba(16,12,28,.86); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--b2, #fff) 70%, #fff), 0 4px 12px rgba(0,0,0,.35); }
 
 /* Line drawing: category frames and banner ornaments ink themselves in once when a card
    appears (stroke draw-on, then static). Motion-off and reduced motion show them drawn. */
