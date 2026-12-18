@@ -2734,3 +2734,127 @@ try {
     })();
   };
 } catch (e) {}
+
+/* ---------- chrome polish: crafted dock icons, header and folio chapter bar tuck away while reading ---------- */
+try {
+  (function chromePolish() {
+    var doc = document;
+    var ICON = {
+      people:
+        '<circle class="fl" cx="9" cy="8" r="3.3"/><circle cx="9" cy="8" r="3.3"/><path d="M3.2 19.6c.7-3.6 3-5.5 5.8-5.5s5.1 1.9 5.8 5.5"/><path d="M15 4.9a3.1 3.1 0 1 1 .6 6"/><path d="M17.1 14.3c2.1.6 3.4 2.3 3.8 5.3"/>',
+      power:
+        '<path class="fl" d="M13.4 2.6 5.4 13.3h5.8l-1.3 8.1 8.2-11h-5.9z"/><path d="M13.4 2.6 5.4 13.3h5.8l-1.3 8.1 8.2-11h-5.9z"/><path d="M19.6 4.2l.9-1.4M20.9 7.4l1.5-.4M3.1 17.6l-1.4.6"/>',
+      time:
+        '<path d="M6 2.8h12M6 21.2h12"/><path d="M7.4 2.8c0 4.8 4.6 5.6 4.6 9.2s-4.6 4.4-4.6 9.2M16.6 2.8c0 4.8-4.6 5.6-4.6 9.2s4.6 4.4 4.6 9.2"/><path class="fl" d="M8.9 19.8c.6-1.9 1.9-2.9 3.1-3.5 1.2.6 2.5 1.6 3.1 3.5z"/><path class="dt" d="M10.2 7.6h3.6L12 10.2z"/>',
+      commons:
+        '<circle class="fl" cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="8.4" stroke-dasharray="1.6 2.6"/><path d="M12 5.2 6.2 15.6h11.6zM12 5.2V12M6.2 15.6 12 12l5.8 3.6"/><circle class="dt" cx="12" cy="5.2" r="1.7"/><circle class="dt" cx="6.2" cy="15.6" r="1.7"/><circle class="dt" cx="17.8" cy="15.6" r="1.7"/><circle class="dt" cx="12" cy="12" r="1.3"/>',
+      orb:
+        '<circle class="fl" cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="5.4" stroke-dasharray="1.2 1.9"/><path d="M12 1.6v2.6M12 19.8v2.6M1.6 12h2.6M19.8 12h2.6"/><path class="dt" d="M12 6.6l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4z"/>',
+    };
+    function svg(k) {
+      return '<svg class="em cx-ic" viewBox="0 0 24 24" aria-hidden="true" data-cxic="' + k + '">' + ICON[k] + "</svg>";
+    }
+    function iconize() {
+      var dock = doc.getElementById("dock");
+      if (!dock) return;
+      dock.querySelectorAll(".dk").forEach(function (b) {
+        var k = b.classList.contains("sig") ? "orb" : b.dataset.wing;
+        if (!ICON[k]) return;
+        var cur = b.querySelector("svg");
+        if (cur && cur.getAttribute("data-cxic") === k) return;
+        if (cur) cur.outerHTML = svg(k);
+        else b.insertAdjacentHTML("afterbegin", svg(k));
+      });
+    }
+    var dock = doc.getElementById("dock");
+    if (dock) {
+      iconize();
+      new MutationObserver(function () {
+        iconize();
+      }).observe(dock, { childList: true });
+    }
+
+    // header: tuck away while reading down, back on any scroll up, near the top, or on focus
+    var root = doc.documentElement;
+    var lastY = window.scrollY || 0,
+      qY = false;
+    function onWin() {
+      qY = false;
+      var y = window.scrollY || 0,
+        dy = y - lastY;
+      if (Math.abs(dy) < 6) return;
+      lastY = y;
+      var tuck = y > 96 && dy > 0;
+      var hd = doc.querySelector("header.top");
+      try {
+        if (tuck && hd && hd.querySelector(":focus-visible")) tuck = false;
+      } catch (e) {}
+      root.classList.toggle("cx-hd-tuck", tuck);
+    }
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (qY) return;
+        qY = true;
+        requestAnimationFrame(onWin);
+      },
+      { passive: true },
+    );
+    doc.addEventListener("focusin", function (e) {
+      if (e.target && e.target.closest && e.target.closest("header.top")) root.classList.remove("cx-hd-tuck");
+    });
+
+    // folio chapter bar: once pinned, tuck it while reading down and bring it back on scroll up
+    var sheet = doc.getElementById("sheet");
+    if (!sheet) return;
+    var lastS = 0,
+      qS = false;
+    function onSheet() {
+      qS = false;
+      var y = sheet.scrollTop,
+        dy = y - lastS;
+      var tabs = sheet.classList.contains("cxf") ? sheet.querySelector(".cxf-tabs") : null;
+      if (!tabs) {
+        sheet.classList.remove("cx-tuck");
+        lastS = y;
+        return;
+      }
+      var prev = tabs.previousElementSibling;
+      var pinned = prev && prev.getBoundingClientRect().bottom < sheet.getBoundingClientRect().top + 2;
+      if (!pinned) {
+        sheet.classList.remove("cx-tuck");
+        lastS = y;
+        return;
+      }
+      if (Math.abs(dy) < 8) return;
+      lastS = y;
+      var kbd = false;
+      try {
+        kbd = !!tabs.querySelector(":focus-visible");
+      } catch (e) {}
+      // a tapped chapter keeps focus; only keyboard focus keeps the bar out
+      sheet.classList.toggle("cx-tuck", dy > 0 && !kbd);
+    }
+    sheet.addEventListener(
+      "scroll",
+      function () {
+        if (qS) return;
+        qS = true;
+        requestAnimationFrame(onSheet);
+      },
+      { passive: true },
+    );
+    sheet.addEventListener("focusin", function (e) {
+      if (e.target && e.target.closest && e.target.closest(".cxf-tabs")) sheet.classList.remove("cx-tuck");
+    });
+    sheet.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("[data-cxft]")) sheet.classList.remove("cx-tuck");
+    });
+    new MutationObserver(function () {
+      if (sheet.hidden) {
+        sheet.classList.remove("cx-tuck");
+        lastS = 0;
+      }
+    }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+  })();
+} catch (e) {}

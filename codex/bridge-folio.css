@@ -1097,3 +1097,62 @@ html[data-motion="off"] .cxf-sk > circle:not(.hit44) {
 .cxf-orb-c {
   background: radial-gradient(circle, color-mix(in srgb, var(--c1) 38%, #10131c), #0b0d14 72%) !important;
 }
+
+/* Chapter ribbon: pinned at the very top beside the close button (the full-screen sheet rule in
+ * bridge.css would otherwise pad it 68px down and let text show above it), drawn as frosted
+ * manuscript glass with a gold hairline, and tucked away while reading down (back on scroll up). */
+#sheet.sheet.cxf {
+  padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#sheet.cxf .cxf-tabs {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg) 93%, transparent),
+    color-mix(in srgb, var(--bg) 80%, transparent)
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+  border-bottom-color: transparent;
+  box-shadow: 0 12px 20px -16px rgba(0, 0, 0, 0.55);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+#sheet.cxf .cxf-tabs::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold2) 18%,
+    color-mix(in srgb, var(--gold) 75%, transparent) 50%,
+    var(--gold2) 82%,
+    transparent
+  );
+}
+#sheet.cxf .cxf-tabs button i {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+#sheet.cxf.cx-tuck .cxf-tabs {
+  transform: translateY(calc(-100% - 12px));
+}
+#sheet.cxf .cx-close {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  border-color: var(--gold2);
+}
+@media (prefers-reduced-motion: reduce) {
+  #sheet.cxf .cxf-tabs {
+    transition: none;
+  }
+}
+html[data-motion="off"] #sheet.cxf .cxf-tabs {
+  transition: none;
+}

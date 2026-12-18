@@ -415,3 +415,37 @@ html.cx-nav .rib[hidden],html.cx-nav .dscrim[hidden]{display:none!important}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c1pct:100%}}
 :root[data-theme="dark"]{--c1pct:100%}
 .hero .tier,.cr .ck,.fc[aria-pressed="true"]{color:color-mix(in srgb,var(--c1) var(--c1pct),var(--ink))}
+
+/* ---- chrome polish: glass header that tucks away while reading, a slim dock that sits low,
+   crafted wing icons. Transform/opacity only; motion-off and reduced motion jump instead of glide. ---- */
+html.cx-nav .wrap{padding-bottom:0}
+html.cx-nav header.top{margin-inline:calc(-1 * var(--wp));padding:8px var(--wp);
+ background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 66%,transparent))!important;
+ -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+ transition:transform 380ms var(--cx-soft),opacity 220ms ease-out;will-change:transform}
+html.cx-nav header.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c1) 50%,transparent) 22%,color-mix(in srgb,var(--c1) 50%,transparent) 78%,transparent)}
+html.cx-nav header.top .ib{position:relative;background:color-mix(in srgb,var(--panel) 55%,transparent);border-color:color-mix(in srgb,var(--c1) 20%,var(--line))}
+html.cx-nav header.top .ib::after{content:"";position:absolute;inset:-5px}
+html.cx-hd-tuck header.top{transform:translateY(calc(-100% - 8px));opacity:0;pointer-events:none}
+html.cx-nav .dock{bottom:max(6px,env(safe-area-inset-bottom,0px));width:min(420px,calc(100vw - 16px));height:60px;padding:4px 6px;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 84%,transparent),color-mix(in srgb,var(--panel) 92%,transparent))!important;
+ -webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);
+ box-shadow:0 10px 30px rgba(0,0,0,.36),inset 0 1px 0 color-mix(in srgb,#fff 8%,transparent)!important}
+html.cx-nav .dk{height:52px;padding:5px 0 3px;gap:3px}
+html.cx-nav .dk span{font-size:.68rem;font-weight:600}
+html.cx-nav .dk.sig{flex:0 0 64px;height:64px;margin-top:-16px}
+html.cx-nav .rib{bottom:calc(74px + max(6px,env(safe-area-inset-bottom,0px)))}
+html.cx-nav #view{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+html.cx-badge.cx-nav .dock{bottom:calc(52px + env(safe-area-inset-bottom,0px))}
+html.cx-badge.cx-nav .rib{bottom:calc(126px + env(safe-area-inset-bottom,0px))}
+html.cx-badge.cx-nav #view{padding-bottom:calc(144px + env(safe-area-inset-bottom,0px))!important}
+.dk .cx-ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.dk .cx-ic .fl{fill:currentColor;stroke:none;opacity:.16;transition:opacity 200ms ease-out}
+.dk .cx-ic .dt{fill:currentColor;stroke:none}
+html.cx-nav .dk[aria-current="true"]:not(.sig){color:color-mix(in srgb,var(--c1) 80%,var(--ink))}
+html.cx-nav .dk[aria-current="true"]:not(.sig) .cx-ic .fl{opacity:.38}
+html.cx-nav .dk.sig .cx-ic{width:30px;height:30px;stroke-width:1.5;color:#0a0c12}
+html.cx-nav .dk.sig .cx-ic .fl{opacity:.22}
+@media (prefers-reduced-motion:reduce){html.cx-nav header.top{transition:none}}
+html[data-motion="off"].cx-nav header.top{transition:none}
