@@ -15,6 +15,15 @@ import {
   isCanonOnlyId,
   type CodexStoryEdits,
 } from "./story-dataset";
+import { canonizeRetiredNames } from "./retired-names";
+import {
+  CARD_MERGES,
+  FIELD_RULINGS,
+  FOLDED_SOURCE_PREFIX,
+  applyEventRulings,
+  foldedInto,
+  placementFromLabel,
+} from "./sync-fixes";
 
 /**
  * Admin "Sync check" (read-only): explains why a character, event or organization reads
@@ -83,6 +92,7 @@ export interface DbEvent {
   era?: string | null;
   series?: string | null;
   created_at?: string | null;
+  source?: string | null;
 }
 export interface DbSeries {
   id: string;
@@ -172,6 +182,9 @@ export interface MigrationSnapshot {
   /** entity_name_aliases.alias_norm values, or null when the table could not be read. */
   aliasNorms: readonly string[] | null;
   series: readonly DbSeries[] | null;
+  /** Raw timeline rows and the shared Codex edits (for the 0020 and 0021 markers). */
+  events?: readonly DbEvent[] | null;
+  edits?: CodexStoryEdits | null;
 }
 
 function ratioState(hit: number, total: number): MigrationState {
@@ -355,6 +368,136 @@ export function checkMigrations(snap: MigrationSnapshot): MigrationCheck[] {
       state: combine(ev, [sRen, sAdd, sOrg, sDos, nurOk ? "applied" : "missing"]),
       evidence: ev,
       action: ask("0019"),
+    });
+  }
+
+  // 0020: retired draft/real names out of story text (observable on timeline titles).
+  if (snap.events) {
+    const rows = snap.events.filter((r) => !isCanonOnlyId(r.id));
+    const left = rows.filter((r) => canonizeRetiredNames(r.title) !== r.title);
+    const ev: MigrationEvidence[] = [
+      {
+        label: "Timeline titles still using retired names (John, Rifat, Liam, Ayman, …)",
+        ok: left.length === 0,
+        detail: left.length
+          ? `${left.length} left, e.g. ${left
+              .slice(0, 3)
+              .map((r) => `"${r.title}"`)
+              .join(", ")}`
+          : "none",
+      },
+    ];
+    out.push({
+      id: "0020",
+      title: "Retired names and open answers",
+      state: combine(ev),
+      evidence: ev,
+      action: ask("0020"),
+    });
+  }
+
+  // 0021: Sync check fixes of 18 Dec (merged duplicates, field rulings, folds, dossiers, placement).
+  {
+    const ev: MigrationEvidence[] = [];
+    const states: MigrationState[] = [];
+    const push = (e: MigrationEvidence, st?: MigrationState) => {
+      ev.push(e);
+      states.push(st ?? (e.ok ? "applied" : "missing"));
+    };
+    const drops = CARD_MERGES.flatMap((m) => m.drop).filter((d) => has(d, isChar));
+    const anyCards = characters.length > 0;
+    push(
+      {
+        label: "Duplicate cards merged (Ghost, Arashi, Alter David, Xinea Vale, Arvin Solace, …)",
+        ok: drops.length === 0,
+        detail: drops.length ? `still separate: ${drops.join(", ")}` : "none left",
+      },
+      anyCards && !drops.length ? "applied" : "missing",
+    );
+    const pending = FIELD_RULINGS.filter((r) =>
+      (byName.get(normalize(r.name)) ?? []).some((e) => {
+        if (e.kind !== "character") return false;
+        if (r.field === "alias")
+          return same(e.alias ?? "", r.old) && (r.old !== "" || lockedSet(e).has("alias"));
+        if (r.field === "status") return same(e.status ?? "", r.old);
+        return same(str(statsOf(e)["bloodline"]), r.old);
+      }),
+    );
+    push(
+      {
+        label: "Locked fields ruled to canon (Grace, Dorian, Eldrich, Norman, …)",
+        ok: pending.length === 0,
+        detail: pending.length
+          ? `${pending.length} of ${FIELD_RULINGS.length} still hold the old value`
+          : `${FIELD_RULINGS.length} of ${FIELD_RULINGS.length}`,
+      },
+      anyCards && !pending.length ? "applied" : "missing",
+    );
+    push({
+      label: 'Organization "Forgotten Ones"',
+      ok: has("Forgotten Ones", notChar),
+      detail: has("Forgotten Ones", notChar) ? "present" : "not found",
+    });
+    const withCards = Object.keys(DOSSIERS).filter((n) => has(n, isChar));
+    const filled = withCards.filter((n) =>
+      (byName.get(normalize(n)) ?? []).some((e) => !!dossierStoryOf(e)),
+    ).length;
+    const sDos = ratioState(filled, withCards.length);
+    push(
+      {
+        label: "Story dossiers on cards with a 0019 dossier",
+        ok: sDos === "applied",
+        detail: `${filled} of ${withCards.length}`,
+      },
+      sDos,
+    );
+    if (snap.events) {
+      const rows = snap.events.filter((r) => !isCanonOnlyId(r.id));
+      const ruled = rows.filter((r) => foldedInto({ title: r.title, source: null }));
+      const marked = ruled.filter((r) => (r.source ?? "").startsWith(FOLDED_SOURCE_PREFIX)).length;
+      const sFold = ruled.length ? ratioState(marked, ruled.length) : "applied";
+      push(
+        {
+          label: "Archive events folded into Chronicle events",
+          ok: sFold === "applied",
+          detail: `${marked} of ${ruled.length} marked`,
+        },
+        sFold,
+      );
+      const chronicle = new Set(codexChronicle(snap.edits ?? null).map((e) => normalize(e.title)));
+      const evSer = (snap.edits?.evSer ?? {}) as Record<string, unknown>;
+      const placeable = rows.filter((r) => {
+        if ((r.source ?? "").startsWith(FOLDED_SOURCE_PREFIX) || foldedInto(r)) return false;
+        if (str(r.series)) return false;
+        const t = applyEventRulings({ title: canonizeRetiredNames(r.title) }).title;
+        if (chronicle.has(normalize(t))) return false;
+        return !!placementFromLabel(t, r.era);
+      });
+      const placed = placeable.filter(
+        (r) => applyEventRulings({ title: canonizeRetiredNames(r.title) }).title in evSer,
+      ).length;
+      const sPl = placeable.length ? ratioState(placed, placeable.length) : "applied";
+      push(
+        {
+          label: "Events placed from their season labels",
+          ok: sPl === "applied",
+          detail: `${placed} of ${placeable.length}`,
+        },
+        sPl,
+      );
+      const robin = rows.filter((r) => /\bRobin\b/.test(r.title) && !foldedInto(r)).length;
+      ev.push({
+        label: 'Event titles naming "Robin" (needs a person to choose Ethan or Elizah)',
+        ok: robin === 0,
+        detail: robin ? `${robin} left` : "none",
+      });
+    }
+    out.push({
+      id: "0021",
+      title: "Sync check fixes of 18 Dec",
+      state: combine(ev, states),
+      evidence: ev,
+      action: ask("0021"),
     });
   }
   return out;
@@ -655,6 +798,8 @@ export function compareEvents(input: EventInput): { chronicle: number; issues: S
   }
   for (const r of input.db) {
     if (chronicleTitles.has(normalize(r.title))) continue;
+    // folded into a Chronicle event or another archive row (0021): listed once, not archive-only
+    if (foldedInto(r)) continue;
     add({
       cause: "archive-only",
       subject: r.title,
@@ -964,6 +1109,8 @@ export function buildSyncReport(input: SyncReportInput): SyncReport {
     entities: input.db,
     aliasNorms: input.aliasNorms,
     series: input.series,
+    events: input.dbEvents,
+    edits: input.edits,
   });
   const ch = compareCharacters({ db: input.db, merged: input.mergedCharacters });
   const ev = compareEvents({
