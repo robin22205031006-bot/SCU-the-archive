@@ -54,6 +54,7 @@ import { useAppMotion } from "@/hooks/use-app-motion";
 import { useCardSpotlight } from "@/hooks/use-card-spotlight";
 import { useCodexActive } from "@/hooks/use-codex-active";
 import { useRef } from "react";
+import { initSentry } from "@/lib/sentry";
 
 import appCss from "../styles.css?url";
 
@@ -356,6 +357,10 @@ function RootApp() {
   useScuAudioGlobal();
   usePreloadUIFeedback();
   useAmbientAtmosphereSync();
+  useEffect(() => {
+    // No-op unless VITE_SENTRY_DSN is set; the SDK is a lazy chunk loaded only then.
+    void initSentry();
+  }, []);
   useEffect(() => {
     const update = () => setOffline(!navigator.onLine);
     update();
