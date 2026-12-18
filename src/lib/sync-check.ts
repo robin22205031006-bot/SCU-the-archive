@@ -493,11 +493,11 @@ export function checkMigrations(snap: MigrationSnapshot): MigrationCheck[] {
       });
     }
     out.push({
-      id: "0021",
+      id: "0022",
       title: "Sync check fixes of 18 Dec",
       state: combine(ev, states),
       evidence: ev,
-      action: ask("0021"),
+      action: ask("0022"),
     });
   }
   return out;

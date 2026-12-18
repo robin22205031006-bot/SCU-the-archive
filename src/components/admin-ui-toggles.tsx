@@ -56,7 +56,7 @@ export function AdminUiToggles() {
     try {
       const { error } = await supabase.from("app_settings").upsert({
         key: "ui_toggles",
-        value: t as unknown as Json,
+        value: t as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;

@@ -81,7 +81,7 @@ export function AdminNexusWallpapers() {
       const clean = sanitizeWallpaperSettings(next);
       const { error } = await supabase.from("app_settings").upsert({
         key: NEXUS_WALLPAPERS_SETTINGS_KEY,
-        value: clean as unknown as Json,
+        value: clean as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;

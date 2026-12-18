@@ -89,7 +89,7 @@ describe("sync check migration markers come from the migrations themselves", () 
 describe("checkMigrations", () => {
   it("reports Not applied on an empty archive", () => {
     const res = checkMigrations({ entities: [], aliasNorms: [], series: [] });
-    expect(res.map((m) => m.id)).toEqual(["0014", "0017", "0018", "0019", "0021"]);
+    expect(res.map((m) => m.id)).toEqual(["0014", "0017", "0018", "0019", "0022"]);
     expect(res.every((m) => m.state === "missing")).toBe(true);
     expect(res[0]?.action).toMatch(/apply migration 0014/);
   });
@@ -101,7 +101,7 @@ describe("checkMigrations", () => {
       ["0017", "applied"],
       ["0018", "applied"],
       ["0019", "applied"],
-      ["0021", "applied"],
+      ["0022", "applied"],
     ]);
   });
 
@@ -129,7 +129,7 @@ describe("checkMigrations", () => {
       edits: null,
     });
     expect(before.find((m) => m.id === "0020")?.state).toBe("missing");
-    const m21 = before.find((m) => m.id === "0021")!;
+    const m21 = before.find((m) => m.id === "0022")!;
     expect(m21.state).toBe("partial");
     expect(m21.evidence.map((e) => e.ok)).toEqual([false, false, true, true, false, false, true]);
 
@@ -143,7 +143,7 @@ describe("checkMigrations", () => {
       edits: { evSer: { "Elizah vs Stitch": { s: "sentinels", n: 2 } } },
     });
     expect(after.find((m) => m.id === "0020")?.state).toBe("applied");
-    expect(after.find((m) => m.id === "0021")?.state).toBe("applied");
+    expect(after.find((m) => m.id === "0022")?.state).toBe("applied");
   });
 
   it("reports Partial for 0019 when placeholder cards were not renamed", () => {

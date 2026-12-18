@@ -25,14 +25,14 @@ const chronicle = new Set((codexCanon.events ?? []).map((e) => normalize(e.title
 
 describe("0021 data", () => {
   it("the committed migration and decision table match the generator", () => {
-    expect(fs.readFileSync("drizzle/migrations/0021_sync_check_fixes.sql", "utf8")).toBe(
+    expect(fs.readFileSync("drizzle/migrations/0022_sync_check_fixes.sql", "utf8")).toBe(
       buildMigration0021(),
     );
     expect(fs.readFileSync("docs/0021-sync-check-decisions.md", "utf8")).toBe(
       buildDecisionDoc0021(),
     );
     const journal = JSON.parse(fs.readFileSync("drizzle/migrations/meta/_journal.json", "utf8"));
-    expect(journal.entries.some((e: { tag: string }) => e.tag === "0021_sync_check_fixes")).toBe(
+    expect(journal.entries.some((e: { tag: string }) => e.tag === "0022_sync_check_fixes")).toBe(
       true,
     );
   });

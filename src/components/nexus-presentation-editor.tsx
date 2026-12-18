@@ -53,7 +53,7 @@ export function NexusPresentationEditor() {
     try {
       const { error } = await supabase.from("app_settings").upsert({
         key: NEXUS_SYMBOL_SETTINGS_KEY,
-        value: next as Json,
+        value: next as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;

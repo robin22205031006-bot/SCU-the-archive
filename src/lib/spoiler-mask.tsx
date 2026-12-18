@@ -50,7 +50,7 @@ export async function saveSpoilerSettings(next: SpoilerSettings): Promise<Spoile
   const value = sanitizeSpoilerSettings(next);
   const { error } = await supabase.from("app_settings").upsert({
     key: SPOILER_SETTINGS_KEY,
-    value: value as unknown as Json,
+    value: value as unknown as NonNullable<Json>,
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;

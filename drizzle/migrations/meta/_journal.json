@@ -152,8 +152,15 @@
     {
       "idx": 21,
       "version": "7",
-      "when": 1795367387480,
-      "tag": "0021_sync_check_fixes",
+      "when": 1797572187312,
+      "tag": "0021_apply_pending_scu_archive_migrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797575787312,
+      "tag": "0022_sync_check_fixes",
       "breakpoints": true
     }
   ]

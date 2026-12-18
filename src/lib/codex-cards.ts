@@ -158,7 +158,7 @@ export async function saveCodexCards(next: unknown): Promise<CodexCards> {
   const value = sanitizeCodexCards(next);
   const { error } = await supabase.from("app_settings").upsert({
     key: CODEX_CARDS_KEY,
-    value: value as unknown as Json,
+    value: value as unknown as NonNullable<Json>,
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;

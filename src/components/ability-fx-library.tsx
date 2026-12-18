@@ -300,7 +300,7 @@ export function FxChains({ onSimulate }: { onSimulate?: ((key: string) => void) 
     setSaving(true);
     const { error } = await supabase.from("app_settings").upsert({
       key: ABILITY_FX_LINEAGES_KEY,
-      value: { lineages: list } as unknown as Json,
+      value: { lineages: list } as unknown as NonNullable<Json>,
       updated_at: new Date().toISOString(),
     });
     setSaving(false);

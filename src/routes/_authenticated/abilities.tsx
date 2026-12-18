@@ -297,12 +297,12 @@ function AbilitiesHub() {
       const { error } = await supabase.from("app_settings").upsert([
         {
           key: CUSTOM_SETTINGS_KEY,
-          value: list as unknown as Json,
+          value: list as unknown as NonNullable<Json>,
           updated_at: new Date().toISOString(),
         },
         {
           key: OVERRIDES_SETTINGS_KEY,
-          value: allOverrides as unknown as Json,
+          value: allOverrides as unknown as NonNullable<Json>,
           updated_at: new Date().toISOString(),
         },
       ]);
@@ -1093,7 +1093,7 @@ function AddAbilityForm({ onSaved }: { onSaved: (addedTier?: AbilityTier) => voi
       else list.push(def);
       const { error } = await supabase.from("app_settings").upsert({
         key: CUSTOM_SETTINGS_KEY,
-        value: list as unknown as Json,
+        value: list as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -1218,7 +1218,7 @@ function EditAbilityForm({
       const all = getAbilityOverrides();
       const { error } = await supabase.from("app_settings").upsert({
         key: OVERRIDES_SETTINGS_KEY,
-        value: all as unknown as Json,
+        value: all as unknown as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
