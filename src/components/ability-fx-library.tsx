@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -106,8 +106,15 @@ const FxCard = memo(function FxCard({
           <AbilityRankPips rank={displayRank} compact />
         </div>
         <span
-          className="text-[10px] uppercase tracking-widest"
-          style={{ color: recipe.palette[0] }}
+          // Deep tone on light themes, highlight tone on dark ones: the deep tone alone fell
+          // under 4.5:1 on dark cards (e.g. #9333ea on #0b0c0f).
+          className="text-[10px] uppercase tracking-widest text-[var(--fx-lo)] dark:text-[var(--fx-hi)]"
+          style={
+            {
+              "--fx-lo": recipe.palette[0],
+              "--fx-hi": recipe.palette[2] ?? recipe.palette[0],
+            } as CSSProperties
+          }
         >
           {d.tier} · power {recipe.power}/8
           {totalCount > 0 ? ` · ${totalCount} ${totalCount === 1 ? "holder" : "holders"}` : ""}

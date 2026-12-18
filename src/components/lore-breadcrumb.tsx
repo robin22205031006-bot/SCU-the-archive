@@ -64,7 +64,7 @@ export function LoreBreadcrumb({
     ? "inline-flex min-h-[28px] items-center whitespace-nowrap font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     : nexus
       ? "inline-flex min-h-[28px] items-center whitespace-nowrap font-mono text-xs text-cyan-300/85 transition-colors hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-      : "inline-flex min-h-[28px] items-center whitespace-nowrap text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+      : "inline-flex min-h-[28px] items-center whitespace-nowrap text-xs font-medium text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   const currentClass = isManga
     ? "max-w-[240px] truncate font-mono text-[11px] font-bold uppercase tracking-wider text-foreground sm:max-w-xs"

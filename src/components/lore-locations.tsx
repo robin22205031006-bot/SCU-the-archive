@@ -580,7 +580,11 @@ export function LoreLocations() {
                     </div>
                     <p
                       className={`mt-1 text-sm font-bold ${
-                        isFantasy ? "text-[#5ce1b8]" : isManga ? "text-primary" : "text-accent"
+                        isFantasy
+                          ? "text-[#5ce1b8]"
+                          : isManga
+                            ? "text-red-300 dark:text-[#b91c1c]"
+                            : "text-accent"
                       }`}
                     >
                       {era.status}
@@ -659,7 +663,11 @@ export function LoreLocations() {
                   </div>
                   <p
                     className={`mt-1 text-sm font-bold ${
-                      isFantasy ? "text-[#5ce1b8]" : isManga ? "text-primary" : "text-accent"
+                      isFantasy
+                        ? "text-[#5ce1b8]"
+                        : isManga
+                          ? "text-red-300 dark:text-[#b91c1c]"
+                          : "text-accent"
                     }`}
                   >
                     {era.status}

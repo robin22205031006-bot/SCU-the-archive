@@ -1,7 +1,7 @@
 import { abilityFxRecipe } from "@/lib/ability-fx";
 import { AbilityFxCanvas } from "@/components/ability-fx-canvas";
 import { AbilityFxLauncher } from "@/components/ability-fx-showcase";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { EntityGridSkeleton } from "@/components/route-skeleton";
 import { AbilityFxPanel } from "@/components/ability-fx-panel";
@@ -640,7 +640,7 @@ function AbilitiesHub() {
                       style={{ background: tierColor(t) }}
                     />
                     {TIER_LABELS[t]}{" "}
-                    <span className="text-muted-foreground/60">({byTier.get(t)?.length ?? 0})</span>
+                    <span className="text-muted-foreground">({byTier.get(t)?.length ?? 0})</span>
                   </h2>
                 )}
                 <div className="scu-card-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -802,13 +802,14 @@ const AbilityCard = memo(function AbilityCard({
             }`}
           >
             <span
-              style={isManga ? undefined : { color: def.color }}
+              style={isManga ? undefined : ({ "--tier": def.color } as CSSProperties)}
               className={
                 isFantasy
                   ? "font-bold text-[#5ce1b8]"
                   : isManga
                     ? "font-bold text-primary"
-                    : undefined
+                    : // Tier colours alone fell under 4.5:1 at 10px on dark cards; lift them toward white there.
+                      "text-[var(--tier)] dark:text-[color-mix(in_oklab,var(--tier)_45%,white)]"
               }
             >
               {def.tier}

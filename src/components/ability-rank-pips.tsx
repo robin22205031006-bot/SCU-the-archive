@@ -40,7 +40,7 @@ export function AbilityRankPips({
       aria-describedby={showTooltip && tooltipOpen ? tooltipId : undefined}
       className={`relative inline-flex shrink-0 items-center gap-1 ${className}`}
     >
-      <span className="inline-flex items-center gap-[2px]" aria-label={meta.label}>
+      <span role="img" className="inline-flex items-center gap-[2px]" aria-label={meta.label}>
         {ABILITY_RANKS.map((n) => {
           const filled = n <= parsed;
           return (

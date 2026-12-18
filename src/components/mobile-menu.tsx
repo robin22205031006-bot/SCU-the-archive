@@ -58,7 +58,7 @@ export function MobileMenu({
       <SheetTrigger asChild>
         <button
           aria-label="Open menu"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground md:hidden"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground lg:hidden"
         >
           <Menu className="h-4 w-4" />
         </button>
