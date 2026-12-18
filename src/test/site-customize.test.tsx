@@ -44,6 +44,19 @@ describe("site_public settings", () => {
     ).toBe("/series");
   });
 
+  it("rejects protocol-relative banner links", () => {
+    for (const linkTo of ["//evil.example", "//evil.example/path", "/\\evil.example"]) {
+      expect(
+        sanitizeSitePublic({ announcement: { enabled: true, text: "Hi", linkTo } }).announcement
+          .linkTo,
+      ).toBe("");
+    }
+    expect(
+      sanitizeSitePublic({ announcement: { enabled: true, text: "Hi", linkTo: "/" } }).announcement
+        .linkTo,
+    ).toBe("/");
+  });
+
   it("never enables an empty banner and changes id with the message", () => {
     expect(
       sanitizeSitePublic({ announcement: { enabled: true, text: "" } }).announcement.enabled,

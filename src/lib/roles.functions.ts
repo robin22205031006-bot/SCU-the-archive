@@ -3,7 +3,12 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { isSuperadminEmail, isVerifiedSuperadmin } from "./roles";
+import {
+  findAuthUserByEmail,
+  isSuperadminEmail,
+  isVerifiedSuperadmin,
+  normalizeEmail,
+} from "./roles";
 
 async function assertRoleManager(context: {
   userId: string;
@@ -86,26 +91,24 @@ export const setUserRole = createServerFn({ method: "POST" })
       targetUserId = authUser.user.id;
       targetEmail = authUser.user.email ?? null;
     } else if (data.email) {
-      const target = data.email.trim().toLowerCase();
-      const { data: profile, error: profileError } = await supabaseAdmin
-        .from("profiles")
-        .select("id, email")
-        .ilike("email", target)
-        .maybeSingle();
-      if (profileError) throw new Error("The member could not be found.");
-      if (profile) {
-        targetUserId = profile.id;
-      } else {
-        // profiles may lag behind auth — fall back to the auth user list.
+      // Resolve through Auth (exact, case-insensitive email), never profiles.email:
+      // members can edit their profile row, so it must not decide who gets a role.
+      const target = normalizeEmail(data.email);
+      const perPage = 1000;
+      for (let page = 1; page <= 50 && !targetUserId; page++) {
         const { data: list, error: listError } = await supabaseAdmin.auth.admin.listUsers({
-          perPage: 1000,
+          page,
+          perPage,
         });
         if (listError) throw new Error("The member could not be found.");
-        const match = list.users.find((u) => (u.email ?? "").toLowerCase() === target);
-        if (!match) throw new Error("No member found with that email.");
-        targetUserId = match.id;
-        targetEmail = match.email ?? target;
+        const match = findAuthUserByEmail(list.users, target);
+        if (match) {
+          targetUserId = match.id;
+          targetEmail = match.email ?? target;
+        }
+        if (list.users.length < perPage) break;
       }
+      if (!targetUserId) throw new Error("No member found with that email.");
     }
 
     if (!targetUserId) throw new Error("No member found.");

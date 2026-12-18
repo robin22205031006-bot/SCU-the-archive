@@ -55,8 +55,9 @@ export function sanitizeSitePublic(value: unknown): SitePublicSettings {
       id: clip(a["id"], 40, text ? announcementId(text) : ""),
       text,
       tone,
-      // Only in-app paths: a public banner must never point readers off-site.
-      linkTo: /^\/[\w\-/?=&#.]*$/.test(link) ? link.slice(0, 80) : "",
+      // Only in-app paths: a public banner must never point readers off-site, so
+      // protocol-relative "//host" (and "/\\host") links are rejected.
+      linkTo: /^\/(?![/\\])[\w\-/?=&#.]*$/.test(link) ? link.slice(0, 80) : "",
       linkLabel: clip(a["linkLabel"], 30, ""),
     },
   };

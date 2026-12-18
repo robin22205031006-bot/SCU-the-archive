@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { resolveArchiveBackend } from "../../archive-backend";
+import { loreQuestionsBlocked } from "./series-lore";
 import {
   AI_BOX_ROLES,
   GEMINI_CHAT_MODELS,
@@ -43,7 +44,7 @@ async function loadAuthenticatedArchive(token: string) {
 
   const claims = await sb.auth.getClaims(token);
   if (claims.error || !claims.data?.claims?.sub) return null;
-  return sb;
+  return { sb, uid: claims.data.claims.sub as string };
 }
 
 async function loadBundledLoreSummary(): Promise<string> {
@@ -105,19 +106,48 @@ export const askLore = createServerFn({ method: "POST" })
     let vaultContext = "";
     const sources = new Set<string>();
 
-    const sb =
+    const archive =
       token && token.split(".").length === 3 ? await loadAuthenticatedArchive(token) : null;
 
     // The endpoint is reachable without the app UI, so only verified readers may
     // spend model calls. Signed-out callers get a normal reply (no Gemini call)
     // so every chat surface shows a clear message instead of a generic error.
-    if (!sb) {
+    if (!archive) {
       return {
         reply: "Please sign in to ask the Archivist. The AI Box is available to archive members.",
         sources: [] as string[],
         model: "",
       };
     }
+
+    const { sb, uid } = archive;
+
+    // Same rule as askSeriesLore: lore answers pause while any spoiler mask or the
+    // story seal is on, so the model never sees (or repeats) hidden lore.
+    const { data: maskSetting, error: maskError } = await sb
+      .from("app_settings")
+      .select("value")
+      .eq("key", "spoiler_mask")
+      .maybeSingle();
+    if (maskError) {
+      return {
+        reply: "Spoiler settings could not be checked. Please try again.",
+        sources: [] as string[],
+        model: "",
+      };
+    }
+    if (loreQuestionsBlocked(maskSetting?.value)) {
+      return {
+        reply: "Lore answers are paused while spoilers are hidden.",
+        sources: [] as string[],
+        model: "",
+      };
+    }
+
+    // The PDF vault is staff-only (match_pdf_chunks raises for readers since 0023),
+    // so readers skip vault retrieval and get archive-only answers.
+    const { data: staff } = await sb.rpc("is_staff", { _uid: uid });
+    const canReadVault = staff === true;
 
     {
       const [e, n, t] = await Promise.all([
@@ -153,7 +183,7 @@ export const askLore = createServerFn({ method: "POST" })
         try {
           const lastUser =
             [...data.messages].reverse().find((m) => m.role === "user")?.content ?? "";
-          if (lastUser) {
+          if (lastUser && canReadVault) {
             const [vec] = await embedGemini(pickGeminiKey("chat"), [lastUser.slice(0, 2000)]);
             if (vec?.length === 1536) {
               const { data: hits, error: matchErr } = await sb.rpc("match_pdf_chunks", {
