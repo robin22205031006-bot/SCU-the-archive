@@ -372,6 +372,18 @@
       window.__codexAdded.series = (window.__codexAdded.series || []).concat(sr.title);
     });
   }
+  /* Archive members of a series (series_characters), as Codex cast names, by series title. */
+  window.__codexSeriesMembers = function (seriesName) {
+    var list = (feed && feed.series) || [];
+    var want = norm(seriesName).replace(/^the /, "");
+    var sr = list.find(function (x) {
+      return x && x.title && norm(x.title).replace(/^the /, "") === want;
+    });
+    if (!sr || !sr.members) return [];
+    return sr.members.map(function (n) {
+      return nameMap[n] || n;
+    });
+  };
   /* Shared story edits (app_settings codex_edits) replace this device's copy before the Codex
      reads its saved state, so every viewer sees the same Chronicle, deaths, rosters and people.
      Ability drafts and reader preferences stay on the device. */

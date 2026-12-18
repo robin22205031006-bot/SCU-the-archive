@@ -284,7 +284,7 @@ export const ATLAS: AtlasLocation[] = [
   {
     id: "aethmos",
     name: "Aethmos",
-    epithet: "Hidden sanctuary of Nytheries",
+    epithet: "Hidden sanctuary of Nytheris",
     worldX: 20,
     worldY: 42,
     transition: "calm",
@@ -310,7 +310,7 @@ export const ATLAS: AtlasLocation[] = [
         height: 1792,
         fx: ["fireflies", "mist", "spores"],
         summary:
-          "Vast sacred sanctuary near the Elf Realm, guarded by the Nature Guardian Nytheries. Xinea lives here safely among the animals after Valeria staged her death.",
+          "Vast sacred sanctuary near the Elf Realm, guarded by the Nature Guardian Nytheris. Xinea lives here safely among the animals after Valeria staged her death.",
         routes: [
           ["elder", "sinkhole"],
           ["sinkhole", "lagoon"],
@@ -324,7 +324,7 @@ export const ATLAS: AtlasLocation[] = [
             x: 48,
             y: 6,
             note: "Stone circle beneath the eldest tree.",
-            characters: ["Nytheries (Madhobi)"],
+            characters: ["Nytheris"],
             faction: "Nature Sanctuary",
           },
           {
@@ -1066,7 +1066,7 @@ export const ATLAS: AtlasLocation[] = [
         height: 848,
         fx: ["embers", "mist", "lanterns"],
         summary:
-          "15th-century Papal Rome. After escaping Istanbul and losing Ramij on the shore, Ayesha and Khalid reached the secret Nullborn compound beneath Rome's catacombs—training beside Issabela, Marco, Mehnaz, and Abdul until Cesare Borgia's forces shattered the cell and Madhobi guided survivors to the Hidden Ones.",
+          "15th-century Papal Rome. After escaping Istanbul and losing Ramij on the shore, Ayesha and Khalid reached the secret Nullborn compound beneath Rome's catacombs—training beside Issabela, Marco, Mehnaz, and Abdul until Cesare Borgia's forces shattered the cell and Nytheris guided survivors to the Hidden Ones.",
         routes: [
           ["tiber", "angelo"],
           ["angelo", "vatican"],

@@ -28,6 +28,7 @@ import {
   saveSeasonTitles,
 } from "@/lib/series-lore.functions";
 import { SERIES_ORDER_KEY } from "@/lib/series-order";
+import { followArchiveSeriesInCodex } from "@/lib/series-writes";
 import type { Series } from "@/lib/series";
 import { sfx } from "@/lib/scu-audio";
 import { Link } from "@tanstack/react-router";
@@ -117,11 +118,16 @@ function SeasonTitleEditor({ series, onClose }: { series: Series; onClose: () =>
       const previous = seriesSeasonNames(series);
       await save({ data: { seriesId: series.id, titles } });
       await qc.invalidateQueries({ queryKey: ["series"] });
+      // The Codex's saved series list shows the same season titles.
+      await followArchiveSeriesInCodex(qc, series.title, { seasonNames: titles }).catch(() =>
+        toast.error("Saved, but the Codex season titles could not follow it."),
+      );
       toastWithUndo(
         "Season titles saved",
         async () => {
           await save({ data: { seriesId: series.id, titles: previous } });
           await qc.invalidateQueries({ queryKey: ["series"] });
+          await followArchiveSeriesInCodex(qc, series.title, { seasonNames: previous });
         },
         { undone: "Season titles restored" },
       );

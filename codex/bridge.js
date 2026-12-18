@@ -2546,13 +2546,63 @@
           }),
         );
       });
+      // series renamed in the Codex rename the archive series first, then season titles follow
+      var listNow = function () {
+        try {
+          return window.__codexSeries ? window.__codexSeries() : next.series || [];
+        } catch (e) {
+          return next.series || [];
+        }
+      };
       if (next.series && !same(next.series, before.series)) {
+        var baseList = before.series || (window.__codexSer0 ? window.__codexSer0() : []);
         next.series.forEach(function (sr) {
-          var ps = (before.series || []).find(function (x) {
+          var ps = baseList.find(function (x) {
             return x.id === sr.id;
           });
-          if (ps && same(ps.seasons, sr.seasons)) return;
-          jobs.push(H.saveSeasonTitles(sr.name, sr.seasons || []));
+          var renamed = ps && ps.name !== sr.name && H.renameSeries;
+          if (ps && !renamed && same(ps.seasons, sr.seasons)) return;
+          if (renamed)
+            jobs.push(
+              H.renameSeries(ps.name, sr.name).then(function (r) {
+                return r && !r.ok ? r : H.saveSeasonTitles(sr.name, sr.seasons || []);
+              }),
+            );
+          else jobs.push(H.saveSeasonTitles(sr.name, sr.seasons || []));
+        });
+      }
+      // series members: people added to any roster of a series join the archive series; people
+      // taken off the whole-series roster leave it (series_characters, checked writes)
+      if (H.setSeriesMember && !same(next.roster, before.roster)) {
+        var r0 = before.roster || {},
+          r1 = next.roster || {};
+        var keys = {};
+        Object.keys(r0).concat(Object.keys(r1)).forEach(function (k) {
+          keys[k] = 1;
+        });
+        var arr = function (v) {
+          return Array.isArray(v) ? v : [];
+        };
+        Object.keys(keys).forEach(function (k) {
+          var a = r0[k] || {},
+            b = r1[k] || {};
+          if (same(a, b)) return;
+          var sid = k.split("|")[0],
+            whole = k.split("|")[1] === "all";
+          var sr = listNow().find(function (x) {
+            return x.id === sid;
+          });
+          if (!sr) return;
+          arr(b.add).forEach(function (n) {
+            if (arr(a.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, true));
+          });
+          if (!whole) return;
+          arr(b.rm).forEach(function (n) {
+            if (arr(a.rm).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false));
+          });
+          arr(a.add).forEach(function (n) {
+            if (arr(b.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false));
+          });
         });
       }
       // deaths and returns -> the archive card's whole-story status

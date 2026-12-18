@@ -360,10 +360,15 @@ export const timelineQuery = queryOptions({
   gcTime: CACHE_GC_MS,
   refetchOnWindowFocus: false,
   queryFn: async () => {
-    const [{ data, error }, edits, seal] = await Promise.all([
+    const [{ data, error }, edits, seal, catalogue] = await Promise.all([
       supabase.from("timeline_events").select("*").order("sort_order"),
       readCodexEdits(),
       activeSealView(),
+      // Series names for events placed in archive-only series (shared placement).
+      supabase
+        .from("series")
+        .select("title, description, season_names, season_count")
+        .then((r) => r.data ?? []),
     ]);
     if (error) {
       if (
@@ -376,7 +381,10 @@ export const timelineQuery = queryOptions({
     // One timeline for every style: the Codex Chronicle (with shared staff edits), then the
     // archive's own events. Only readers who can read the archive timeline get either.
     if (!data?.length && !edits) return [] as TimelineEvent[];
-    return applySealToTimeline(mergeTimelineWithCodex(data ?? [], edits), seal) as TimelineEvent[];
+    return applySealToTimeline(
+      mergeTimelineWithCodex(data ?? [], edits, catalogue),
+      seal,
+    ) as TimelineEvent[];
   },
 });
 

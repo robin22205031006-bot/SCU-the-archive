@@ -116,6 +116,8 @@ export interface CodexFeedSeries {
   desc?: string | undefined;
   /** Positional season titles ("" where unnamed), same as the shared Series page. */
   seasons: string[];
+  /** Archive members (series_characters) by card name; the Codex adds them to the series roster. */
+  members?: string[] | undefined;
 }
 export interface CodexFeedAtlas {
   world: { image: string; top: string; width: number; height: number };
@@ -375,7 +377,9 @@ export function buildCodexFeed({
   events = [],
   edits = null,
   seal = { at: null, applies: false },
+  seriesMembers = [],
 }: {
+  seriesMembers?: ReadonlyArray<{ series_id: string; character_id: string }>;
   seal?: CodexFeedSeal;
   events?: ReadonlyArray<{
     title: string;
@@ -398,6 +402,7 @@ export function buildCodexFeed({
 }): CodexFeed {
   const characters: CodexFeedCharacter[] = [];
   const dossiers: CodexFeed["dossiers"] = {};
+  const cardName = new Map(entities.map((e) => [e.id, e.name]));
   const holders = new Map<string, string[]>();
   const nameById = new Map<string, string>();
   const statusOut: CodexFeed["status"] = {};
@@ -640,10 +645,19 @@ export function buildCodexFeed({
       : series.slice(0, 60).map((sr) => {
           const names = sr.season_names ?? [];
           const count = Math.min(60, Math.max(sr.season_count ?? 0, names.length));
+          const members = [
+            ...new Set(
+              seriesMembers
+                .filter((m) => m.series_id === sr.id)
+                .map((m) => clip(cardName.get(m.character_id), 80))
+                .filter(Boolean),
+            ),
+          ].slice(0, 300);
           return {
             title: clip(sr.title, 80),
             desc: clip(sr.description, 400) || undefined,
             seasons: Array.from({ length: count }, (_, i) => clip(names[i], 80)),
+            ...(members.length && !masked.characters ? { members } : {}),
           };
         }),
     ranks: ranksOut,

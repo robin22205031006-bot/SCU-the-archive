@@ -356,13 +356,13 @@ export const CANON_SERIES_ROSTERS: Record<string, CanonRosterEntry[]> = {
     {
       characterName: "Amaya",
       arc_role: "Support",
-      role_in_series: "Sentinel Ally (Humayra)",
+      role_in_series: "Sentinel Ally",
       status: "Alive",
     },
     {
       characterName: "Evan Grant",
       arc_role: "Support",
-      role_in_series: "Sentinel Ally (Mubasshir)",
+      role_in_series: "Sentinel Ally",
       status: "Alive",
     },
   ],

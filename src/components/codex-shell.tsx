@@ -10,6 +10,11 @@ import { ensureArchiveCard } from "@/lib/story-writes";
 import { useSpoilerMask, useSpoilerSettings } from "@/lib/spoiler-mask";
 import { supabase } from "@/integrations/supabase/client";
 import { seriesQuery } from "@/lib/series";
+import {
+  renameArchiveSeries,
+  allSeriesMembershipsQuery,
+  setArchiveSeriesMember,
+} from "@/lib/series-writes";
 import { abilityDef, allAbilityDefs } from "@/lib/abilities";
 import { clampDbAbilityLevel } from "@/lib/ability-rank";
 import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
@@ -71,6 +76,10 @@ type CodexHost = {
     codexName: string,
     edit: { title?: string; abil?: string; real?: string; blood?: string },
   ) => Promise<SyncResult>;
+  /** Staff: a series renamed in the Codex renames the matching archive series. */
+  renameSeries?: (oldTitle: string, newTitle: string) => Promise<SyncResult>;
+  /** Staff: a character added to / removed from a Codex series roster joins / leaves the archive series. */
+  setSeriesMember?: (seriesTitle: string, codexName: string, on: boolean) => Promise<SyncResult>;
   /** Staff: the Codex's shared story edits (events, deaths, rosters...) for every viewer. */
   saveCodexEdits?: (edits: unknown) => Promise<SyncResult>;
   /** Staff: whole-story status from the Codex status editor, written to the archive card. */
@@ -177,6 +186,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
   const { mode } = useUiMode();
   const ents = useQuery({ ...entitiesQuery(["character"]), enabled });
   const ser = useQuery({ ...seriesQuery, enabled });
+  const serMem = useQuery({ ...allSeriesMembershipsQuery, enabled });
   const rel = useQuery({ ...entityRelationsQuery, enabled });
   const grp = useQuery({ ...entitiesQuery(GROUP_KINDS), enabled });
   const mem = useQuery({ ...membershipsQuery, enabled });
@@ -213,6 +223,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
       events: archiveOnlyEvents(tl.data ?? [], eds.data ?? null),
       edits: eds.data ?? null,
       series: ser.data ?? [],
+      seriesMembers: serMem.data ?? [],
       relations: rel.data ?? [],
       groups: grp.data ?? [],
       memberships: mem.data ?? [],
@@ -239,6 +250,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
     enabled,
     ents.data,
     ser.data,
+    serMem.data,
     rel.data,
     grp.data,
     mem.data,
@@ -469,6 +481,60 @@ export function CodexStage() {
     },
     [qc, findCard],
   );
+  const archiveSeriesFor = useCallback(
+    (title: string) => {
+      const list = qc.getQueryData<Series[]>(seriesQuery.queryKey) ?? [];
+      return list.find((x) => norm(x.title) === norm(title));
+    },
+    [qc],
+  );
+  const syncSeriesName = useCallback(
+    async (oldTitle: string, newTitle: string): Promise<SyncResult> => {
+      const sr = archiveSeriesFor(oldTitle);
+      if (!sr || !newTitle.trim() || sr.title === newTitle.trim())
+        return { ok: true, changed: false, message: "" };
+      try {
+        await renameArchiveSeries(sr.id, newTitle);
+        await invalidateArchive(qc);
+        return {
+          ok: true,
+          changed: true,
+          message: `Renamed to ${newTitle.trim()} in every style.`,
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          changed: false,
+          message: e instanceof Error ? e.message : "Could not rename the series.",
+        };
+      }
+    },
+    [qc, archiveSeriesFor],
+  );
+  const syncSeriesMember = useCallback(
+    async (seriesTitle: string, codexName: string, on: boolean): Promise<SyncResult> => {
+      const sr = archiveSeriesFor(seriesTitle);
+      const card = findCard(codexName);
+      if (!sr || !card) return { ok: true, changed: false, message: "" };
+      try {
+        const id = await ensureArchiveCard(card.id);
+        const changed = await setArchiveSeriesMember(sr.id, id, on);
+        if (changed) await invalidateArchive(qc);
+        return {
+          ok: true,
+          changed,
+          message: `${card.name} ${on ? "added to" : "removed from"} ${sr.title} in every style.`,
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          changed: false,
+          message: e instanceof Error ? e.message : "Only staff can change series members.",
+        };
+      }
+    },
+    [qc, archiveSeriesFor, findCard],
+  );
   const addCharacter = useCallback(
     async (row: {
       name: string;
@@ -619,6 +685,8 @@ export function CodexStage() {
       saveSeasonTitles: syncSeasonTitles,
       saveCharacter: syncCharacter,
       saveCodexEdits: syncCodexEdits,
+      renameSeries: syncSeriesName,
+      setSeriesMember: syncSeriesMember,
       saveStatus: syncStatus,
       addCharacter,
       cards: cards ?? { chars: {}, abilities: {}, tiers: {} },
@@ -642,6 +710,8 @@ export function CodexStage() {
     syncSeasonTitles,
     syncCharacter,
     syncCodexEdits,
+    syncSeriesName,
+    syncSeriesMember,
     syncStatus,
     addCharacter,
     cards,
@@ -654,9 +724,7 @@ export function CodexStage() {
   useEffect(() => {
     if (!enabled) return;
     const win = frameRef.current?.contentWindow as
-      | (Window & { __codexLayoutUpdate?: (mode: string) => void })
-      | null
-      | undefined;
+      (Window & { __codexLayoutUpdate?: (mode: string) => void }) | null | undefined;
     try {
       win?.__codexLayoutUpdate?.(layoutMode);
     } catch {
@@ -667,9 +735,7 @@ export function CodexStage() {
   useEffect(() => {
     if (!enabled) return;
     const win = frameRef.current?.contentWindow as
-      | (Window & { __codexCardsUpdate?: () => void })
-      | null
-      | undefined;
+      (Window & { __codexCardsUpdate?: () => void }) | null | undefined;
     try {
       win?.__codexCardsUpdate?.();
     } catch {
@@ -717,9 +783,7 @@ export function CodexStage() {
       return;
     }
     const win = frameRef.current?.contentWindow as
-      | (CodexFrameWindow & { __codexOfferRefresh?: () => void })
-      | null
-      | undefined;
+      (CodexFrameWindow & { __codexOfferRefresh?: () => void }) | null | undefined;
     try {
       win?.__codexOfferRefresh?.();
     } catch {
