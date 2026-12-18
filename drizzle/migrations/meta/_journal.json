@@ -169,6 +169,13 @@
       "when": 1797579387312,
       "tag": "0023_security_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797582987312,
+      "tag": "0024_username_login_server",
+      "breakpoints": true
     }
   ]
 }

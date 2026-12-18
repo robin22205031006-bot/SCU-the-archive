@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev --host 0.0.0.0 --port 3000",
-    "build": "vite build && node scripts/generate-sw.mjs",
+    "build": "vite build",
     "build:dev": "vite build --mode development",
     "start": "node dist/server/index.mjs",
     "preview": "vite preview",
@@ -58,6 +58,7 @@
     "@react-three/drei": "^10",
     "@react-three/fiber": "^9",
     "@react-three/postprocessing": "^3",
+    "@sentry/react": "11.28.0",
     "@supabase/supabase-js": "^2.119.0",
     "@tailwindcss/vite": "^4.2.1",
     "@tanstack/react-query": "^5.101.1",

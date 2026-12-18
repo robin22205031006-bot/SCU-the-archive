@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 import {
@@ -21,6 +22,7 @@ import {
 import { useSession } from "@/hooks/use-admin";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { syncSessionCache } from "@/lib/session-cache";
+import { sendUsernameLink, signInWithUsername } from "@/lib/username-login.functions";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { MotionPage, MotionPresence, MotionSection } from "@/components/app-motion";
 
@@ -281,15 +283,19 @@ function AuthPage() {
     }
     setMagicBusy(true);
     try {
-      let targetEmail = raw;
+      const targetEmail = raw;
       if (!targetEmail.includes("@")) {
-        const { data } = await supabase.rpc("lookup_login_email", { p_username: targetEmail });
-        targetEmail = (data as string | null) ?? "";
-      }
-      if (!targetEmail || !targetEmail.includes("@")) {
-        const msg = "Enter a valid email address (or an existing username).";
-        setFormFeedback({ type: "error", message: msg });
-        toast.error(msg);
+        // Usernames resolve on the server, which sends the link; the email is never revealed.
+        try {
+          sessionStorage.setItem("scu-oauth-next", defaultDestination);
+        } catch {
+          /* storage optional */
+        }
+        const { message } = await sendUsernameLink({
+          data: { username: targetEmail, kind: "magic", next: hasNext ? next : "" },
+        });
+        setFormFeedback({ type: "success", message });
+        toast.success(message);
         return;
       }
       try {
@@ -332,27 +338,22 @@ function AuthPage() {
         setTimeout(() => rej(new Error("timeout")), 10_000),
       );
       if (mode === "in") {
-        // Username-first: resolve username -> email via the lookup RPC; "@" means email.
-        let loginEmail = identifier.trim();
-        if (!loginEmail.includes("@")) {
-          const { data: resolved, error: lookupErr } = await Promise.race([
-            supabase.rpc("lookup_login_email", { p_username: loginEmail }),
-            deadline,
-          ]);
-          if (lookupErr || !resolved) {
-            const msg = lookupErr
-              ? "Username lookup unavailable — sign in with your email."
-              : "No account found for that username.";
-            setFormFeedback({ type: "error", message: msg });
-            toast.error(msg);
-            return;
-          }
-          loginEmail = resolved as string;
-        }
-        const { data: signInData, error } = await Promise.race([
-          supabase.auth.signInWithPassword({ email: loginEmail, password }),
-          deadline,
-        ]);
+        const loginId = identifier.trim();
+        // Usernames sign in on the server (the email never reaches the browser); "@" means email.
+        const signIn = async (): Promise<{
+          data: { user: User | null };
+          error: { message: string } | null;
+        }> => {
+          if (loginId.includes("@"))
+            return supabase.auth.signInWithPassword({ email: loginId, password });
+          const res = await signInWithUsername({ data: { username: loginId, password } });
+          if (!res.ok) return { data: { user: null }, error: { message: res.error } };
+          return supabase.auth.setSession({
+            access_token: res.access_token,
+            refresh_token: res.refresh_token,
+          });
+        };
+        const { data: signInData, error } = await Promise.race([signIn(), deadline]);
         if (error) {
           setFormFeedback({ type: "error", message: error.message });
           toast.error(error.message);
@@ -614,17 +615,16 @@ function AuthPage() {
                     return;
                   }
                   try {
-                    let targetEmail = id.includes("@") ? id : "";
-                    if (!targetEmail) {
-                      const { data } = await supabase.rpc("lookup_login_email", { p_username: id });
-                      targetEmail = data ?? "";
-                    }
-                    if (!targetEmail) {
-                      const msg = "Account not found.";
-                      setFormFeedback({ type: "error", message: msg });
-                      toast.error(msg);
+                    if (!id.includes("@")) {
+                      // The server resolves the username and sends the reset link itself.
+                      const { message } = await sendUsernameLink({
+                        data: { username: id, kind: "reset", next: "" },
+                      });
+                      setFormFeedback({ type: "success", message });
+                      toast.success(message);
                       return;
                     }
+                    const targetEmail = id;
                     const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
                       redirectTo: new URL("/auth", window.location.origin).href,
                     });
