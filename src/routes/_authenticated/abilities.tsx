@@ -25,7 +25,8 @@ import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { useIsAdmin } from "@/hooks/use-admin";
+import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
+import { openAbilityAssign } from "@/lib/ability-assign-open";
 import { entitiesQuery, type Entity } from "@/lib/entities";
 import { RoleEmblemBadge } from "@/components/role-emblem";
 import {
@@ -746,6 +747,7 @@ const AbilityCard = memo(function AbilityCard({
   const intrinsicRank = tierToIntrinsicRank(def.tier);
   const displayRank = previewRank ?? intrinsicRank;
   const holdersMasked = useSpoilerMask("abilities");
+  const isStaff = useIsStaff();
   const effectiveCardRank = abilityCtx?.getActiveAbilityRank(def.key) ?? displayRank;
   return (
     <MotionCard
@@ -847,7 +849,7 @@ const AbilityCard = memo(function AbilityCard({
             )}
             {holders.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No characters carry this yet — assign it from a character's editor.
+                No characters carry this yet. Staff can use Assign characters below.
               </p>
             ) : holdersMasked ? (
               <p className="text-xs italic text-muted-foreground">
@@ -927,6 +929,16 @@ const AbilityCard = memo(function AbilityCard({
               >
                 <Swords className="h-3 w-3" /> Ability in Action →
               </Link>
+              {isStaff && (
+                <button
+                  type="button"
+                  onClick={() => openAbilityAssign({ ability: def.key })}
+                  className="flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+                  data-testid="ability-assign-open"
+                >
+                  <Plus className="h-3 w-3" /> Assign characters
+                </button>
+              )}
               {isAdmin && (
                 <>
                   <button

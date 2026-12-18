@@ -45,6 +45,7 @@ import { useAmbientAtmosphereSync } from "@/lib/ambient-atmosphere";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ArchiveErrorState, ArchiveNotFound } from "@/components/archive-error-state";
 import { AdminWelcomeGate } from "@/components/admin-welcome-gate";
+import { AbilityAssignRoot } from "@/components/ability-assign-root";
 import { ArchiveRealtime } from "@/components/archive-realtime";
 import { SealSync } from "@/lib/spoiler-mask";
 import { ReaderViewChip } from "@/components/role-view-switch";
@@ -282,6 +283,7 @@ function RootContent({ offline }: { offline: boolean }) {
           <StyleEntry mode={mode} />
         </Suspense>
         <AdminWelcomeGate />
+        <AbilityAssignRoot />
         <ReaderViewChip />
         {!offline && <AnnouncementBanner />}
         {offline && (

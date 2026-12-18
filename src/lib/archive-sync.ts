@@ -22,6 +22,7 @@ export const SHARED_ARCHIVE_KEYS = [
   ["series-member-entities"],
   ["series"],
   ["character-abilities"],
+  ["codex-ability-ranks"],
   ["roster-abilities"],
   ["nexus-series-abilities"],
   ["char-relationships"],

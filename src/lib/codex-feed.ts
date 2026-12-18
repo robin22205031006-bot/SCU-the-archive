@@ -13,6 +13,7 @@ import { tierDef } from "@/lib/character-tier";
 import {
   ABILITY_RANK_META,
   buildAbilityRankMap,
+  clampDbAbilityLevel,
   resolveAssignedAbilityRank,
   type CharacterAbilityRankRow,
 } from "@/lib/ability-rank";
@@ -192,6 +193,11 @@ export interface CodexFeed {
   series: CodexFeedSeries[];
   /** Ability ranks per character, resolved like the Nexus rank map. */
   ranks: Record<string, CodexFeedRanks>;
+  /**
+   * Season-placed ability ties (character_abilities rows with a series): ability label, card
+   * name, series title, season (null = series-wide) and rank. The Codex ability sheet lists them.
+   */
+  ties?: CodexFeedTie[];
   /** Rank names and colours shared with Nexus (index 0 = rank I). */
   rankMeta: { roman: string; title: string; color: string }[];
   /** Nexus atlas places, eras, landmarks and routes, redrawn by the Codex map. */
@@ -235,6 +241,13 @@ export interface CodexRelationInput {
   target_id: string;
   rel: string;
   label?: string | null;
+}
+export interface CodexFeedTie {
+  a: string;
+  c: string;
+  s: string;
+  n: number | null;
+  l: number;
 }
 export interface CodexAbilityRowInput extends CharacterAbilityRankRow {
   entity_id: string;
@@ -359,6 +372,29 @@ function lockedStory(e: CodexEntityInput): Partial<CodexFeedCharacter> {
     marks.push("status");
   }
   if (marks.length) out.locked = marks;
+  return out;
+}
+
+function feedTies(
+  rows: ReadonlyArray<CodexAbilityRowInput>,
+  cardName: ReadonlyMap<string | undefined, string>,
+  series: ReadonlyArray<CodexSeriesInput>,
+): CodexFeedTie[] {
+  const title = new Map(series.map((s) => [s.id, s.title]));
+  const out: CodexFeedTie[] = [];
+  for (const r of rows) {
+    const c = cardName.get(r.entity_id);
+    const s = r.series_id ? title.get(r.series_id) : undefined;
+    if (!c || !s) continue;
+    out.push({
+      a: clip(abilityLabel(r.ability_key), 80),
+      c: clip(c, 80),
+      s: clip(s, 80),
+      n: r.season_number ?? null,
+      l: clampDbAbilityLevel(r.level),
+    });
+    if (out.length >= 3000) break;
+  }
   return out;
 }
 
@@ -661,6 +697,7 @@ export function buildCodexFeed({
           };
         }),
     ranks: ranksOut,
+    ties: masked.abilities || masked.characters ? [] : feedTies(abilityRows, cardName, series),
     rankMeta: ([1, 2, 3, 4, 5] as const).map((r) => ({
       roman: ABILITY_RANK_META[r].roman,
       title: ABILITY_RANK_META[r].shortTitle,
