@@ -327,6 +327,7 @@ function Vault() {
           <Input
             type="file"
             accept="application/pdf"
+            aria-label="PDF to upload"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
           <div className="flex flex-wrap items-center gap-5 text-sm">
@@ -372,6 +373,7 @@ function Vault() {
             <Input
               type="file"
               accept="application/pdf"
+              aria-label="PDF to index for the AI Box"
               className="max-w-xs"
               disabled={ragBusy}
               onChange={(e) => setRagFile(e.target.files?.[0] ?? null)}

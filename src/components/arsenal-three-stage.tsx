@@ -645,6 +645,7 @@ export function ArsenalThreeStage({
       {/* Dedicated Three.js WebGL Mount Container */}
       <div
         ref={mountRef}
+        role="img"
         aria-label={`Interactive 3D view of ${artifact.name}`}
         className="absolute inset-0 h-full w-full"
       />

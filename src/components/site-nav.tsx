@@ -249,10 +249,10 @@ export function SiteNav() {
       className={`fixed inset-x-0 top-3 z-40 flex flex-col items-center gap-1.5 px-2 ${autoHidden || hudMode ? "pointer-events-none" : ""}`}
       aria-hidden={autoHidden || hudMode ? true : undefined}
     >
-      {/* scu-hdr: compact 36px touch controls. Below sm the tab strip gives way to the menu (it had
+      {/* scu-hdr: compact 36px touch controls. Below lg (1024px) the tab strip gives way to the menu (it had
           no room left on phones); below 400px the layout select and Appearance move into the menu. */}
       <div className="scu-hdr glass glow-ring flex w-full max-w-full min-w-0 md:w-auto items-center justify-between gap-0.5 rounded-full px-1.5 py-1 sm:justify-start sm:py-1.5">
-        <div className="relative hidden min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] sm:flex">
+        <div className="relative hidden min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] lg:flex">
           <span
             className={`absolute inset-y-0 left-0 origin-left rounded-full bg-secondary will-change-transform ${
               motionActive
@@ -274,13 +274,19 @@ export function SiteNav() {
                 to={t.to}
                 preload="intent"
                 onClick={(e) => playSnap(e)}
+                aria-label={t.label}
+                title={t.label}
                 ref={(el) => {
                   refs.current[i] = el;
                 }}
                 className={`scu-tactile relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${on ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
               >
                 <Icon className={`h-3.5 w-3.5 ${on ? "text-accent" : ""}`} />
-                <span className={on ? "" : "hidden md:inline"}>{t.label}</span>
+                {/* Inactive labels only on very wide screens: with every label shown the strip
+                    overflowed at 768–1440px and cut tabs off mid-word. Icons keep a title. */}
+                <span aria-hidden="true" className={on ? "" : "hidden 2xl:inline"}>
+                  {t.label}
+                </span>
                 {on && (
                   <span className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent glow-ring" />
                 )}
@@ -288,7 +294,7 @@ export function SiteNav() {
             );
           })}
         </div>
-        <span className="mx-1 hidden h-4 w-px shrink-0 bg-border sm:block" />
+        <span className="mx-1 hidden h-4 w-px shrink-0 bg-border lg:block" />
         <MobileMenu
           main={tabs.map((t) => ({ to: t.to, label: t.label, icon: ICONS[t.icon] }))}
           extra={[

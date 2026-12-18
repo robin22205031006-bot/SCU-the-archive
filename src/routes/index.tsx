@@ -319,7 +319,7 @@ function Index() {
             <p className="font-display text-lg italic text-muted-foreground">
               “In the silence between heartbeats, the Sentinel remembers.”
             </p>
-            <p className="mt-2 text-[11px] uppercase tracking-[0.25em] text-muted-foreground/60">
+            <p className="mt-2 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
               SCU Easter Egg — Season 5: The Last Archive awakens when all five seals align.
             </p>
           </div>

@@ -386,7 +386,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
                     triggerTierSwitchHitstop("manga", g.id);
                     triggerInteractionSfx("switch-mode", ev);
                   }}
-                  className={`scu-tactile inline-flex shrink-0 items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
+                  className={`scu-tactile inline-flex min-h-6 shrink-0 items-center gap-1.5 border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
                     selected
                       ? isFantasy
                         ? "studio-bloom-border border-[#5ce1b8] bg-[#2e5a52] text-[#f5ebe6] shadow-[0_0_10px_rgba(92,225,184,0.35)]"

@@ -7947,6 +7947,10 @@ html[data-ui="minimal"] .ui-signature-star {
 .awel[data-flavor="codex"] .awel-kicker {
   color: #d9ccff;
 }
+/* Manga's accent red (#dc2626) on the dark welcome card was 3.6:1; red-400 reads at AA. */
+html[data-ui="manga"] .awel-kicker {
+  color: #f87171;
+}
 
 /* Route entrance, one per UI style: the next page mounts at once and only animates in
    (transform/opacity, 240-300ms ease-out), so motion never delays archive data.

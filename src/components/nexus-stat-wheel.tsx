@@ -160,6 +160,7 @@ export function NexusStatWheel({
           );
         })}
         <motion.circle
+          role="img"
           aria-label="Highest stat ring"
           data-radius={highestStatRadius(stats)}
           cx={CENTER.x}

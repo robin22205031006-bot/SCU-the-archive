@@ -335,7 +335,9 @@ function Story() {
           ))}
           {(episodes ?? []).length === 0 &&
             (isManga ? (
-              <MangaThoughtBox label="NO CHAPTERS">No published stories yet.</MangaThoughtBox>
+              <li>
+                <MangaThoughtBox label="NO CHAPTERS">No published stories yet.</MangaThoughtBox>
+              </li>
             ) : (
               <li className="text-sm text-muted-foreground">No published stories yet.</li>
             ))}
