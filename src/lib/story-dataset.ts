@@ -10,6 +10,15 @@ import {
   type CodexCanonCharacter,
   type CodexCanonEvent,
 } from "./codex-canon";
+import { canonizeRetiredNames } from "./retired-names";
+import {
+  archiveEventEra,
+  hasSavedPlacement,
+  placementOf,
+  placementSeriesList,
+  placementSeriesName,
+  type ArchiveSeriesLike,
+} from "./series-placement";
 
 /**
  * The one story dataset every UI style reads (Classic, Nexus, Manga, Minimal and the Codex).
@@ -301,6 +310,10 @@ export interface CodexStoryEdits {
     ev: Partial<{ t: string; y: string; x: string; e: string; w: string[] }>;
   }[];
   delEv?: string[];
+  /** Series list and event placements (see src/lib/series-placement.ts). */
+  series?: unknown;
+  evSer?: unknown;
+  roster?: unknown;
   [key: string]: unknown;
 }
 
@@ -357,7 +370,6 @@ export function codexChronicle(edits?: CodexStoryEdits | null): StoryEvent[] {
 }
 
 const ERA_NAME = new Map((codexCanon.eras ?? []).map((e) => [e.id, e.name]));
-const ERA_SERIES: Record<string, string> = { sentinels: "Sentinels", redline: "Redline" };
 
 /**
  * Timeline every style shows: the Codex Chronicle (read-only rows, Codex order) followed by the
@@ -365,26 +377,54 @@ const ERA_SERIES: Record<string, string> = { sentinels: "Sentinels", redline: "R
  * copy and is hidden, unless staff made it after the canon baseline.
  */
 export function mergeTimelineWithCodex<T extends TimelineRow>(
-  rows: readonly T[],
+  rawRows: readonly T[],
   edits?: CodexStoryEdits | null,
+  seriesCatalogue: ReadonlyArray<ArchiveSeriesLike> = [],
 ): Array<T | TimelineRow> {
+  const rows = canonArchiveRows(rawRows);
   const chronicle = codexChronicle(edits);
   const titles = new Set(chronicle.map((e) => normalize(e.title)));
+  // Series follow the shared placement (Codex evSer), so a rename or a staff placement in any
+  // style shows in every timeline.
+  const list = placementSeriesList(edits, seriesCatalogue);
   const codexRows: TimelineRow[] = chronicle.map((e, i) => ({
     id: `${CANON_EVENT_PREFIX}${slug(e.key) || i}`,
     title: e.title,
     era: ERA_NAME.get(e.era) ?? e.era,
-    series: ERA_SERIES[e.era] ?? null,
+    series:
+      placementSeriesName(
+        placementOf({ key: e.key, era: e.era, when: e.when }, edits, list),
+        list,
+      ) || null,
     description: e.text,
     impact: 5,
     sort_order: i - chronicle.length,
     source: e.when ? `SCU Codex · ${e.when}` : "SCU Codex",
     created_at: CODEX_BASELINE,
   }));
-  const kept = rows.filter(
-    (r) => !titles.has(normalize(r.title)) || (!!r.created_at && r.created_at > CODEX_BASELINE),
-  );
+  const kept = rows
+    .filter(
+      (r) => !titles.has(normalize(r.title)) || (!!r.created_at && r.created_at > CODEX_BASELINE),
+    )
+    .map((r) => {
+      if (!hasSavedPlacement(edits, r.title)) return r;
+      const p = placementOf(
+        { key: r.title, era: archiveEventEra(r), when: r.era || r.series || "" },
+        edits,
+        list,
+      );
+      return { ...r, series: placementSeriesName(p, list) || null };
+    });
   return [...codexRows, ...kept];
+}
+
+/** Archive rows with retired draft/real names swapped for canon names (display only). */
+function canonArchiveRows<T extends TimelineRow>(rows: readonly T[]): T[] {
+  return rows.map((r) => {
+    const title = canonizeRetiredNames(r.title);
+    const description = canonizeRetiredNames(r.description);
+    return title === r.title && description === r.description ? r : { ...r, title, description };
+  });
 }
 
 /** Archive timeline rows the Codex does not have, for the Codex feed. */
@@ -393,5 +433,7 @@ export function archiveOnlyEvents<T extends TimelineRow>(
   edits?: CodexStoryEdits | null,
 ): T[] {
   const titles = new Set(codexChronicle(edits).map((e) => normalize(e.title)));
-  return rows.filter((r) => !isCanonOnlyId(r.id) && !titles.has(normalize(r.title)));
+  return canonArchiveRows(rows).filter(
+    (r) => !isCanonOnlyId(r.id) && !titles.has(normalize(r.title)),
+  );
 }

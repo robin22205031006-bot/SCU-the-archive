@@ -50,6 +50,7 @@ import { SpoilerToggle, useSpoilerMask } from "@/lib/spoiler-mask";
 import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { AdminSeries } from "@/components/admin-series";
 import { SeriesOrderEditor } from "@/components/series-order-editor";
+import { SeriesEventPlacement } from "@/components/series-event-placement";
 import { NexusRosterEditor } from "@/components/nexus-roster-editor";
 import { projectSeasonRoster } from "@/lib/nexus-roster";
 import { SeriesStyleEditor, useSeriesTitleStyle } from "@/lib/series-style";
@@ -604,6 +605,7 @@ function StaffSeriesManager() {
           </div>
         </details>
       )}
+      <SeriesEventPlacement />
       <SeriesOrderEditor />
     </>
   );

@@ -955,7 +955,7 @@ export const DEFAULT_ARTIFACTS: Tables<"artifacts">[] = (
       name: "Aldercrest Celestial Grimoire",
       category: "relic",
       weapon_type: "Grimoire",
-      wielders: ["Eldrich", "Liam"],
+      wielders: ["Eldrich"],
       materials: "Celestial parchment, star-gold leaf",
       colors: "Gold, azure",
       curse_level: 0,

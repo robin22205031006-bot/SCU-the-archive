@@ -12,6 +12,7 @@ import { FX_LINEAGES, FX_TABLE_KEYS, abilityFxRecipe } from "@/lib/ability-fx";
 import { ALL_PAINT } from "@/components/fx-brush";
 import lore from "../../public/lore-export/timeline_events.json";
 import ents from "../../public/lore-export/entities.json";
+import canon from "@/generated/codex-canon.json";
 import { CHARACTER_COMBAT, characterCombat } from "@/lib/character-combat";
 
 describe("ability in action", () => {
@@ -70,8 +71,8 @@ describe("ability in action", () => {
     for (const id of ["arcane", "chaos", "tech", "blade", "shadow", "beast"])
       expect(steps(id)?.length ?? 0, id).toBeGreaterThan(1);
   });
-  it("every story fight quotes the archive verbatim", () => {
-    const text = JSON.stringify([lore, ents]).replace(/\\\\n/g, " ");
+  it("every story fight quotes the archive or the Chronicle verbatim", () => {
+    const text = JSON.stringify([lore, ents, canon.events]).replace(/\\\\n/g, " ");
     for (const f of STORY_FIGHTS)
       expect(text.includes(JSON.stringify(f.quote).slice(1, -1)), f.id).toBe(true);
   });
@@ -84,7 +85,8 @@ describe("ability in action", () => {
         .map((s) => s.label)
         .join();
     expect(
-      new Set(["Weston", "Zayn", "Dorian", "Khalid", "Aariz", "Liam", "Norman"].map(labels)).size,
+      new Set(["Weston", "Zayn", "Dorian", "Khalid", "Aariz", "Eldrich", "Norman"].map(labels))
+        .size,
     ).toBe(7);
     expect(choreography("red_lightning", "male", "aerial").some((s) => (s.launch ?? 0) > 0)).toBe(
       true,

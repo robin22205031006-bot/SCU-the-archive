@@ -1,4 +1,5 @@
 import { invalidateArchive } from "@/lib/archive-sync";
+import { followArchiveSeriesInCodex } from "@/lib/series-writes";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -138,6 +139,11 @@ function SeriesFormDialog({
       sfx.add();
       toast.success(series ? "Series updated" : "Series created");
       void invalidateArchive(qc);
+      // The Codex's saved series list follows the new name and season titles in every style.
+      if (series)
+        void followArchiveSeriesInCodex(qc, series.title, { title: payload.title }).catch(() =>
+          toast.error("Saved, but the Codex series list could not follow it."),
+        );
       onOpenChange(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "The series could not be saved.");

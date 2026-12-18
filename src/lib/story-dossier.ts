@@ -15,7 +15,7 @@ import { codexCastName } from "./codex-canon";
  */
 
 export type StorySectionKey =
-  "origin" | "personality" | "relationships" | "abilities" | "events" | "quotes";
+  "origin" | "appearance" | "personality" | "relationships" | "abilities" | "events" | "quotes";
 
 export interface StorySection {
   key: StorySectionKey;
@@ -34,6 +34,7 @@ export interface StoryDossier {
 
 const SECTION_RULES: Array<{ key: StorySectionKey; label: string; match: RegExp }> = [
   { key: "origin", label: "Origin", match: /^origins?$/i },
+  { key: "appearance", label: "Appearance", match: /^(appearance|looks?)$/i },
   { key: "personality", label: "Personality", match: /^personality$/i },
   { key: "relationships", label: "Relationships", match: /^relationships?$/i },
   { key: "abilities", label: "Abilities", match: /^abilities(\s+by\s+season)?$/i },

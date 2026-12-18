@@ -27,6 +27,20 @@ for (const m of sql.matchAll(ROW)) {
   }
   out[m[1].replace(/''/g, "'")] = keep;
 }
+
+// Owner answers and retired names applied after 0019 (migration 0020 does the same in the
+// database): exact text fixes per character, then retired draft/real names -> canon names.
+const FIXES = JSON.parse(readFileSync(resolve(root, "src/lib/story-dossier-fixes.json"), "utf8"));
+const RETIRED = JSON.parse(readFileSync(resolve(root, "src/lib/retired-names.json"), "utf8"));
+for (const [name, pairs] of Object.entries(FIXES)) {
+  const d = out[name];
+  if (!d) continue;
+  for (const [from, to] of pairs) if (!d.story.includes(to)) d.story = d.story.replace(from, to);
+}
+for (const d of Object.values(out)) {
+  for (const [from, to] of RETIRED)
+    d.story = d.story.replace(new RegExp(`(?<![\\p{L}\\p{N}])${from}(?![\\p{L}\\p{N}])`, "gu"), to);
+}
 writeFileSync(
   resolve(root, "src/generated/story-dossiers.json"),
   `${JSON.stringify(out, null, 1)}\n`,

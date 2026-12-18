@@ -733,16 +733,16 @@ export const STORY_FIGHTS: StoryFight[] = [
   },
   {
     id: "cube",
-    title: "John & Liam vs Khalid",
-    when: "The Architect's Cube",
+    title: "Dorian & Eldrich vs Khalid",
+    when: "1516 · The great battle against Khalid",
     quote:
-      "John fights Khalid, unleashes a red lightning spark, and falls, prompting Liam to awaken his ancient magic and blast Khalid away.",
+      "Dorian and Eldrich face Khalid; Norman is absent. Dorian loses his arm shielding Eldrich, scars Khalid for good, and dies in his last stand. Khalid then curses Eldrich half-demonic.",
     beats: [
       {
-        who: "John",
+        who: "Dorian",
         ability: "red_lightning",
         gender: "male",
-        label: "John's red lightning spark",
+        label: "Dorian's red lightning spark",
       },
       {
         who: "Khalid",
@@ -751,10 +751,10 @@ export const STORY_FIGHTS: StoryFight[] = [
         label: "Khalid overpowers him",
       },
       {
-        who: "Liam",
+        who: "Eldrich",
         ability: "ancient_art",
         gender: "male",
-        label: "Liam awakens his ancient magic",
+        label: "Eldrich stands with Aldercrest magic",
       },
     ],
   },

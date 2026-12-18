@@ -23,7 +23,7 @@
    "realName": "Robin",
    "codename": "Omen",
    "bloodline": "Hosts the Zaan and Khalid blood that Ethan’s body rejected",
-   "desc": "Hemokinesis: complete control of blood as fuel, weapon, armor and memory, including Sanguine Shift (moving through his own blood) and blood constructs. Ethan’s alter ego, built in a lonely, bullied childhood. For a time he lived in a clone of Ethan’s body, which he kept alive by pushing blood through it himself. His blueprint always lives inside Ethan. In Season 4 he walks to Khalid knowing he will die, after giving Damian and Valeria Khalid’s secrets: his personas, his clone bodies and how to end him. His death opens the way for Valeria. At the Redline 1 ending Damian puts his soul into Ethan’s dead body. In Between Worlds 2 Grace’s Judgement rules him an anomaly and removes him; he does not resist, and Ethan recreates him. Ethan can recreate him from zero; if Ethan dies, Elizah survives only in a host body. In Season 2 he catches Niharo’s sword one-handed. Nyxia’s feelings for him are kept ambiguous on purpose.",
+   "desc": "Hemokinesis: complete control of blood as fuel, weapon, armor and memory, including Sanguine Shift (moving through his own blood) and blood constructs. Ethan’s alter ego, built in a lonely, bullied childhood. For a time he lived in a clone of Ethan’s body, which he kept alive by pushing blood through it himself. His blueprint always lives inside Ethan. In Season 4 he walks to Khalid knowing he will die, after giving Damian and Valeria Khalid’s secrets: his personas, his clone bodies and how to end him. His death opens the way for Valeria. Khalid kills only the clone body, grown from Ethan’s tissue, as a trick on Khalid; Ethan chooses to tame both blood and wind, and Elizah returns inside him and restarts as a soul from zero. His look: messy white hair, narrow dark red eyes and slightly paler skin. At the Redline 1 ending Damian puts his soul into Ethan’s dead body. In Between Worlds 2 Grace’s Judgement rules him an anomaly and removes him; he does not resist, and Ethan recreates him. Ethan can recreate him from zero; if Ethan dies, Elizah survives only in a host body. In Season 2 he catches Niharo’s sword one-handed. Nyxia’s feelings for him are kept ambiguous on purpose.",
    "group": "sentinels",
    "status": "alive",
    "death": null,
@@ -4325,7 +4325,7 @@
    "era": "medieval",
    "when": "1493–1495",
    "title": "Dorian, Eldrich and Norman are born",
-   "text": "Dorian Cross in 1493, Eldrich (Liam) in 1494, Norman in 1495.",
+   "text": "Dorian Cross in 1493, Eldrich in 1494, Norman in 1495.",
    "who": [
     "Dorian Cross",
     "Eldrich Aldercrest",
@@ -4448,7 +4448,7 @@
    "era": "early",
    "when": "1517–1520",
    "title": "Norman becomes the Paleborne",
-   "text": "Pristine stages the deceptions that break Norman and Liam’s friendship, and Norman joins Khalid. Silas hunts Pristine. Eldrich, cursed in 1516, vanishes after this arc and is declared dead.",
+   "text": "Pristine stages the deceptions that break Norman and Eldrich’s friendship, and Norman joins Khalid. Silas hunts Pristine. Eldrich, cursed in 1516, vanishes after this arc and is declared dead.",
    "who": [
     "Norman",
     "Pristine",
