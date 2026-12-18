@@ -452,7 +452,7 @@ export function LoreChat() {
           placeholder={
             isListening ? "Listening for speech..." : "Ask Gemini about the SCU archive…"
           }
-          className="border-0 bg-transparent"
+          className="min-w-0 flex-1 border-0 bg-transparent"
           maxLength={2000}
         />
         <Button
@@ -525,8 +525,8 @@ export function LoreChat() {
           size="icon"
           className={
             isManga
-              ? "rounded-none border-2 border-foreground bg-[#b91c1c] text-white"
-              : "rounded-full"
+              ? "shrink-0 rounded-none border-2 border-foreground bg-[#b91c1c] text-white"
+              : "shrink-0 rounded-full"
           }
           disabled={busy || !text.trim()}
           aria-label="Send"

@@ -563,8 +563,8 @@ function ClassicDossier() {
     <div className="relative grid h-dvh w-full grid-rows-[auto_1fr] overflow-hidden bg-[#020408] text-foreground">
       <ElementalWallpaper element={element} enabled={animOn} />
       {/* TOP HEADER */}
-      <header className="relative z-20 flex items-center justify-between border-b border-white/10 bg-black/60 px-4 py-2 backdrop-blur-xl">
-        <Link to="/" className="font-display text-sm tracking-[0.3em] text-accent">
+      <header className="scu-hdr relative z-20 flex items-center justify-between gap-2 border-b border-white/10 bg-black/60 px-3 py-2 backdrop-blur-xl sm:px-4">
+        <Link to="/" className="shrink-0 font-display text-sm tracking-[0.3em] text-accent">
           SCU
         </Link>
         <nav className="hidden items-center gap-6 text-[11px] uppercase tracking-widest text-muted-foreground md:flex">
@@ -572,8 +572,11 @@ function ClassicDossier() {
             Character Graph of all season together
           </Link>
         </nav>
-        <div className="flex items-center gap-2">
-          <Link to="/graph" className="text-[10px] uppercase tracking-widest text-accent md:hidden">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          <Link
+            to="/graph"
+            className="inline-flex min-h-9 items-center px-1 text-[10px] uppercase tracking-widest text-accent md:hidden"
+          >
             Graph
           </Link>
           <HeaderUiModeSelect />

@@ -772,6 +772,22 @@ canvas {
     min-height: 0;
     min-width: 0;
   }
+  /* Switches keep their pill shape (the 44px rule above stretched them into tall blobs);
+     an invisible ring gives the finger the same 44px target. */
+  button[role="switch"] {
+    position: relative;
+    min-height: 0;
+    min-width: 0;
+  }
+  button[role="switch"]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 2.75rem);
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* Prevent iOS input zoom + safe-area padding for notched devices */
@@ -7587,6 +7603,18 @@ html[data-ui="minimal"] .nexus-ability-symbol::after {
 html[data-motion="off"] .ui-signature-star,
 html[data-ui="minimal"] .ui-signature-star {
   animation: none;
+}
+/* The picker's selected chip must read as selected: signature chips (Nexus, Codex) always
+   carry an accent border, so without this the active Classic/Minimal chip looked unselected
+   while two others looked chosen. Unselected signature chips keep only a faint outline. */
+[role="group"][aria-label="UI Style"] > .ui-signature-chip[aria-pressed="false"] {
+  border-color: color-mix(in oklab, var(--accent) 28%, transparent);
+}
+[role="group"][aria-label="UI Style"] > button[aria-pressed="true"]:not(.rounded-none) {
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  background-color: color-mix(in oklab, var(--primary) 20%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
 }
 
 /* ===== Style entry: Nexus boots like a HUD, the Codex opens like an astrolabe =====

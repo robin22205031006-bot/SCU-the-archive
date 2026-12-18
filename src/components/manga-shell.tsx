@@ -235,11 +235,12 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
               </span>
               <div className="min-w-0 leading-none">
                 <span className="block truncate font-display text-xs uppercase tracking-wider sm:text-base">
-                  <span className="sm:hidden">SCU // INDEX</span>
-                  <span className="hidden sm:inline">WEEKLY SCU // ISSUE INDEX</span>
+                  {/* Full masthead only where the stamps leave room (tablets squeezed it to one word a line). */}
+                  <span className="lg:hidden">SCU // INDEX</span>
+                  <span className="hidden lg:inline">WEEKLY SCU // ISSUE INDEX</span>
                 </span>
                 <span
-                  className={`hidden font-mono text-[9px] uppercase tracking-[0.2em] sm:block ${
+                  className={`hidden truncate font-mono text-[9px] uppercase tracking-[0.2em] lg:block ${
                     isFantasy ? "text-[#2e5a52]" : "text-muted-foreground"
                   }`}
                 >
@@ -247,7 +248,7 @@ export function MangaChrome({ pageRef }: { pageRef?: RefObject<HTMLDivElement | 
                   {activeMeta.jpLabel}
                 </span>
               </div>
-              <HankoStamp kanji="正伝" label="CANON" tilt={-3} className="hidden md:inline-flex" />
+              <HankoStamp kanji="正伝" label="CANON" tilt={-3} className="hidden lg:inline-flex" />
             </Link>
 
             {/* Compact utility stamps */}

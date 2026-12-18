@@ -45,8 +45,8 @@ function boot(opts: { saved?: Record<string, unknown>; hash?: string; feed?: boo
   const errors: string[] = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e: unknown) => errors.push(String(e && (e as Error).message)));
-  // d3 comes from a CDN; the boot never needs it
-  const html = HTML.replace(/<script src="https:\/\/cdnjs[^>]*><\/script>/, "");
+  // d3 is a separate file (public/codex/vendor); the boot never needs it
+  const html = HTML.replace(/<script src="[^"]*d3\.min\.js"><\/script>/, "");
   const parent = new JSDOM("<!doctype html><html><body></body></html>", {
     url: "http://localhost/",
     runScripts: "outside-only",

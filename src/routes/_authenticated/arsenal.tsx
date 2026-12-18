@@ -421,7 +421,10 @@ function ArsenalPage() {
         <MotionSection key="catalog" className="grid gap-5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1">
-              <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute z-10 left-2.5 top-2.5 size-4 text-muted-foreground"
+              />
               <Input
                 className={
                   isManga

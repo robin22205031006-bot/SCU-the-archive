@@ -29,7 +29,8 @@ export function MangaChapterBanner({
     >
       <GenreCardFrame theme={activeGenre} />
       <div className="relative flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        {/* basis-64: on phones the actions wrap below instead of squeezing the title to one word a line */}
+        <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`border border-border bg-foreground px-2 py-0.5 font-mono ${MANGA_SCALE.meta} font-bold uppercase tracking-[0.2em] text-background`}

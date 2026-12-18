@@ -23,6 +23,9 @@ function patch(label, re, fn) {
 
 // 1. head bridge runs before every Codex script
 patch("head", /<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/d3/, (m) => `<script>\n${head}\n</script>\n${m}`);
+// 1b. d3 is served from the app (public/codex/vendor, same 7.8.5 build) instead of cdnjs:
+// a blocked or slow CDN held up the whole Codex boot, and offline readers lost it entirely.
+patch("d3", /<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/d3\/7\.8\.5\/d3\.min\.js"><\/script>/, () => `<script src="/codex/vendor/d3.min.js"></script>`);
 // 2. cast merge right after the cast table is declared
 patch("cast", /(\nconst CAST = \[.*\];\n)/, (m) => `${m}try{window.__codexHook&&window.__codexHook("cast",{CAST:CAST})}catch(e){}\n`);
 // 3. ability merge after every branch is declared
