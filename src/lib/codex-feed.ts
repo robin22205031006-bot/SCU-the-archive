@@ -1,6 +1,8 @@
 import { isFamilyRel } from "@/lib/family";
 import { resolveCharacterStatusTimeline } from "@/lib/status-history";
-import { codexCastName, isFreshArchiveRow } from "@/lib/codex-canon";
+import { codexCanon, codexCastName, isFreshArchiveRow } from "@/lib/codex-canon";
+import { codexChains, type CodexFeedChain } from "@/lib/codex-chains";
+import type { UpgradeChain } from "@/lib/ability-assign";
 import {
   charactersNamingGroup,
   codexNameForTarget,
@@ -198,6 +200,11 @@ export interface CodexFeed {
    * name, series title, season (null = series-wide) and rank. The Codex ability sheet lists them.
    */
   ties?: CodexFeedTie[];
+  /**
+   * Upgrade chains (FX lineages incl. admin overrides; "not an upgrade" dropped, "order
+   * unconfirmed" sent with confirmed: false). The Codex HUD panel reads them live.
+   */
+  chains?: CodexFeedChain[];
   /** Rank names and colours shared with Nexus (index 0 = rank I). */
   rankMeta: { roman: string; title: string; color: string }[];
   /** Nexus atlas places, eras, landmarks and routes, redrawn by the Codex map. */
@@ -398,6 +405,14 @@ function feedTies(
   return out;
 }
 
+let canonNamesCache: string[] | null = null;
+/** Codex ability and technique names, so chain steps show under their canon names. */
+function canonAbilityNames(): string[] {
+  if (!canonNamesCache)
+    canonNamesCache = codexCanon.groups.flatMap((g) => [g.name, ...(g.leaves ?? [])]);
+  return canonNamesCache;
+}
+
 export function buildCodexFeed({
   entities,
   series,
@@ -414,7 +429,10 @@ export function buildCodexFeed({
   edits = null,
   seal = { at: null, applies: false },
   seriesMembers = [],
+  chains = [],
 }: {
+  /** Upgrade lineages (useAbilityLineages: admin overrides, else the defaults). */
+  chains?: ReadonlyArray<UpgradeChain>;
   seriesMembers?: ReadonlyArray<{ series_id: string; character_id: string }>;
   seal?: CodexFeedSeal;
   events?: ReadonlyArray<{
@@ -698,6 +716,7 @@ export function buildCodexFeed({
         }),
     ranks: ranksOut,
     ties: masked.abilities || masked.characters ? [] : feedTies(abilityRows, cardName, series),
+    chains: masked.abilities ? [] : codexChains(chains, canonAbilityNames()),
     rankMeta: ([1, 2, 3, 4, 5] as const).map((r) => ({
       roman: ABILITY_RANK_META[r].roman,
       title: ABILITY_RANK_META[r].shortTitle,

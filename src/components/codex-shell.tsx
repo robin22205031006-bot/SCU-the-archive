@@ -24,6 +24,8 @@ import { useOptionalAuth } from "@/context/AuthContext";
 import { useOptionalThemeContext, type PrimarySystem } from "@/context/ThemeContext";
 import { useUiMode, VISUAL_UI_MODES, type VisualUiMode } from "@/hooks/use-ui-mode";
 import { useAppMotion } from "@/hooks/use-app-motion";
+import { abilityLineagesQuery } from "@/hooks/use-ability-lineages";
+import { FX_LINEAGES } from "@/lib/ability-fx";
 import { buildCodexFeed, codexTabForPath, safeCodexPath, type CodexFeed } from "@/lib/codex-feed";
 import {
   ATLAS,
@@ -204,6 +206,9 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
   const maskArch = useSpoilerMask("archive");
   const maskSeries = useSpoilerMask("series");
   const sealAt = useSpoilerSettings().seal;
+  const lineagesQ = useQuery({ ...abilityLineagesQuery, enabled });
+  // Admin-saved upgrade chains, else the defaults (same rule as useAbilityLineages).
+  const lineages = lineagesQ.data ?? FX_LINEAGES;
   const feed = useMemo(() => {
     if (!enabled) return null;
     let abilities: {
@@ -229,6 +234,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
       edits: eds.data ?? null,
       series: ser.data ?? [],
       seriesMembers: serMem.data ?? [],
+      chains: lineages,
       relations: rel.data ?? [],
       groups: grp.data ?? [],
       memberships: mem.data ?? [],
@@ -268,6 +274,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
     maskArch,
     maskSeries,
     sealAt,
+    lineages,
     staff,
     mode,
   ]);

@@ -461,24 +461,69 @@ html.cxh-full #hud.cxh-on.cxh-land .cxh-panel {
   width: 22px;
   height: 22px;
 }
+.cxh-chainb + .cxh-chainb {
+  margin-top: 10px;
+}
+.cxh-chainl {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.cxh-chainq {
+  font-style: italic;
+}
 .cxh-chain {
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 2px;
   align-items: center;
   font-size: 0.8rem;
 }
-.cxh-chain li + li::before {
+.cxh-chain li {
+  display: inline-flex;
+  align-items: center;
+}
+/* order arrows only on confirmed chains (an <ol>); unconfirmed ones are a plain set */
+ol.cxh-chain li + li::before {
   content: "›";
-  margin-right: 4px;
+  margin: 0 4px 0 2px;
   color: var(--muted);
 }
-.cxh-chain li[aria-current="true"] {
-  color: var(--c2);
+ul.cxh-chain {
+  gap: 6px;
+}
+.cxh-step {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c1) 30%, var(--line));
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+button.cxh-step {
+  cursor: pointer;
+}
+button.cxh-step:focus-visible {
+  outline: 2px solid var(--c2);
+  outline-offset: 2px;
+}
+.cxh-step.off {
+  opacity: 0.62;
+  border-style: dashed;
+}
+.cxh-chain li[aria-current="true"] .cxh-step {
+  /* ink text on a branch tint: pale branch colours stay readable on the light theme */
+  color: var(--ink);
   font-weight: 700;
+  border: 2px solid var(--c2);
+  background: color-mix(in srgb, var(--c2) 26%, var(--panel2));
 }
 .cxh-who-l {
   margin: 0;
@@ -602,14 +647,56 @@ html[data-motion="off"] .cxh-who {
 }
 
 /* outward labels and the panel-open shift */
-.hn.cxh-up .hl{top:auto;bottom:100%;margin:0 0 13px}
-.hdeco,.cxh-halo,.hcore{transition:translate 300ms cubic-bezier(.2,.8,.2,1)}
-#hud.cxh-shift .hinfo,#hud.cxh-shift .harr{opacity:0;pointer-events:none}
-.hinfo{transition:opacity 200ms ease-out}
-.hcn{font-size:max(.9rem,calc(1.3rem*var(--hf,1)))}
-html.cxh-full #hud.cxh-on.cxh-land .hinfo .hit{flex:1 1 calc(100% - 60px)}
-html.cxh-still .hdeco,html.cxh-still .cxh-halo,html.cxh-still .hcore,html.cxh-still .hinfo,html[data-motion="off"] .hdeco,html[data-motion="off"] .cxh-halo,html[data-motion="off"] .hcore,html[data-motion="off"] .hinfo{transition:none}
-@media (prefers-reduced-motion:reduce){.hdeco,.cxh-halo,.hcore,.hinfo{transition:none}}
-.hn.on .hl{color:color-mix(in srgb,var(--c1) 45%,var(--ink))}
-html.cxh-full #hud.cxh-on .hcore .orb{width:calc(118px*var(--hf,1));height:calc(118px*var(--hf,1))}
-html.cxh-full #hud.cxh-on .hcn{font-size:max(.78rem,calc(1.15rem*var(--hf,1)));margin-top:2px}
+.hn.cxh-up .hl {
+  top: auto;
+  bottom: 100%;
+  margin: 0 0 13px;
+}
+.hdeco,
+.cxh-halo,
+.hcore {
+  transition: translate 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#hud.cxh-shift .hinfo,
+#hud.cxh-shift .harr {
+  opacity: 0;
+  pointer-events: none;
+}
+.hinfo {
+  transition: opacity 200ms ease-out;
+}
+.hcn {
+  font-size: max(0.9rem, calc(1.3rem * var(--hf, 1)));
+}
+html.cxh-full #hud.cxh-on.cxh-land .hinfo .hit {
+  flex: 1 1 calc(100% - 60px);
+}
+html.cxh-still .hdeco,
+html.cxh-still .cxh-halo,
+html.cxh-still .hcore,
+html.cxh-still .hinfo,
+html[data-motion="off"] .hdeco,
+html[data-motion="off"] .cxh-halo,
+html[data-motion="off"] .hcore,
+html[data-motion="off"] .hinfo {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hdeco,
+  .cxh-halo,
+  .hcore,
+  .hinfo {
+    transition: none;
+  }
+}
+.hn.on .hl {
+  color: color-mix(in srgb, var(--c1) 45%, var(--ink));
+}
+html.cxh-full #hud.cxh-on .hcore .orb {
+  width: calc(118px * var(--hf, 1));
+  height: calc(118px * var(--hf, 1));
+}
+html.cxh-full #hud.cxh-on .hcn {
+  font-size: max(0.78rem, calc(1.15rem * var(--hf, 1)));
+  margin-top: 2px;
+}
