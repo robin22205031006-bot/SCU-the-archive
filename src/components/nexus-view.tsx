@@ -15,6 +15,11 @@ import {
   projectSeasonRoster,
 } from "@/lib/nexus-roster";
 import { readDossier, resolveDossierMeta } from "@/lib/nexus-season";
+import { readStoryDossier } from "@/lib/story-dossier";
+import { codexEditsQuery } from "@/lib/codex-edits";
+import { computeReaderSeal, useReaderShield } from "@/lib/reader-shield";
+import { applySealToCharacters } from "@/lib/spoiler-settings";
+import { StartHereGuide } from "@/components/start-here-guide";
 import { NexusRosterEditor } from "@/components/nexus-roster-editor";
 import { Character3dFrame } from "@/components/character-3d-frame";
 import { StatusTooltip } from "@/components/status-tooltip";
@@ -97,9 +102,19 @@ export function NexusView({
     },
     (_, i) => selectedSeries?.season_names[i] || `Season ${i + 1}`,
   );
+  const [shieldPreset] = useReaderShield();
+  const { data: codexEdits = null } = useQuery(codexEditsQuery);
+  const readerSeal = useMemo(
+    () => computeReaderSeal(shieldPreset, codexEdits),
+    [shieldPreset, codexEdits],
+  );
+  const shieldedData = useMemo(
+    () => (readerSeal ? applySealToCharacters(originalData, readerSeal) : originalData),
+    [originalData, readerSeal],
+  );
   const data = useMemo(
     () =>
-      projectSeasonRoster(originalData, seriesId, seasonNumber, memberships).map((e) => {
+      projectSeasonRoster(shieldedData, seriesId, seasonNumber, memberships).map((e) => {
         if (!seriesId) return { ...e, category: normalizeNexusRole(e.category) };
         const profile = readDossier(e.stats)[`${seriesId}:${seasonNumber ?? "all"}`];
         const rows = abilityRows.filter(
@@ -117,7 +132,7 @@ export function NexusView({
           } as Entity["stats"],
         };
       }),
-    [originalData, seriesId, seasonNumber, memberships, abilityRows],
+    [shieldedData, seriesId, seasonNumber, memberships, abilityRows],
   );
   const [cluster, setCluster] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -254,6 +269,26 @@ export function NexusView({
             "radial-gradient(ellipse at 50% 100%, color-mix(in oklab, var(--nexus-glow) 22%, transparent), transparent 70%)",
         }}
       />
+      <div className="relative z-10">
+        <StartHereGuide
+          variant="hub"
+          nexus
+          onPickCharacter={(name) => {
+            const needle = name.toLowerCase();
+            const hit =
+              data.find((e) => e.name.toLowerCase() === needle) ??
+              data.find((e) => e.name.toLowerCase().includes(needle.split(" ")[0] ?? needle));
+            if (hit) {
+              setCluster("all");
+              setSelectedId(hit.id);
+              setQ("");
+            } else {
+              setCluster("all");
+              setQ(name.split(" ")[0] ?? name);
+            }
+          }}
+        />
+      </div>
       <div className="relative mb-5 flex flex-wrap items-end gap-3">
         <label className="grid min-w-[8.5rem] flex-1 gap-1 text-xs">
           Series
@@ -876,6 +911,11 @@ const DossierPanel = memo(function DossierPanel({
   const alter = alterName
     ? all.find((x) => x.name.toLowerCase() === alterName.toLowerCase())
     : undefined;
+  const fallbackSummary = useMemo(() => {
+    if (e.description?.trim() || e.kind !== "character") return "";
+    const sd = readStoryDossier(e);
+    return sd?.summary || sd?.sections[0]?.text || "";
+  }, [e]);
   const rows: [string, string | null, boolean][] = [
     ["Title / Codename", meta.codename || e.alias, true],
     ["Bloodline", meta.bloodline || stat(e, "bloodline"), true],
@@ -1002,12 +1042,13 @@ const DossierPanel = memo(function DossierPanel({
           </motion.div>
         )}
 
-        {e.description && (
+        {(e.description?.trim() || fallbackSummary) && (
           <motion.p
             variants={item}
+            data-spoiler={e.description?.trim() ? undefined : "char"}
             className="mt-4 line-clamp-6 text-xs leading-relaxed text-nexus-muted"
           >
-            {e.description}
+            {e.description?.trim() || fallbackSummary}
           </motion.p>
         )}
 

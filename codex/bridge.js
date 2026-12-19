@@ -693,7 +693,11 @@
               return x.value > 0;
             });
           })
-            ? '<p class="note cxd-empty" role="status">No stats are recorded for this character yet, so every gauge reads zero. Staff set them in the Nexus dossier, and they appear here at once.</p>'
+            ? '<p class="note cxd-empty" role="status">' +
+              (feed() && feed().staff
+                ? "No stats are recorded for this character yet, so every gauge reads zero. Staff set them in the Nexus dossier, and they appear here at once."
+                : "Power stats haven’t been recorded for this character yet.") +
+              "</p>"
             : "") +
           wheelHTML(s) +
           '<div class="cxd-stats' +
@@ -3307,6 +3311,345 @@ try {
         });
       }).observe(viewEl, { childList: true });
       mount();
+    }
+  })();
+} catch (e) {}
+
+/* ---------- Start Here guide, local reader spoiler shield & Core Chronicle toggle ---------- */
+try {
+  (function () {
+    var SHIELD_KEY = "scu-reader-shield-v1";
+    var OPEN_KEY = "scu-start-here-open-v1";
+    var EXTRAS_KEY = "scu-chron-archive-extras-v1";
+    var SHIELD_OPTS = [
+      ["full", "Full story (no shield)", "Full story"],
+      ["pre-sentinels", "Before Sentinels (prequel eras)", "Before S1"],
+      ["s1", "Through Sentinels Season 1", "Up to S1"],
+      ["s2", "Through Sentinels Season 2", "Up to S2"],
+      ["s3", "Through Sentinels Season 3", "Up to S3"],
+      ["s4", "Through Sentinels Season 4", "Up to S4"],
+      ["s5", "Through Sentinels Season 5", "Up to S5"],
+      ["redline", "Through Redline (before Between Worlds)", "Up to Redline"],
+    ];
+
+    function lsGet(k) {
+      try {
+        return localStorage.getItem(k);
+      } catch (e) {
+        return null;
+      }
+    }
+    function lsSet(k, v) {
+      try {
+        localStorage.setItem(k, v);
+      } catch (e) {}
+    }
+    function getPreset() {
+      var raw = lsGet(SHIELD_KEY);
+      for (var i = 0; i < SHIELD_OPTS.length; i++) {
+        if (SHIELD_OPTS[i][0] === raw) return raw;
+      }
+      return "full";
+    }
+    function optFor(preset) {
+      for (var i = 0; i < SHIELD_OPTS.length; i++) {
+        if (SHIELD_OPTS[i][0] === preset) return SHIELD_OPTS[i];
+      }
+      return SHIELD_OPTS[0];
+    }
+    function isGuideOpen() {
+      return lsGet(OPEN_KEY) !== "0";
+    }
+    function showExtras() {
+      return lsGet(EXTRAS_KEY) === "1";
+    }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return c === "&"
+          ? "&amp;"
+          : c === "<"
+            ? "&lt;"
+            : c === ">"
+              ? "&gt;"
+              : c === '"'
+                ? "&quot;"
+                : "&#39;";
+      });
+    }
+    function cutoffIndex(preset) {
+      if (preset === "full" || typeof EV === "undefined" || !Array.isArray(EV)) return Infinity;
+      function lastInEra(eraId) {
+        for (var i = EV.length - 1; i >= 0; i--) {
+          if (EV[i] && EV[i].e === eraId) return i;
+        }
+        return -1;
+      }
+      if (preset === "pre-sentinels") {
+        var p = lastInEra("modern");
+        return p >= 0 ? p : lastInEra("c20");
+      }
+      if (preset === "redline") {
+        var r = lastInEra("redline");
+        return r >= 0 ? r : lastInEra("sentinels");
+      }
+      var num = Number(preset.slice(1));
+      var re = new RegExp("\\b(?:S" + num + "|Season\\s*" + num + ")\\b", "i");
+      for (var j = EV.length - 1; j >= 0; j--) {
+        var ev = EV[j];
+        if (!ev || ev.e !== "sentinels") continue;
+        if (re.test((ev.y || "") + " " + (ev.t || ""))) return j;
+      }
+      return preset === "s5" ? lastInEra("sentinels") : lastInEra("modern");
+    }
+    function isOwn(n) {
+      if (!n || n.nodeType !== 1) return false;
+      return (
+        n.id === "cxStartHere" ||
+        n.id === "cxChronToggle" ||
+        n.id === "cxShieldNote" ||
+        (n.closest && n.closest("#cxStartHere,#cxChronToggle,#cxShieldNote"))
+      );
+    }
+    function isChronTab() {
+      return typeof tab !== "undefined" && tab === "chron";
+    }
+    function switchTab(t) {
+      var btn = document.querySelector('#navbar button[data-tab="' + t + '"]');
+      if (btn) btn.click();
+    }
+
+    var isPainting = false;
+    function applyChronState() {
+      if (!isChronTab() || typeof ERAS === "undefined" || typeof EV === "undefined") return;
+      var view = document.getElementById("view");
+      if (!view) return;
+      var extras = showExtras();
+      var preset = getPreset();
+      var activeOpt = optFor(preset);
+      var archIdx = -1;
+      var archCount = 0;
+      for (var i = 0; i < ERAS.length; i++) {
+        if (ERAS[i] && ERAS[i].id === "archive") archIdx = i;
+      }
+      for (var j = 0; j < EV.length; j++) {
+        if (EV[j] && EV[j].e === "archive") archCount++;
+      }
+
+      // Redirect away from the "From the archive" era when Core Chronicle is active.
+      if (!extras && archIdx >= 0 && typeof S !== "undefined" && S.ce === archIdx) {
+        var sentIdx = -1;
+        for (var k = 0; k < ERAS.length; k++) {
+          if (ERAS[k] && ERAS[k].id === "sentinels") sentIdx = k;
+        }
+        S.ce = sentIdx >= 0 ? sentIdx : 0;
+        if (typeof render === "function") {
+          render.keep = false;
+          render();
+          return;
+        }
+      }
+
+      // Hide/show the "From the archive" orb in the Chronicle era strip.
+      var orbs = view.querySelectorAll(".orbs button, .orbs .orb, [data-xorb]");
+      if (archIdx >= 0) {
+        var eraBtns = view.querySelectorAll('.orbs > button');
+        if (eraBtns.length === ERAS.length) {
+          eraBtns[archIdx].style.display = extras ? "" : "none";
+        }
+      }
+
+      // Render Core Chronicle vs + Archive extras toggle.
+      var coreCount = EV.length - archCount;
+      var oldBar = document.getElementById("cxChronToggle");
+      if (archCount > 0) {
+        var barHtml =
+          '<div id="cxChronToggle" class="cx-ctog" role="group" aria-label="Chronicle scope">' +
+          '<button type="button" data-cxchron="core" aria-pressed="' +
+          (!extras) +
+          '" class="' +
+          (!extras ? "on" : "") +
+          '">Core Chronicle (' +
+          coreCount +
+          ")</button>" +
+          '<button type="button" data-cxchron="extras" aria-pressed="' +
+          extras +
+          '" class="' +
+          (extras ? "on" : "") +
+          '">+ Archive extras (' +
+          archCount +
+          ")</button></div>";
+        if (!oldBar) {
+          var anchor = document.getElementById("cxStartHere");
+          if (anchor && anchor.parentNode === view) anchor.insertAdjacentHTML("afterend", barHtml);
+          else view.insertAdjacentHTML("afterbegin", barHtml);
+        } else {
+          var tmp = document.createElement("div");
+          tmp.innerHTML = barHtml;
+          if (oldBar.innerHTML !== tmp.firstChild.innerHTML) oldBar.outerHTML = barHtml;
+        }
+      } else if (oldBar) {
+        oldBar.remove();
+      }
+
+      // Apply local reader spoiler shield to Chronicle event rows.
+      var cutoff = cutoffIndex(preset);
+      var hidden = 0;
+      var rows = view.querySelectorAll("#tree [data-xev]");
+      for (var r = 0; r < rows.length; r++) {
+        var idx = Number(rows[r].getAttribute("data-xev"));
+        var evObj = EV[idx];
+        var sealed =
+          preset !== "full" &&
+          evObj &&
+          evObj.e !== "archive" &&
+          cutoff >= 0 &&
+          cutoff !== Infinity &&
+          idx > cutoff;
+        rows[r].style.display = sealed ? "none" : "";
+        if (sealed) hidden++;
+      }
+      var oldNote = document.getElementById("cxShieldNote");
+      if (preset !== "full" && hidden > 0) {
+        var noteHtml =
+          '<div id="cxShieldNote" class="cx-shnote" role="status">Hiding <b>' +
+          hidden +
+          "</b> later event" +
+          (hidden === 1 ? "" : "s") +
+          " with your <b>" +
+          esc(activeOpt[2]) +
+          '</b> shield. <button type="button" data-cxshclear="1">Show all</button></div>';
+        var tree = document.getElementById("tree");
+        if (tree) {
+          if (oldNote) oldNote.outerHTML = noteHtml;
+          else tree.insertAdjacentHTML("beforebegin", noteHtml);
+        }
+      } else if (oldNote) {
+        oldNote.remove();
+      }
+    }
+
+    function paint() {
+      if (isPainting) return;
+      var view = document.getElementById("view");
+      if (!view) return;
+      isPainting = true;
+      try {
+        var open = isGuideOpen();
+        var preset = getPreset();
+        var activeOpt = optFor(preset);
+        var html = "";
+        if (!open) {
+          html =
+            '<div id="cxStartHere" class="cx-sh-min">' +
+            '<button type="button" class="cx-sh-pill" data-cxshopen="1">Start here</button>' +
+            (preset !== "full"
+              ? '<button type="button" class="cx-sh-pill shield" data-cxshopen="1">Shield: ' +
+                esc(activeOpt[2]) +
+                "</button>"
+              : "") +
+            "</div>";
+        } else {
+          var opts = SHIELD_OPTS.map(function (o) {
+            return (
+              '<option value="' +
+              esc(o[0]) +
+              '"' +
+              (o[0] === preset ? " selected" : "") +
+              ">" +
+              esc(o[1]) +
+              "</option>"
+            );
+          }).join("");
+          html =
+            '<section id="cxStartHere" class="cx-sh" aria-label="Start here guide">' +
+            '<div class="cx-sh-top"><div><b>New to the SCU? Start here</b>' +
+            "<p>Order: <strong>Sentinels S1–S5</strong> → <strong>Redline</strong> → <strong>Between Worlds</strong> → Standalone Epics.</p></div>" +
+            '<button type="button" class="cx-sh-x" data-cxshclose="1" aria-label="Hide Start here guide">×</button></div>' +
+            '<label class="cx-sh-row"><span>My spoiler shield</span>' +
+            '<select id="cxShieldSel" aria-label="My local spoiler shield">' +
+            opts +
+            "</select></label>" +
+            '<small class="cx-sh-note">Saved on this device only · never changes staff masks</small>' +
+            '<div class="cx-sh-links">' +
+            '<button type="button" data-cxgo="chron">Core Chronicle</button>' +
+            '<button type="button" data-cxgo="cast">Core Cast</button>' +
+            "</div></section>";
+        }
+        var existing = document.getElementById("cxStartHere");
+        if (!existing) {
+          view.insertAdjacentHTML("afterbegin", html);
+        } else {
+          var tmp = document.createElement("div");
+          tmp.innerHTML = html;
+          var nextEl = tmp.firstChild;
+          if (existing.className !== nextEl.className || existing.innerHTML !== nextEl.innerHTML) {
+            existing.outerHTML = html;
+          }
+        }
+        applyChronState();
+      } finally {
+        isPainting = false;
+      }
+    }
+
+    document.addEventListener("change", function (e) {
+      if (e.target && e.target.id === "cxShieldSel") {
+        lsSet(SHIELD_KEY, e.target.value || "full");
+        paint();
+      }
+    });
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("[data-cxshopen]")) {
+        lsSet(OPEN_KEY, "1");
+        paint();
+        return;
+      }
+      if (t.closest("[data-cxshclose]")) {
+        lsSet(OPEN_KEY, "0");
+        paint();
+        return;
+      }
+      if (t.closest("[data-cxshclear]")) {
+        lsSet(SHIELD_KEY, "full");
+        paint();
+        return;
+      }
+      var go = t.closest("[data-cxgo]");
+      if (go) {
+        switchTab(go.getAttribute("data-cxgo"));
+        return;
+      }
+      var ch = t.closest("[data-cxchron]");
+      if (ch) {
+        lsSet(EXTRAS_KEY, ch.getAttribute("data-cxchron") === "extras" ? "1" : "0");
+        paint();
+      }
+    });
+    window.addEventListener("storage", function (e) {
+      if (e.key === SHIELD_KEY || e.key === OPEN_KEY || e.key === EXTRAS_KEY) paint();
+    });
+
+    var viewEl = document.getElementById("view");
+    if (viewEl) {
+      var q2 = false;
+      new MutationObserver(function (recs) {
+        if (isPainting || q2) return;
+        var allOwn = recs.every(function (r) {
+          for (var i = 0; i < r.addedNodes.length; i++) if (!isOwn(r.addedNodes[i])) return false;
+          for (var j = 0; j < r.removedNodes.length; j++)
+            if (!isOwn(r.removedNodes[j])) return false;
+          return true;
+        });
+        if (allOwn) return;
+        q2 = true;
+        requestAnimationFrame(function () {
+          q2 = false;
+          paint();
+        });
+      }).observe(viewEl, { childList: true });
+      paint();
     }
   })();
 } catch (e) {}

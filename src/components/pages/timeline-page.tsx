@@ -26,7 +26,16 @@ import { useAppMotion } from "@/hooks/use-app-motion";
 import { MangaChapterBanner, MangaThoughtBox } from "@/components/manga-primitives";
 import { HankoStamp } from "@/components/manga-emblem";
 import { sfx } from "@/lib/scu-audio";
-import { isCanonOnlyId } from "@/lib/story-dataset";
+import { CANON_EVENT_PREFIX, isCanonOnlyId } from "@/lib/story-dataset";
+import { codexEditsQuery } from "@/lib/codex-edits";
+import {
+  computeReaderSeal,
+  readerShieldOption,
+  useArchiveExtrasPref,
+  useReaderShield,
+} from "@/lib/reader-shield";
+import { applySealToTimeline } from "@/lib/spoiler-settings";
+import { StartHereGuide } from "@/components/start-here-guide";
 
 const EMPTY_FORM = { title: "", era: "", series: "", impact: 5, description: "", after: "end" };
 /** Quick starters only prefill the heading fields; the admin writes what happened. */
@@ -53,6 +62,33 @@ export function Timeline() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery(timelineQuery);
   const { data: groups } = useQuery(entitiesQuery(GROUP_LINK_KINDS));
+  const { data: codexEdits = null } = useQuery(codexEditsQuery);
+  const [shieldPreset, setShieldPreset] = useReaderShield();
+  const [showArchiveExtras, setShowArchiveExtras] = useArchiveExtrasPref();
+  const readerSeal = useMemo(
+    () => computeReaderSeal(shieldPreset, codexEdits),
+    [shieldPreset, codexEdits],
+  );
+  const shieldedTimeline = useMemo(
+    () => (readerSeal ? applySealToTimeline(data ?? [], readerSeal) : (data ?? [])),
+    [data, readerSeal],
+  );
+  const hiddenByShield = (data ?? []).length - shieldedTimeline.length;
+  const chronicleCount = useMemo(
+    () => shieldedTimeline.filter((e) => String(e.id).startsWith(CANON_EVENT_PREFIX)).length,
+    [shieldedTimeline],
+  );
+  const archiveExtrasCount = useMemo(
+    () => shieldedTimeline.filter((e) => !String(e.id).startsWith(CANON_EVENT_PREFIX)).length,
+    [shieldedTimeline],
+  );
+  const scopedData = useMemo(
+    () =>
+      showArchiveExtras || chronicleCount === 0
+        ? shieldedTimeline
+        : shieldedTimeline.filter((e) => String(e.id).startsWith(CANON_EVENT_PREFIX)),
+    [shieldedTimeline, showArchiveExtras, chronicleCount],
+  );
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<TimelineEvent | null>(null);
   const [deletingEvent, setDeletingEvent] = useState<TimelineEvent | null>(null);
@@ -81,16 +117,16 @@ export function Timeline() {
 
   const seriesCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const e of data ?? []) {
+    for (const e of scopedData) {
       if (!e.series) continue;
       counts.set(e.series, (counts.get(e.series) ?? 0) + 1);
     }
     return counts;
-  }, [data]);
+  }, [scopedData]);
   const allSeries = useMemo(() => Array.from(seriesCounts.keys()), [seriesCounts]);
   const allEras = useMemo(
-    () => Array.from(new Set((data ?? []).map((e) => e.era).filter((s): s is string => !!s))),
-    [data],
+    () => Array.from(new Set(scopedData.map((e) => e.era).filter((s): s is string => !!s))),
+    [scopedData],
   );
   const clans = useMemo(
     () =>
@@ -112,7 +148,7 @@ export function Timeline() {
   const clanNeedles = selectedClan
     ? [selectedClan.name, selectedClan.alias ?? ""].map((s) => s.toLowerCase()).filter(Boolean)
     : [];
-  const events = (data ?? []).filter((e) => {
+  const events = scopedData.filter((e) => {
     if (series !== "all" && e.series !== series) return false;
     if (era !== "all" && e.era !== era) return false;
     if (clanNeedles.length) {
@@ -443,6 +479,53 @@ export function Timeline() {
         </header>
       )}
 
+      {!isManga && <StartHereGuide variant="timeline" nexus={nexus} />}
+
+      {chronicleCount > 0 && archiveExtrasCount > 0 && (
+        <div
+          className="mb-4 flex flex-wrap items-center justify-between gap-2"
+          role="group"
+          aria-label="Timeline scope"
+        >
+          <div className="inline-flex rounded-full border border-border bg-secondary/60 p-0.5 text-xs">
+            <button
+              type="button"
+              aria-pressed={!showArchiveExtras}
+              onClick={() => setShowArchiveExtras(false)}
+              className={
+                !showArchiveExtras
+                  ? "rounded-full bg-background px-3 py-1.5 font-medium text-foreground shadow-sm"
+                  : "rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground"
+              }
+            >
+              Core Chronicle ({chronicleCount})
+            </button>
+            <button
+              type="button"
+              aria-pressed={showArchiveExtras}
+              onClick={() => setShowArchiveExtras(true)}
+              className={
+                showArchiveExtras
+                  ? "rounded-full bg-background px-3 py-1.5 font-medium text-foreground shadow-sm"
+                  : "rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground"
+              }
+            >
+              + Archive extras ({archiveExtrasCount})
+            </button>
+          </div>
+          {hiddenByShield > 0 && (
+            <button
+              type="button"
+              onClick={() => setShieldPreset("full")}
+              className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              Hiding {hiddenByShield} later event{hiddenByShield === 1 ? "" : "s"} (
+              {readerShieldOption(shieldPreset).shortLabel}) · Show all
+            </button>
+          )}
+        </div>
+      )}
+
       {summary && (
         <section
           data-testid="timeline-summary"
@@ -521,7 +604,7 @@ export function Timeline() {
                       : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
                   }
                 >
-                  <option value="all">All series ({(data ?? []).length})</option>
+                  <option value="all">All series ({scopedData.length})</option>
                   {allSeries.map((s) => (
                     <option key={s} value={s}>
                       {s} ({seriesCounts.get(s) ?? 0})

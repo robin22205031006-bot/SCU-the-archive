@@ -8,6 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { useIsRealStaff } from "@/hooks/use-admin";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidateArchive } from "@/lib/archive-sync";
+import { LockedConflictPicker } from "@/components/locked-conflict-picker";
+import { buildLockedConflicts } from "@/lib/resolve-lock-conflict";
 import {
   applySyncFixes,
   planSyncFixes,
@@ -166,6 +168,20 @@ export function AdminSyncCheck() {
     });
   }, [q.data]);
 
+  const lockedConflicts = useMemo(() => {
+    const d = q.data;
+    if (!d) return [];
+    return buildLockedConflicts(d.db);
+  }, [q.data]);
+
+  const handleConflictResolved = async () => {
+    await Promise.all([
+      invalidateArchive(qc),
+      qc.invalidateQueries({ queryKey: ["search-index"] }),
+    ]);
+    await q.refetch();
+  };
+
   const runFixes = async () => {
     if (!isStaff || applying) return;
     setApplying(true);
@@ -271,7 +287,7 @@ export function AdminSyncCheck() {
           Minimal show (the merged story dataset) and the cast chart, and checks which lore
           migrations reached the live database. Nothing here changes data.
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
             variant="outline"
@@ -280,6 +296,19 @@ export function AdminSyncCheck() {
           >
             {q.isFetching ? "Checking…" : "Check again"}
           </Button>
+          {isStaff && lockedConflicts.length > 0 && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                document
+                  .getElementById("locked-conflicts")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+            >
+              Conflicts ({lockedConflicts.length})
+            </Button>
+          )}
           <Button size="sm" onClick={() => void copy()}>
             Copy report
           </Button>
@@ -428,6 +457,13 @@ export function AdminSyncCheck() {
             </div>
           )}
         </div>
+      )}
+
+      {isStaff && (
+        <LockedConflictPicker
+          conflicts={lockedConflicts}
+          onResolved={handleConflictResolved}
+        />
       )}
 
       <section className="grid gap-3">

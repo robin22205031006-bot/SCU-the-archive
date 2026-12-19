@@ -513,3 +513,25 @@ html[data-motion="off"] .cx-tbar-hint,html[data-motion="off"] .cx-tbar-search in
 .ca-pin-card b{font-size:.86rem;font-weight:700;color:var(--ink)}
 .ca-pin-card p{margin:0;font-size:.76rem;line-height:1.42;color:var(--muted)}
 
+/* ---------- Start Here guide, local spoiler shield & Core Chronicle toggle ---------- */
+.cx-sh-min{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.cx-sh-pill{appearance:none;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.76rem;font-weight:600;cursor:pointer}
+.cx-sh-pill.shield{border-color:color-mix(in srgb,#93B6FF 52%,var(--line));background:color-mix(in srgb,#93B6FF 14%,transparent)}
+.cx-sh{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 90%,transparent);display:grid;gap:8px;font-size:.78rem;color:var(--ink)}
+.cx-sh-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.cx-sh-top b{font-size:.88rem;display:block}
+.cx-sh-top p{margin:3px 0 0;color:var(--muted);line-height:1.45}
+.cx-sh-top strong{color:var(--ink)}
+.cx-sh-x{appearance:none;border:0;background:color-mix(in srgb,var(--panel2) 90%,transparent);color:var(--ink);width:28px;height:28px;border-radius:999px;font-size:16px;line-height:1;flex-shrink:0;cursor:pointer}
+.cx-sh-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}
+.cx-sh-row select{flex:1 1 180px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 94%,transparent);color:var(--ink);padding:0 10px;font:inherit;font-size:.78rem}
+.cx-sh-note{font-size:.7rem;color:var(--muted)}
+.cx-sh-links{display:flex;flex-wrap:wrap;gap:8px;padding-top:2px}
+.cx-sh-links button{appearance:none;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 85%,transparent);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.75rem;font-weight:600;cursor:pointer}
+.cx-ctog{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px;margin:0 0 10px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent)}
+.cx-ctog button{appearance:none;border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:999px;font:inherit;font-size:.75rem;font-weight:600;cursor:pointer}
+.cx-ctog button.on{color:var(--ink);background:color-mix(in srgb,#93B6FF 24%,transparent)}
+.cx-shnote{margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px solid color-mix(in srgb,#93B6FF 40%,var(--line));background:color-mix(in srgb,#93B6FF 12%,transparent);font-size:.76rem;color:var(--ink)}
+.cx-shnote button{appearance:none;border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;font-weight:600;cursor:pointer;padding:0 2px}
+
+
