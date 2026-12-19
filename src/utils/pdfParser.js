@@ -1,34 +1,50 @@
 /**
- * Browser-only PDF text extractor using pdfjs-dist.
- * Dynamically imports pdfjs-dist so SSR bundles never touch browser-only globals.
- * @param {File} file
- * @returns {Promise<string>}
+ * Browser-only PDF text extractor powered by pdfjs-dist.
+ * Dynamically imports pdfjs-dist so SSR bundles never evaluate browser globals.
  */
 export async function parsePdf(file) {
   if (typeof window === "undefined") {
-    throw new Error("PDF parsing is only supported in the browser.");
-  }
-  const pdfjsLib = await import("pdfjs-dist");
-  if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-    const workerModule = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-    pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
+    throw new Error("PDF parsing is only available in the browser.");
   }
 
-  const buffer = await file.arrayBuffer();
-  const loadingTask = pdfjsLib.getDocument({ data: buffer });
+  const [pdfjs, workerModule] = await Promise.all([
+    import("pdfjs-dist"),
+    import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+  ]);
+
+  pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const loadingTask = pdfjs.getDocument({ data: bytes });
   const doc = await loadingTask.promise;
-  const pages = [];
 
-  for (let i = 1; i <= doc.numPages; i += 1) {
-    const page = await doc.getPage(i);
-    const content = await page.getTextContent();
-    const text = content.items
-      .map((item) => ("str" in item ? item.str : ""))
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (text) pages.push(text);
+  try {
+    const pages = [];
+    for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
+      const page = await doc.getPage(pageNum);
+      const content = await page.getTextContent();
+      const lines = [];
+      let currentLine = "";
+
+      for (const item of content.items) {
+        if (!("str" in item)) continue;
+        currentLine += item.str;
+        if (item.hasEOL) {
+          lines.push(currentLine.trimEnd());
+          currentLine = "";
+        } else if (item.str && !item.str.endsWith(" ")) {
+          currentLine += " ";
+        }
+      }
+      if (currentLine.trim()) {
+        lines.push(currentLine.trimEnd());
+      }
+
+      const pageText = lines.join("\n").trim();
+      if (pageText) pages.push(pageText);
+    }
+    return pages.join("\n\n");
+  } finally {
+    await doc.destroy().catch(() => {});
   }
-
-  return pages.join("\n\n");
 }
