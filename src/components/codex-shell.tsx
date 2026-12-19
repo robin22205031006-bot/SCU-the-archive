@@ -7,6 +7,8 @@ import { entitiesQuery, entityRelationsQuery, timelineQuery } from "@/lib/entiti
 import { codexEditsQuery, saveCodexEdits } from "@/lib/codex-edits";
 import { archiveOnlyEvents, isCanonOnlyId } from "@/lib/story-dataset";
 import { ensureArchiveCard } from "@/lib/story-writes";
+import { codexOrgKindToEntityKind } from "@/lib/codex-orgs";
+import { mapLocationsQuery, parseSentinels } from "@/lib/map";
 import { useSpoilerMask, useSpoilerSettings } from "@/lib/spoiler-mask";
 import { supabase } from "@/integrations/supabase/client";
 import { seriesQuery } from "@/lib/series";
@@ -15,7 +17,17 @@ import {
   allSeriesMembershipsQuery,
   setArchiveSeriesMember,
 } from "@/lib/series-writes";
-import { abilityDef, allAbilityDefs } from "@/lib/abilities";
+import {
+  abilityDef,
+  baseAbilityDef,
+  getAbilityOverrides,
+  removeAbilityOverride,
+  saveAbilityOverride,
+  type AbilityOverride,
+  type AbilityTier,
+} from "@/lib/abilities";
+import { useAllHubAbilities } from "@/hooks/use-ability-registry";
+import type { Json } from "@/integrations/supabase/types";
 import { clampDbAbilityLevel } from "@/lib/ability-rank";
 import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { toastWithUndo } from "@/lib/undo-toast";
@@ -95,19 +107,46 @@ type CodexHost = {
     blood?: string;
     abil?: string;
   }) => Promise<SyncResult>;
+  /** Staff: an organization/clan/bloodline/faction created or edited in Codex saves to `entities`. */
+  saveOrg?: (
+    rec: { name: string; kind: string; aka?: string[]; desc?: string },
+    prevName?: string,
+  ) => Promise<SyncResult>;
   /** Admin card looks (codex_cards), read live by the Codex cards. */
   cards?: CodexCards;
   /** Real admin (not 'view as reader'): shows the pencil on cards. */
   admin?: boolean;
   saveCards?: (next: CodexCards) => Promise<SyncResult & { cards?: CodexCards }>;
-  /** Staff: opens the shared ability-assignment dialog (seasons, ranks, sub-ability carry-over). */
-  assignAbility?: (ability: string) => boolean;
+  /** Staff: opens the shared ability-assignment dialog (seasons, ranks, tier, canon holders, downgrade check). */
+  assignAbility?: (
+    ability: string,
+    opts?: { characterNames?: string[]; selectCanon?: boolean },
+  ) => boolean;
   /** Real staff (effective roles: hidden in reader view): shows the Codex's archive assign button. */
   staff?: boolean;
   /** Admin: change a character's base ability rank (1..5) on an existing archive row. */
   saveAbilityRank?: (codexName: string, ability: string, rank: number) => Promise<SyncResult>;
+  /** Shared rarity tiers used across Classic, Minimal, Nexus, Manga, and Codex. */
+  abilityTiers?: AbilityTier[];
+  /** Admin: edit an ability's shared rarity tier, color, label, or description for every style. */
+  saveAbilityMeta?: (
+    abilityName: string,
+    patch: { tier?: AbilityTier; color?: string; label?: string; description?: string },
+  ) => Promise<SyncResult>;
 };
 type SyncResult = { ok: boolean; changed: boolean; message: string };
+
+const SHARED_ABILITY_TIERS: AbilityTier[] = [
+  "Mythic",
+  "Legendary",
+  "Rare",
+  "Exceptional",
+  "Unique",
+  "Ancient",
+  "Standard",
+  "Role",
+];
+const OVERRIDES_SETTINGS_KEY = "ability_overrides";
 
 declare global {
   interface Window {
@@ -152,16 +191,53 @@ const abilityRanksQuery = {
   },
 };
 
-/** What the Codex merges at boot: any change here means the frame should reload. */
+/** What the Codex merges at boot: any change here means the frame should refresh automatically. */
 function bootSignature(f: CodexFeed): string {
   const parts: string[] = [];
   for (const c of f.characters)
     parts.push(
-      `${c.name}|${c.codex ?? ""}|${c.aliases.join(",")}|${c.desc ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}`,
+      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.aliases.join(",")}|${c.desc ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.tier?.label ?? ""}|${c.image ? c.image.length : 0}`,
     );
   for (const ev of f.events ?? []) parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.desc ?? ""}`);
-  for (const a of f.abilities) parts.push(`${a.name}|${a.holders.join(",")}|${a.group ?? ""}`);
-  for (const s of f.series) parts.push(`${s.title}|${s.seasons.join(",")}`);
+  for (const a of f.abilities)
+    parts.push(
+      `${a.name}|${a.tier ?? ""}|${a.color ?? ""}|${a.desc ?? ""}|${a.holders.join(",")}|${a.group ?? ""}`,
+    );
+  for (const s of f.series)
+    parts.push(`${s.title}|${s.desc ?? ""}|${s.seasons.join(",")}|${(s.members ?? []).join(",")}`);
+  for (const g of f.groups ?? [])
+    parts.push(
+      `g|${g.name}|${g.kind}|${(g.aka ?? []).join(",")}|${g.desc ?? ""}|${g.status ?? ""}|${g.members.join(",")}|${(g.named ?? []).join(",")}`,
+    );
+  for (const b of f.bonds ?? []) parts.push(`b|${b.a}|${b.rel}|${b.b}|${b.label ?? ""}`);
+  for (const p of f.atlas?.pins ?? [])
+    parts.push(`pin|${p.id}|${p.name}|${p.era ?? ""}|${p.report ?? ""}`);
+  for (const [n, rk] of Object.entries(f.ranks ?? {}))
+    parts.push(`rk|${n}|${JSON.stringify(rk.base)}`);
+  let h = 5381;
+  const str = parts.join("\n");
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return `${parts.length}:${h}`;
+}
+
+/** Structural signature (cast, events, series, groups, bonds, new ability names): requires a clean frame reload. */
+function structuralSignature(f: CodexFeed): string {
+  const parts: string[] = [];
+  for (const c of f.characters)
+    parts.push(
+      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.image ? c.image.length : 0}|${c.lockedAbilities ? (c.abilities ?? []).join(",") : ""}`,
+    );
+  for (const ev of f.events ?? []) parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.desc ?? ""}`);
+  for (const a of f.abilities) parts.push(`ab|${a.name}|${a.holders.join(",")}`);
+  for (const s of f.series)
+    parts.push(
+      `sr|${s.title}|${s.desc ?? ""}|${s.seasons.join(",")}|${(s.members ?? []).join(",")}`,
+    );
+  for (const g of f.groups ?? [])
+    parts.push(
+      `g|${g.name}|${g.kind}|${(g.aka ?? []).join(",")}|${g.desc ?? ""}|${g.status ?? ""}|${g.members.join(",")}|${(g.named ?? []).join(",")}`,
+    );
+  for (const b of f.bonds ?? []) parts.push(`b|${b.a}|${b.rel}|${b.b}|${b.label ?? ""}`);
   let h = 5381;
   const str = parts.join("\n");
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
@@ -188,6 +264,22 @@ const lockedTextQuery = {
   },
 };
 
+const groupTextQuery = {
+  queryKey: ["entities", "codex-group-text"],
+  staleTime: 60_000,
+  refetchOnWindowFocus: false,
+  queryFn: async (): Promise<Record<string, string>> => {
+    const { data, error } = await supabase
+      .from("entities")
+      .select("id,description")
+      .in("kind", GROUP_KINDS as Entity["kind"][]);
+    if (error) return {};
+    const out: Record<string, string> = {};
+    for (const r of data ?? []) out[r.id] = r.description ?? "";
+    return out;
+  },
+};
+
 function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: boolean } {
   const staff = useIsStaff();
   const { mode } = useUiMode();
@@ -196,36 +288,34 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
   const serMem = useQuery({ ...allSeriesMembershipsQuery, enabled });
   const rel = useQuery({ ...entityRelationsQuery, enabled });
   const grp = useQuery({ ...entitiesQuery(GROUP_KINDS), enabled });
+  const grpText = useQuery({ ...groupTextQuery, enabled });
   const mem = useQuery({ ...membershipsQuery, enabled });
   const rk = useQuery({ ...abilityRanksQuery, enabled });
   const tl = useQuery({ ...timelineQuery, enabled });
   const eds = useQuery({ ...codexEditsQuery, enabled });
   const lockedText = useQuery({ ...lockedTextQuery, enabled });
+  const mapPins = useQuery({ ...mapLocationsQuery, enabled });
   const maskChars = useSpoilerMask("characters");
   const maskAbil = useSpoilerMask("abilities");
   const maskArch = useSpoilerMask("archive");
   const maskSeries = useSpoilerMask("series");
   const sealAt = useSpoilerSettings().seal;
   const lineagesQ = useQuery({ ...abilityLineagesQuery, enabled });
+  const hubAbilities = useAllHubAbilities();
   // Admin-saved upgrade chains, else the defaults (same rule as useAbilityLineages).
   const lineages = lineagesQ.data ?? FX_LINEAGES;
   const feed = useMemo(() => {
     if (!enabled) return null;
-    let abilities: {
-      label: string;
-      description?: string | undefined;
-      group?: string | undefined;
-    }[] = [];
-    try {
-      abilities = allAbilityDefs().map((a) => ({
-        label: a.label,
-        description: a.description,
-        group: a.group,
-      }));
-    } catch {
-      abilities = [];
-    }
+    const abilities = hubAbilities.map((a) => ({
+      key: a.key,
+      label: a.label,
+      tier: a.tier,
+      color: a.color,
+      description: a.description,
+      group: a.group,
+    }));
     const texts = lockedText.data ?? {};
+    const gTexts = grpText.data ?? {};
     const built = buildCodexFeed({
       entities: (ents.data ?? []).map((e) =>
         e.id in texts ? { ...e, description: texts[e.id] ?? "" } : e,
@@ -236,7 +326,9 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
       seriesMembers: serMem.data ?? [],
       chains: lineages,
       relations: rel.data ?? [],
-      groups: grp.data ?? [],
+      groups: (grp.data ?? []).map((g) =>
+        g.id in gTexts && !g.description ? { ...g, description: gTexts[g.id] ?? "" } : g,
+      ),
       memberships: mem.data ?? [],
       abilityRows: rk.data ?? [],
       masked: {
@@ -256,7 +348,20 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
         signature: !!m.signature,
       })),
     });
-    return { ...built, atlas: CODEX_ATLAS };
+    const pins = maskArch
+      ? []
+      : (mapPins.data ?? []).map((p) => ({
+          id: p.id,
+          name: p.name,
+          era: p.era || undefined,
+          faction: p.faction || undefined,
+          report: p.report || undefined,
+          battles: p.battles || undefined,
+          sentinels: parseSentinels(p.sentinels),
+          posX: p.pos_x,
+          posY: p.pos_y,
+        }));
+    return { ...built, atlas: { ...CODEX_ATLAS, pins } };
   }, [
     enabled,
     ents.data,
@@ -264,11 +369,14 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
     serMem.data,
     rel.data,
     grp.data,
+    grpText.data,
     mem.data,
     rk.data,
     tl.data,
     eds.data,
     lockedText.data,
+    mapPins.data,
+    hubAbilities,
     maskChars,
     maskAbil,
     maskArch,
@@ -304,15 +412,18 @@ export function CodexStage() {
   const [loaded, setLoaded] = useState(false);
   const [bootTab, setBootTab] = useState("home");
   const [frameKey, setFrameKey] = useState(0);
-  /** What the frame merged at boot; more archive data later triggers one quiet reload. */
+  /** What the frame merged at boot; more archive data later triggers an automatic sync. */
   const bootSig = useRef<string | null>(null);
-  /** Shared Codex edits the frame booted with; another staff member's save reloads it. */
+  const structSig = useRef<string | null>(null);
+  /** Shared Codex edits the frame booted with; another staff member's save syncs automatically. */
   const bootEdits = useRef<string | null>(null);
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
   const tabRef = useRef(tab);
   tabRef.current = tab;
-  const reloadFrame = useCallback(() => {
+  const feedRef = useRef<CodexFeed | null>(feed);
+  feedRef.current = feed;
+  const reloadFrame = useCallback((nextFeed?: CodexFeed | null) => {
     let hashTab = tabRef.current ?? "home";
     try {
       const h = frameRef.current?.contentWindow?.location.hash ?? "";
@@ -321,8 +432,10 @@ export function CodexStage() {
     } catch {
       /* same-origin frame; ignore if unavailable */
     }
-    const f = window.__SCU_CODEX_FEED__;
+    const f = nextFeed ?? feedRef.current ?? window.__SCU_CODEX_FEED__;
+    if (f) window.__SCU_CODEX_FEED__ = f;
     bootSig.current = f ? bootSignature(f) : "";
+    structSig.current = f ? structuralSignature(f) : "";
     bootEdits.current = JSON.stringify(f?.edits ?? null);
     setLoaded(false);
     setBootTab(hashTab);
@@ -368,19 +481,38 @@ export function CodexStage() {
       .replace(/^the\s+/, "")
       .replace(/[^a-z0-9]+/g, " ")
       .trim();
+  const ensureSeriesRow = useCallback(
+    async (title: string): Promise<Series | null> => {
+      const cleanTitle = title.trim().slice(0, 120);
+      if (!cleanTitle) return null;
+      const list = qc.getQueryData<Series[]>(seriesQuery.queryKey) ?? [];
+      const found = list.find((x) => norm(x.title) === norm(cleanTitle));
+      if (found) return found;
+      const { data: existing } = await supabase.from("series").select("*").limit(200);
+      const dbHit = ((existing ?? []) as Series[]).find((x) => norm(x.title) === norm(cleanTitle));
+      if (dbHit) return dbHit;
+      const { data: created, error } = await supabase
+        .from("series")
+        .insert({ title: cleanTitle, description: "", season_count: 1, season_names: [] })
+        .select("*")
+        .single();
+      if (error || !created) return null;
+      return created as Series;
+    },
+    [qc],
+  );
   const syncSeasonTitles = useCallback(
     async (
       seriesTitle: string,
       seasons: Array<{ n: number; name: string }>,
     ): Promise<SyncResult> => {
-      const list = qc.getQueryData<Series[]>(seriesQuery.queryKey) ?? [];
-      const sr = list.find((x) => norm(x.title) === norm(seriesTitle));
-      if (!sr) return { ok: true, changed: false, message: "This series is only in the Codex." };
-      const titles = planSeasonTitles(seriesSeasonNames(sr), seasons);
-      if (!titles) return { ok: true, changed: false, message: "" };
       try {
+        const sr = await ensureSeriesRow(seriesTitle);
+        if (!sr) return { ok: false, changed: false, message: "Only staff can add series." };
+        const titles = planSeasonTitles(seriesSeasonNames(sr), seasons);
+        if (!titles) return { ok: true, changed: false, message: "" };
         await saveSeasonTitles({ data: { seriesId: sr.id, titles } });
-        await qc.invalidateQueries({ queryKey: ["series"] });
+        await invalidateArchive(qc);
         return {
           ok: true,
           changed: true,
@@ -394,16 +526,43 @@ export function CodexStage() {
         };
       }
     },
-    [qc],
+    [qc, ensureSeriesRow],
   );
   const syncCharacter = useCallback(
-    async (codexName: string, edit: { title?: string; abil?: string }): Promise<SyncResult> => {
+    async (
+      codexName: string,
+      edit: { title?: string; abil?: string; real?: string; blood?: string },
+    ): Promise<SyncResult> => {
+      const cleanName = codexName.trim().slice(0, 120);
+      if (!cleanName) return { ok: true, changed: false, message: "" };
       const people = qc.getQueryData<Entity[]>(entitiesQuery(["character"]).queryKey) ?? [];
       const card = people.find(
-        (e) => e.name === codexName || codexCastName(e.name, e.alias ?? null) === codexName,
+        (e) => e.name === cleanName || codexCastName(e.name, e.alias ?? null) === cleanName,
       );
-      if (!card)
-        return { ok: true, changed: false, message: "This character is only in the Codex." };
+      if (!card) {
+        try {
+          const stats: Record<string, string> = {};
+          if (edit.real?.trim()) stats["real_name"] = edit.real.trim().slice(0, 200);
+          if (edit.blood?.trim()) stats["bloodline"] = edit.blood.trim().slice(0, 400);
+          const { error } = await supabase.from("entities").insert({
+            kind: "character",
+            name: cleanName,
+            alias: edit.title?.trim().slice(0, 400) || null,
+            description: edit.abil?.trim().slice(0, 8000) ?? "",
+            stats,
+            locked_fields: ["alias", "description"],
+          });
+          if (error) throw error;
+          await invalidateArchive(qc);
+          return {
+            ok: true,
+            changed: true,
+            message: `${cleanName} added to the archive for every style.`,
+          };
+        } catch {
+          return { ok: false, changed: false, message: "Only staff can add archive cards." };
+        }
+      }
       let cardId = card.id;
       try {
         cardId = await ensureArchiveCard(card.id);
@@ -526,17 +685,33 @@ export function CodexStage() {
   );
   const syncSeriesMember = useCallback(
     async (seriesTitle: string, codexName: string, on: boolean): Promise<SyncResult> => {
-      const sr = archiveSeriesFor(seriesTitle);
-      const card = findCard(codexName);
-      if (!sr || !card) return { ok: true, changed: false, message: "" };
       try {
-        const id = await ensureArchiveCard(card.id);
+        const sr = await ensureSeriesRow(seriesTitle);
+        if (!sr) return { ok: false, changed: false, message: "Only staff can add series." };
+        const cleanName = codexName.trim().slice(0, 120);
+        if (!cleanName) return { ok: true, changed: false, message: "" };
+        const card = findCard(cleanName);
+        let id: string;
+        let displayName = cleanName;
+        if (card) {
+          id = await ensureArchiveCard(card.id);
+          displayName = card.name;
+        } else {
+          if (!on) return { ok: true, changed: false, message: "" };
+          const { data: created, error } = await supabase
+            .from("entities")
+            .insert({ kind: "character", name: cleanName, description: "" })
+            .select("id")
+            .single();
+          if (error || !created) throw error ?? new Error("Only staff can add archive cards.");
+          id = created.id;
+        }
         const changed = await setArchiveSeriesMember(sr.id, id, on);
         if (changed) await invalidateArchive(qc);
         return {
           ok: true,
           changed,
-          message: `${card.name} ${on ? "added to" : "removed from"} ${sr.title} in every style.`,
+          message: `${displayName} ${on ? "added to" : "removed from"} ${sr.title} in every style.`,
         };
       } catch (e) {
         return {
@@ -546,7 +721,7 @@ export function CodexStage() {
         };
       }
     },
-    [qc, archiveSeriesFor, findCard],
+    [qc, ensureSeriesRow, findCard],
   );
   const addCharacter = useCallback(
     async (row: {
@@ -591,6 +766,87 @@ export function CodexStage() {
       }
     },
     [qc, findCard],
+  );
+
+  const saveOrg = useCallback(
+    async (
+      rec: { name: string; kind: string; aka?: string[]; desc?: string },
+      prevName?: string,
+    ): Promise<SyncResult> => {
+      const name = (rec.name ?? "").trim().slice(0, 120);
+      if (!name) return { ok: true, changed: false, message: "" };
+      const kind = codexOrgKindToEntityKind(rec.kind);
+      const alias = (rec.aka ?? [])
+        .map((s) => s.trim())
+        .filter((s) => s && s.toLowerCase() !== name.toLowerCase())
+        .join(" · ");
+      const desc = (rec.desc ?? "").trim().slice(0, 8000);
+      const wantNames = [prevName, name, ...(rec.aka ?? [])]
+        .filter((s): s is string => !!s && !!s.trim())
+        .map((s) => norm(s));
+      try {
+        const { data: existing, error: readErr } = await supabase
+          .from("entities")
+          .select("id,name,alias,kind,description,locked_fields")
+          .in("kind", GROUP_KINDS as Entity["kind"][]);
+        if (readErr) throw readErr;
+        const hit = (existing ?? []).find((e) => wantNames.includes(norm(e.name)));
+        if (hit) {
+          const locks = new Set(hit.locked_fields ?? []);
+          const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+          let changed = false;
+          if (hit.name !== name) {
+            patch["name"] = name;
+            locks.add("name");
+            changed = true;
+          }
+          if (hit.kind !== kind) {
+            patch["kind"] = kind;
+            changed = true;
+          }
+          if (alias && alias !== (hit.alias ?? "")) {
+            patch["alias"] = alias;
+            locks.add("alias");
+            changed = true;
+          }
+          if (desc && desc !== (hit.description ?? "")) {
+            patch["description"] = desc;
+            locks.add("description");
+            changed = true;
+          }
+          if (!changed) return { ok: true, changed: false, message: "" };
+          patch["locked_fields"] = [...locks];
+          const { error } = await supabase
+            .from("entities")
+            .update(patch as never)
+            .eq("id", hit.id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from("entities").insert({
+            kind,
+            name,
+            alias: alias || null,
+            description: desc,
+            status: "Active",
+            locked_fields: ["name", ...(alias ? ["alias"] : []), ...(desc ? ["description"] : [])],
+          });
+          if (error) throw error;
+        }
+        await invalidateArchive(qc);
+        return {
+          ok: true,
+          changed: true,
+          message: `${name} saved for every style.`,
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          changed: false,
+          message: e instanceof Error ? e.message : "Only staff can change organizations.",
+        };
+      }
+    },
+    [qc],
   );
 
   const saveCards = useCallback(
@@ -676,6 +932,58 @@ export function CodexStage() {
     [isAdmin, qc],
   );
 
+  const saveAbilityMeta = useCallback(
+    async (
+      abilityName: string,
+      patch: { tier?: AbilityTier; color?: string; label?: string; description?: string },
+    ): Promise<SyncResult> => {
+      if (!isAdmin)
+        return { ok: false, changed: false, message: "Only admins can change ability tiers." };
+      const cleanName = abilityName.trim();
+      if (!cleanName) return { ok: false, changed: false, message: "Missing ability name." };
+      try {
+        const def = abilityDef(cleanName);
+        const base = baseAbilityDef(def.key);
+        const existing = getAbilityOverrides()[def.key] ?? {};
+        const nextLabel = patch.label !== undefined ? patch.label.trim() : existing.label;
+        const nextTier = patch.tier !== undefined ? patch.tier : existing.tier;
+        const nextColor = patch.color !== undefined ? patch.color : existing.color;
+        const nextDesc =
+          patch.description !== undefined ? patch.description.trim() : existing.description;
+        const override: AbilityOverride = {
+          ...(nextLabel && nextLabel !== base.label ? { label: nextLabel } : {}),
+          ...(nextTier && nextTier !== base.tier ? { tier: nextTier } : {}),
+          ...(nextColor && nextColor !== base.color ? { color: nextColor } : {}),
+          ...(nextDesc !== undefined && nextDesc !== (base.description ?? "")
+            ? { description: nextDesc }
+            : {}),
+        };
+        if (Object.keys(override).length === 0) removeAbilityOverride(def.key);
+        else saveAbilityOverride(def.key, override);
+        const all = getAbilityOverrides();
+        const { error } = await supabase.from("app_settings").upsert({
+          key: OVERRIDES_SETTINGS_KEY,
+          value: all as unknown as NonNullable<Json>,
+          updated_at: new Date().toISOString(),
+        });
+        if (error) throw error;
+        await invalidateArchive(qc);
+        return {
+          ok: true,
+          changed: true,
+          message: `${cleanName} updated for every style.`,
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          changed: false,
+          message: e instanceof Error ? e.message : "Could not save ability tier.",
+        };
+      }
+    },
+    [isAdmin, qc],
+  );
+
   useEffect(() => {
     if (!enabled) return;
     window.__SCU_CODEX_HOST__ = {
@@ -702,14 +1010,24 @@ export function CodexStage() {
       setSeriesMember: syncSeriesMember,
       saveStatus: syncStatus,
       addCharacter,
+      saveOrg,
       cards: cards ?? { chars: {}, abilities: {}, tiers: {} },
       admin: isAdmin,
       saveCards,
       saveAbilityRank,
+      abilityTiers: SHARED_ABILITY_TIERS,
+      saveAbilityMeta,
       staff: isStaff,
-      assignAbility: (ability: string) => {
+      assignAbility: (
+        ability: string,
+        opts?: { characterNames?: string[]; selectCanon?: boolean },
+      ) => {
         if (!isStaff || typeof ability !== "string" || !ability.trim()) return false;
-        openAbilityAssign({ ability });
+        openAbilityAssign({
+          ability,
+          characterNames: opts?.characterNames?.filter((n) => typeof n === "string" && n.trim()),
+          selectCanon: opts?.selectCanon,
+        });
         return true;
       },
       // Published Lovable addresses overlay an "Edit with Lovable" badge at the bottom right.
@@ -733,10 +1051,12 @@ export function CodexStage() {
     syncSeriesMember,
     syncStatus,
     addCharacter,
+    saveOrg,
     cards,
     isAdmin,
     saveCards,
     saveAbilityRank,
+    saveAbilityMeta,
     isStaff,
     layoutMode,
   ]);
@@ -775,6 +1095,7 @@ export function CodexStage() {
     const boot = () => {
       const f = window.__SCU_CODEX_FEED__;
       bootSig.current = f ? bootSignature(f) : "";
+      structSig.current = f ? structuralSignature(f) : "";
       bootEdits.current = JSON.stringify(f?.edits ?? null);
       setBootTab(tabRef.current ?? "home");
       setMounted(true);
@@ -784,31 +1105,59 @@ export function CodexStage() {
       return;
     }
     // Wait for the archive so its extra characters and abilities are merged at boot; a very
-    // slow archive still opens the Codex, and the late data reloads it once (below).
+    // slow archive still opens the Codex, and the late data syncs automatically (below).
     const t = window.setTimeout(boot, 8000);
     return () => window.clearTimeout(t);
   }, [enabled, settled, feed, mounted]);
 
-  // Characters, abilities and series are merged when the Codex boots. When any of them change
-  // in the archive (a rename, new holders, a new season title...), the Codex reloads at the same
-  // page: silently while it is hidden, or after the reader taps Refresh while they are using it.
+  // Live automatic sync with zero manual Refresh button:
+  // - Ability tiers/colors/descriptions and ranks repaint immediately via __codexFeedUpdate.
+  // - Structural changes (characters, series, events, another staff member's edits) reload
+  //   the frame automatically at the same tab as soon as no editor/input is active.
   useEffect(() => {
     if (!mounted || !loaded || !feed || bootSig.current === null) return;
+    const nextSig = bootSignature(feed);
+    const nextStruct = structuralSignature(feed);
     const editsNow = JSON.stringify(feed.edits ?? null);
     const editsMoved =
       bootEdits.current !== null && editsNow !== bootEdits.current && editsNow !== ownEdits.current;
-    if (bootSignature(feed) === bootSig.current && !editsMoved) return;
-    if (!visible) {
-      reloadFrame();
-      return;
-    }
+    if (nextSig === bootSig.current && !editsMoved) return;
+    bootSig.current = nextSig;
     const win = frameRef.current?.contentWindow as
-      (CodexFrameWindow & { __codexOfferRefresh?: () => void }) | null | undefined;
+      (CodexFrameWindow & { __codexHasActiveEdit?: () => boolean }) | null | undefined;
     try {
-      win?.__codexOfferRefresh?.();
+      win?.__codexFeedUpdate?.(feed);
     } catch {
       /* frame navigating */
     }
+    const needsReload = nextStruct !== structSig.current || editsMoved;
+    if (!needsReload) return;
+    if (!visible) {
+      reloadFrame(feed);
+      return;
+    }
+    let editing = false;
+    try {
+      editing = !!win?.__codexHasActiveEdit?.();
+    } catch {
+      editing = false;
+    }
+    if (!editing) {
+      reloadFrame(feed);
+      return;
+    }
+    // Wait until the active dialog/input closes, then sync automatically.
+    const t = window.setInterval(() => {
+      try {
+        if (!win?.__codexHasActiveEdit?.()) {
+          window.clearInterval(t);
+          reloadFrame(feedRef.current);
+        }
+      } catch {
+        window.clearInterval(t);
+      }
+    }, 600);
+    return () => window.clearInterval(t);
   }, [mounted, loaded, feed, visible, reloadFrame]);
 
   // App URL changed (back button, links) -> move the Codex to the matching tab.

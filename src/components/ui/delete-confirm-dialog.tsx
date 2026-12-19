@@ -1,14 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export interface DeleteConfirmDialogProps {
   open: boolean;
@@ -23,7 +14,7 @@ export interface DeleteConfirmDialogProps {
 }
 
 /**
- * Reusable shadcn AlertDialog confirmation prompt for destructive admin deletions.
+ * Reusable confirmation prompt for destructive admin deletions, backed by ConfirmDialog.
  * Prevents accidental data loss and blocks premature dismissal while async deletion is in flight.
  */
 export function DeleteConfirmDialog({
@@ -38,31 +29,17 @@ export function DeleteConfirmDialog({
   onConfirm,
 }: DeleteConfirmDialogProps) {
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && !busy) onOpenChange(false);
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={busy}
-            onClick={(event) => {
-              event.preventDefault();
-              void onConfirm();
-            }}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            {busy ? busyLabel : confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      onOpenChange={onOpenChange}
+      title={title}
+      description={description}
+      variant="destructive"
+      confirmLabel={confirmLabel}
+      cancelLabel={cancelLabel}
+      busyLabel={busyLabel}
+      busy={busy}
+      onConfirm={onConfirm}
+    />
   );
 }

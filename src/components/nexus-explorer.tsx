@@ -175,8 +175,14 @@ export function NexusExplorer<T extends NexusRecord>({
                   return (
                     <motion.div
                       key={g}
+                      initial={moving ? { opacity: 0, y: 10 } : false}
+                      animate={{ opacity: 1, y: 0 }}
                       whileHover={{ y: moving ? -4 : 0, scale: moving ? 1.015 : 1 }}
-                      transition={transition}
+                      transition={
+                        moving
+                          ? { ...transition, delay: Math.min(index * 0.035, 0.28) }
+                          : { duration: 0 }
+                      }
                       className="nexus-cluster nexus-card-holo relative overflow-hidden rounded-xl border border-cyan-400/35 bg-slate-950/60 shadow-[0_0_20px_rgba(56,189,248,0.1)] backdrop-blur-md transition-colors hover:border-amber-400/65"
                     >
                       <span
@@ -326,9 +332,25 @@ export function NexusExplorer<T extends NexusRecord>({
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: moving ? -10 : 0 }}
                       transition={transition}
-                      className="min-w-0 scroll-mt-24 rounded-lg border border-cyan-400/35 bg-slate-950/90 p-4 shadow-[0_0_24px_rgba(56,189,248,0.12)] sm:p-6"
+                      className="relative min-w-0 scroll-mt-24 rounded-lg border border-cyan-400/35 bg-slate-950/90 p-4 shadow-[0_0_24px_rgba(56,189,248,0.12)] sm:p-6"
                       aria-label={`${selected.title} details`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-2 top-2 h-3 w-3 border-l-2 border-t-2 border-cyan-300/70"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-2 top-2 h-3 w-3 border-r-2 border-t-2 border-amber-400/70"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b-2 border-l-2 border-amber-400/50"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-2 right-2 h-3 w-3 border-b-2 border-r-2 border-cyan-300/60"
+                      />
                       <div className="mb-5 flex items-center justify-between gap-2 border-b border-border pb-3">
                         <Button variant="ghost" size="sm" onClick={() => setSelectedId(null)}>
                           <ArrowLeft className="h-4 w-4" /> {label}

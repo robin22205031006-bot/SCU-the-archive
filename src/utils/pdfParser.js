@@ -1,33 +1,34 @@
-/** Extract PDF text in the browser; never load PDF.js in server execution. */
+/**
+ * Browser-only PDF text extractor using pdfjs-dist.
+ * Dynamically imports pdfjs-dist so SSR bundles never touch browser-only globals.
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
 export async function parsePdf(file) {
-  if (!file || (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf")) {
-    throw new Error("Choose a PDF file.");
+  if (typeof window === "undefined") {
+    throw new Error("PDF parsing is only supported in the browser.");
   }
-  const pdfjs = await import("pdfjs-dist");
-  const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const task = pdfjs.getDocument({ data: await file.arrayBuffer() });
-  try {
-    const doc = await task.promise;
-    const pages = [];
-    for (let i = 1; i <= doc.numPages; i++) {
-      const page = await doc.getPage(i);
-      try {
-        const content = await page.getTextContent();
-        pages.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
-      } finally {
-        page.cleanup();
-      }
-    }
-    const text = pages.join("\n\n");
-    if (text.trim().length < 20)
-      throw new Error(
-        "No readable text found in this PDF. Upload a text-based PDF instead of a scan.",
-      );
-    if (text.length > 400_000)
-      throw new Error("This PDF contains too much text. Split it into smaller PDFs.");
-    return text;
-  } finally {
-    await task.destroy();
+  const pdfjsLib = await import("pdfjs-dist");
+  if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    const workerModule = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
   }
+
+  const buffer = await file.arrayBuffer();
+  const loadingTask = pdfjsLib.getDocument({ data: buffer });
+  const doc = await loadingTask.promise;
+  const pages = [];
+
+  for (let i = 1; i <= doc.numPages; i += 1) {
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
+    const text = content.items
+      .map((item) => ("str" in item ? item.str : ""))
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (text) pages.push(text);
+  }
+
+  return pages.join("\n\n");
 }

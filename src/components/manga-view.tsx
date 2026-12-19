@@ -53,6 +53,7 @@ import { resolveEntityEmblemRoles } from "@/lib/role-emblems";
 import { syncEntityRoles } from "@/lib/role-sync";
 import { EntityLinks } from "@/components/entity-links";
 import { StoryDossierPanel } from "@/components/story-dossier-panel";
+import { CodexNotesPanel } from "@/components/codex-notes-panel";
 import { CharacterRelationships, OrgHierarchy } from "@/components/lineage-panel";
 import { SeriesAppearances } from "@/components/series-appearances";
 import { SketchGallery } from "@/components/sketch-gallery";
@@ -1367,7 +1368,10 @@ export function MangaCharacterSpread({
             </MangaSpeechBubble>
           )}
           {e.kind === "character" && (
-            <StoryDossierPanel entity={e} variant="manga" title="Story dossier // 人物記録" />
+            <>
+              <StoryDossierPanel entity={e} variant="manga" title="Story dossier // 人物記録" />
+              <CodexNotesPanel entity={e} variant="manga" />
+            </>
           )}
           {cleanNotes.map((n, i) =>
             i % 2 === 0 ? (

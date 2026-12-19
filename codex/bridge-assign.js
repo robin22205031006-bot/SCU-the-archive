@@ -62,11 +62,14 @@
       "</div></div>"
     );
   }
+  function abilityNameOf(sheet) {
+    var title = sheet.querySelector(".sh-top h3");
+    return title ? String(title.textContent || "").trim() : "";
+  }
   function decorate(sheet) {
     var add = sheet.querySelector("#bAdd");
     if (!add || sheet.querySelector("#cxAssign")) return;
-    var title0 = sheet.querySelector(".sh-top h3");
-    var name0 = title0 ? String(title0.textContent || "").trim() : "";
+    var name0 = abilityNameOf(sheet);
     var sec = add.closest ? add.closest(".sec") : null;
     if (name0 && sec && !sheet.querySelector("#cxTies")) {
       var html = tiesHTML(name0);
@@ -74,15 +77,14 @@
     }
     var h = host();
     if (!h || !h.staff || typeof h.assignAbility !== "function") return;
-    var title = sheet.querySelector(".sh-top h3");
-    var name = title ? String(title.textContent || "").trim() : "";
+    var name = abilityNameOf(sheet);
     if (!name) return;
     var b = document.createElement("button");
     b.type = "button";
     b.className = "btn ghost";
     b.id = "cxAssign";
     b.textContent = "Assign in archive";
-    b.title = "Series, season and rank for every style";
+    b.title = "Series, season, tier and level for every style";
     b.setAttribute("data-ability", name);
     b.addEventListener("click", function (ev) {
       ev.preventDefault();
@@ -94,13 +96,131 @@
     });
     add.insertAdjacentElement("afterend", b);
   }
+  function interceptStaffClicks(sheet) {
+    sheet.addEventListener(
+      "click",
+      function (ev) {
+        var h = host();
+        if (!h || !h.staff || typeof h.assignAbility !== "function") return;
+        var t = ev.target;
+        if (!t || !t.closest) return;
+        var name = abilityNameOf(sheet);
+        if (!name) return;
+        // Canon holder "+" button -> open shared popup preselecting that canon holder
+        var addCanon = t.closest("[data-add]");
+        if (addCanon && sheet.contains(addCanon)) {
+          var holder = addCanon.getAttribute("data-add");
+          if (holder) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            try {
+              h.assignAbility(name, { characterNames: [holder] });
+            } catch (e) {}
+            return;
+          }
+        }
+        // "Add canon holders" -> open shared popup preselecting all missing Codex canon holders
+        var bCanon = t.closest("#bCanon");
+        if (bCanon && sheet.contains(bCanon)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          try {
+            h.assignAbility(name, { selectCanon: true });
+          } catch (e) {}
+          return;
+        }
+        // "+ Assign characters" -> open shared popup for staff so every style shares the edit
+        var bAdd = t.closest("#bAdd");
+        if (bAdd && sheet.contains(bAdd)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          try {
+            h.assignAbility(name);
+          } catch (e) {}
+        }
+      },
+      true,
+    );
+  }
+  function decorateMenu(modal) {
+    var h = host();
+    if (!h || !h.staff) return;
+    var mCanon = modal.querySelector("#mCanon");
+    if (mCanon && !mCanon.getAttribute("data-cx-bound")) {
+      mCanon.setAttribute("data-cx-bound", "1");
+      var sub = mCanon.querySelector("i");
+      if (sub)
+        sub.textContent =
+          "Staff: open any ability sheet and press Add canon holders to pick series, season, tier and level for every UI.";
+      var bold = mCanon.querySelector("b");
+      if (bold) bold.textContent = "Fill canon holders (shared archive)";
+    }
+    var mClear = modal.querySelector("#mClear");
+    if (mClear && !mClear.getAttribute("data-cx-bound")) {
+      mClear.setAttribute("data-cx-bound", "1");
+      var cb = mClear.querySelector("b");
+      var ci = mClear.querySelector("i");
+      if (cb) cb.textContent = "Clear device-local draft";
+      if (ci)
+        ci.textContent =
+          "Clears local browser draft only — does not delete shared archive assignments.";
+    }
+    var mExp = modal.querySelector("#mExp");
+    if (mExp && !mExp.getAttribute("data-cx-bound")) {
+      mExp.setAttribute("data-cx-bound", "1");
+      var eb = mExp.querySelector("b");
+      var ei = mExp.querySelector("i");
+      if (eb) eb.textContent = "Export or import device-local draft";
+      if (ei)
+        ei.textContent = "Backup or restore local browser draft only (not the shared archive).";
+    }
+  }
+  function interceptMenuClicks(modal, sheet) {
+    modal.addEventListener(
+      "click",
+      function (ev) {
+        var h = host();
+        if (!h || !h.staff || typeof h.assignAbility !== "function") return;
+        var t = ev.target;
+        if (!t || !t.closest) return;
+        var mCanon = t.closest("#mCanon");
+        if (!mCanon || !modal.contains(mCanon)) return;
+        var currentName = sheet ? abilityNameOf(sheet) : "";
+        ev.preventDefault();
+        ev.stopPropagation();
+        modal.hidden = true;
+        if (currentName) {
+          try {
+            h.assignAbility(currentName, { selectCanon: true });
+          } catch (e) {}
+        } else if (typeof window.__cdxConfirm === "function") {
+          window.__cdxConfirm({
+            verb: "OK",
+            noun: "shared canon assignment",
+            body: "Open any ability in the tree and tap Add canon holders to assign its canon holders with series, season, tier and level across every UI.",
+            onYes: function () {},
+          });
+        }
+      },
+      true,
+    );
+  }
   function boot() {
     var sheet = document.getElementById("sheet");
     if (!sheet || !window.MutationObserver) return;
+    interceptStaffClicks(sheet);
     decorate(sheet);
     new MutationObserver(function () {
       decorate(sheet);
     }).observe(sheet, { childList: true });
+    var modal = document.getElementById("modal");
+    if (modal) {
+      interceptMenuClicks(modal, sheet);
+      decorateMenu(modal);
+      new MutationObserver(function () {
+        decorateMenu(modal);
+      }).observe(modal, { childList: true });
+    }
   }
   try {
     boot();

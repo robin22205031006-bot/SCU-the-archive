@@ -562,9 +562,20 @@ function Sphere({
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const ro = new ResizeObserver(([en]) => setSize(Math.min(en!.contentRect.width, 640)));
+    let raf = 0;
+    const ro = new ResizeObserver(([en]) => {
+      const next = Math.min(en!.contentRect.width, 640);
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        setSize((prev) => (prev === next ? prev : next));
+      });
+    });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, []);
 
   // Idle rotation; freezes while a dossier is focused.

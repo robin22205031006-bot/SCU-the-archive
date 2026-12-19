@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, Type } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -104,6 +105,8 @@ export function AdminTypography() {
   const [saving, setSaving] = useState(false);
   const [newFontName, setNewFontName] = useState("");
   const [newFontUrl, setNewFontUrl] = useState("");
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const s = draft ?? settings;
   const set = (patch: Partial<TypographySettings>) => setDraft({ ...s, ...patch });
@@ -277,11 +280,28 @@ export function AdminTypography() {
         </div>
 
         {draft && (
-          <Button variant="secondary" size="sm" className="w-fit" onClick={() => setDraft(null)}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="w-fit"
+            onClick={() => setConfirmDiscard(true)}
+          >
             Discard changes
           </Button>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        variant="warning"
+        title="Discard typography changes?"
+        description="Unsaved font and color overrides will revert to the saved typography settings."
+        confirmLabel="Discard changes"
+        onConfirm={() => {
+          setDraft(null);
+          setConfirmDiscard(false);
+        }}
+      />
     </section>
   );
 }

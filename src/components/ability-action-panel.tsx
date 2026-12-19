@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Box, Gauge, Layers, Pause, Play, SkipBack, SkipForward, Swords, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { timelineQuery } from "@/lib/entities";
 import { ABILITY_GROUP_LABELS, abilityDef, normalizeAbilityKey } from "@/lib/abilities";
 import { abilityFxRecipe, simulateCombat } from "@/lib/ability-fx";
 import {
@@ -148,8 +150,37 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialAbility]);
 
+  const { data: timelineEvents = [] } = useQuery(timelineQuery);
+  const storyFights = useMemo(() => {
+    const matchers: Record<string, (title: string, desc: string) => boolean> = {
+      lucas: (t, d) => /lucan|lucas/i.test(t) || (/weston/i.test(t) && /lucas/i.test(d)),
+      catastrophe: (t, d) =>
+        /velocity beast/i.test(t) || (/city-level blast|bomb/i.test(d) && /weston/i.test(d)),
+      diablo: (t) => /first demon war/i.test(t),
+      cube: (t) => /great battle against khalid/i.test(t),
+      aariz: (t, d) => /the forest/i.test(t) && /aariz/i.test(d),
+      agnus: (t) => /zayn kills agnus/i.test(t),
+    };
+    return STORY_FIGHTS.map((f) => {
+      const test = matchers[f.id];
+      if (!test) return f;
+      const ev = timelineEvents.find((e) =>
+        test(String(e.title ?? ""), String(e.description ?? "")),
+      );
+      if (!ev) return f;
+      return {
+        ...f,
+        title: ev.title?.trim() || f.title,
+        when:
+          [ev.era, ev.event_date].filter((x) => typeof x === "string" && x.trim()).join(" · ") ||
+          f.when,
+        quote: ev.description?.trim() || f.quote,
+      };
+    });
+  }, [timelineEvents]);
+
   const scene = characterCombat(sceneId);
-  const fight = STORY_FIGHTS.find((f) => f.id === fightId) ?? null,
+  const fight = storyFights.find((f) => f.id === fightId) ?? null,
     cur = fight?.beats[beat];
   useEffect(() => {
     if (!fight || !playing) return;
@@ -597,7 +628,7 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
           appear here.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {STORY_FIGHTS.map((f, idx) => (
+          {storyFights.map((f, idx) => (
             <MotionCard key={f.id} index={idx}>
               <Button
                 variant="ghost"

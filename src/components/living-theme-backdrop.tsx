@@ -450,16 +450,22 @@ export function LivingThemeBackdrop({ genre }: { genre: GenreThemeId }) {
       scheduleRender();
     };
 
+    let resizeRaf = 0;
     const ro = new ResizeObserver(() => {
       if (disposed || contextLost) return;
-      const dims = computeBackdropCanvasDimensions(
-        container.clientWidth,
-        container.clientHeight,
-        isSoftwareGl,
-        window.devicePixelRatio || 1,
-      );
-      renderer.setPixelRatio(dims.pixelRatio);
-      renderer.setSize(dims.renderWidth, dims.renderHeight, false);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        if (disposed || contextLost) return;
+        const dims = computeBackdropCanvasDimensions(
+          container.clientWidth,
+          container.clientHeight,
+          isSoftwareGl,
+          window.devicePixelRatio || 1,
+        );
+        renderer.setPixelRatio(dims.pixelRatio);
+        renderer.setSize(dims.renderWidth, dims.renderHeight, false);
+      });
     });
     ro.observe(container);
 
@@ -474,6 +480,7 @@ export function LivingThemeBackdrop({ genre }: { genre: GenreThemeId }) {
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
+      cancelAnimationFrame(resizeRaf);
       window.clearTimeout(timeoutId);
       window.clearTimeout(scrollResumeId);
       stopModalObserver();

@@ -1,6 +1,11 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { Bookmark, MoreVertical, Pin, Share2, Square, Trash2, Volume2, X } from "lucide-react";
-import { scuCache } from "../services/scuCache";
+import { supabase } from "@/integrations/supabase/client";
+import { invalidateArchive } from "@/lib/archive-sync";
+import { entitiesQuery, timelineQuery, type Entity } from "@/lib/entities";
+import { isCanonOnlyId } from "@/lib/story-dataset";
+import { ensureArchiveCard } from "@/lib/story-writes";
 import { StatusTooltip } from "@/components/status-tooltip";
 import { MotionCard, MotionPage, MotionPresence, MotionSection } from "@/components/app-motion";
 import { LoreCardContextMenu } from "@/components/lore-card-context-menu";
@@ -64,12 +69,15 @@ export type LoreGroupBy = "tier" | "category";
 
 export const LORE_TIER_OPTIONS = [
   "Mythic",
+  "Guardian",
   "Legendary",
+  "Heroic",
   "Exceptional",
   "Rare",
   "Unique",
   "Ancient",
-  "Common",
+  "Standard",
+  "Role",
   "Unranked",
 ] as const;
 
@@ -396,11 +404,13 @@ export function LoreExplorer({
   fallbackItems,
   onItemUpdate,
 }: LoreExplorerProps = {}) {
+  const qc = useContext(QueryClientContext);
   const [tab, setTab] = useState<LoreTab>(initialTab);
   const [groupBy, setGroupBy] = useState<LoreGroupBy>(initialGroupBy);
   const [items, setItems] = useState<LoreItem[]>(() =>
     initialItems ? applyOverrides(initialItems, readLocalOverrides()) : [],
   );
+  const [reloadTick, setReloadTick] = useState(0);
   const [loading, setLoading] = useState(!initialItems);
   const [activeSection, setActiveSection] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -483,23 +493,76 @@ export function LoreExplorer({
     }
   }, [initialItems]);
 
+  // Refresh live Explorer view whenever the shared archive cache is invalidated from any UI.
+  useEffect(() => {
+    if (initialItems || !qc) return;
+    return qc.getQueryCache().subscribe((event) => {
+      const k = event.query?.queryKey?.[0];
+      if (
+        event.type === "updated" &&
+        event.action?.type === "invalidate" &&
+        (k === "entities" || k === "timeline")
+      ) {
+        setReloadTick((n) => n + 1);
+      }
+    });
+  }, [initialItems, qc]);
+
   useEffect(() => {
     if (initialItems) return;
     let cancelled = false;
     const hasFallback = Boolean(fallbackItems && fallbackItems.length > 0 && tab === "characters");
     if (hasFallback && fallbackItems) {
-      setItems(applyOverrides(fallbackItems, readLocalOverrides()));
+      setItems(fallbackItems);
       setActiveSection("all");
       setLoading(false);
     } else if (tab !== "timeline" || statusEvents.length === 0) {
       setLoading(true);
     }
+    const entityToLore = (e: Entity): LoreItem => ({
+      id: e.id,
+      name: e.name,
+      description: e.description ?? undefined,
+      lore: e.description ?? undefined,
+      category: e.category ?? e.kind ?? undefined,
+      role: e.role ?? undefined,
+      status: e.status ?? undefined,
+      tier: e.character_tier ?? undefined,
+      character_tier: e.character_tier ?? null,
+    });
     async function loadData() {
       let raw: LoreItem[] = [];
       try {
-        if (tab === "characters") raw = (await scuCache.getCharacters()) as LoreItem[];
-        else if (tab === "organizations") raw = (await scuCache.getOrganizations()) as LoreItem[];
-        else if (tab === "timeline") raw = (await scuCache.getTimeline()) as LoreItem[];
+        if (tab === "characters") {
+          const opts = entitiesQuery(["character"]);
+          const list = qc
+            ? await qc.fetchQuery(opts)
+            : await (opts.queryFn as () => Promise<Entity[]>)();
+          raw = (list ?? []).map(entityToLore);
+        } else if (tab === "organizations") {
+          const opts = entitiesQuery(["organization", "clan", "bloodline", "faction"]);
+          const list = qc
+            ? await qc.fetchQuery(opts)
+            : await (opts.queryFn as () => Promise<Entity[]>)();
+          raw = (list ?? []).map(entityToLore);
+        } else if (tab === "timeline") {
+          const opts = timelineQuery;
+          const list = qc
+            ? await qc.fetchQuery(opts)
+            : await (opts.queryFn as () => Promise<Array<Record<string, unknown>>>)();
+          raw = (list ?? []).map((ev) => ({
+            id: typeof ev["id"] === "string" ? ev["id"] : undefined,
+            title: typeof ev["title"] === "string" ? ev["title"] : undefined,
+            description: typeof ev["description"] === "string" ? ev["description"] : undefined,
+            era: typeof ev["era"] === "string" ? ev["era"] : undefined,
+            series: typeof ev["series"] === "string" ? ev["series"] : undefined,
+            year:
+              typeof ev["event_date"] === "string" || typeof ev["event_date"] === "number"
+                ? (ev["event_date"] as string | number)
+                : undefined,
+            category: "Chronicle",
+          }));
+        }
       } catch {
         raw = [];
       }
@@ -527,7 +590,7 @@ export function LoreExplorer({
       if (raw.length === 0 && fallbackItems && fallbackItems.length > 0 && tab === "characters") {
         raw = fallbackItems;
       }
-      setItems(applyOverrides(raw, readLocalOverrides()));
+      setItems(raw);
       setActiveSection((prev) => (prev === "Status Update" ? prev : "all"));
       setLoading(false);
     }
@@ -535,7 +598,7 @@ export function LoreExplorer({
     return () => {
       cancelled = true;
     };
-  }, [tab, initialItems, fallbackItems, statusEvents]);
+  }, [tab, initialItems, fallbackItems, statusEvents, qc, reloadTick]);
 
   const bookmarkedKeySet = useMemo(() => new Set(bookmarks.map((b) => b.key)), [bookmarks]);
   const pinnedKeySet = useMemo(() => new Set(pins.map((p) => p.key)), [pins]);
@@ -627,12 +690,50 @@ export function LoreExplorer({
         ),
       );
 
-      const overrides = readLocalOverrides();
-      overrides[itemKey] = {
-        ...overrides[itemKey],
-        ...normalizedPatch,
-      };
-      writeLocalOverrides(overrides);
+      // In standalone initialItems mode (preview/tests), keep device-local overrides.
+      // On live archive rows, persist directly to Supabase so every UI stays in sync.
+      if (initialItems) {
+        const overrides = readLocalOverrides();
+        overrides[itemKey] = {
+          ...overrides[itemKey],
+          ...normalizedPatch,
+        };
+        writeLocalOverrides(overrides);
+      } else if (updatedSnapshot?.id && tab !== "timeline") {
+        void (async () => {
+          try {
+            const dbId = isCanonOnlyId(updatedSnapshot.id!)
+              ? await ensureArchiveCard(updatedSnapshot.id!)
+              : updatedSnapshot.id!;
+            const dbPatch: Record<string, unknown> = {};
+            if (patch.tier !== undefined || patch.character_tier !== undefined) {
+              dbPatch["character_tier"] =
+                (patch.tier ?? patch.character_tier) === "Unranked"
+                  ? null
+                  : (patch.tier ?? patch.character_tier ?? null);
+            }
+            if (patch.status !== undefined) dbPatch["status"] = patch.status;
+            if (patch.category !== undefined) dbPatch["category"] = patch.category;
+            if (patch.role !== undefined) dbPatch["role"] = patch.role;
+            if (Object.keys(dbPatch).length > 0) {
+              const { error } = await supabase
+                .from("entities")
+                .update(dbPatch as never)
+                .eq("id", dbId);
+              if (error) {
+                announceStatus("Only staff can save changes to the shared archive.");
+                setReloadTick((n) => n + 1);
+                return;
+              }
+              if (qc) await invalidateArchive(qc);
+              announceStatus("Saved for every UI.");
+            }
+          } catch {
+            announceStatus("Could not save to the shared archive.");
+            setReloadTick((n) => n + 1);
+          }
+        })();
+      }
 
       if (updatedSnapshot) {
         const synced = syncLoreBookmarkItem(itemKey, updatedSnapshot);
@@ -651,20 +752,20 @@ export function LoreExplorer({
         }
       }
     },
-    [items, bookmarks, activeSection, groupBy, onItemUpdate],
+    [items, bookmarks, activeSection, groupBy, onItemUpdate, initialItems, tab, qc, announceStatus],
   );
 
   // Choose base dataset: full active tab items or the user's personalized bookmarked collection.
   const sourceItems = useMemo(() => {
     if (!viewBookmarksOnly) return items;
-    const overrides = readLocalOverrides();
+    const overrides = initialItems ? readLocalOverrides() : {};
     return bookmarks.map((entry) => {
       const live = liveItemByKey.get(entry.key);
       if (live) return live;
       const patch = overrides[entry.key];
       return patch ? { ...entry.item, ...patch } : entry.item;
     });
-  }, [viewBookmarksOnly, items, bookmarks, liveItemByKey]);
+  }, [viewBookmarksOnly, items, bookmarks, liveItemByKey, initialItems]);
 
   // Derived section ordering and counts from the active `sourceItems` array.
   const query = search.trim().toLowerCase();

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Megaphone, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +34,7 @@ export function AdminSiteCustomize() {
   const { data: saved, isFetched } = useQuery(sitePublicQuery);
   const [draft, setDraft] = useState<SitePublicSettings | null>(null);
   const [busy, setBusy] = useState<"save" | "reset" | null>(null);
+  const [confirmKind, setConfirmKind] = useState<"discard" | "reset" | null>(null);
   useEffect(() => {
     if (isFetched && saved && !draft) setDraft(saved);
   }, [isFetched, saved, draft]);
@@ -176,12 +178,12 @@ export function AdminSiteCustomize() {
           </Button>
           <Button
             variant="secondary"
-            onClick={() => setDraft(saved ?? DEFAULT_SITE_PUBLIC)}
+            onClick={() => setConfirmKind("discard")}
             disabled={!dirty || busy !== null}
           >
             Discard changes
           </Button>
-          <Button variant="ghost" onClick={() => void reset()} disabled={busy !== null}>
+          <Button variant="ghost" onClick={() => setConfirmKind("reset")} disabled={busy !== null}>
             {busy === "reset" ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
@@ -222,6 +224,36 @@ export function AdminSiteCustomize() {
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmKind === "discard"}
+        onOpenChange={(open) => {
+          if (!open) setConfirmKind(null);
+        }}
+        variant="warning"
+        title="Discard unsaved site changes?"
+        description="Your unsaved edits to branding and the announcement banner will revert to the last saved version."
+        confirmLabel="Discard changes"
+        onConfirm={() => {
+          setDraft(saved ?? DEFAULT_SITE_PUBLIC);
+          setConfirmKind(null);
+        }}
+      />
+      <ConfirmDialog
+        open={confirmKind === "reset"}
+        onOpenChange={(open) => {
+          if (!open) setConfirmKind(null);
+        }}
+        variant="destructive"
+        title="Reset site customization to defaults?"
+        description="This removes your saved public branding and announcement banner settings for all visitors."
+        confirmLabel="Reset to defaults"
+        busy={busy === "reset"}
+        busyLabel="Resetting…"
+        onConfirm={async () => {
+          await reset();
+          setConfirmKind(null);
+        }}
+      />
     </section>
   );
 }

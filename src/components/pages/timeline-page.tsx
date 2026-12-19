@@ -1,11 +1,12 @@
 /** Timeline page. Lives outside the route file so the route stays code-split and the
  *  archive hub can lazy-load the same component. */
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Flame, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PanelSkeleton } from "@/components/route-skeleton";
+import { IMPACT_TIERS, impactTier } from "@/components/timeline-impact-chart";
 
 const TimelineImpactChart = lazy(() =>
   import("@/components/timeline-impact-chart").then((m) => ({ default: m.TimelineImpactChart })),
@@ -22,25 +23,10 @@ import { NexusExplorer } from "@/components/nexus-explorer";
 import { useUiStyle } from "@/lib/ui-style";
 import { useIsManga } from "@/hooks/use-ui-mode";
 import { useAppMotion } from "@/hooks/use-app-motion";
-import { MangaChapterBanner, MangaPanel, MangaThoughtBox } from "@/components/manga-primitives";
+import { MangaChapterBanner, MangaThoughtBox } from "@/components/manga-primitives";
 import { HankoStamp } from "@/components/manga-emblem";
 import { sfx } from "@/lib/scu-audio";
 import { isCanonOnlyId } from "@/lib/story-dataset";
-
-/** Named severity tiers mapped onto the numeric 1-10 impact column. */
-const IMPACT_TIERS = [
-  { label: "Low", value: 2, color: "var(--status-neutral, #8b93a7)" },
-  { label: "Medium", value: 5, color: "var(--accent)" },
-  { label: "High", value: 8, color: "#f59e0b" },
-  { label: "Catastrophic", value: 10, color: "#ef4444" },
-] as const;
-
-function impactTier(raw: number | null | undefined) {
-  const v = Number.isFinite(raw) ? (raw as number) : 5;
-  return IMPACT_TIERS.reduce((best, t) =>
-    Math.abs(t.value - v) < Math.abs(best.value - v) ? t : best,
-  );
-}
 
 const EMPTY_FORM = { title: "", era: "", series: "", impact: 5, description: "", after: "end" };
 /** Quick starters only prefill the heading fields; the admin writes what happened. */
@@ -75,11 +61,50 @@ export function Timeline() {
   const [era, setEra] = useState("all");
   const [clan, setClan] = useState("all");
   const [f, setF] = useState<EventForm>(EMPTY_FORM);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const highlightTimer = useRef<number | null>(null);
 
-  const allSeries = useMemo(
-    () => Array.from(new Set((data ?? []).map((e) => e.series).filter((s): s is string => !!s))),
-    [data],
+  useEffect(
+    () => () => {
+      if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
+    },
+    [],
   );
+
+  const jumpToEvent = (id: string) => {
+    setHighlightedId(id);
+    if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
+    highlightTimer.current = window.setTimeout(() => setHighlightedId(null), 2200);
+    const el = document.getElementById(`timeline-event-${id}`);
+    el?.scrollIntoView({ behavior: motionActive ? "smooth" : "auto", block: "center" });
+  };
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const highlightTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
+    },
+    [],
+  );
+
+  const jumpToEvent = (id: string) => {
+    setHighlightedId(id);
+    if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
+    highlightTimer.current = window.setTimeout(() => setHighlightedId(null), 2200);
+    const el = document.getElementById(`timeline-event-${id}`);
+    el?.scrollIntoView({ behavior: motionActive ? "smooth" : "auto", block: "center" });
+  };
+
+  const seriesCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const e of data ?? []) {
+      if (!e.series) continue;
+      counts.set(e.series, (counts.get(e.series) ?? 0) + 1);
+    }
+    return counts;
+  }, [data]);
+  const allSeries = useMemo(() => Array.from(seriesCounts.keys()), [seriesCounts]);
   const allEras = useMemo(
     () => Array.from(new Set((data ?? []).map((e) => e.era).filter((s): s is string => !!s))),
     [data],
@@ -117,6 +142,7 @@ export function Timeline() {
     return true;
   });
   const chart = events.map((e, i) => ({
+    id: e.id,
     i: i + 1,
     xlabel: e.era?.trim() || `Event ${i + 1}`,
     impact: e.impact,
@@ -126,6 +152,37 @@ export function Timeline() {
     tier: impactTier(e.impact).label,
     color: impactTier(e.impact).color,
   }));
+
+  const summary = useMemo(() => {
+    if (!events.length) return null;
+    const eras = new Set(events.map((e) => e.era?.trim()).filter((x): x is string => Boolean(x)));
+    const arcs = new Set(events.map((e) => e.series?.trim()).filter((x): x is string => Boolean(x)));
+    let total = 0;
+    let peak = events[0]!;
+    for (const e of events) {
+      const v = Number.isFinite(e.impact) ? e.impact : 5;
+      total += v;
+      if (v > (Number.isFinite(peak.impact) ? peak.impact : 5)) peak = e;
+    }
+    return {
+      count: events.length,
+      eraCount: eras.size,
+      arcCount: arcs.size,
+      avg: Math.round((total / events.length) * 10) / 10,
+      peak,
+    };
+  }, [events]);
+
+  const arcMeta = useMemo(() => {
+    const map = new Map<string, { count: number; peak: number }>();
+    for (const e of events) {
+      const key = e.era?.trim() || e.series?.trim() || "Canon Chronicle";
+      const prev = map.get(key) ?? { count: 0, peak: 0 };
+      const v = Number.isFinite(e.impact) ? e.impact : 5;
+      map.set(key, { count: prev.count + 1, peak: Math.max(prev.peak, v) });
+    }
+    return map;
+  }, [events]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["timeline"] });
@@ -403,9 +460,61 @@ export function Timeline() {
         </header>
       )}
 
+      {summary && (
+        <section
+          data-testid="timeline-summary"
+          aria-label="Timeline summary"
+          className={
+            isManga
+              ? "manga-panel mb-5 grid grid-cols-2 gap-3 border-[3px] border-foreground bg-card p-3 sm:grid-cols-4"
+              : "glass mb-5 grid grid-cols-2 gap-3 rounded-2xl border border-border/60 p-3 sm:grid-cols-4"
+          }
+        >
+          <div>
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Events</p>
+            <p className="mt-0.5 text-xl font-semibold tabular-nums">{summary.count}</p>
+          </div>
+          <div>
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              {series === "all" ? "Arcs / Eras" : "Eras"}
+            </p>
+            <p className="mt-0.5 text-xl font-semibold tabular-nums">
+              {series === "all" ? `${summary.arcCount || 1} / ${summary.eraCount || 1}` : summary.eraCount || 1}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Avg Impact</p>
+            <p className="mt-0.5 text-xl font-semibold tabular-nums">{summary.avg}/10</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => jumpToEvent(summary.peak.id)}
+            className={`group text-left ${
+              isManga
+                ? "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#b91c1c]"
+                : "rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            }`}
+          >
+            <p className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+              <Flame className="h-3 w-3 text-amber-500" aria-hidden="true" />
+              Turning Point
+            </p>
+            <p
+              className={`mt-0.5 truncate text-sm font-medium ${
+                isManga
+                  ? "font-mono text-[#b91c1c] group-hover:underline"
+                  : "text-accent group-hover:underline"
+              }`}
+            >
+              {summary.peak.title}
+            </p>
+          </button>
+        </section>
+      )}
+
       {chart.length > 1 && (
         <Suspense fallback={<PanelSkeleton className="mb-6 h-56" />}>
-          <TimelineImpactChart data={chart} isManga={isManga} />
+          <TimelineImpactChart data={chart} isManga={isManga} onSelect={nexus ? undefined : jumpToEvent} />
         </Suspense>
       )}
 
@@ -416,25 +525,66 @@ export function Timeline() {
           }`}
         >
           {(allSeries.length > 0 || allEras.length > 0) && (
-            <div data-no-swipe className="flex gap-1.5 overflow-x-auto pb-1">
-              {["all", ...allSeries].map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setSeries(s)}
+            <div data-no-swipe className="flex flex-wrap items-center gap-1.5">
+              {allSeries.length > 0 && (
+                <select
+                  aria-label="Filter by series or story arc"
+                  data-testid="timeline-series-filter"
+                  value={series}
+                  onChange={(e) => setSeries(e.target.value)}
                   className={
                     isManga
-                      ? `whitespace-nowrap border-2 border-foreground px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                          series === s
-                            ? "bg-foreground text-background"
-                            : "bg-background text-foreground hover:bg-secondary"
-                        }`
-                      : `whitespace-nowrap rounded-full px-3 py-1 text-xs ${series === s ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`
+                      ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
+                      : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
                   }
                 >
-                  {s === "all" ? "All series" : s}
+                  <option value="all">All series ({(data ?? []).length})</option>
+                  {allSeries.map((s) => (
+                    <option key={s} value={s}>
+                      {s} ({seriesCounts.get(s) ?? 0})
+                    </option>
+                  ))}
+                </select>
+              )}
+              {clans.length > 0 && (
+                <select
+                  aria-label="Filter by clan or faction"
+                  value={clan}
+                  onChange={(e) => setClan(e.target.value)}
+                  className={
+                    isManga
+                      ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
+                      : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
+                  }
+                >
+                  <option value="all">All clans &amp; factions</option>
+                  {clans.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {(series !== "all" || era !== "all" || clan !== "all") && (
+                <button
+                  onClick={() => {
+                    setSeries("all");
+                    setEra("all");
+                    setClan("all");
+                  }}
+                  className={
+                    isManga
+                      ? "h-8 shrink-0 border-2 border-foreground bg-background px-2.5 font-mono text-[10px] font-bold uppercase hover:bg-foreground hover:text-background"
+                      : "h-8 shrink-0 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
+                  }
+                >
+                  Clear filters
                 </button>
-              ))}
-              {allEras.length > 0 && <span className="mx-1 w-px shrink-0 bg-border" />}
+              )}
+            </div>
+          )}
+          {allEras.length > 0 && (
+            <div data-no-swipe className="flex gap-1.5 overflow-x-auto pb-1">
               {["all", ...allEras].map((e2) => (
                 <button
                   key={e2}
@@ -452,43 +602,6 @@ export function Timeline() {
                   {e2 === "all" ? "All eras" : e2}
                 </button>
               ))}
-            </div>
-          )}
-          {clans.length > 0 && (
-            <div data-no-swipe className="flex gap-1.5 overflow-x-auto">
-              <select
-                aria-label="Filter by clan or faction"
-                value={clan}
-                onChange={(e) => setClan(e.target.value)}
-                className={
-                  isManga
-                    ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
-                    : "h-7 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
-                }
-              >
-                <option value="all">All clans &amp; factions</option>
-                {clans.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              {(series !== "all" || era !== "all" || clan !== "all") && (
-                <button
-                  onClick={() => {
-                    setSeries("all");
-                    setEra("all");
-                    setClan("all");
-                  }}
-                  className={
-                    isManga
-                      ? "shrink-0 border-2 border-foreground bg-background px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase hover:bg-foreground hover:text-background"
-                      : "shrink-0 rounded-full px-3 py-1 text-xs text-muted-foreground hover:text-foreground"
-                  }
-                >
-                  Clear filters
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -564,68 +677,96 @@ export function Timeline() {
         <ol className="grid gap-4">
           {events.map((ev, i) => {
             const tier = impactTier(ev.impact);
+            const arcKey = ev.era?.trim() || ev.series?.trim() || "Canon Chronicle";
+            const prevKey =
+              i > 0
+                ? events[i - 1]!.era?.trim() || events[i - 1]!.series?.trim() || "Canon Chronicle"
+                : null;
+            const showArc = arcKey !== prevKey;
+            const meta = arcMeta.get(arcKey);
+            const active = highlightedId === ev.id;
             return (
-              <li key={ev.id} className="manga-panel border-[3px] border-foreground bg-card p-4">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground pb-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="bg-foreground px-2 py-0.5 font-mono text-[10px] font-bold text-background">
-                      PANEL {String(i + 1).padStart(2, "0")}
+              <li
+                key={ev.id}
+                id={`timeline-event-${ev.id}`}
+                className="scroll-mt-24"
+              >
+                {showArc && meta && (
+                  <div className="mb-2 flex items-center justify-between border-b-2 border-foreground/40 pb-1">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#b91c1c]">
+                      ARC // {arcKey}
                     </span>
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                      {[ev.era, ev.series].filter(Boolean).join(" // ") || "CANON"}
+                    <span className="font-mono text-[10px] uppercase text-muted-foreground">
+                      {meta.count} {meta.count === 1 ? "EVENT" : "EVENTS"} · PEAK {meta.peak}/10
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <HankoStamp
-                      kanji={tier.label.slice(0, 4).toUpperCase()}
-                      label={`${ev.impact}/10`}
-                      tilt={-2}
-                    />
-                    {isAdmin && !isCanonOnlyId(ev.id) && (
-                      <div className="flex items-center gap-1">
-                        <button
-                          aria-label="Move earlier"
-                          onClick={() => move(ev.id, -1)}
-                          className="border border-foreground p-1 hover:bg-foreground hover:text-background"
-                        >
-                          <ArrowUp className="h-3 w-3" />
-                        </button>
-                        <button
-                          aria-label="Move later"
-                          onClick={() => move(ev.id, 1)}
-                          className="border border-foreground p-1 hover:bg-foreground hover:text-background"
-                        >
-                          <ArrowDown className="h-3 w-3" />
-                        </button>
-                        <button
-                          aria-label="Edit event"
-                          onClick={() => startEdit(ev)}
-                          className="border border-foreground p-1 hover:bg-foreground hover:text-background"
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </button>
-                        <button
-                          aria-label="Delete event"
-                          onClick={() => setDeletingEvent(ev)}
-                          className="border border-foreground p-1 hover:bg-[#b91c1c] hover:text-white"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                    )}
+                )}
+                <div
+                  className={`manga-panel border-[3px] bg-card p-4 transition-colors ${
+                    active ? "border-[#b91c1c] ring-2 ring-[#b91c1c]/50" : "border-foreground"
+                  }`}
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground pb-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="bg-foreground px-2 py-0.5 font-mono text-[10px] font-bold text-background">
+                        PANEL {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                        {[ev.era, ev.series].filter(Boolean).join(" // ") || "CANON"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <HankoStamp
+                        kanji={tier.label.slice(0, 4).toUpperCase()}
+                        label={`${ev.impact}/10`}
+                        tilt={-2}
+                      />
+                      {isAdmin && !isCanonOnlyId(ev.id) && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            aria-label="Move earlier"
+                            onClick={() => move(ev.id, -1)}
+                            className="border border-foreground p-1 hover:bg-foreground hover:text-background"
+                          >
+                            <ArrowUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            aria-label="Move later"
+                            onClick={() => move(ev.id, 1)}
+                            className="border border-foreground p-1 hover:bg-foreground hover:text-background"
+                          >
+                            <ArrowDown className="h-3 w-3" />
+                          </button>
+                          <button
+                            aria-label="Edit event"
+                            onClick={() => startEdit(ev)}
+                            className="border border-foreground p-1 hover:bg-foreground hover:text-background"
+                          >
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                          <button
+                            aria-label="Delete event"
+                            onClick={() => setDeletingEvent(ev)}
+                            className="border border-foreground p-1 hover:bg-[#b91c1c] hover:text-white"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
+                  <h2 className="font-display text-2xl uppercase tracking-wide">{ev.title}</h2>
+                  {ev.description && (
+                    <p className="mt-1.5 border-l-2 border-[#b91c1c] pl-3 text-sm leading-relaxed text-foreground/85">
+                      {ev.description}
+                    </p>
+                  )}
+                  {ev.source && (
+                    <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                      SOURCE // {ev.source}
+                    </p>
+                  )}
                 </div>
-                <h2 className="font-display text-2xl uppercase tracking-wide">{ev.title}</h2>
-                {ev.description && (
-                  <p className="mt-1.5 border-l-2 border-[#b91c1c] pl-3 text-sm leading-relaxed text-foreground/85">
-                    {ev.description}
-                  </p>
-                )}
-                {ev.source && (
-                  <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                    SOURCE // {ev.source}
-                  </p>
-                )}
               </li>
             );
           })}
@@ -633,65 +774,95 @@ export function Timeline() {
       ) : (
         <ol className="relative border-l pl-8">
           {events.map((ev, i) => {
+            const arcKey = ev.era?.trim() || ev.series?.trim() || "Canon Chronicle";
+            const prevKey =
+              i > 0
+                ? events[i - 1]!.era?.trim() || events[i - 1]!.series?.trim() || "Canon Chronicle"
+                : null;
+            const showArc = arcKey !== prevKey;
+            const meta = arcMeta.get(arcKey);
+            const active = highlightedId === ev.id;
             const inner = (
               <>
-                <span className="absolute -left-[37px] top-2 h-2.5 w-2.5 rounded-full border-2 border-accent bg-background glow-ring" />
-                <p className="text-[11px] uppercase tracking-widest text-accent">
-                  {[ev.era, ev.series].filter(Boolean).join(" · ")}
-                </p>
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-2xl font-medium">{ev.title}</h2>
-                  {isAdmin && !isCanonOnlyId(ev.id) && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        aria-label="Move earlier"
-                        onClick={() => move(ev.id, -1)}
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        aria-label="Move later"
-                        onClick={() => move(ev.id, 1)}
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        aria-label="Edit event"
-                        onClick={() => startEdit(ev)}
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        aria-label="Delete event"
-                        onClick={() => setDeletingEvent(ev)}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                {showArc && meta && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-1.5">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-accent">
+                      {arcKey}
+                    </span>
+                    <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                      {meta.count} {meta.count === 1 ? "event" : "events"} · Peak {meta.peak}/10
+                    </span>
+                  </div>
+                )}
+                <div
+                  className={
+                    active
+                      ? "-mx-2 rounded-xl border border-accent/60 bg-accent/10 px-2 py-2 transition-colors"
+                      : "transition-colors"
+                  }
+                >
+                  <span className="absolute -left-[37px] top-2 h-2.5 w-2.5 rounded-full border-2 border-accent bg-background glow-ring" />
+                  <p className="text-[11px] uppercase tracking-widest text-accent">
+                    {[ev.era, ev.series].filter(Boolean).join(" · ")}
+                  </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="text-2xl font-medium">{ev.title}</h2>
+                    {isAdmin && !isCanonOnlyId(ev.id) && (
+                      <div className="flex items-center gap-1">
+                        <button
+                          aria-label="Move earlier"
+                          onClick={() => move(ev.id, -1)}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          aria-label="Move later"
+                          onClick={() => move(ev.id, 1)}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          aria-label="Edit event"
+                          onClick={() => startEdit(ev)}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          aria-label="Delete event"
+                          onClick={() => setDeletingEvent(ev)}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11px] uppercase tracking-widest text-muted-foreground">
+                    {isCanonOnlyId(ev.id)
+                      ? "SCU Codex Chronicle"
+                      : `Impact ${ev.impact}/10 · ${impactTier(ev.impact).label}`}
+                  </p>
+                  {ev.description && (
+                    <p className="mt-1 text-sm leading-relaxed text-foreground/80">
+                      {ev.description}
+                    </p>
+                  )}
+                  {ev.source && (
+                    <p className="mt-1 text-xs text-muted-foreground">From {ev.source}</p>
                   )}
                 </div>
-                <p className="mt-0.5 text-[11px] uppercase tracking-widest text-muted-foreground">
-                  {isCanonOnlyId(ev.id)
-                    ? "SCU Codex Chronicle"
-                    : `Impact ${ev.impact}/10 · ${impactTier(ev.impact).label}`}
-                </p>
-                {ev.description && (
-                  <p className="mt-1 text-sm leading-relaxed text-foreground/80">
-                    {ev.description}
-                  </p>
-                )}
-                {ev.source && (
-                  <p className="mt-1 text-xs text-muted-foreground">From {ev.source}</p>
-                )}
               </>
             );
             if (!motionActive) {
               return (
-                <li key={ev.id} className="relative pb-10 last:pb-0">
+                <li
+                  key={ev.id}
+                  id={`timeline-event-${ev.id}`}
+                  className="relative scroll-mt-24 pb-10 last:pb-0"
+                >
                   {inner}
                 </li>
               );
@@ -699,6 +870,7 @@ export function Timeline() {
             return (
               <motion.li
                 key={ev.id}
+                id={`timeline-event-${ev.id}`}
                 initial={{ opacity: 0, x: -12 }}
                 animate={{
                   opacity: 1,
@@ -708,7 +880,7 @@ export function Timeline() {
                     delay: Math.min(i * 0.04, 0.45),
                   },
                 }}
-                className="relative pb-10 last:pb-0"
+                className="relative scroll-mt-24 pb-10 last:pb-0"
               >
                 {inner}
               </motion.li>

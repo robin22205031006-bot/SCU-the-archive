@@ -5,8 +5,36 @@ export const ARCHIVE_BACKEND = {
   projectId: "csdmkmtfhgxkjmucepjo",
 };
 
+function cleanEnvValue(value: string | undefined, prefixes: string[]): string | undefined {
+  if (!value) return undefined;
+  let cleaned = value
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .trim();
+  for (const prefix of prefixes) {
+    if (cleaned.startsWith(`${prefix}=`)) {
+      cleaned = cleaned
+        .slice(prefix.length + 1)
+        .trim()
+        .replace(/^["']|["']$/g, "")
+        .trim();
+      break;
+    }
+  }
+  return cleaned || undefined;
+}
+
 export function resolveArchiveBackend(env: Record<string, string | undefined>) {
-  const url = env["VITE_SUPABASE_URL"];
+  const url = cleanEnvValue(env["VITE_SUPABASE_URL"], ["VITE_SUPABASE_URL", "SUPABASE_URL"]);
+  const key = cleanEnvValue(env["VITE_SUPABASE_PUBLISHABLE_KEY"], [
+    "VITE_SUPABASE_PUBLISHABLE_KEY",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "VITE_SUPABASE_ANON_KEY",
+  ]);
+  const projectId = cleanEnvValue(env["VITE_SUPABASE_PROJECT_ID"], [
+    "VITE_SUPABASE_PROJECT_ID",
+    "SUPABASE_PROJECT_ID",
+  ]);
   // Imported configuration belongs to a different archive. Never ship it again.
   if (
     !url ||
@@ -18,7 +46,7 @@ export function resolveArchiveBackend(env: Record<string, string | undefined>) {
   }
   return {
     url: url.replace(/\/+$/, ""),
-    key: env["VITE_SUPABASE_PUBLISHABLE_KEY"] || ARCHIVE_BACKEND.key,
-    projectId: env["VITE_SUPABASE_PROJECT_ID"] || ARCHIVE_BACKEND.projectId,
+    key: key || ARCHIVE_BACKEND.key,
+    projectId: projectId || ARCHIVE_BACKEND.projectId,
   };
 }

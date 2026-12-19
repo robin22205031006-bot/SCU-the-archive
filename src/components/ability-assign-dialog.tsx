@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { Plus, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Check, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,10 +11,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useIsStaff } from "@/hooks/use-admin";
+import type { Json } from "@/integrations/supabase/types";
+import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { useAbilityHolders } from "@/hooks/use-ability-registry";
 import { useAbilityLineages } from "@/hooks/use-ability-lineages";
-import { abilityDef, lookupAbility, normalizeAbilityKey } from "@/lib/abilities";
+import {
+  TIER_ORDER,
+  abilityDef,
+  baseAbilityDef,
+  getAbilityOverrides,
+  lookupAbility,
+  normalizeAbilityKey,
+  removeAbilityOverride,
+  saveAbilityOverride,
+  type AbilityOverride,
+  type AbilityTier,
+} from "@/lib/abilities";
 import {
   ABILITY_RANK_META,
   ABILITY_RANKS,
@@ -24,11 +36,13 @@ import {
 import {
   abilityChildren,
   abilityParent,
+  canonHoldersForAbility,
   canonTier,
   carryOverCandidates,
   categoryRankLabel,
   compareSeason,
   defaultKeyOf,
+  findLevelDowngrades,
   planAssignments,
   refOf,
   suggestLowerAbilities,
@@ -36,13 +50,14 @@ import {
   suggestSeason,
   type AssignRow,
   type KeyOf,
+  type LevelDowngrade,
   type RankSuggestion,
   type SeasonSuggestion,
   type WantedAssignment,
 } from "@/lib/ability-assign";
 import { openAbilityAssign, type AbilityAssignRequest } from "@/lib/ability-assign-open";
 import { invalidateArchive } from "@/lib/archive-sync";
-import { codexCanon } from "@/lib/codex-canon";
+import { codexCanon, codexCastName } from "@/lib/codex-canon";
 import { entitiesQuery, type Entity } from "@/lib/entities";
 import { seriesQuery } from "@/lib/series";
 import { seriesSeasonNames } from "@/lib/series-seasons";
@@ -54,11 +69,13 @@ import { isCanonOnlyId } from "@/lib/story-dataset";
 /**
  * The one staff ability-assignment dialog, shared by every style's ability pages and the Codex
  * (host.assignAbility). Writes are checked `character_abilities` rows (one per character +
- * ability + series + season, rank = level 1..5 within the ability's category); suggestions come
- * from src/lib/ability-assign.ts and are only prefills staff confirm by saving.
+ * ability + series + season, level = in-category rank 1..5, note) plus shared tier overrides in
+ * `app_settings` (`ability_overrides`). Suggestions come from src/lib/ability-assign.ts and the
+ * Codex canon tree; downgrades require explicit confirmation before saving.
  */
 
 const ROWS_SELECT = "id,entity_id,ability_key,level,series_id,season_number,note";
+const OVERRIDES_SETTINGS_KEY = "ability_overrides";
 
 /** Every assignment row (shares the "character-abilities" prefix, so archive writes refresh it). */
 const assignRowsQuery = {
@@ -82,8 +99,69 @@ const assignKeyOf: KeyOf = (name) => {
 /** What a new row stores: the registry key when known, else the readable name (Codex names). */
 const storeKey = (name: string) => lookupAbility(name)?.key ?? name.replace(/\*$/, "").trim();
 const labelOf = (name: string) => lookupAbility(name)?.label ?? name.replace(/\*$/, "");
-const tierOf = (name: string) => canonTier(name, groups, assignKeyOf) ?? abilityDef(name).tier;
+const tierOf = (name: string): AbilityTier => {
+  const def = abilityDef(name);
+  const override = getAbilityOverrides()[normalizeAbilityKey(def.key)]?.tier;
+  if (override && TIER_ORDER.includes(override)) return override;
+  const ct = canonTier(name, groups, assignKeyOf);
+  if (ct && TIER_ORDER.includes(ct as AbilityTier)) return ct as AbilityTier;
+  return def.tier;
+};
 const hubKey = (name: string) => normalizeAbilityKey(abilityDef(name).key);
+
+/** Normalized display / alias token for matching Codex canon holder names to archive cards. */
+const normName = (s: string) =>
+  String(s ?? "")
+    .toLowerCase()
+    .replace(/[’'`]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** Match a Codex or display character name against loaded archive character cards. */
+function resolveCharacterId(name: string, characters: Entity[]): string | null {
+  const target = normName(name);
+  if (!target) return null;
+  for (const c of characters) {
+    if (normName(c.name) === target) return c.id;
+    const cast = codexCastName(c.name, c.alias);
+    if (cast && normName(cast) === target) return c.id;
+  }
+  for (const c of characters) {
+    for (const part of (c.alias ?? "").split(/[,/]/)) {
+      if (normName(part) === target) return c.id;
+    }
+  }
+  // Unique first-name match as a fallback for short Codex names (e.g. "Ethan" -> "Ethan Thorne")
+  const firstHits = characters.filter((c) => normName(c.name).split(" ")[0] === target);
+  if (firstHits.length === 1) return firstHits[0]!.id;
+  return null;
+}
+
+/** Save a shared ability tier override to app_settings (admin-only per RLS) so all 5 UIs update. */
+async function persistAbilityTier(
+  qc: QueryClient,
+  abilityName: string,
+  nextTier: AbilityTier,
+): Promise<{ ok: boolean; error?: string }> {
+  const def = abilityDef(abilityName);
+  const key = normalizeAbilityKey(def.key);
+  const base = baseAbilityDef(key);
+  const existing = getAbilityOverrides()[key] ?? {};
+  const override: AbilityOverride = { ...existing };
+  if (nextTier === base.tier) delete override.tier;
+  else override.tier = nextTier;
+  if (Object.keys(override).length === 0) removeAbilityOverride(key);
+  else saveAbilityOverride(key, override);
+  const all = getAbilityOverrides();
+  const { error } = await supabase.from("app_settings").upsert({
+    key: OVERRIDES_SETTINGS_KEY,
+    value: all as unknown as NonNullable<Json>,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) return { ok: false, error: error.message };
+  await invalidateArchive(qc);
+  return { ok: true };
+}
 
 interface Entry {
   uid: number;
@@ -224,10 +302,14 @@ export function AbilityAssignDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const staff = useIsStaff();
+  const isAdmin = useIsAdmin();
   const qc = useQueryClient();
   const ability = request.ability;
   const label = labelOf(ability);
-  const tier = tierOf(ability);
+  const savedTier = tierOf(ability);
+  const [selectedTier, setSelectedTier] = useState<AbilityTier | null>(null);
+  const tier = selectedTier ?? savedTier;
+  const tierChanged = selectedTier !== null && selectedTier !== savedTier;
   const { data: characters = [] } = useQuery(entitiesQuery(["character"]));
   const { data: seriesData = [] } = useQuery(seriesQuery);
   const series = seriesData as SeriesRow[];
@@ -283,10 +365,36 @@ export function AbilityAssignDialog({
       keyOf: assignKeyOf,
     });
   }, [parent, holdersMap, rows, holderIds, ability, seriesOrder, byId]);
+  // Codex canon holders for this ability, resolved to archive character cards (incl. codex:char: stubs)
+  const canonHolderNames = useMemo(
+    () => canonHoldersForAbility(ability, groups, assignKeyOf),
+    [ability],
+  );
+  const canonHolders = useMemo(() => {
+    const out: Array<{ name: string; entityId: string | null; inArchive: boolean }> = [];
+    const seenIds = new Set<string>();
+    for (const nm of canonHolderNames) {
+      const id = resolveCharacterId(nm, characters);
+      if (id && seenIds.has(id)) continue;
+      if (id) seenIds.add(id);
+      out.push({
+        name: nm,
+        entityId: id,
+        inArchive: id ? current.has(id) || holderIds.includes(id) : false,
+      });
+    }
+    return out;
+  }, [canonHolderNames, characters, current, holderIds]);
+  const canonIdSet = useMemo(
+    () => new Set(canonHolders.map((h) => h.entityId).filter((x): x is string => Boolean(x))),
+    [canonHolders],
+  );
+
   const [carryOff, setCarryOff] = useState<Set<string>>(new Set());
   const [carryDone, setCarryDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [addToRoster, setAddToRoster] = useState(true);
+  const [confirmingDowngrades, setConfirmingDowngrades] = useState(false);
 
   /* ---- entries ---- */
   const [uid, setUid] = useState(1);
@@ -334,24 +442,91 @@ export function AbilityAssignDialog({
     [ability, rows, chains, seriesOrder, byId],
   );
   const [entries, setEntries] = useState<Entry[] | null>(null);
-  // preselected characters are added once the data they need has loaded
-  const list = useMemo(
-    () =>
-      entries ??
-      (characters.length
-        ? (request.characterIds ?? [])
-            .filter((id) => byId.has(id))
-            .map((id, i) => makeEntry(id, 1000 + i))
-        : []),
-    [entries, characters.length, request.characterIds, byId, makeEntry],
-  );
-  const setList = (fn: (l: Entry[]) => Entry[]) => setEntries(fn(list));
+  // preselected characters (ids, Codex names, or all canon holders) load once data is ready
+  const list = useMemo(() => {
+    if (entries !== null) return entries;
+    if (!characters.length) return [];
+    const pickedIds: string[] = [];
+    const seen = new Set<string>();
+    const push = (id: string | null | undefined) => {
+      if (!id || !byId.has(id) || seen.has(id)) return;
+      seen.add(id);
+      pickedIds.push(id);
+    };
+    for (const id of request.characterIds ?? []) push(id);
+    for (const nm of request.characterNames ?? []) push(resolveCharacterId(nm, characters));
+    if (request.selectCanon) {
+      const missingCanon = canonHolders.filter((h) => h.entityId && !h.inArchive);
+      const source = missingCanon.length ? missingCanon : canonHolders;
+      for (const h of source) push(h.entityId);
+    }
+    return pickedIds.map((id, i) => makeEntry(id, 1000 + i));
+  }, [
+    entries,
+    characters,
+    request.characterIds,
+    request.characterNames,
+    request.selectCanon,
+    canonHolders,
+    byId,
+    makeEntry,
+  ]);
+  const setList = (fn: (l: Entry[]) => Entry[]) => {
+    setConfirmingDowngrades(false);
+    setEntries(fn(list));
+  };
   const addEntry = (entityId: string) => {
     setList((l) => [...l, makeEntry(entityId, uid)]);
     setUid((n) => n + 1);
   };
+  const addEntries = (ids: string[]) => {
+    const fresh = ids.filter((id, i) => byId.has(id) && ids.indexOf(id) === i);
+    if (!fresh.length) return;
+    setList((l) => [...l, ...fresh.map((id, i) => makeEntry(id, uid + i))]);
+    setUid((n) => n + fresh.length);
+  };
   const patch = (u: number, p: Partial<Entry>) =>
     setList((l) => l.map((e) => (e.uid === u ? { ...e, ...p } : e)));
+
+  // Real-time downgrade detection against both saved archive rows and earlier entries in this batch
+  const entryDowngrades = useMemo(() => {
+    const map = new Map<number, LevelDowngrade>();
+    for (const e of list) {
+      const otherBatchRows: AssignRow[] = list
+        .filter((o) => o.uid !== e.uid && o.entityId === e.entityId)
+        .map((o) => ({
+          id: `draft-${o.uid}`,
+          entity_id: o.entityId,
+          ability_key: ability,
+          series_id: o.seriesId,
+          season_number: o.seriesId ? o.season : null,
+          level: o.level,
+        }));
+      const hits = findLevelDowngrades({
+        ability,
+        wanted: [
+          {
+            entityId: e.entityId,
+            seriesId: e.seriesId,
+            seasonNumber: e.seriesId ? e.season : null,
+            level: e.level,
+          },
+        ],
+        rows: [...rows, ...otherBatchRows],
+        seriesOrder,
+        keyOf: assignKeyOf,
+      });
+      if (hits[0]) map.set(e.uid, hits[0]);
+    }
+    return map;
+  }, [list, rows, ability, seriesOrder]);
+  const downgradeList = useMemo(
+    () =>
+      list
+        .map((e) => ({ entry: e, info: entryDowngrades.get(e.uid) }))
+        .filter((x): x is { entry: Entry; info: LevelDowngrade } => Boolean(x.info)),
+    [list, entryDowngrades],
+  );
 
   const [q, setQ] = useState("");
   const matches = useMemo(() => {
@@ -362,13 +537,19 @@ export function AbilityAssignDialog({
       .filter((c) => !t || `${c.name} ${c.alias ?? ""}`.toLowerCase().includes(t))
       .sort(
         (a, b) =>
+          Number(canonIdSet.has(b.id)) - Number(canonIdSet.has(a.id)) ||
           Number(holderIds.includes(a.id)) - Number(holderIds.includes(b.id)) ||
           a.name.localeCompare(b.name),
       )
       .slice(0, t ? 30 : 12);
-  }, [q, characters, list, holderIds]);
+  }, [q, characters, list, holderIds, canonIdSet]);
 
   if (!staff) return null;
+
+  const pickedIdSet = new Set(list.map((e) => e.entityId));
+  const missingCanonIds = canonHolders
+    .filter((h) => h.entityId && !h.inArchive && !pickedIdSet.has(h.entityId))
+    .map((h) => h.entityId as string);
 
   const runCarry = async () => {
     const chosen = carry.filter((p) => !carryOff.has(p.entityId));
@@ -403,48 +584,80 @@ export function AbilityAssignDialog({
     }
   };
 
-  const save = async () => {
-    if (!list.length || busy) return;
+  const executeSave = async () => {
+    if ((!list.length && !tierChanged) || busy) return;
     setBusy(true);
+    setConfirmingDowngrades(false);
     try {
-      const wanted: WantedAssignment[] = [];
-      for (const e of list) {
-        wanted.push({
-          entityId: e.entityId,
-          abilityKey: storeKey(ability),
-          seriesId: e.seriesId,
-          seasonNumber: e.seriesId ? e.season : null,
-          level: e.level,
-          note: e.note,
-        });
-        for (const l of e.lowers) {
-          if (!l.on) continue;
-          wanted.push({
-            entityId: e.entityId,
-            abilityKey: storeKey(l.ability),
-            seriesId: e.seriesId,
-            seasonNumber: e.seriesId ? e.season : null,
-            level: suggestRank({
-              entityId: e.entityId,
-              ability: l.ability,
-              rows,
-              chains,
-              tierOf,
-              seriesOrder,
-              keyOf: assignKeyOf,
-            }).rank,
-          });
+      let tierFailed: string | null = null;
+      let tierSaved = false;
+      if (tierChanged) {
+        if (!isAdmin) {
+          tierFailed = "Only admins can change ability tier.";
+        } else {
+          const tr = await persistAbilityTier(qc, ability, tier);
+          if (!tr.ok) tierFailed = tr.error ?? "Could not save ability tier.";
+          else tierSaved = true;
         }
       }
-      const r = await writeAssignments(qc, wanted, { updateExisting: true, addToRoster });
-      reportWrite(r, label);
-      if (!r.failed.length) {
-        setEntries([]);
+
+      if (list.length) {
+        const wanted: WantedAssignment[] = [];
+        for (const e of list) {
+          wanted.push({
+            entityId: e.entityId,
+            abilityKey: storeKey(ability),
+            seriesId: e.seriesId,
+            seasonNumber: e.seriesId ? e.season : null,
+            level: e.level,
+            note: e.note,
+          });
+          for (const l of e.lowers) {
+            if (!l.on) continue;
+            wanted.push({
+              entityId: e.entityId,
+              abilityKey: storeKey(l.ability),
+              seriesId: e.seriesId,
+              seasonNumber: e.seriesId ? e.season : null,
+              level: suggestRank({
+                entityId: e.entityId,
+                ability: l.ability,
+                rows,
+                chains,
+                tierOf,
+                seriesOrder,
+                keyOf: assignKeyOf,
+              }).rank,
+            });
+          }
+        }
+        const r = await writeAssignments(qc, wanted, { updateExisting: true, addToRoster });
+        if (tierFailed) r.failed.unshift(tierFailed);
+        reportWrite(r, tierSaved ? `${label} (${tier})` : label);
+        if (!r.failed.length) {
+          setEntries([]);
+          setSelectedTier(null);
+          onOpenChange(false);
+        }
+      } else if (tierFailed) {
+        toast.error(tierFailed);
+      } else if (tierSaved) {
+        toast.success(`${label} tier changed to ${tier} for every style.`);
+        setSelectedTier(null);
         onOpenChange(false);
       }
     } finally {
       setBusy(false);
     }
+  };
+
+  const save = () => {
+    if ((!list.length && !tierChanged) || busy) return;
+    if (downgradeList.length > 0 && !confirmingDowngrades) {
+      setConfirmingDowngrades(true);
+      return;
+    }
+    void executeSave();
   };
 
   const sel = "h-9 w-full rounded-md border border-input bg-background px-2 text-xs";
@@ -463,6 +676,33 @@ export function AbilityAssignDialog({
             profiles, series rosters, ability pages and the Codex update together.
           </DialogDescription>
         </DialogHeader>
+
+        <section
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-secondary/20 px-3 py-2 text-xs"
+          data-testid="assign-tier-section"
+        >
+          <label className="flex flex-1 flex-wrap items-center gap-2 min-w-[200px]">
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              Tier
+            </span>
+            <select
+              className="h-8 rounded-md border border-input bg-background px-2 text-xs font-medium"
+              value={tier}
+              disabled={!isAdmin || busy}
+              onChange={(ev) => setSelectedTier(ev.target.value as AbilityTier)}
+              aria-label="Ability tier"
+              data-testid="assign-tier-select"
+            >
+              {TIER_ORDER.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            {tierChanged && <span className="text-accent">Will save as {tier} across all UIs</span>}
+            {!isAdmin && <span className="text-muted-foreground">(Admin only to change tier)</span>}
+          </label>
+        </section>
 
         {parent && carry.length > 0 && !carryDone && (
           <section
@@ -559,6 +799,72 @@ export function AbilityAssignDialog({
           </section>
         )}
 
+        {canonHolders.length > 0 && (
+          <section className="grid gap-1.5 text-xs" data-testid="assign-canon-holders">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                Codex canon holders ({canonHolders.length})
+              </p>
+              {missingCanonIds.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2.5 text-[11px]"
+                  onClick={() => addEntries(missingCanonIds)}
+                  data-testid="assign-add-all-canon"
+                >
+                  <Plus className="mr-1 h-3 w-3" /> Add all missing ({missingCanonIds.length})
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {canonHolders.map((h) => {
+                const picked = h.entityId ? pickedIdSet.has(h.entityId) : false;
+                if (!h.entityId) {
+                  return (
+                    <span
+                      key={h.name}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-muted-foreground"
+                      title="No matching character card found yet"
+                    >
+                      {h.name}
+                    </span>
+                  );
+                }
+                return (
+                  <button
+                    key={h.entityId}
+                    type="button"
+                    onClick={() => {
+                      if (!picked) addEntry(h.entityId!);
+                    }}
+                    disabled={picked}
+                    className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 transition-colors ${
+                      picked
+                        ? "border-accent bg-accent/15 text-foreground"
+                        : h.inArchive
+                          ? "border-border bg-secondary/40 hover:border-accent"
+                          : "border-accent/50 bg-background hover:border-accent"
+                    }`}
+                  >
+                    {picked ? (
+                      <Check className="h-3 w-3 text-accent" />
+                    ) : h.inArchive ? (
+                      <Check className="h-3 w-3 text-muted-foreground" />
+                    ) : (
+                      <Plus className="h-3 w-3 text-accent" />
+                    )}
+                    <span>{byId.get(h.entityId)?.name ?? h.name}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {picked ? "selected" : h.inArchive ? "in archive" : "canon"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         <section className="grid gap-2">
           <input
             type="search"
@@ -569,19 +875,24 @@ export function AbilityAssignDialog({
             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
           />
           <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto">
-            {matches.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => addEntry(c.id)}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs hover:border-accent"
-              >
-                <Plus className="h-3 w-3" /> {c.name}
-                {holderIds.includes(c.id) && (
-                  <span className="text-muted-foreground">(holds it)</span>
-                )}
-              </button>
-            ))}
+            {matches.map((c) => {
+              const isCanon = canonIdSet.has(c.id);
+              const holds = holderIds.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => addEntry(c.id)}
+                  className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-xs hover:border-accent ${
+                    isCanon ? "border-accent/50 bg-accent/5" : "border-border"
+                  }`}
+                >
+                  <Plus className="h-3 w-3" /> {c.name}
+                  {isCanon && <span className="text-accent">(canon)</span>}
+                  {!isCanon && holds && <span className="text-muted-foreground">(holds it)</span>}
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -593,6 +904,7 @@ export function AbilityAssignDialog({
             tier={tier}
             series={orderedSeries}
             allSeries={series}
+            downgrade={entryDowngrades.get(e.uid)}
             onPatch={(p) => patch(e.uid, p)}
             onRemove={() => setList((l) => l.filter((x) => x.uid !== e.uid))}
             onAnotherSeason={() => {
@@ -613,6 +925,60 @@ export function AbilityAssignDialog({
           />
         ))}
 
+        {confirmingDowngrades && downgradeList.length > 0 && (
+          <section
+            className="grid gap-2 rounded-lg border border-amber-500/60 bg-amber-500/10 p-3 text-xs"
+            data-testid="assign-downgrade-confirm"
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+              <div className="grid gap-1">
+                <p className="font-semibold text-amber-600 dark:text-amber-300">
+                  Confirm rank downgrade from previous season{downgradeList.length === 1 ? "" : "s"}
+                </p>
+                <p className="text-muted-foreground">
+                  The selected level is lower than an existing assignment for{" "}
+                  {downgradeList.length === 1 ? "this character" : "these characters"}. Do you want
+                  to save this downgrade anyway?
+                </p>
+                <ul className="mt-1 grid gap-1">
+                  {downgradeList.map(({ entry, info }) => (
+                    <li key={entry.uid} className="font-medium">
+                      {byId.get(entry.entityId)?.name ?? "Character"}:{" "}
+                      <span className="text-muted-foreground font-normal">
+                        {seasonText(info.prevRef, series)}
+                      </span>{" "}
+                      Level {info.prevLevel} ({abilityRankMeta(info.prevLevel).roman}) →{" "}
+                      <span className="text-muted-foreground font-normal">
+                        {seasonText(info.target, series)}
+                      </span>{" "}
+                      Level {info.nextLevel} ({abilityRankMeta(info.nextLevel).roman})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => setConfirmingDowngrades(false)}
+              >
+                Go back &amp; adjust
+              </Button>
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() => void executeSave()}
+                data-testid="assign-confirm-downgrade"
+              >
+                {busy ? "Saving…" : "Confirm downgrade & save"}
+              </Button>
+            </div>
+          </section>
+        )}
+
         <label className="flex items-center gap-2 text-xs">
           <input
             type="checkbox"
@@ -626,13 +992,17 @@ export function AbilityAssignDialog({
             Close
           </Button>
           <Button
-            disabled={!list.length || busy}
-            onClick={() => void save()}
+            disabled={(!list.length && !tierChanged) || busy}
+            onClick={save}
             data-testid="assign-save"
           >
             {busy
               ? "Saving…"
-              : `Save ${list.length || ""} assignment${list.length === 1 ? "" : "s"}`}
+              : list.length && tierChanged
+                ? `Save tier & ${list.length} assignment${list.length === 1 ? "" : "s"}`
+                : tierChanged
+                  ? `Save tier (${tier})`
+                  : `Save ${list.length || ""} assignment${list.length === 1 ? "" : "s"}`}
           </Button>
         </div>
       </DialogContent>
@@ -646,6 +1016,7 @@ function EntryCard({
   tier,
   series,
   allSeries,
+  downgrade,
   onPatch,
   onRemove,
   onAnotherSeason,
@@ -656,6 +1027,7 @@ function EntryCard({
   tier: string;
   series: SeriesRow[];
   allSeries: SeriesRow[];
+  downgrade: LevelDowngrade | undefined;
   onPatch: (p: Partial<Entry>) => void;
   onRemove: () => void;
   onAnotherSeason: () => void;
@@ -743,7 +1115,7 @@ function EntryCard({
         </label>
         <label className="col-span-2 grid gap-1 sm:col-span-1">
           <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
-            Rank {e.rankSuggested && <em className="not-italic text-accent">suggested</em>}
+            Level / Rank {e.rankSuggested && <em className="not-italic text-accent">suggested</em>}
           </span>
           <select
             className={sel}
@@ -752,13 +1124,30 @@ function EntryCard({
           >
             {ABILITY_RANKS.map((n) => (
               <option key={n} value={n}>
-                {categoryRankLabel(tier, n)} · {ABILITY_RANK_META[n].shortTitle}
+                Level {n} ({ABILITY_RANK_META[n].roman}) · {ABILITY_RANK_META[n].shortTitle}
               </option>
             ))}
           </select>
         </label>
       </div>
-      {e.rankSuggested && <p className="text-muted-foreground">Rank suggested from {rankWhy}.</p>}
+      {downgrade && (
+        <p
+          className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-amber-700 dark:text-amber-300"
+          data-testid="assign-entry-downgrade"
+        >
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            Lower than{" "}
+            {downgrade.fromEarlierSeason
+              ? `previous season (${seasonText(downgrade.prevRef, allSeries)})`
+              : seasonText(downgrade.prevRef, allSeries)}{" "}
+            — Level {downgrade.prevLevel} ({abilityRankMeta(downgrade.prevLevel).roman}) → Level{" "}
+            {downgrade.nextLevel} ({abilityRankMeta(downgrade.nextLevel).roman}). You will be asked
+            to confirm before saving.
+          </span>
+        </p>
+      )}
+      {e.rankSuggested && <p className="text-muted-foreground">Level suggested from {rankWhy}.</p>}
       <input
         value={e.note}
         onChange={(ev) => onPatch({ note: ev.target.value })}

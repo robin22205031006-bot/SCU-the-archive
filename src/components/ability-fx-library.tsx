@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Gauge, Plus, Save, Trash2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -286,6 +287,30 @@ export function FxLibrary({
         onOpenChange={(o) => !o && setOpen(null)}
         onSimulate={onSimulate}
       />
+      <ConfirmDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        variant="warning"
+        title="Discard unsaved chain edits?"
+        description="Your unsaved changes to ability upgrade chains will be lost."
+        confirmLabel="Discard"
+        onConfirm={() => {
+          setDraft(null);
+          setConfirmDiscard(false);
+        }}
+      />
+      <ConfirmDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        variant="warning"
+        title="Discard unsaved chain edits?"
+        description="Your unsaved changes to ability upgrade chains will be lost."
+        confirmLabel="Discard"
+        onConfirm={() => {
+          setDraft(null);
+          setConfirmDiscard(false);
+        }}
+      />
     </section>
   );
 }
@@ -299,6 +324,8 @@ export function FxChains({ onSimulate }: { onSimulate?: ((key: string) => void) 
   const [draft, setDraft] = useState<FxLineage[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [previewKey, setPreviewKey] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const list = draft ?? lineages;
   const chained = new Set(list.flatMap((l) => l.steps));
   const unchained = defs.filter((d) => !chained.has(d.key) && d.tier !== "Role");
@@ -339,7 +366,7 @@ export function FxChains({ onSimulate }: { onSimulate?: ((key: string) => void) 
                 <Save className="mr-1 h-4 w-4" />
                 {saving ? "Saving…" : "Save chains"}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
+              <Button size="sm" variant="ghost" onClick={() => setConfirmDiscard(true)}>
                 Discard
               </Button>
             </>
@@ -604,14 +631,17 @@ export function FxSimulator({ initialKey }: { initialKey?: string | undefined })
     [],
   );
 
+  const ctxAbilityKey = ctx?.abilityKey;
+  const ctxRank = ctx?.rank;
   useEffect(() => {
     if (!initialKey) return;
     const d = abilityDef(initialKey);
-    const nextRank = ctx && ctx.abilityKey === d.key ? ctx.rank : tierToIntrinsicRank(d.tier);
-    setLocalK(d.key);
-    setLocalTier(d.tier === "Role" ? "Standard" : d.tier);
-    setLocalRank(nextRank);
-  }, [initialKey, ctx]);
+    const nextTier: AbilityTier = d.tier === "Role" ? "Standard" : d.tier;
+    const nextRank = ctxAbilityKey === d.key && ctxRank ? ctxRank : tierToIntrinsicRank(d.tier);
+    setLocalK((prev) => (prev === d.key ? prev : d.key));
+    setLocalTier((prev) => (prev === nextTier ? prev : nextTier));
+    setLocalRank((prev) => (prev === nextRank ? prev : nextRank));
+  }, [initialKey, ctxAbilityKey, ctxRank]);
 
   const k = ctx ? ctx.abilityKey : localK;
   const activeRank: AbilityEmblemRank = ctx ? ctx.rank : localRank;

@@ -12,6 +12,7 @@ import {
   Square,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { askLore } from "@/lib/ai-box.functions";
 import { useIsManga } from "@/hooks/use-ui-mode";
@@ -48,6 +49,8 @@ const STARTER_PROMPTS = [
 export function LoreChat() {
   const isManga = useIsManga();
   const { motionActive, spec } = useAppMotion();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const ask = useServerFn(askLore);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -231,10 +234,7 @@ export function LoreChat() {
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => {
-                setMsgs([]);
-                setErrorMsg(null);
-              }}
+              onClick={() => setConfirmReset(true)}
               aria-label="New chat"
               title="Reset conversation"
               className={
@@ -247,6 +247,19 @@ export function LoreChat() {
             </Button>
           )}
         </div>
+        <ConfirmDialog
+          open={confirmReset}
+          onOpenChange={setConfirmReset}
+          variant="warning"
+          title="Start a new conversation?"
+          description="This clears your current chat messages from this session."
+          confirmLabel="Clear chat"
+          onConfirm={() => {
+            setMsgs([]);
+            setErrorMsg(null);
+            setConfirmReset(false);
+          }}
+        />
       </MotionSection>
 
       {errorMsg && (

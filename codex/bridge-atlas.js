@@ -470,6 +470,37 @@
     if (!box) return;
     var L = loc();
     var sel = st.sel ? markById(sc, st.sel) : null;
+    var pinList = (A.pins || []).slice();
+    var pinsHTML = pinList.length
+      ? '<h4>Field pins (archive)</h4><div class="ca-pins">' +
+        pinList
+          .map(function (p) {
+            return (
+              '<div class="ca-pin-card"><b>' +
+              esc(p.name) +
+              "</b>" +
+              (p.era || p.faction
+                ? '<small class="ca-fac">' +
+                  esc([p.era, p.faction].filter(Boolean).join(" · ")) +
+                  "</small>"
+                : "") +
+              (p.report ? "<p>" + esc(p.report) + "</p>" : "") +
+              (p.battles ? '<p class="note"><b>Battles:</b> ' + esc(p.battles) + "</p>" : "") +
+              (p.sentinels && p.sentinels.length
+                ? '<div class="chips">' +
+                  p.sentinels
+                    .map(function (c) {
+                      return '<button type="button" class="chip" data-cxch="' + esc(c) + '">' + esc(c) + "</button>";
+                    })
+                    .join("") +
+                  "</div>"
+                : "") +
+              "</div>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : "";
     if (st.mode === "world") {
       box.innerHTML =
         '<h4>Realms</h4><div class="ca-realms">' +
@@ -480,7 +511,7 @@
         (A.routes.length ? '<h4>Routes</h4><ul class="ca-routelist">' + A.routes.map(function (r) {
           var a = A.locations.find(function (l) { return l.id === r.from; }), b = A.locations.find(function (l) { return l.id === r.to; });
           return "<li><b>" + esc(r.label) + "</b><small>" + esc(a ? a.name : r.from) + " → " + esc(b ? b.name : r.to) + "</small></li>";
-        }).join("") + "</ul>" : "");
+        }).join("") + "</ul>" : "") + pinsHTML;
       return;
     }
     var card = "";
@@ -508,7 +539,7 @@
           sc.marks.map(function (m, i) {
             return '<button type="button" class="ca-ix' + (st.sel === m.id ? " on" : "") + '" data-camk="' + esc(m.id) + '"><span>' + String(i + 1).padStart(2, "0") + "</span>" + esc(m.name) + "</button>";
           }).join("") + "</div>"
-        : "") + legend;
+        : "") + legend + pinsHTML;
   }
 
   /* ---------- weather canvas ---------- */

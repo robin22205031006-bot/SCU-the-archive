@@ -1,4 +1,4 @@
-import { isCanonOnlyId } from "@/lib/story-dataset";
+import { canonCharacterFor, isCanonOnlyId } from "@/lib/story-dataset";
 import { seasonJourneyRows } from "@/lib/journey";
 import { JourneyLine } from "@/components/journey-line";
 import {
@@ -93,6 +93,7 @@ import { NexusExplorer } from "./nexus-explorer";
 import { NexusView } from "./nexus-view";
 import { useUiStyle } from "@/lib/ui-style";
 import { NamedAlongside, StoryDossierPanel } from "@/components/story-dossier-panel";
+import { CodexNotesPanel } from "@/components/codex-notes-panel";
 import { useDossierVariant } from "@/hooks/use-dossier-variant";
 import { UiStylePicker } from "@/components/ui-style-picker";
 import { StatusTooltip } from "@/components/status-tooltip";
@@ -1044,7 +1045,10 @@ function DetailOverlay({
             })()}
           {dossierTab === "lore" && e.description && <DescriptionBlock text={e.description} />}
           {dossierTab === "lore" && e.kind === "character" && (
-            <StoryDossierPanel entity={e} variant={dossierVariant} />
+            <>
+              <StoryDossierPanel entity={e} variant={dossierVariant} />
+              <CodexNotesPanel entity={e} variant={dossierVariant} />
+            </>
           )}
           {dossierTab === "lore" && combat && (
             <div className="relative overflow-hidden rounded-xl border border-white/10 bg-secondary/20 p-4">
@@ -1709,15 +1713,31 @@ function ShowcaseView({
   );
 }
 
-/** Search also covers the cast chart: real name, title, bloodline and abilities. */
-function matchesCast(name: string, q: string): boolean {
+/** Search covers unified stats, abilities, Codex canon, and the legacy cast chart. */
+function matchesCast(entity: Entity, q: string): boolean {
   const term = q.trim().toLowerCase();
   if (!term) return true;
-  const m = castMemberFor(name);
-  if (!m) return false;
-  return [m.realName, m.title, m.bloodline, m.abilities].some((v) =>
-    v.toLowerCase().includes(term),
-  );
+  const stats =
+    entity.stats && typeof entity.stats === "object" && !Array.isArray(entity.stats)
+      ? (entity.stats as Record<string, unknown>)
+      : null;
+  const canon = canonCharacterFor(entity.name, entity.alias);
+  const m = castMemberFor(entity.name);
+  const abilityText = (entity.abilities ?? []).map((a) => abilityDef(a).label).join(" ");
+  const fields: Array<string | null | undefined> = [
+    typeof stats?.["real_name"] === "string" ? stats["real_name"] : null,
+    typeof stats?.["bloodline"] === "string" ? stats["bloodline"] : null,
+    abilityText,
+    canon?.realName,
+    canon?.codename,
+    canon?.bloodline,
+    canon?.desc,
+    m?.realName,
+    m?.title,
+    m?.bloodline,
+    m?.abilities,
+  ];
+  return fields.some((v) => typeof v === "string" && v.toLowerCase().includes(term));
 }
 
 /** Story-order group filter; each UI style restyles .cast-chip in styles.css. */
@@ -1905,7 +1925,7 @@ export function EntitySection({
       if (statusFilter !== "all" && effStatus !== statusFilter.toLowerCase()) return false;
       if (roleFilter !== "all" && effRole !== roleFilter.toLowerCase()) return false;
       if (genderFilter !== "all" && effGender !== genderFilter.toLowerCase()) return false;
-      return matchesSearch(e, q) || matchesCast(e.name, q);
+      return matchesSearch(e, q) || matchesCast(e, q);
     });
     if (view !== "characters") return filtered;
     // Characters follow the cast chart's story order in every style.

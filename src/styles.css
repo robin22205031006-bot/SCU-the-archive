@@ -3815,6 +3815,7 @@ html[data-nexus-motion="off"] :is(.atlas-drift, .atlas-clouds, .atlas-compass, .
 
 .nexus-card-holo {
   position: relative;
+  overflow: hidden;
   transition:
     transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.28s ease,
@@ -3822,12 +3823,62 @@ html[data-nexus-motion="off"] :is(.atlas-drift, .atlas-clouds, .atlas-compass, .
   will-change: transform, box-shadow;
 }
 
-.nexus-card-holo:hover {
-  transform: translateY(-4px) scale(1.012);
-  border-color: color-mix(in oklab, var(--nexus-glow, #38bdf8) 75%, transparent);
-  box-shadow:
-    0 12px 32px -8px color-mix(in oklab, var(--nexus-glow, #38bdf8) 35%, transparent),
-    inset 0 0 18px -4px color-mix(in oklab, var(--nexus-glow, #38bdf8) 25%, transparent);
+.nexus-card-holo::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(56, 189, 248, 0.14) 47%,
+    rgba(245, 158, 11, 0.1) 52%,
+    transparent 62%
+  );
+  transform: translate3d(-45%, 0, 0) skewX(-14deg);
+  opacity: 0;
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+}
+
+@media (hover: hover) {
+  .nexus-card-holo:hover {
+    transform: translateY(-4px) scale(1.012);
+    border-color: color-mix(in oklab, var(--nexus-glow, #38bdf8) 75%, transparent);
+    box-shadow:
+      0 12px 32px -8px color-mix(in oklab, var(--nexus-glow, #38bdf8) 35%, transparent),
+      inset 0 0 18px -4px color-mix(in oklab, var(--nexus-glow, #38bdf8) 25%, transparent);
+  }
+
+  .nexus-card-holo:hover::after {
+    opacity: 1;
+    transform: translate3d(45%, 0, 0) skewX(-14deg);
+  }
+}
+
+html[data-nexus-motion="off"] .nexus-card-holo,
+html[data-motion="off"] .nexus-card-holo {
+  transition: border-color 0.2s ease;
+  will-change: auto;
+}
+
+html[data-nexus-motion="off"] .nexus-card-holo::after,
+html[data-motion="off"] .nexus-card-holo::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-card-holo {
+    transition: border-color 0.2s ease;
+    will-change: auto;
+  }
+  .nexus-card-holo:hover {
+    transform: none;
+  }
+  .nexus-card-holo::after {
+    display: none;
+  }
 }
 
 .arsenal-isolated-obj {

@@ -21,12 +21,15 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { openAbilityAssign } from "@/lib/ability-assign-open";
+import { invalidateArchive } from "@/lib/archive-sync";
+import { branchForAbility, CODEX_BRANCHES } from "@/lib/ability-branch";
 import { entitiesQuery, type Entity } from "@/lib/entities";
 import { RoleEmblemBadge } from "@/components/role-emblem";
 import {
@@ -218,6 +221,8 @@ function AbilitiesHub() {
   const defs = useAllHubAbilities();
   const [q, setQ] = useState("");
   const [tier, setTier] = useState<AbilityTier | "all">("all");
+  const [branchFilter, setBranchFilter] = useState<string>("all");
+  const [groupFilter, setGroupFilter] = useState<string>("all");
   const [rankFilter, setRankFilter] = useState<AbilityEmblemRank | 0>(0);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -237,11 +242,23 @@ function AbilitiesHub() {
     }
   }, [tier, isLoading, defs]);
 
+  const presentBranches = useMemo(() => {
+    const ids = new Set(defs.map((d) => branchForAbility(d.label, d.description, d.group).id));
+    return CODEX_BRANCHES.filter((b) => ids.has(b.id));
+  }, [defs]);
+  const presentGroups = useMemo(() => {
+    const ids = new Set(defs.map((d) => d.group));
+    return Object.keys(ABILITY_GROUP_LABELS).filter((g) => ids.has(g as AbilityDef["group"]));
+  }, [defs]);
+
   const needle = q.trim().toLowerCase();
   const filtered = useMemo(
     () =>
       defs.filter((d) => {
         if (tier !== "all" && d.tier !== tier) return false;
+        if (groupFilter !== "all" && d.group !== groupFilter) return false;
+        const br = branchForAbility(d.label, d.description, d.group);
+        if (branchFilter !== "all" && br.id !== branchFilter) return false;
         const entryHolders = holders.get(normalizeAbilityKey(d.key)) ?? holders.get(d.key) ?? [];
         if (rankFilter !== 0) {
           const intrinsicMatches = tierToIntrinsicRank(d.tier) === rankFilter;
@@ -254,11 +271,12 @@ function AbilitiesHub() {
         return (
           d.label.toLowerCase().includes(needle) ||
           d.tier.toLowerCase().includes(needle) ||
+          br.label.toLowerCase().includes(needle) ||
           ABILITY_GROUP_LABELS[d.group].toLowerCase().includes(needle) ||
           (!holdersMasked && entryHolders.some((e) => e.name.toLowerCase().includes(needle)))
         );
       }),
-    [defs, tier, rankFilter, needle, holders, holdersMasked, abilityCtx],
+    [defs, tier, groupFilter, branchFilter, rankFilter, needle, holders, holdersMasked, abilityCtx],
   );
 
   const byTier = useMemo(() => {
@@ -308,7 +326,7 @@ function AbilitiesHub() {
         },
       ]);
       if (error) throw error;
-      void qc.invalidateQueries({ queryKey: ["app-settings"] });
+      void invalidateArchive(qc);
       toast.success(`Removed "${def.label}" from the registry.`);
       setDeletingDef(null);
     } catch (err) {
@@ -402,22 +420,25 @@ function AbilitiesHub() {
           <NexusExplorer
             label="Abilities"
             loading={isLoading}
-            records={defs.map((def) => ({
-              id: def.key,
-              title: def.label,
-              group: TIER_LABELS[def.tier],
-              subtitle: ABILITY_GROUP_LABELS[def.group],
-              icon: (
-                <NexusAbilitySymbol
-                  name={def.key}
-                  label={def.label}
-                  description={def.description}
-                  rank={tierToIntrinsicRank(def.tier)}
-                  className="h-10 w-10"
-                />
-              ),
-              def,
-            }))}
+            records={defs.map((def) => {
+              const br = branchForAbility(def.label, def.description, def.group);
+              return {
+                id: def.key,
+                title: def.label,
+                group: TIER_LABELS[def.tier],
+                subtitle: `${br.label} · ${ABILITY_GROUP_LABELS[def.group]}`,
+                icon: (
+                  <NexusAbilitySymbol
+                    name={def.key}
+                    label={def.label}
+                    description={def.description}
+                    rank={tierToIntrinsicRank(def.tier)}
+                    className="h-10 w-10"
+                  />
+                ),
+                def,
+              };
+            })}
             renderDetail={({ def }) => (
               <div>
                 <AbilityFxLauncher name={def.key} />
@@ -603,6 +624,72 @@ function AbilitiesHub() {
                   </button>
                 );
               })}
+            </div>
+            <div className="flex basis-full flex-wrap items-center gap-1.5 pt-1">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                Group:
+              </span>
+              <button
+                type="button"
+                onClick={() => setGroupFilter("all")}
+                className={
+                  isManga
+                    ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                        groupFilter === "all"
+                          ? "bg-foreground text-background"
+                          : "bg-background text-foreground hover:bg-secondary"
+                      }`
+                    : `rounded-full px-2.5 py-0.5 text-[11px] ${
+                        groupFilter === "all"
+                          ? "bg-accent text-accent-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`
+                }
+              >
+                All
+              </button>
+              {presentGroups.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGroupFilter(groupFilter === g ? "all" : g)}
+                  className={
+                    isManga
+                      ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                          groupFilter === g
+                            ? "border-[#b91c1c] bg-[#b91c1c] text-white"
+                            : "bg-background text-foreground hover:bg-secondary"
+                        }`
+                      : `rounded-full px-2.5 py-0.5 text-[11px] ${
+                          groupFilter === g
+                            ? "bg-accent text-accent-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`
+                  }
+                >
+                  {ABILITY_GROUP_LABELS[g as AbilityDef["group"]] ?? g}
+                </button>
+              ))}
+              <span className="ml-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                Codex Branch:
+              </span>
+              <select
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                aria-label="Filter by Codex branch"
+                className={
+                  isManga
+                    ? "h-7 border-2 border-foreground bg-background px-2 font-mono text-[10px] font-bold uppercase"
+                    : "glass h-7 rounded-full px-2.5 text-[11px] text-foreground"
+                }
+              >
+                <option value="all">All branches ({presentBranches.length})</option>
+                {presentBranches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.label} ({b.branchTier})
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -818,6 +905,10 @@ const AbilityCard = memo(function AbilityCard({
             </span>
             <span>·</span>
             <span>{ABILITY_GROUP_LABELS[def.group]}</span>
+            <span>·</span>
+            <span className={isFantasy ? "text-[#c5a869]" : "text-foreground/70"}>
+              {branchForAbility(def.label, def.description, def.group).label}
+            </span>
             <span>·</span>
             <span>
               {holders.length} {holders.length === 1 ? "holder" : "holders"}
@@ -1079,6 +1170,8 @@ function AddAbilityForm({ onSaved }: { onSaved: (addedTier?: AbilityTier) => voi
   const [color, setColor] = useState("#a855f7");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const qc = useQueryClient();
 
   const submit = async () => {
     const clean = label.trim();
@@ -1113,6 +1206,7 @@ function AddAbilityForm({ onSaved }: { onSaved: (addedTier?: AbilityTier) => voi
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
+      void invalidateArchive(qc);
       toast.success(`"${clean}" added to the registry.`);
       onSaved(tier);
     } catch (err) {
@@ -1211,6 +1305,7 @@ function EditAbilityForm({
   const [color, setColor] = useState(def.color);
   const [description, setDescription] = useState(def.description ?? "");
   const [busy, setBusy] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const qc = useQueryClient();
 
   const submit = async (reset: boolean) => {
@@ -1241,7 +1336,7 @@ function EditAbilityForm({
       toast.success(
         reset ? `"${def.label}" reset to registry defaults.` : `"${label || def.label}" updated.`,
       );
-      void qc.invalidateQueries({ queryKey: ["app-settings"] });
+      void invalidateArchive(qc);
       onSaved(reset ? base.tier : tier);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save ability.");
@@ -1309,13 +1404,27 @@ function EditAbilityForm({
         <Button size="sm" onClick={() => void submit(false)} disabled={busy}>
           {busy ? "Saving…" : "Save changes"}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => void submit(true)} disabled={busy}>
+        <Button size="sm" variant="ghost" onClick={() => setConfirmReset(true)} disabled={busy}>
           Reset to defaults
         </Button>
         <Button size="sm" variant="ghost" onClick={onClose}>
           Cancel
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirmReset}
+        onOpenChange={setConfirmReset}
+        variant="destructive"
+        title={`Reset "${def.label}" to defaults?`}
+        description="This removes your custom name, tier, color, and description override across all interfaces."
+        confirmLabel="Reset to defaults"
+        busy={busy}
+        busyLabel="Resetting…"
+        onConfirm={async () => {
+          await submit(true);
+          setConfirmReset(false);
+        }}
+      />
     </div>
   );
 }

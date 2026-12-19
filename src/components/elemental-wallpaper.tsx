@@ -68,14 +68,23 @@ export function ElementalWallpaper({ element, enabled }: { element: Element; ena
       h = 0,
       raf = 0,
       last = 0;
+    let resizeRaf = 0;
     const ro = new ResizeObserver((entries) => {
       const box = entries[entries.length - 1]?.contentRect;
       if (!box) return;
       w = box.width;
       h = box.height;
-      canvas.width = Math.max(1, Math.round(w * dpr));
-      canvas.height = Math.max(1, Math.round(h * dpr));
-      if (!raf) draw(last / 1000);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        const nextW = Math.max(1, Math.round(w * dpr));
+        const nextH = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== nextW || canvas.height !== nextH) {
+          canvas.width = nextW;
+          canvas.height = nextH;
+        }
+        if (!raf) draw(last / 1000);
+      });
     });
     ro.observe(canvas);
     const [c1, c2] = COLORS[element];
@@ -201,6 +210,7 @@ export function ElementalWallpaper({ element, enabled }: { element: Element; ena
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(resizeRaf);
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVis);
     };

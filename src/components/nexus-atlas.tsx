@@ -68,16 +68,25 @@ function useContainerSize(ref: RefObject<HTMLDivElement | null>) {
       const h = el.clientHeight || window.innerHeight;
       setSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
     };
+    let raf = 0;
+    const scheduleMeasure = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        measure();
+      });
+    };
     measure();
     let ro: ResizeObserver | undefined;
     if (typeof ResizeObserver !== "undefined") {
-      ro = new ResizeObserver(measure);
+      ro = new ResizeObserver(scheduleMeasure);
       ro.observe(el);
     }
-    window.addEventListener("resize", measure);
+    window.addEventListener("resize", scheduleMeasure);
     return () => {
+      cancelAnimationFrame(raf);
       ro?.disconnect();
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", scheduleMeasure);
     };
   }, [ref]);
   return size;

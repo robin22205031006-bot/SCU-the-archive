@@ -112,6 +112,30 @@ export function canonTier(
   return abilityParent(name, groups, keyOf)?.tier ?? null;
 }
 
+/** Deduplicated Codex canon holder names for an ability (falls back to its parent group for leaves). */
+export function canonHoldersForAbility(
+  name: string,
+  groups: readonly CanonGroupLike[],
+  keyOf: KeyOf = defaultKeyOf,
+): string[] {
+  const k = keyOf(name);
+  if (!k) return [];
+  const exact = groups.filter((g) => keyOf(g.name) === k);
+  const source = exact.length ? exact : groups.filter((g) => g.leaves.some((l) => keyOf(l) === k));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const g of source) {
+    for (const h of g.holders) {
+      const clean = String(h).trim();
+      const hk = clean.toLowerCase();
+      if (!clean || seen.has(hk)) continue;
+      seen.add(hk);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
 export interface CarryOverPerson {
   entityId: string;
   /** Where the person holds the parent (earliest), carried onto the sub ability. */
@@ -336,6 +360,93 @@ export function suggestRank(args: {
 export function categoryRankLabel(tier: string, level: number): string {
   const roman = ["I", "II", "III", "IV", "V"][clampLevel(level) - 1];
   return `${tier} · Rank ${roman}`;
+}
+
+/* ---------- downgrade detection ---------- */
+
+export interface LevelDowngrade {
+  entityId: string;
+  target: SeasonRef;
+  nextLevel: number;
+  prevRow: AssignRow;
+  prevRef: SeasonRef;
+  prevLevel: number;
+  /** True when the higher row sits in an earlier series/season; false when on the same tie or unplaced. */
+  fromEarlierSeason: boolean;
+}
+
+/**
+ * Flags any wanted assignment whose level is lower than an existing stored row for the same
+ * character + ability — prioritizing earlier placed seasons/series (so staff explicitly confirm
+ * downgrading a rank from a previous season), and also catching downgrades on the exact same tie
+ * or from a higher global/series-wide row.
+ */
+export function findLevelDowngrades(args: {
+  ability: string;
+  wanted: ReadonlyArray<{
+    entityId: string;
+    seriesId: string | null;
+    seasonNumber: number | null;
+    level: number;
+  }>;
+  rows: readonly AssignRow[];
+  seriesOrder?: readonly string[] | undefined;
+  keyOf?: KeyOf | undefined;
+}): LevelDowngrade[] {
+  const keyOf = args.keyOf ?? defaultKeyOf;
+  const k = keyOf(args.ability);
+  const byEntity = new Map<string, AssignRow[]>();
+  for (const r of args.rows) {
+    if (keyOf(r.ability_key) !== k) continue;
+    const list = byEntity.get(r.entity_id) ?? [];
+    list.push(r);
+    byEntity.set(r.entity_id, list);
+  }
+  const out: LevelDowngrade[] = [];
+  for (const w of args.wanted) {
+    const existing = byEntity.get(w.entityId);
+    if (!existing?.length) continue;
+    const target: SeasonRef = {
+      seriesId: w.seriesId,
+      seasonNumber: w.seriesId ? w.seasonNumber : null,
+    };
+    const nextLevel = clampLevel(w.level);
+    let bestEarlier: AssignRow | null = null;
+    let bestOther: AssignRow | null = null;
+    for (const r of existing) {
+      const rLevel = clampLevel(r.level);
+      if (rLevel <= nextLevel) continue;
+      const rRef = refOf(r);
+      const cmp = compareSeason(rRef, target, args.seriesOrder);
+      if (cmp < 0) {
+        if (
+          !bestEarlier ||
+          rLevel > clampLevel(bestEarlier.level) ||
+          (rLevel === clampLevel(bestEarlier.level) &&
+            compareSeason(rRef, refOf(bestEarlier), args.seriesOrder) > 0)
+        ) {
+          bestEarlier = r;
+        }
+      } else if (cmp === 0 || !r.series_id || !target.seriesId) {
+        if (!bestOther || rLevel > clampLevel(bestOther.level)) {
+          bestOther = r;
+        }
+      }
+    }
+    const chosen = bestEarlier ?? bestOther;
+    if (chosen) {
+      out.push({
+        entityId: w.entityId,
+        target,
+        nextLevel,
+        prevRow: chosen,
+        prevRef: refOf(chosen),
+        prevLevel: clampLevel(chosen.level),
+        fromEarlierSeason: Boolean(bestEarlier),
+      });
+    }
+  }
+  return out;
 }
 
 /* ---------- write plan ---------- */

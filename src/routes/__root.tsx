@@ -15,8 +15,6 @@ import {
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { WifiOff } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/react";
 import { SiteNav } from "@/components/site-nav";
 import { UniversalSearch } from "@/components/universal-search";
 import { recordVisit } from "@/lib/recent-visits";
@@ -407,8 +405,6 @@ function RootApp() {
                         </Suspense>
                       </ErrorBoundary>
                       <Toaster />
-                      <Analytics />
-                      <SpeedInsights />
                     </AbilityProvider>
                   </UIStateProvider>
                 </ThemeProvider>

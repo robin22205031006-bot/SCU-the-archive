@@ -57,6 +57,7 @@ import { LoreBreadcrumb } from "@/components/lore-breadcrumb";
 import { useIsManga } from "@/hooks/use-ui-mode";
 import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import { StoryDossierPanel } from "@/components/story-dossier-panel";
+import { CodexNotesPanel } from "@/components/codex-notes-panel";
 import { useDossierVariant } from "@/hooks/use-dossier-variant";
 
 // Manga-only dossier layout (~200 KB); other styles never download it.
@@ -210,10 +211,26 @@ function CompareJourney({
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [rowsBy, setRowsBy] = useState<Record<string, JRow[]>>({});
-  const onRows = useCallback(
-    (cid: string, rows: JRow[]) => setRowsBy((p) => ({ ...p, [cid]: rows })),
-    [],
-  );
+  const onRows = useCallback((cid: string, rows: JRow[]) => {
+    setRowsBy((p) => {
+      const prev = p[cid];
+      if (
+        prev &&
+        prev.length === rows.length &&
+        prev.every(
+          (r, i) =>
+            r.id === rows[i]?.id &&
+            r.status === rows[i]?.status &&
+            r.arc_role === rows[i]?.arc_role &&
+            r.role_in_series === rows[i]?.role_in_series &&
+            r.series?.title === rows[i]?.series?.title,
+        )
+      ) {
+        return p;
+      }
+      return { ...p, [cid]: rows };
+    });
+  }, []);
   const lines = [
     { name: baseName, rows: baseRows },
     ...picked.map((p) => ({
@@ -1059,7 +1076,10 @@ function ClassicDossier() {
                     </div>
                   )}
                   {e.kind === "character" && (
-                    <StoryDossierPanel entity={e} variant={dossierVariant} />
+                    <>
+                      <StoryDossierPanel entity={e} variant={dossierVariant} />
+                      <CodexNotesPanel entity={e} variant={dossierVariant} />
+                    </>
                   )}
                   {scopedNotes.map((n) => (
                     <div key={n.id} className="border-l-2 border-accent/60 pl-3 text-sm">

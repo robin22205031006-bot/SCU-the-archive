@@ -121,6 +121,25 @@
   window.__codexAdded = { cast: [], abilities: [] };
   /** Codex cast name -> portrait URL (already validated by the app). */
   window.__codexPortrait = {};
+  /** Shared ability metadata (normalized name -> { key, name, tier, color, group, desc }). */
+  window.__codexAbilityMeta = {};
+  window.__codexIndexAbilityMeta = function (f) {
+    var map = {};
+    var list = (f && f.abilities) || [];
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (!a || !a.name) continue;
+      var k = norm(a.name);
+      if (k) map[k] = a;
+      if (a.key) {
+        var k2 = norm(a.key);
+        if (k2 && !map[k2]) map[k2] = a;
+      }
+    }
+    window.__codexAbilityMeta = map;
+    return map;
+  };
+  window.__codexIndexAbilityMeta(feed);
 
   /** Extra dock destinations that open the app's own pages. */
   var extra = [
@@ -201,7 +220,9 @@
           return r[0] === hit;
         });
         var lk = ch.locked || [];
+        if (row && (lk.indexOf("realName") >= 0 || !row[1]) && ch.realName) row[1] = ch.realName;
         if (row && lk.indexOf("title") >= 0 && ch.title) row[2] = ch.title;
+        if (row && (lk.indexOf("bloodline") >= 0 || !row[3]) && ch.bloodline) row[3] = ch.bloodline;
         if (row && lk.indexOf("text") >= 0 && ch.text) row[4] = ch.text;
         else if (row && !row[4] && ch.desc) row[4] = ch.desc;
         if (lk.indexOf("status") >= 0 && ch.status) window.__codexStatusOv[hit] = ch.status;
@@ -289,6 +310,35 @@
     var sorted = list.slice().sort(function (a, b) {
       return String(a.name).localeCompare(String(b.name));
     });
+    // Sync locked archive ability holders into existing Codex branch entries too.
+    var lockedChars = ((feed && feed.characters) || []).filter(function (c) {
+      return c && c.lockedAbilities && Array.isArray(c.abilities);
+    });
+    if (lockedChars.length) {
+      var lockedSets = {};
+      lockedChars.forEach(function (c) {
+        var cx = nameMap[c.name] || c.name;
+        var set = {};
+        c.abilities.forEach(function (nm) {
+          var ak = norm(nm);
+          if (ak) set[ak] = 1;
+        });
+        lockedSets[cx] = set;
+      });
+      var lockedNames = Object.keys(lockedSets);
+      BR.forEach(function (br) {
+        br.g.forEach(function (gr) {
+          var gn = norm(String(gr.n).replace(/\*$/, ""));
+          gr.h = gr.h || [];
+          lockedNames.forEach(function (cx) {
+            var want = !!lockedSets[cx][gn];
+            var idx = gr.h.indexOf(cx);
+            if (want && idx < 0) gr.h.push(cx);
+            else if (!want && idx >= 0) gr.h.splice(idx, 1);
+          });
+        });
+      });
+    }
     sorted.forEach(function (ab) {
       var k = norm(ab.name);
       if (!k || have.has(k)) return;
@@ -352,11 +402,12 @@
       });
       var names = sr.seasons || [];
       if (hit) {
-        // Codex titles win; the archive only fills blanks and adds seasons it lacks.
+        // Sync archive season titles and blurb into the Codex series when non-empty.
+        if (sr.desc && !hit.blurb) hit.blurb = sr.desc;
         names.forEach(function (nm, i) {
           var s = hit.seasons[i];
           if (s) {
-            if (!s.name && nm) s.name = nm;
+            if (nm) s.name = nm;
           } else hit.seasons.push({ n: i + 1, name: nm || "" });
         });
         return;
@@ -440,6 +491,57 @@
       window.__codexAdded.events = (window.__codexAdded.events || 0) + 1;
     });
   }
+
+  /* Merge archive organizations/clans/bloodlines/factions into Codex ORGS(). */
+  window.__codexMergeOrgs = function (baseList) {
+    var f = window.__codexFeed || feed;
+    var groups = (f && f.groups) || [];
+    var out = (baseList || []).map(function (o) {
+      return Object.assign({}, o, { aka: Array.isArray(o.aka) ? o.aka.slice() : [] });
+    });
+    if (!groups.length) return out;
+    var orgKey = function (s) {
+      return String(s || "")
+        .toLowerCase()
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/^the\s+/, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    };
+    var toCodexKind = function (k) {
+      k = String(k || "").toLowerCase();
+      if (k === "bloodline") return "bloodline";
+      if (k === "clan") return "clan";
+      if (k === "faction") return "faction";
+      if (k === "cult") return "cult";
+      return "org";
+    };
+    groups.forEach(function (g) {
+      if (!g || !g.name) return;
+      var keys = [g.name].concat(g.aka || []).map(orgKey).filter(Boolean);
+      var hit = out.find(function (o) {
+        var oks = [o.name].concat(o.aka || []).map(orgKey);
+        return keys.some(function (k) {
+          return oks.indexOf(k) >= 0;
+        });
+      });
+      var lk = g.locked || [];
+      if (hit) {
+        if (g.desc && (lk.indexOf("desc") >= 0 || !hit.desc)) hit.desc = g.desc;
+        if (Array.isArray(g.aka) && g.aka.length && lk.indexOf("aka") >= 0) hit.aka = g.aka.slice();
+        return;
+      }
+      out.push({
+        id: "arch-" + orgKey(g.name).replace(/ /g, "-"),
+        name: g.name,
+        kind: toCodexKind(g.kind),
+        aka: Array.isArray(g.aka) ? g.aka.slice() : [],
+        house: "",
+        desc: g.desc || "",
+      });
+    });
+    return out;
+  };
 
   window.__codexHook = function (stage, ctx) {
     if (!feed) return;

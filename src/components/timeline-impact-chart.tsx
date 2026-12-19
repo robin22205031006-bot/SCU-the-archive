@@ -1,13 +1,17 @@
+import { useMemo } from "react";
+import { motion } from "framer-motion";
 import {
   Area,
   AreaChart,
   CartesianGrid,
   Dot,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { useAppMotion } from "@/hooks/use-app-motion";
 
 export const IMPACT_TIERS = [
   { label: "Low", value: 2, color: "var(--status-neutral, #8b93a7)" },
@@ -24,6 +28,7 @@ export function impactTier(raw: number | null | undefined) {
 }
 
 export interface TimelineChartDatum {
+  id?: string;
   xlabel: string;
   impact: number;
   title: string;
@@ -35,28 +40,46 @@ export interface TimelineChartDatum {
 export function TimelineImpactChart({
   data,
   isManga,
+  onSelect,
 }: {
   data: TimelineChartDatum[];
   isManga: boolean;
+  onSelect?: (id: string) => void;
 }) {
-  return (
-    <div
-      data-no-swipe
-      className={
-        isManga
-          ? "manga-panel mb-6 h-60 border-[3px] border-foreground bg-card p-3"
-          : "glass mb-6 h-56 rounded-2xl p-3"
-      }
-    >
-      <div className="flex items-center justify-between px-2">
-        <p
-          className={`text-[11px] uppercase tracking-widest ${
-            isManga ? "font-mono font-bold text-foreground" : "text-muted-foreground"
-          }`}
-        >
-          {isManga ? "CRISIS INTENSITY // 衝撃度" : "Impact"}
-        </p>
-        <div className="flex gap-3">
+  const { motionActive, spec } = useAppMotion();
+  const avgImpact = useMemo(() => {
+    if (!data.length) return 0;
+    const sum = data.reduce((acc, d) => acc + (Number.isFinite(d.impact) ? d.impact : 0), 0);
+    return Math.round((sum / data.length) * 10) / 10;
+  }, [data]);
+  const peakImpact = useMemo(
+    () => data.reduce((max, d) => Math.max(max, Number.isFinite(d.impact) ? d.impact : 0), 0),
+    [data],
+  );
+  const baseClass = isManga
+    ? "manga-panel mb-6 h-64 origin-center border-[3px] border-foreground bg-card p-3 transition-shadow duration-200 hover:shadow-[6px_6px_0_0_var(--foreground)]"
+    : "glass mb-6 h-60 origin-center rounded-2xl p-3 transition-shadow duration-300 hover:shadow-lg";
+
+  const chartBody = (
+    <>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-2">
+        <div className="flex items-center gap-3">
+          <p
+            className={`text-[11px] uppercase tracking-widest ${
+              isManga ? "font-mono font-bold text-foreground" : "text-muted-foreground"
+            }`}
+          >
+            {isManga ? "CRISIS INTENSITY // 衝撃度" : "Impact"}
+          </p>
+          <span
+            className={`text-[10px] tabular-nums text-muted-foreground ${
+              isManga ? "font-mono font-bold" : ""
+            }`}
+          >
+            Avg {avgImpact} · Peak {peakImpact}/10
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2.5 sm:gap-3">
           {IMPACT_TIERS.map((t) => (
             <span
               key={t.label}
@@ -71,8 +94,17 @@ export function TimelineImpactChart({
           ))}
         </div>
       </div>
-      <ResponsiveContainer width="100%" height="88%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+      <ResponsiveContainer width="100%" height="84%">
+        <AreaChart
+          data={data}
+          margin={{ top: 10, right: 10, bottom: 0, left: -18 }}
+          onClick={(state) => {
+            const payload = (
+              state as { activePayload?: Array<{ payload?: TimelineChartDatum }> } | null
+            )?.activePayload?.[0]?.payload;
+            if (payload?.id && onSelect) onSelect(payload.id);
+          }}
+        >
           <defs>
             <linearGradient id="imp" x1="0" y1="0" x2="0" y2="1">
               <stop
@@ -93,6 +125,20 @@ export function TimelineImpactChart({
             strokeDasharray={isManga ? "3 3" : undefined}
             vertical={false}
           />
+          {avgImpact > 0 && (
+            <ReferenceLine
+              y={avgImpact}
+              stroke={isManga ? "#b91c1c" : "var(--accent)"}
+              strokeDasharray="4 4"
+              strokeOpacity={0.55}
+              label={{
+                value: `AVG ${avgImpact}`,
+                position: "insideTopRight",
+                fill: "var(--muted-foreground)",
+                fontSize: 9,
+              }}
+            />
+          )}
           <XAxis
             dataKey="xlabel"
             tick={{ fontSize: 9, fill: "var(--muted-foreground)" }}
@@ -130,7 +176,8 @@ export function TimelineImpactChart({
             formatter={(v) => [`${v} · ${impactTier(Number(v)).label}`, "Impact"]}
             labelFormatter={(_, p) => {
               const d = p?.[0]?.payload as TimelineChartDatum | undefined;
-              return [d?.title, d?.era, d?.series].filter(Boolean).join(" — ");
+              const base = [d?.title, d?.era, d?.series].filter(Boolean).join(" — ");
+              return onSelect && d?.id ? `${base} (click to jump)` : base;
             }}
           />
           <Area
@@ -139,15 +186,19 @@ export function TimelineImpactChart({
             stroke={isManga ? "#b91c1c" : "var(--accent)"}
             strokeWidth={isManga ? 2.5 : 2}
             fill="url(#imp)"
-            isAnimationActive={false}
+            isAnimationActive={motionActive}
+            animationDuration={650}
+            animationEasing="ease-out"
             dot={(p: {
               cx: number;
               cy: number;
               index?: number;
-              payload?: { impact: number; color: string };
+              payload?: TimelineChartDatum;
             }) => {
               const r =
                 p.payload && p.payload.impact >= 8 ? 4 : p.payload && p.payload.impact >= 5 ? 3 : 2;
+              const clickable = Boolean(onSelect && p.payload?.id);
+              const handleSelect = clickable ? () => onSelect?.(p.payload!.id!) : undefined;
               if (isManga) {
                 return (
                   <rect
@@ -159,6 +210,12 @@ export function TimelineImpactChart({
                     fill={p.payload && p.payload.impact >= 8 ? "#b91c1c" : "var(--foreground)"}
                     stroke="var(--card)"
                     strokeWidth={1}
+                    onClick={handleSelect}
+                    className={`${clickable ? "cursor-pointer" : ""} ${
+                      motionActive
+                        ? "origin-center transition-transform duration-150 [transform-box:fill-box] hover:scale-125"
+                        : ""
+                    }`.trim()}
                   />
                 );
               }
@@ -170,18 +227,50 @@ export function TimelineImpactChart({
                   r={r}
                   fill={p.payload?.color ?? "var(--accent)"}
                   stroke="none"
+                  onClick={handleSelect}
+                  className={`${clickable ? "cursor-pointer" : ""} ${
+                    motionActive
+                      ? "origin-center transition-transform duration-150 [transform-box:fill-box] hover:scale-150"
+                      : ""
+                  }`.trim()}
                 />
               );
             }}
             activeDot={{
-              r: 4,
+              r: 6,
               fill: isManga ? "#b91c1c" : "var(--accent)",
               stroke: "var(--background)",
-              strokeWidth: 1,
+              strokeWidth: 2,
+              className: onSelect ? "cursor-pointer" : undefined,
             }}
           />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </>
+  );
+
+  if (!motionActive) {
+    return (
+      <div data-no-swipe className={baseClass} data-testid="timeline-impact-chart">
+        {chartBody}
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      data-no-swipe
+      data-testid="timeline-impact-chart"
+      className={baseClass}
+      initial={{ opacity: 0, y: 12, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      whileHover={{ scale: 1.01 }}
+      transition={{
+        ...spec.transition,
+        scale: { type: "spring", stiffness: 320, damping: 26 },
+      }}
+    >
+      {chartBody}
+    </motion.div>
   );
 }

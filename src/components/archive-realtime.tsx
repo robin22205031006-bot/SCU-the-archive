@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { invalidateArchive } from "@/lib/archive-sync";
+import { hydrateAbilityRegistry } from "@/hooks/use-ability-registry";
 
 /**
  * Live sync for every UI style: any story write (this app in any style, the Codex host, another
@@ -19,6 +20,7 @@ export const REALTIME_STORY_TABLES = [
   "series_characters",
   "timeline_events",
   "lore_notes",
+  "map_locations",
   "app_settings",
 ] as const;
 
@@ -28,9 +30,14 @@ export function ArchiveRealtime() {
   useEffect(() => {
     if (!userId) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let needsAbilityRefresh = false;
     const refresh = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
+        if (needsAbilityRefresh) {
+          needsAbilityRefresh = false;
+          void hydrateAbilityRegistry(true);
+        }
         void invalidateArchive(qc);
       }, 400);
     };
@@ -38,7 +45,10 @@ export function ArchiveRealtime() {
     try {
       channel = supabase.channel(`story-sync-${userId}`);
       for (const table of REALTIME_STORY_TABLES)
-        channel.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
+        channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+          if (table === "app_settings") needsAbilityRefresh = true;
+          refresh();
+        });
       channel.subscribe();
     } catch {
       channel = null; // realtime unavailable: query invalidation after local writes still works

@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   abilityChildren,
   abilityParent,
+  canonHoldersForAbility,
   canonTier,
   carryOverCandidates,
   categoryRankLabel,
   compareSeason,
   confirmedChains,
+  findLevelDowngrades,
   planAssignments,
   suggestLowerAbilities,
   suggestRank,
@@ -324,5 +326,100 @@ describe("Codex feed ties", () => {
       masked: { characters: false, abilities: true, archive: false, series: false },
     });
     expect(masked.ties).toEqual([]);
+  });
+});
+
+describe("Codex canon holder lookup", () => {
+  it("returns deduplicated canon holders for an ability and falls back to parent for leaves", () => {
+    const sample = [
+      {
+        name: "Water",
+        branch: "Water",
+        tier: "Legendary",
+        holders: ["Nilanjona", "nilanjona", "Other"],
+        leaves: ["Flow Command", "Tide Bind"],
+      },
+    ];
+    expect(canonHoldersForAbility("Water", sample)).toEqual(["Nilanjona", "Other"]);
+    expect(canonHoldersForAbility("Tide Bind", sample)).toEqual(["Nilanjona", "Other"]);
+    expect(canonHoldersForAbility("Unknown Power", sample)).toEqual([]);
+  });
+});
+
+describe("level downgrade detection", () => {
+  it("flags lower level compared to an earlier season/series", () => {
+    const rows = [
+      row({
+        id: "r1",
+        entity_id: "nilanjona",
+        ability_key: "water",
+        series_id: S1,
+        season_number: 3,
+        level: 4,
+      }),
+    ];
+    const hits = findLevelDowngrades({
+      ability: "Water",
+      wanted: [{ entityId: "nilanjona", seriesId: S1, seasonNumber: 4, level: 2 }],
+      rows,
+      seriesOrder: order,
+    });
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatchObject({
+      entityId: "nilanjona",
+      prevLevel: 4,
+      nextLevel: 2,
+      fromEarlierSeason: true,
+    });
+  });
+
+  it("does not flag equal or higher levels in later seasons", () => {
+    const rows = [
+      row({
+        id: "r1",
+        entity_id: "nilanjona",
+        ability_key: "water",
+        series_id: S1,
+        season_number: 3,
+        level: 2,
+      }),
+    ];
+    expect(
+      findLevelDowngrades({
+        ability: "Water",
+        wanted: [
+          { entityId: "nilanjona", seriesId: S1, seasonNumber: 4, level: 2 },
+          { entityId: "nilanjona", seriesId: S2, seasonNumber: 1, level: 4 },
+        ],
+        rows,
+        seriesOrder: order,
+      }),
+    ).toEqual([]);
+  });
+
+  it("flags downgrades on the exact same tie or against a higher global row", () => {
+    const rows = [
+      row({ id: "r1", entity_id: "e1", ability_key: "water", level: 4 }),
+      row({
+        id: "r2",
+        entity_id: "e2",
+        ability_key: "water",
+        series_id: S1,
+        season_number: 2,
+        level: 3,
+      }),
+    ];
+    const hits = findLevelDowngrades({
+      ability: "Water",
+      wanted: [
+        { entityId: "e1", seriesId: S1, seasonNumber: 1, level: 2 },
+        { entityId: "e2", seriesId: S1, seasonNumber: 2, level: 1 },
+      ],
+      rows,
+      seriesOrder: order,
+    });
+    expect(hits).toHaveLength(2);
+    expect(hits[0]!.prevLevel).toBe(4);
+    expect(hits[1]!.prevLevel).toBe(3);
   });
 });

@@ -156,6 +156,7 @@ export function AbilityRankRadar({
         <ResponsiveContainer
           width="100%"
           height={206}
+          debounce={50}
           initialDimension={{ width: 320, height: 206 }}
         >
           <RadarChart cx="50%" cy="50%" outerRadius="72%" data={data}>

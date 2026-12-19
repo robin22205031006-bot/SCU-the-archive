@@ -1,13 +1,13 @@
 import "@testing-library/jest-dom/vitest";
+import { afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
 
-Object.defineProperty(window, "scrollTo", {
-  writable: true,
-  value: () => {},
+afterEach(() => {
+  cleanup();
 });
 
-Object.defineProperty(window, "matchMedia", {
-  writable: true,
-  value: (query: string) => ({
+if (typeof window !== "undefined" && !window.matchMedia) {
+  window.matchMedia = (query: string) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -15,37 +15,45 @@ Object.defineProperty(window, "matchMedia", {
     removeListener: () => {},
     addEventListener: () => {},
     removeEventListener: () => {},
-    dispatchEvent: () => {},
-  }),
-});
-
-if (typeof globalThis.IntersectionObserver === "undefined") {
-  globalThis.IntersectionObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof IntersectionObserver;
+    dispatchEvent: () => false,
+  });
 }
 
 if (typeof globalThis.ResizeObserver === "undefined") {
-  globalThis.ResizeObserver = class {
+  globalThis.ResizeObserver = class ResizeObserver {
     observe() {}
     unobserve() {}
     disconnect() {}
-  } as unknown as typeof ResizeObserver;
+  };
 }
 
-if (typeof globalThis.PointerEvent === "undefined") {
-  class PointerEventPolyfill extends MouseEvent {
-    pointerId: number;
-    pointerType: string;
-    isPrimary: boolean;
+if (typeof globalThis.IntersectionObserver === "undefined") {
+  globalThis.IntersectionObserver = class IntersectionObserver {
+    readonly root = null;
+    readonly rootMargin = "0px";
+    readonly thresholds = [0];
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  };
+}
+
+if (typeof window !== "undefined" && typeof window.PointerEvent === "undefined") {
+  class PolyfillPointerEvent extends MouseEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+    readonly isPrimary: boolean;
+
     constructor(type: string, params: PointerEventInit = {}) {
       super(type, params);
-      this.pointerId = params.pointerId ?? 1;
+      this.pointerId = params.pointerId ?? 0;
       this.pointerType = params.pointerType ?? "mouse";
       this.isPrimary = params.isPrimary ?? true;
     }
   }
-  globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
+  window.PointerEvent = PolyfillPointerEvent as unknown as typeof PointerEvent;
+  globalThis.PointerEvent = window.PointerEvent;
 }

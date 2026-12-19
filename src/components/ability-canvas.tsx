@@ -34,14 +34,23 @@ function useCanvasLoop(
     // Sizes come from the ResizeObserver (its first callback runs after layout), never from a
     // synchronous getBoundingClientRect: with one canvas per card, measuring in the effect forced
     // a layout per card and froze long grids for seconds on phones.
+    let resizeRaf = 0;
     const ro = new ResizeObserver((entries) => {
       const box = entries[entries.length - 1]?.contentRect;
       if (!box) return;
       width = box.width;
       height = box.height;
-      canvas.width = Math.max(1, Math.round(box.width * dpr));
-      canvas.height = Math.max(1, Math.round(box.height * dpr));
-      if (!enabled) drawStill();
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        const nextW = Math.max(1, Math.round(width * dpr));
+        const nextH = Math.max(1, Math.round(height * dpr));
+        if (canvas.width !== nextW || canvas.height !== nextH) {
+          canvas.width = nextW;
+          canvas.height = nextH;
+        }
+        if (!enabled) drawStill();
+      });
     });
     ro.observe(canvas);
     const tick = (now: number) => {
@@ -74,6 +83,7 @@ function useCanvasLoop(
     document.addEventListener("visibilitychange", onVis);
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(resizeRaf);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);

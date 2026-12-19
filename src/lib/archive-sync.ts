@@ -33,6 +33,7 @@ export const SHARED_ARCHIVE_KEYS = [
   ["app-settings"],
   ["timeline"],
   ["notes"],
+  ["map-locations"],
 ] as const;
 
 export function invalidateArchive(qc: QueryClient) {

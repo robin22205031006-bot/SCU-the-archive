@@ -464,3 +464,28 @@ html[data-motion="off"].cx-nav header.top{transition:none}
 .cx-plcbar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0 10px;background:var(--panel,#111)}
 .cx-plcbar select.inp{min-height:40px;appearance:auto;flex:1 1 130px;min-width:0}
 .cx-plcbar .note{flex-basis:100%;margin:0}
+
+/* ---- shared rarity tier badges & filter bar (Mythic, Legendary, Rare, Exceptional, Unique, Ancient, Standard, Role) ---- */
+.cx-atier{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--tc,#94a3b8) 88%,var(--ink,#fff));background:color-mix(in srgb,var(--tc,#94a3b8) 18%,transparent);border:1px solid color-mix(in srgb,var(--tc,#94a3b8) 46%,transparent);vertical-align:middle;white-space:nowrap}
+.cx-tbar{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0 10px;margin:0 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cx-tbar::-webkit-scrollbar{display:none}
+.cx-tchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tc,var(--c1)) 38%,var(--line));background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--ink);font-size:.76rem;font-weight:600;cursor:pointer;transition:transform 140ms ease,border-color 140ms ease,background 140ms ease}
+.cx-tchip small{opacity:.72;font-size:.68rem;font-weight:500}
+.cx-tchip[aria-selected="true"]{background:color-mix(in srgb,var(--tc,var(--c1)) 24%,var(--panel));border-color:var(--tc,var(--c1));color:var(--ink);box-shadow:0 0 14px color-mix(in srgb,var(--tc,var(--c1)) 28%,transparent)}
+#view.cx-tier-filtering > :not(#cxTierBar):not(#cxTierGrid){display:none!important}
+.cx-tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:4px 0 18px}
+.cx-tcard{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tc,#94a3b8) 38%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#94a3b8) 10%,var(--panel)),color-mix(in srgb,var(--panel) 94%,transparent));cursor:pointer;transition:transform 160ms ease,border-color 160ms ease}
+.cx-tcard:hover{transform:translateY(-1px);border-color:var(--tc,#94a3b8)}
+.cx-tcard-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cx-tcard-h b{font-size:.92rem;font-weight:700;color:var(--ink)}
+.cx-tcard-h .cx-atier{margin-left:0}
+.cx-tedit{margin-left:auto;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 85%,transparent);color:var(--ink);font-size:.68rem;font-weight:600;cursor:pointer}
+.cx-tcard-d{margin:0;font-size:.78rem;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cx-tcard-w{font-size:.7rem;color:color-mix(in srgb,var(--tc,#94a3b8) 72%,var(--ink));opacity:.9}
+.cxe-ta{width:100%;min-height:68px;padding:8px 10px;resize:vertical;font-family:inherit;font-size:.82rem;line-height:1.4}
+.cx-agroup{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:.58rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 60%,transparent);white-space:nowrap}
+.ca-pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:6px}
+.ca-pin-card{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent)}
+.ca-pin-card b{font-size:.86rem;font-weight:700;color:var(--ink)}
+.ca-pin-card p{margin:0;font-size:.76rem;line-height:1.42;color:var(--muted)}
+

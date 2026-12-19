@@ -1,9 +1,28 @@
-import { useMemo } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftRight } from "lucide-react";
-import { entitiesQuery, type Entity } from "@/lib/entities";
+import { motion } from "framer-motion";
+import { ArrowLeftRight, ExternalLink, Link2, Network, Users } from "lucide-react";
+import { toast } from "sonner";
+import {
+  characterRelationshipsQuery,
+  entitiesQuery,
+  RELATIONSHIP_LABELS,
+  type Entity,
+} from "@/lib/entities";
 import { ArchiveSkeleton } from "@/components/archive-skeleton";
+import { useAppMotion } from "@/hooks/use-app-motion";
+import { useIsManga } from "@/hooks/use-ui-mode";
+import { useUiStyle } from "@/lib/ui-style";
+import { NEXUS_STATS, readDossier, resolveNexusStats } from "@/lib/nexus-season";
+import {
+  createCharacterResolver,
+  linkStoryText,
+  readStoryDossier,
+  relationshipLinks,
+  type StoryLinkTarget,
+} from "@/lib/story-dossier";
+import { MangaChapterBanner } from "@/components/manga-primitives";
 
 type CompareSearch = { a?: string | undefined; b?: string | undefined };
 
@@ -13,7 +32,8 @@ export const Route = createFileRoute("/_authenticated/compare")({
       { title: "Compare characters — Sentinels Cinematic Universe" },
       {
         name: "description",
-        content: "Two SCU characters side by side: role, tier, abilities and stats.",
+        content:
+          "Two SCU characters side by side: role, tier, abilities, stats, and canon relationships.",
       },
     ],
   }),
@@ -34,87 +54,492 @@ export function numericStats(stats: unknown): Record<string, number> {
   return out;
 }
 
+/** Collects dossier season keys present on either character (excluding "all"). */
+export function availableSeasonKeys(left?: Entity, right?: Entity): string[] {
+  const keys = new Set<string>();
+  for (const entity of [left, right]) {
+    if (!entity) continue;
+    for (const [k, v] of Object.entries(readDossier(entity.stats))) {
+      if (k === "all" || !v || typeof v !== "object") continue;
+      if (v.stats && Object.keys(v.stats).length > 0) keys.add(k);
+    }
+  }
+  return [...keys].sort();
+}
+
+/** Resolves organizations & bloodlines listed across a character's dossier entries. */
+export function dossierAffiliations(entity?: Entity): {
+  organizations: string[];
+  bloodlines: string[];
+} {
+  if (!entity) return { organizations: [], bloodlines: [] };
+  const orgs = new Set<string>();
+  const bloodlines = new Set<string>();
+  for (const entry of Object.values(readDossier(entity.stats))) {
+    if (!entry || typeof entry !== "object") continue;
+    if (Array.isArray(entry.organizations)) {
+      for (const o of entry.organizations) {
+        if (typeof o === "string" && o.trim()) orgs.add(o.trim());
+      }
+    }
+    if (typeof entry.bloodline === "string" && entry.bloodline.trim()) {
+      bloodlines.add(entry.bloodline.trim());
+    }
+  }
+  return { organizations: [...orgs], bloodlines: [...bloodlines] };
+}
+
+export interface DirectBondAnalysis {
+  leftMentionsRight: string[];
+  rightMentionsLeft: string[];
+  mutualConnections: StoryLinkTarget[];
+}
+
+/** Detects dossier mentions between two characters and finds mutual linked characters. */
+export function analyzeDirectBonds(
+  left: Entity,
+  right: Entity,
+  allChars: readonly Entity[],
+): DirectBondAnalysis {
+  const resolve = createCharacterResolver(allChars);
+  const leftDossier = readStoryDossier(left);
+  const rightDossier = readStoryDossier(right);
+
+  const collect = (
+    dossier: ReturnType<typeof readStoryDossier>,
+    selfId: string,
+  ): { mentions: Map<string, string[]>; targets: Map<string, StoryLinkTarget> } => {
+    const mentions = new Map<string, string[]>();
+    const targets = new Map<string, StoryLinkTarget>();
+    if (!dossier) return { mentions, targets };
+    const relSection = dossier.sections.find((s) => s.key === "relationships");
+    if (relSection) {
+      const segLists = relationshipLinks(relSection, resolve, selfId);
+      segLists.forEach((segs, i) => {
+        const line = relSection.items[i] ?? "";
+        for (const seg of segs) {
+          if (!seg.target) continue;
+          targets.set(seg.target.id, seg.target);
+          const list = mentions.get(seg.target.id) ?? [];
+          if (!list.includes(line)) list.push(line);
+          mentions.set(seg.target.id, list);
+        }
+      });
+    }
+    if (dossier.summary) {
+      for (const seg of linkStoryText(dossier.summary, resolve, selfId)) {
+        if (seg.target) targets.set(seg.target.id, seg.target);
+      }
+    }
+    return { mentions, targets };
+  };
+
+  const l = collect(leftDossier, left.id);
+  const r = collect(rightDossier, right.id);
+  const mutualConnections: StoryLinkTarget[] = [];
+  for (const [id, target] of l.targets.entries()) {
+    if (id !== right.id && id !== left.id && r.targets.has(id)) {
+      mutualConnections.push(target);
+    }
+  }
+  return {
+    leftMentionsRight: l.mentions.get(right.id) ?? [],
+    rightMentionsLeft: r.mentions.get(left.id) ?? [],
+    mutualConnections: mutualConnections.slice(0, 8),
+  };
+}
+
 function ComparePage() {
   const { a, b } = Route.useSearch();
   const navigate = useNavigate({ from: "/compare" });
+  const isManga = useIsManga();
+  const uiStyle = useUiStyle();
+  const nexus = !isManga && uiStyle === "nexus";
+  const { motionActive, spec } = useAppMotion();
+  const [seasonKey, setSeasonKey] = useState<string>("all");
+
   const { data, isLoading } = useQuery(entitiesQuery(["character"]));
   const chars = useMemo(() => data ?? [], [data]);
   const left = chars.find((c) => c.id === a);
   const right = chars.find((c) => c.id === b);
+
+  const { data: leftRels } = useQuery(characterRelationshipsQuery(left?.id ?? ""));
+
   const set = (key: "a" | "b", id: string) =>
     navigate({ search: (prev: CompareSearch) => ({ ...prev, [key]: id || undefined }) });
 
+  const seasonKeys = useMemo(() => availableSeasonKeys(left, right), [left, right]);
+  const activeSeason = seasonKey !== "all" && seasonKeys.includes(seasonKey) ? seasonKey : "all";
+
+  const leftTopStats = useMemo(() => numericStats(left?.stats), [left]);
+  const rightTopStats = useMemo(() => numericStats(right?.stats), [right]);
+  const statKeys = useMemo(
+    () => [...new Set([...Object.keys(leftTopStats), ...Object.keys(rightTopStats)])],
+    [leftTopStats, rightTopStats],
+  );
+
+  const nexusComparison = useMemo(() => {
+    if (!left || !right) return [];
+    const lArr = resolveNexusStats(left.stats, activeSeason === "all" ? null : activeSeason, null);
+    const rArr = resolveNexusStats(right.stats, activeSeason === "all" ? null : activeSeason, null);
+    return NEXUS_STATS.map((s, idx) => ({
+      key: s.key,
+      label: s.label,
+      l: lArr[idx]?.value ?? 0,
+      r: rArr[idx]?.value ?? 0,
+    })).filter((row) => row.l > 0 || row.r > 0);
+  }, [left, right, activeSeason]);
+
+  const bondAnalysis = useMemo(
+    () => (left && right ? analyzeDirectBonds(left, right, chars) : null),
+    [left, right, chars],
+  );
+
+  const directDbBonds = useMemo(() => {
+    if (!left || !right || !leftRels?.length) return [];
+    return leftRels.filter(
+      (r) =>
+        (r.character_id_1 === left.id && r.character_id_2 === right.id) ||
+        (r.character_id_1 === right.id && r.character_id_2 === left.id),
+    );
+  }, [left, right, leftRels]);
+
+  const leftAff = useMemo(() => dossierAffiliations(left), [left]);
+  const rightAff = useMemo(() => dossierAffiliations(right), [right]);
+  const sharedOrgs = useMemo(
+    () =>
+      leftAff.organizations.filter((o) =>
+        rightAff.organizations.some((ro) => ro.toLowerCase() === o.toLowerCase()),
+      ),
+    [leftAff, rightAff],
+  );
+  const sharedBloodlines = useMemo(
+    () =>
+      leftAff.bloodlines.filter((bl) =>
+        rightAff.bloodlines.some((rb) => rb.toLowerCase() === bl.toLowerCase()),
+      ),
+    [leftAff, rightAff],
+  );
+
+  const sharedAbilities = useMemo(() => {
+    if (!left || !right) return new Set<string>();
+    const rSet = new Set(right.abilities ?? []);
+    return new Set((left.abilities ?? []).filter((ab) => rSet.has(ab)));
+  }, [left, right]);
+
+  const copyShareUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success("Compare link copied");
+    } catch {
+      toast.error("Could not copy link");
+    }
+  };
+
   if (isLoading) return <ArchiveSkeleton cards={2} label="Loading characters" />;
 
-  const statKeys = [
-    ...new Set([
-      ...Object.keys(numericStats(left?.stats)),
-      ...Object.keys(numericStats(right?.stats)),
-    ]),
-  ];
+  const panelClass = isManga
+    ? "manga-panel border-[3px] border-foreground bg-card"
+    : nexus
+      ? "rounded-2xl border border-cyan-400/35 bg-slate-950/70 shadow-[0_0_24px_rgba(56,189,248,0.12)] backdrop-blur-md"
+      : "rounded-xl border border-border bg-card/40";
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-28 sm:px-5">
-      <p className="text-[11px] uppercase tracking-[0.25em] text-accent">Archive</p>
-      <h1 className="mt-2 text-4xl">Compare characters</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Pick two characters to see them side by side.
-      </p>
+    <main className={`mx-auto w-full max-w-5xl px-4 pb-24 sm:px-5 ${isManga ? "pt-6" : "pt-28"}`}>
+      {isManga ? (
+        <MangaChapterBanner
+          chapter="CH. 12 // VERSUS ARCHIVE"
+          jp="比較・関係図"
+          title="Compare"
+          subtitle="Side-by-side breakdown of roles, abilities, combat stats, shared factions, and canon bonds."
+          stamp="比較"
+        />
+      ) : (
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.25em] text-accent">Archive</p>
+            <h1 className="mt-2 text-4xl font-medium">Compare characters</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Pick two characters to compare stats, abilities, factions, and canon bonds.
+            </p>
+          </div>
+          {left && right && (
+            <button
+              type="button"
+              onClick={() => void copyShareUrl()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-secondary px-3 text-xs text-foreground hover:border-accent hover:text-accent"
+            >
+              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Copy link
+            </button>
+          )}
+        </header>
+      )}
 
-      <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-end gap-3">
-        <Picker label="First character" value={a} chars={chars} onChange={(id) => set("a", id)} />
+      <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-3">
+        <Picker
+          label="First character"
+          value={a}
+          chars={chars}
+          isManga={isManga}
+          onChange={(id) => set("a", id)}
+        />
         <button
           type="button"
           aria-label="Swap characters"
           onClick={() => navigate({ search: { a: b, b: a } })}
-          className="mb-0.5 grid h-10 w-10 place-items-center rounded-full border border-border text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className={`mb-0.5 grid h-10 w-10 place-items-center text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+            isManga
+              ? "border-2 border-foreground bg-background hover:bg-foreground hover:text-background"
+              : "rounded-full border border-border bg-secondary/50"
+          }`}
         >
           <ArrowLeftRight className="h-4 w-4" />
         </button>
-        <Picker label="Second character" value={b} chars={chars} onChange={(id) => set("b", id)} />
+        <Picker
+          label="Second character"
+          value={b}
+          chars={chars}
+          isManga={isManga}
+          onChange={(id) => set("b", id)}
+        />
       </div>
 
       {!left || !right ? (
-        <p className="mt-12 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          {left || right
-            ? "Choose one more character to compare."
-            : "Choose two characters to start."}
+        <p
+          className={`mt-12 p-8 text-center text-sm text-muted-foreground ${
+            isManga
+              ? "manga-panel border-[3px] border-dashed border-foreground bg-card"
+              : "rounded-xl border border-dashed border-border"
+          }`}
+        >
+          {left || right ? "Choose one more character to compare." : "Choose two characters to start."}
         </p>
       ) : (
-        <div className="mt-10 overflow-hidden rounded-xl border border-border" data-spoiler="char">
-          <table className="w-full table-fixed text-sm">
-            <caption className="sr-only">
-              {left.name} compared with {right.name}
-            </caption>
-            <thead>
-              <tr className="border-b border-border bg-card/60">
-                <th
-                  scope="col"
-                  className="w-36 p-3 text-left text-xs font-medium text-muted-foreground"
-                >
-                  &nbsp;
-                </th>
-                <Head e={left} />
-                <Head e={right} />
-              </tr>
-            </thead>
-            <tbody>
-              <Row label="Also known as" l={left.alias} r={right.alias} />
-              <Row label="Role" l={left.role} r={right.role} />
-              <Row label="Status" l={left.status} r={right.status} />
-              <Row label="Category" l={left.category} r={right.category} />
-              <Row label="Tier" l={left.character_tier} r={right.character_tier} />
-              <AbilityRow l={left.abilities ?? []} r={right.abilities ?? []} />
-              {statKeys.map((k) => (
-                <StatRow
-                  key={k}
-                  label={k}
-                  l={numericStats(left.stats)[k]}
-                  r={numericStats(right.stats)[k]}
+        <div className="mt-8 grid gap-6" data-spoiler="char">
+          <div className={`overflow-x-auto ${panelClass}`}>
+            <table className="w-full min-w-[520px] table-fixed text-sm">
+              <caption className="sr-only">
+                {left.name} compared with {right.name}
+              </caption>
+              <thead>
+                <tr className="border-b border-border bg-card/60">
+                  <th
+                    scope="col"
+                    className="w-32 p-3 text-left text-xs font-medium text-muted-foreground sm:w-40"
+                  >
+                    {seasonKeys.length > 0 && (
+                      <label className="grid gap-1 text-[10px] uppercase tracking-widest">
+                        Profile
+                        <select
+                          aria-label="Compare season profile"
+                          value={activeSeason}
+                          onChange={(e) => setSeasonKey(e.target.value)}
+                          className={`h-8 text-xs font-normal normal-case tracking-normal text-foreground ${
+                            isManga
+                              ? "border-2 border-foreground bg-background px-1.5 font-mono"
+                              : "rounded-md border border-input bg-background px-2"
+                          }`}
+                        >
+                          <option value="all">All-time</option>
+                          {seasonKeys.map((k) => (
+                            <option key={k} value={k}>
+                              {k.includes(":") ? `Season ${k.split(":")[1]}` : k}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </th>
+                  <Head e={left} isManga={isManga} />
+                  <Head e={right} isManga={isManga} />
+                </tr>
+              </thead>
+              <tbody>
+                <Row label="Also known as" l={left.alias} r={right.alias} />
+                <Row label="Role" l={left.role} r={right.role} />
+                <Row label="Status" l={left.status} r={right.status} />
+                <Row label="Category" l={left.category} r={right.category} />
+                <Row label="Tier" l={left.character_tier} r={right.character_tier} />
+                <AbilityRow
+                  l={left.abilities ?? []}
+                  r={right.abilities ?? []}
+                  shared={sharedAbilities}
                 />
-              ))}
-            </tbody>
-          </table>
+                {nexusComparison.length > 0
+                  ? nexusComparison.map((row) => (
+                      <StatRow
+                        key={row.key}
+                        label={row.label}
+                        l={row.l || undefined}
+                        r={row.r || undefined}
+                        maxScale={100}
+                        motionActive={motionActive}
+                        duration={spec.transition.duration ?? 0.35}
+                      />
+                    ))
+                  : statKeys.map((k) => (
+                      <StatRow
+                        key={k}
+                        label={k}
+                        l={leftTopStats[k]}
+                        r={rightTopStats[k]}
+                        motionActive={motionActive}
+                        duration={spec.transition.duration ?? 0.35}
+                      />
+                    ))}
+              </tbody>
+            </table>
+          </div>
+
+          <section
+            aria-label="Relationship links"
+            data-testid="compare-relationships"
+            className={`grid gap-4 p-4 sm:p-5 ${panelClass}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
+              <div className="flex items-center gap-2">
+                <Network className="h-4 w-4 text-accent" aria-hidden="true" />
+                <h2 className="text-base font-medium">Relationship links &amp; shared ties</h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  to="/graph"
+                  className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
+                >
+                  Open graph <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/clans"
+                  className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
+                >
+                  Clans &amp; bloodlines <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            {directDbBonds.length > 0 && (
+              <div className="grid gap-1.5">
+                <p className="text-[11px] uppercase tracking-widest text-accent">Recorded bonds</p>
+                <div className="flex flex-wrap gap-2">
+                  {directDbBonds.map((rel) => (
+                    <span
+                      key={rel.id}
+                      className="rounded-full border border-accent/60 bg-accent/10 px-3 py-1 text-xs text-foreground"
+                    >
+                      {RELATIONSHIP_LABELS[rel.relationship_type] ?? rel.relationship_type}
+                      {rel.notes ? ` · ${rel.notes}` : ""}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(sharedOrgs.length > 0 || sharedBloodlines.length > 0) && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {sharedOrgs.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
+                      Shared organizations
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {sharedOrgs.map((org) => (
+                        <Link
+                          key={org}
+                          to="/orgs"
+                          className="rounded-full border border-border bg-secondary/60 px-2.5 py-0.5 text-xs text-foreground hover:border-accent hover:text-accent"
+                        >
+                          {org}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {sharedBloodlines.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
+                      Shared bloodlines
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {sharedBloodlines.map((bl) => (
+                        <Link
+                          key={bl}
+                          to="/clans"
+                          className="rounded-full border border-accent/50 bg-accent/10 px-2.5 py-0.5 text-xs text-foreground hover:border-accent"
+                        >
+                          {bl}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {bondAnalysis &&
+              (bondAnalysis.leftMentionsRight.length > 0 ||
+                bondAnalysis.rightMentionsLeft.length > 0) && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {bondAnalysis.leftMentionsRight.length > 0 && (
+                    <div className="rounded-lg border border-border/60 bg-background/40 p-3">
+                      <p className="mb-1 text-[11px] uppercase tracking-widest text-muted-foreground">
+                        In {left.name}&rsquo;s dossier
+                      </p>
+                      <ul className="space-y-1 text-xs leading-relaxed text-foreground/85">
+                        {bondAnalysis.leftMentionsRight.slice(0, 3).map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {bondAnalysis.rightMentionsLeft.length > 0 && (
+                    <div className="rounded-lg border border-border/60 bg-background/40 p-3">
+                      <p className="mb-1 text-[11px] uppercase tracking-widest text-muted-foreground">
+                        In {right.name}&rsquo;s dossier
+                      </p>
+                      <ul className="space-y-1 text-xs leading-relaxed text-foreground/85">
+                        {bondAnalysis.rightMentionsLeft.slice(0, 3).map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
+            {bondAnalysis && bondAnalysis.mutualConnections.length > 0 && (
+              <div>
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
+                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mutual connections
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {bondAnalysis.mutualConnections.map((target) => (
+                    <Link
+                      key={target.id}
+                      to="/character"
+                      search={{ id: target.id }}
+                      className="rounded-full border border-border bg-secondary/50 px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
+                    >
+                      {target.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {directDbBonds.length === 0 &&
+              sharedOrgs.length === 0 &&
+              sharedBloodlines.length === 0 &&
+              !bondAnalysis?.leftMentionsRight.length &&
+              !bondAnalysis?.rightMentionsLeft.length &&
+              !bondAnalysis?.mutualConnections.length && (
+                <p className="text-xs text-muted-foreground">
+                  No direct canon bonds or shared affiliations recorded between {left.name} and{" "}
+                  {right.name} yet.
+                </p>
+              )}
+          </section>
         </div>
       )}
     </main>
@@ -125,11 +550,13 @@ function Picker({
   label,
   value,
   chars,
+  isManga,
   onChange,
 }: {
   label: string;
   value?: string | undefined;
   chars: Entity[];
+  isManga: boolean;
   onChange: (id: string) => void;
 }) {
   return (
@@ -138,7 +565,9 @@ function Picker({
       <select
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 rounded-md border border-input bg-background px-2 text-sm font-normal text-foreground"
+        className={`h-10 min-w-0 bg-background px-2 text-sm font-normal text-foreground ${
+          isManga ? "border-2 border-foreground font-mono" : "rounded-md border border-input"
+        }`}
       >
         <option value="">Choose…</option>
         {chars.map((c) => (
@@ -151,18 +580,30 @@ function Picker({
   );
 }
 
-function Head({ e }: { e: Entity }) {
+function Head({ e, isManga }: { e: Entity; isManga: boolean }) {
   return (
     <th scope="col" className="p-3 text-left align-bottom">
       {e.image_url && (
         <img
           src={e.image_url}
           alt=""
-          className="mb-2 h-16 w-16 rounded-lg object-cover"
+          className={`mb-2 h-16 w-16 object-cover ${
+            isManga ? "border-2 border-foreground" : "rounded-lg border border-border/60"
+          }`}
           loading="lazy"
         />
       )}
-      <span className="block text-lg font-medium text-foreground">{e.name}</span>
+      <Link
+        to="/character"
+        search={{ id: e.id }}
+        className="group inline-flex items-center gap-1 text-base font-medium text-foreground hover:text-accent sm:text-lg"
+      >
+        <span className="truncate">{e.name}</span>
+        <ExternalLink
+          className="h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
+          aria-hidden="true"
+        />
+      </Link>
     </th>
   );
 }
@@ -180,9 +621,8 @@ function Row({ label, l, r }: { label: string; l?: string | null; r?: string | n
   );
 }
 
-function AbilityRow({ l, r }: { l: string[]; r: string[] }) {
+function AbilityRow({ l, r, shared }: { l: string[]; r: string[]; shared: Set<string> }) {
   if (!l.length && !r.length) return null;
-  const shared = new Set(l.filter((x) => r.includes(x)));
   const list = (xs: string[]) =>
     xs.length ? (
       <ul className="flex flex-wrap gap-1.5">
@@ -191,7 +631,7 @@ function AbilityRow({ l, r }: { l: string[]; r: string[] }) {
             key={x}
             className={`rounded-full border px-2 py-0.5 text-xs ${
               shared.has(x)
-                ? "border-accent text-foreground"
+                ? "border-accent bg-accent/10 text-foreground"
                 : "border-border text-muted-foreground"
             }`}
           >
@@ -207,7 +647,11 @@ function AbilityRow({ l, r }: { l: string[]; r: string[] }) {
     <tr className="border-b border-border/60 last:border-0">
       <th scope="row" className="p-3 text-left align-top text-xs font-medium text-muted-foreground">
         Abilities
-        {shared.size > 0 && <span className="mt-1 block font-normal">Outlined: shared</span>}
+        {shared.size > 0 && (
+          <span className="mt-1 block font-normal text-accent">
+            {shared.size} shared (outlined)
+          </span>
+        )}
       </th>
       <td className="p-3 align-top">{list(l)}</td>
       <td className="p-3 align-top">{list(r)}</td>
@@ -215,20 +659,40 @@ function AbilityRow({ l, r }: { l: string[]; r: string[] }) {
   );
 }
 
-function StatRow({ label, l, r }: { label: string; l?: number | undefined; r?: number | undefined }) {
-  const max = Math.max(l ?? 0, r ?? 0, 1);
-  const bar = (v?: number) =>
+function StatRow({
+  label,
+  l,
+  r,
+  maxScale,
+  motionActive,
+  duration,
+}: {
+  label: string;
+  l?: number | undefined;
+  r?: number | undefined;
+  maxScale?: number;
+  motionActive: boolean;
+  duration: number;
+}) {
+  const max = maxScale ?? Math.max(l ?? 0, r ?? 0, 1);
+  const leftLead = (l ?? -1) > (r ?? -1);
+  const rightLead = (r ?? -1) > (l ?? -1);
+  const bar = (v: number | undefined, lead: boolean) =>
     v === undefined ? (
       "—"
     ) : (
       <div className="flex items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full origin-left bg-accent"
-            style={{ transform: `scaleX(${v / max})` }}
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+          <motion.div
+            className={`h-full origin-left rounded-full ${lead ? "bg-accent" : "bg-accent/55"}`}
+            initial={motionActive ? { scaleX: 0 } : false}
+            animate={{ scaleX: Math.max(0, Math.min(1, v / max)) }}
+            transition={motionActive ? { duration, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
           />
         </div>
-        <span className="w-8 text-right tabular-nums">{v}</span>
+        <span className={`w-8 text-right tabular-nums ${lead ? "font-semibold text-accent" : ""}`}>
+          {v}
+        </span>
       </div>
     );
   return (
@@ -239,8 +703,8 @@ function StatRow({ label, l, r }: { label: string; l?: number | undefined; r?: n
       >
         {label.replace(/_/g, " ")}
       </th>
-      <td className="p-3">{bar(l)}</td>
-      <td className="p-3">{bar(r)}</td>
+      <td className="p-3">{bar(l, leftLead)}</td>
+      <td className="p-3">{bar(r, rightLead)}</td>
     </tr>
   );
 }

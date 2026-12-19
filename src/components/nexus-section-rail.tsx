@@ -13,15 +13,20 @@ export function NexusSectionRailAside({
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
-    const update = () =>
-      setSections(
-        Array.from(
-          root.querySelectorAll<HTMLElement>("h2, h3, button[aria-expanded][aria-controls]"),
-        )
-          .filter((e) => e.textContent?.trim() && !e.querySelector("button[aria-expanded]"))
-          .slice(0, 20)
-          .map((element) => ({ title: element.textContent?.trim() ?? "", element })),
+    const update = () => {
+      const next = Array.from(
+        root.querySelectorAll<HTMLElement>("h2, h3, button[aria-expanded][aria-controls]"),
+      )
+        .filter((e) => e.textContent?.trim() && !e.querySelector("button[aria-expanded]"))
+        .slice(0, 20)
+        .map((element) => ({ title: element.textContent?.trim() ?? "", element }));
+      setSections((prev) =>
+        prev.length === next.length &&
+        prev.every((p, i) => p.title === next[i]?.title && p.element === next[i]?.element)
+          ? prev
+          : next,
       );
+    };
     update();
     const observer = new MutationObserver(update);
     observer.observe(root, { childList: true, subtree: true });

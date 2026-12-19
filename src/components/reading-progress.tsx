@@ -24,13 +24,13 @@ export function ReadingProgress() {
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
-    const ro = new ResizeObserver(onScroll);
-    ro.observe(document.body);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onScroll) : null;
+    ro?.observe(document.body);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      ro.disconnect();
+      ro?.disconnect();
     };
   }, []);
   return (

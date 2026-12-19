@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -38,6 +39,7 @@ export function NexusPresentationEditor() {
   const [draftColor, setDraftColor] = useState<string | null>(null);
   const [draftAnime, setDraftAnime] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   if (!staff) return null;
   const current = resolveSymbolStyle(settings, name);
   const color = draftColor ?? current.color ?? "#9d4edd";
@@ -144,26 +146,38 @@ export function NexusPresentationEditor() {
         >
           Save symbol
         </Button>
-        <Button
-          disabled={busy}
-          variant="outline"
-          onClick={() => {
-            const symbols = { ...settings.symbols };
-            const key = symbolKey(name);
-            if (admin) delete symbols[key];
-            else {
-              const previous = symbols[key];
-              if (previous?.anime !== undefined) symbols[key] = { anime: previous.anime };
-              else delete symbols[key];
-            }
-            setDraftColor(null);
-            setDraftAnime(null);
-            void save({ ...settings, symbols });
-          }}
-        >
+        <Button disabled={busy} variant="outline" onClick={() => setConfirmReset(true)}>
           Reset symbol
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirmReset}
+        onOpenChange={setConfirmReset}
+        variant="warning"
+        title={`Reset symbol styling for "${name}"?`}
+        description={
+          admin
+            ? "This removes the saved color and anime presentation override for this symbol across all devices."
+            : "This clears the custom color override for this symbol."
+        }
+        confirmLabel="Reset symbol"
+        busy={busy}
+        busyLabel="Resetting…"
+        onConfirm={async () => {
+          const symbols = { ...settings.symbols };
+          const key = symbolKey(name);
+          if (admin) delete symbols[key];
+          else {
+            const previous = symbols[key];
+            if (previous?.anime !== undefined) symbols[key] = { anime: previous.anime };
+            else delete symbols[key];
+          }
+          setDraftColor(null);
+          setDraftAnime(null);
+          await save({ ...settings, symbols });
+          setConfirmReset(false);
+        }}
+      />
     </section>
   );
 }

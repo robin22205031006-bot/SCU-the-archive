@@ -650,6 +650,25 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
   window.__codexAdded = { cast: [], abilities: [] };
   /** Codex cast name -> portrait URL (already validated by the app). */
   window.__codexPortrait = {};
+  /** Shared ability metadata (normalized name -> { key, name, tier, color, group, desc }). */
+  window.__codexAbilityMeta = {};
+  window.__codexIndexAbilityMeta = function (f) {
+    var map = {};
+    var list = (f && f.abilities) || [];
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (!a || !a.name) continue;
+      var k = norm(a.name);
+      if (k) map[k] = a;
+      if (a.key) {
+        var k2 = norm(a.key);
+        if (k2 && !map[k2]) map[k2] = a;
+      }
+    }
+    window.__codexAbilityMeta = map;
+    return map;
+  };
+  window.__codexIndexAbilityMeta(feed);
 
   /** Extra dock destinations that open the app's own pages. */
   var extra = [
@@ -730,7 +749,9 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
           return r[0] === hit;
         });
         var lk = ch.locked || [];
+        if (row && (lk.indexOf("realName") >= 0 || !row[1]) && ch.realName) row[1] = ch.realName;
         if (row && lk.indexOf("title") >= 0 && ch.title) row[2] = ch.title;
+        if (row && (lk.indexOf("bloodline") >= 0 || !row[3]) && ch.bloodline) row[3] = ch.bloodline;
         if (row && lk.indexOf("text") >= 0 && ch.text) row[4] = ch.text;
         else if (row && !row[4] && ch.desc) row[4] = ch.desc;
         if (lk.indexOf("status") >= 0 && ch.status) window.__codexStatusOv[hit] = ch.status;
@@ -818,6 +839,35 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
     var sorted = list.slice().sort(function (a, b) {
       return String(a.name).localeCompare(String(b.name));
     });
+    // Sync locked archive ability holders into existing Codex branch entries too.
+    var lockedChars = ((feed && feed.characters) || []).filter(function (c) {
+      return c && c.lockedAbilities && Array.isArray(c.abilities);
+    });
+    if (lockedChars.length) {
+      var lockedSets = {};
+      lockedChars.forEach(function (c) {
+        var cx = nameMap[c.name] || c.name;
+        var set = {};
+        c.abilities.forEach(function (nm) {
+          var ak = norm(nm);
+          if (ak) set[ak] = 1;
+        });
+        lockedSets[cx] = set;
+      });
+      var lockedNames = Object.keys(lockedSets);
+      BR.forEach(function (br) {
+        br.g.forEach(function (gr) {
+          var gn = norm(String(gr.n).replace(/\*$/, ""));
+          gr.h = gr.h || [];
+          lockedNames.forEach(function (cx) {
+            var want = !!lockedSets[cx][gn];
+            var idx = gr.h.indexOf(cx);
+            if (want && idx < 0) gr.h.push(cx);
+            else if (!want && idx >= 0) gr.h.splice(idx, 1);
+          });
+        });
+      });
+    }
     sorted.forEach(function (ab) {
       var k = norm(ab.name);
       if (!k || have.has(k)) return;
@@ -881,11 +931,12 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
       });
       var names = sr.seasons || [];
       if (hit) {
-        // Codex titles win; the archive only fills blanks and adds seasons it lacks.
+        // Sync archive season titles and blurb into the Codex series when non-empty.
+        if (sr.desc && !hit.blurb) hit.blurb = sr.desc;
         names.forEach(function (nm, i) {
           var s = hit.seasons[i];
           if (s) {
-            if (!s.name && nm) s.name = nm;
+            if (nm) s.name = nm;
           } else hit.seasons.push({ n: i + 1, name: nm || "" });
         });
         return;
@@ -969,6 +1020,57 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
       window.__codexAdded.events = (window.__codexAdded.events || 0) + 1;
     });
   }
+
+  /* Merge archive organizations/clans/bloodlines/factions into Codex ORGS(). */
+  window.__codexMergeOrgs = function (baseList) {
+    var f = window.__codexFeed || feed;
+    var groups = (f && f.groups) || [];
+    var out = (baseList || []).map(function (o) {
+      return Object.assign({}, o, { aka: Array.isArray(o.aka) ? o.aka.slice() : [] });
+    });
+    if (!groups.length) return out;
+    var orgKey = function (s) {
+      return String(s || "")
+        .toLowerCase()
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/^the\s+/, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    };
+    var toCodexKind = function (k) {
+      k = String(k || "").toLowerCase();
+      if (k === "bloodline") return "bloodline";
+      if (k === "clan") return "clan";
+      if (k === "faction") return "faction";
+      if (k === "cult") return "cult";
+      return "org";
+    };
+    groups.forEach(function (g) {
+      if (!g || !g.name) return;
+      var keys = [g.name].concat(g.aka || []).map(orgKey).filter(Boolean);
+      var hit = out.find(function (o) {
+        var oks = [o.name].concat(o.aka || []).map(orgKey);
+        return keys.some(function (k) {
+          return oks.indexOf(k) >= 0;
+        });
+      });
+      var lk = g.locked || [];
+      if (hit) {
+        if (g.desc && (lk.indexOf("desc") >= 0 || !hit.desc)) hit.desc = g.desc;
+        if (Array.isArray(g.aka) && g.aka.length && lk.indexOf("aka") >= 0) hit.aka = g.aka.slice();
+        return;
+      }
+      out.push({
+        id: "arch-" + orgKey(g.name).replace(/ /g, "-"),
+        name: g.name,
+        kind: toCodexKind(g.kind),
+        aka: Array.isArray(g.aka) ? g.aka.slice() : [],
+        house: "",
+        desc: g.desc || "",
+      });
+    });
+    return out;
+  };
 
   window.__codexHook = function (stage, ctx) {
     if (!feed) return;
@@ -3117,6 +3219,31 @@ html[data-motion="off"].cx-nav header.top{transition:none}
 .cx-plcbar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0 10px;background:var(--panel,#111)}
 .cx-plcbar select.inp{min-height:40px;appearance:auto;flex:1 1 130px;min-width:0}
 .cx-plcbar .note{flex-basis:100%;margin:0}
+
+/* ---- shared rarity tier badges & filter bar (Mythic, Legendary, Rare, Exceptional, Unique, Ancient, Standard, Role) ---- */
+.cx-atier{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--tc,#94a3b8) 88%,var(--ink,#fff));background:color-mix(in srgb,var(--tc,#94a3b8) 18%,transparent);border:1px solid color-mix(in srgb,var(--tc,#94a3b8) 46%,transparent);vertical-align:middle;white-space:nowrap}
+.cx-tbar{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 0 10px;margin:0 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cx-tbar::-webkit-scrollbar{display:none}
+.cx-tchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--tc,var(--c1)) 38%,var(--line));background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--ink);font-size:.76rem;font-weight:600;cursor:pointer;transition:transform 140ms ease,border-color 140ms ease,background 140ms ease}
+.cx-tchip small{opacity:.72;font-size:.68rem;font-weight:500}
+.cx-tchip[aria-selected="true"]{background:color-mix(in srgb,var(--tc,var(--c1)) 24%,var(--panel));border-color:var(--tc,var(--c1));color:var(--ink);box-shadow:0 0 14px color-mix(in srgb,var(--tc,var(--c1)) 28%,transparent)}
+#view.cx-tier-filtering > :not(#cxTierBar):not(#cxTierGrid){display:none!important}
+.cx-tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:4px 0 18px}
+.cx-tcard{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tc,#94a3b8) 38%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#94a3b8) 10%,var(--panel)),color-mix(in srgb,var(--panel) 94%,transparent));cursor:pointer;transition:transform 160ms ease,border-color 160ms ease}
+.cx-tcard:hover{transform:translateY(-1px);border-color:var(--tc,#94a3b8)}
+.cx-tcard-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cx-tcard-h b{font-size:.92rem;font-weight:700;color:var(--ink)}
+.cx-tcard-h .cx-atier{margin-left:0}
+.cx-tedit{margin-left:auto;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 85%,transparent);color:var(--ink);font-size:.68rem;font-weight:600;cursor:pointer}
+.cx-tcard-d{margin:0;font-size:.78rem;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cx-tcard-w{font-size:.7rem;color:color-mix(in srgb,var(--tc,#94a3b8) 72%,var(--ink));opacity:.9}
+.cxe-ta{width:100%;min-height:68px;padding:8px 10px;resize:vertical;font-family:inherit;font-size:.82rem;line-height:1.4}
+.cx-agroup{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:.58rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 60%,transparent);white-space:nowrap}
+.ca-pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:6px}
+.ca-pin-card{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent)}
+.ca-pin-card b{font-size:.86rem;font-weight:700;color:var(--ink)}
+.ca-pin-card p{margin:0;font-size:.76rem;line-height:1.42;color:var(--muted)}
+
 
 /* ===== Codex Atlas ===== */
 .ca-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 12px}
@@ -6727,6 +6854,21 @@ html.cxh-full #hud.cxh-on .hcn {
   }
   window.__codexFeedUpdate = function (next) {
     window.__codexFeed = next;
+    try {
+      if (typeof window.__codexIndexAbilityMeta === "function") window.__codexIndexAbilityMeta(next);
+      if (typeof window.__codexCardsUpdate === "function") window.__codexCardsUpdate();
+      if (typeof window.__codexTierBarRefresh === "function") window.__codexTierBarRefresh();
+    } catch (e) {}
+  };
+  window.__codexHasActiveEdit = function () {
+    try {
+      if ($id("cxe") || ($id("xcfm") && !$id("xcfm").hidden)) return true;
+      var sl = $id("slide");
+      if (sl && !sl.hidden && sl.dataset.open === "true") return true;
+      var ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
+    } catch (e) {}
+    return false;
   };
 
   /* ---------- 4. spring motion on segmented controls and the reveal dial ---------- */
@@ -8081,22 +8223,12 @@ html.cxh-full #hud.cxh-on .hcn {
     }
   })();
 
-  /* ---------- 11. the archive changed while the reader is here: offer a refresh ---------- */
+  /* ---------- 11. automatic sync (no extra Refresh button needed) ---------- */
   window.__codexOfferRefresh = function () {
-    if (!H || $id("cxRefresh")) return;
-    document.body.insertAdjacentHTML(
-      "beforeend",
-      '<div class="cx-refresh" id="cxRefresh" role="status"><span>The archive was updated.</span><button type="button" class="btn" id="cxRefreshGo">Refresh</button><button type="button" class="cx-refresh-x" id="cxRefreshX" aria-label="Dismiss">×</button></div>',
-    );
-    $id("cxRefreshGo").onclick = function () {
-      try {
-        H.reload && H.reload();
-      } catch (e) {}
-    };
-    $id("cxRefreshX").onclick = function () {
-      var el = $id("cxRefresh");
-      if (el) el.remove();
-    };
+    if (!H || (window.__codexHasActiveEdit && window.__codexHasActiveEdit())) return;
+    try {
+      H.reload && H.reload();
+    } catch (e) {}
   };
 
   /* ---------- 12. staff edits made in the Codex reach the archive (and so every style) ---------- */
@@ -8286,7 +8418,24 @@ html.cxh-full #hud.cxh-on .hcn {
           );
         });
       }
-      // everything else (events, rosters, organizations...) is shared through codex_edits
+      // organizations edited or created in the Codex save directly to `entities` for every UI
+      if (H.saveOrg && !same(next.orgs, before.orgs) && Array.isArray(next.orgs)) {
+        var bOrgs = Array.isArray(before.orgs) ? before.orgs : [];
+        next.orgs.forEach(function (o) {
+          if (!o || !o.name) return;
+          var prevO = bOrgs.find(function (x) {
+            return x && x.id === o.id;
+          });
+          if (prevO && same(prevO, o)) return;
+          jobs.push(
+            H.saveOrg(
+              { name: o.name, kind: o.kind, aka: o.aka || [], desc: o.desc || "" },
+              prevO ? prevO.name : undefined,
+            ),
+          );
+        });
+      }
+      // everything else (events, rosters, deaths, quotes...) is shared through codex_edits
       if (H.saveCodexEdits) jobs.push(H.saveCodexEdits(next));
       if (!jobs.length) return;
       Promise.all(jobs).then(function (res) {
@@ -8380,6 +8529,14 @@ html.cxh-full #hud.cxh-on .hcn {
       } catch (e) {}
     };
     orgDetail.__cxOrg = true;
+  }
+  if (typeof ORGS === "function" && !ORGS.__cxMerged && typeof window.__codexMergeOrgs === "function") {
+    var _origORGS = ORGS;
+    // eslint-disable-next-line no-global-assign
+    ORGS = function () {
+      return window.__codexMergeOrgs(_origORGS());
+    };
+    ORGS.__cxMerged = true;
   }
   deco(document.body);
 })();
@@ -8550,6 +8707,188 @@ try {
         lastS = 0;
       }
     }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+  })();
+} catch (e) {}
+
+/* ---------- shared rarity tier browser inside the Codex Abilities tab ---------- */
+try {
+  (function sharedAbilityTiers() {
+    var TIERS = ["All", "Mythic", "Legendary", "Rare", "Exceptional", "Unique", "Ancient", "Standard", "Role"];
+    var TCOL = {
+      Mythic: "#ff2d2d",
+      Legendary: "#f59e0b",
+      Rare: "#38bdf8",
+      Exceptional: "#a855f7",
+      Unique: "#ec4899",
+      Ancient: "#c084fc",
+      Standard: "#94a3b8",
+      Role: "#d4af37",
+    };
+    var activeTier = "All";
+    var esc = function (s) {
+      return String(s || "").replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    };
+    function findCodexKey(name) {
+      if (typeof BR === "undefined" || !Array.isArray(BR)) return null;
+      var want = window.__codexNorm ? window.__codexNorm(name) : String(name || "").toLowerCase().trim();
+      for (var bi = 0; bi < BR.length; bi++) {
+        var gs = BR[bi].g || [];
+        for (var gi = 0; gi < gs.length; gi++) {
+          var gn = window.__codexNorm ? window.__codexNorm(String(gs[gi].n).replace(/\*$/, "")) : String(gs[gi].n).toLowerCase().trim();
+          if (gn === want) return bi + "|" + gi;
+          var ks = gs[gi].k || [];
+          for (var li = 0; li < ks.length; li++) {
+            var ln = window.__codexNorm ? window.__codexNorm(String(ks[li].n).replace(/\*$/, "")) : String(ks[li].n).toLowerCase().trim();
+            if (ln === want) return bi + "|" + gi + "|" + li;
+          }
+        }
+      }
+      return null;
+    }
+    function listAbilities() {
+      var f = window.__codexFeed || null;
+      return (f && Array.isArray(f.abilities)) ? f.abilities : [];
+    }
+    function mount() {
+      var view = document.getElementById("view");
+      if (!view) return;
+      var onTrees = typeof tab !== "undefined" && tab === "trees";
+      var oldBar = document.getElementById("cxTierBar");
+      var oldGrid = document.getElementById("cxTierGrid");
+      if (!onTrees) {
+        if (oldBar) oldBar.remove();
+        if (oldGrid) oldGrid.remove();
+        view.classList.remove("cx-tier-filtering");
+        return;
+      }
+      var list = listAbilities();
+      if (!list.length) return;
+      var counts = { All: list.length };
+      list.forEach(function (a) {
+        if (a && a.tier) counts[a.tier] = (counts[a.tier] || 0) + 1;
+      });
+      var barHTML =
+        '<div class="cx-tbar" id="cxTierBar" role="tablist" aria-label="Ability rarity tiers">' +
+        TIERS.map(function (t) {
+          var c = counts[t] || 0;
+          if (t !== "All" && !c) return "";
+          var col = TCOL[t] || "var(--c1)";
+          var on = activeTier === t;
+          return (
+            '<button type="button" role="tab" class="cx-tchip" data-cxtier="' +
+            t +
+            '" aria-selected="' +
+            on +
+            '" style="--tc:' +
+            col +
+            '">' +
+            (t === "All" ? "Codex View (All)" : esc(t)) +
+            ' <small>' +
+            c +
+            "</small></button>"
+          );
+        }).join("") +
+        "</div>";
+      if (!oldBar) view.insertAdjacentHTML("afterbegin", barHTML);
+      else oldBar.outerHTML = barHTML;
+      var host = window.__codexHost || null;
+      var canAdmin = !!(host && host.admin && host.saveAbilityMeta);
+      if (activeTier === "All") {
+        view.classList.remove("cx-tier-filtering");
+        if (oldGrid) oldGrid.remove();
+        return;
+      }
+      view.classList.add("cx-tier-filtering");
+      var filtered = list
+        .filter(function (a) {
+          return a && a.tier === activeTier;
+        })
+        .sort(function (a, b) {
+          return String(a.name).localeCompare(String(b.name));
+        });
+      var gridHTML =
+        '<div class="cx-tgrid" id="cxTierGrid" data-tier="' +
+        esc(activeTier) +
+        '">' +
+        filtered
+          .map(function (a) {
+            var col = a.color || TCOL[a.tier] || "#94a3b8";
+            var ck = findCodexKey(a.name);
+            var h = Array.isArray(a.holders) && a.holders.length ? a.holders.slice(0, 4).join(", ") : "";
+            return (
+              '<article class="cx-tcard" style="--tc:' +
+              esc(col) +
+              '"' +
+              (ck ? ' data-cxtk="' + esc(ck) + '" role="button" tabindex="0"' : "") +
+              ">" +
+              '<div class="cx-tcard-h"><b>' +
+              esc(a.name) +
+              '</b><span class="cx-atier" style="--tc:' +
+              esc(col) +
+              '">' +
+              esc(a.tier) +
+              "</span>" +
+              (a.group ? '<span class="cx-agroup">' + esc(a.group) + "</span>" : "") +
+              (canAdmin && ck
+                ? '<button type="button" class="cx-tedit" data-cxte="' +
+                  esc(ck) +
+                  '" aria-label="Edit ' +
+                  esc(a.name) +
+                  '">Edit</button>'
+                : "") +
+              "</div>" +
+              (a.desc ? '<p class="cx-tcard-d">' + esc(a.desc) + "</p>" : "") +
+              (h ? '<small class="cx-tcard-w">' + esc(h) + "</small>" : "") +
+              "</article>"
+            );
+          })
+          .join("") +
+        "</div>";
+      var barNow = document.getElementById("cxTierBar");
+      if (oldGrid) oldGrid.outerHTML = gridHTML;
+      else if (barNow) barNow.insertAdjacentHTML("afterend", gridHTML);
+    }
+    window.__codexTierBarRefresh = mount;
+    document.addEventListener("click", function (e) {
+      var tb = e.target && e.target.closest ? e.target.closest("[data-cxtier]") : null;
+      if (tb) {
+        activeTier = tb.getAttribute("data-cxtier") || "All";
+        mount();
+        return;
+      }
+      var ed = e.target && e.target.closest ? e.target.closest("[data-cxte]") : null;
+      if (ed) {
+        e.stopPropagation();
+        var ek = ed.getAttribute("data-cxte");
+        if (ek && window.__codexCards && window.__codexCards.open) window.__codexCards.open("ab", ek);
+        return;
+      }
+      var card = e.target && e.target.closest ? e.target.closest("[data-cxtk]") : null;
+      if (card && typeof openSheet === "function") {
+        var k = card.getAttribute("data-cxtk");
+        if (k) openSheet(k);
+      }
+    });
+    var viewEl = document.getElementById("view");
+    if (viewEl) {
+      var queued = false;
+      new MutationObserver(function (recs) {
+        if (queued) return;
+        var own = recs.every(function (r) {
+          var t = r.target && r.target.nodeType === 1 ? r.target : r.target && r.target.parentElement;
+          return t && t.closest && t.closest("#cxTierBar,#cxTierGrid");
+        });
+        if (own) return;
+        queued = true;
+        requestAnimationFrame(function () {
+          queued = false;
+          mount();
+        });
+      }).observe(viewEl, { childList: true });
+      mount();
+    }
   })();
 } catch (e) {}
 
@@ -9382,6 +9721,37 @@ try {
     if (!box) return;
     var L = loc();
     var sel = st.sel ? markById(sc, st.sel) : null;
+    var pinList = (A.pins || []).slice();
+    var pinsHTML = pinList.length
+      ? '<h4>Field pins (archive)</h4><div class="ca-pins">' +
+        pinList
+          .map(function (p) {
+            return (
+              '<div class="ca-pin-card"><b>' +
+              esc(p.name) +
+              "</b>" +
+              (p.era || p.faction
+                ? '<small class="ca-fac">' +
+                  esc([p.era, p.faction].filter(Boolean).join(" · ")) +
+                  "</small>"
+                : "") +
+              (p.report ? "<p>" + esc(p.report) + "</p>" : "") +
+              (p.battles ? '<p class="note"><b>Battles:</b> ' + esc(p.battles) + "</p>" : "") +
+              (p.sentinels && p.sentinels.length
+                ? '<div class="chips">' +
+                  p.sentinels
+                    .map(function (c) {
+                      return '<button type="button" class="chip" data-cxch="' + esc(c) + '">' + esc(c) + "</button>";
+                    })
+                    .join("") +
+                  "</div>"
+                : "") +
+              "</div>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : "";
     if (st.mode === "world") {
       box.innerHTML =
         '<h4>Realms</h4><div class="ca-realms">' +
@@ -9392,7 +9762,7 @@ try {
         (A.routes.length ? '<h4>Routes</h4><ul class="ca-routelist">' + A.routes.map(function (r) {
           var a = A.locations.find(function (l) { return l.id === r.from; }), b = A.locations.find(function (l) { return l.id === r.to; });
           return "<li><b>" + esc(r.label) + "</b><small>" + esc(a ? a.name : r.from) + " → " + esc(b ? b.name : r.to) + "</small></li>";
-        }).join("") + "</ul>" : "");
+        }).join("") + "</ul>" : "") + pinsHTML;
       return;
     }
     var card = "";
@@ -9420,7 +9790,7 @@ try {
           sc.marks.map(function (m, i) {
             return '<button type="button" class="ca-ix' + (st.sel === m.id ? " on" : "") + '" data-camk="' + esc(m.id) + '"><span>' + String(i + 1).padStart(2, "0") + "</span>" + esc(m.name) + "</button>";
           }).join("") + "</div>"
-        : "") + legend;
+        : "") + legend + pinsHTML;
   }
 
   /* ---------- weather canvas ---------- */
@@ -9856,24 +10226,55 @@ try {
       custom: !!(o.style || o.c1 || o.c2 || o.element || o.frame != null),
     };
   }
+  var SHARED_TIERS = ["Mythic", "Legendary", "Rare", "Exceptional", "Unique", "Ancient", "Standard", "Role"];
+  var TIER_COLORS = {
+    Mythic: "#ff2d2d",
+    Legendary: "#f59e0b",
+    Rare: "#38bdf8",
+    Exceptional: "#a855f7",
+    Unique: "#ec4899",
+    Ancient: "#c084fc",
+    Standard: "#94a3b8",
+    Role: "#d4af37",
+  };
+  function sharedMeta(name) {
+    if (!name) return null;
+    try {
+      var map = window.__codexAbilityMeta || {};
+      var n = window.__codexNorm ? window.__codexNorm(String(name).replace(/\*$/, "")) : String(name).toLowerCase().trim();
+      return map[n] || null;
+    } catch (e) {
+      return null;
+    }
+  }
   function lookOfAbility(k, who) {
     var i = safeInfo(k);
     var name = i ? i.name : "";
+    var meta = sharedMeta(name);
     var o = (cards().abilities || {})[name] || {};
     var col = colorsOfInfo(i);
+    if (meta && meta.color && !o.c1) col = [meta.color, col[1]];
     /* A character's own colour wins inside their card (Ethan's green wind vs a blue wind guardian). */
     if (who) {
       var co = (cards().chars || {})[who] || {};
       if (mainKey(who) === k && (co.c1 || co.c2)) col = [co.c1 || col[0], co.c2 || col[1]];
     }
+    var sharedTier = meta && meta.tier ? meta.tier : "";
+    var tier = sharedTier || (i ? (i.br.id === "guardian" ? "Guardian" : i.br.tier) : "");
     return {
       c1: o.c1 || col[0],
       c2: o.c2 || col[1],
       element: o.element || elementOfInfo(i),
-      frame: o.frame != null ? o.frame : i ? (i.br.id === "guardian" ? tierFrame("Guardian") : tierFrame(i.br.tier)) : 2,
-      tier: i ? (i.br.id === "guardian" ? "Guardian" : i.br.tier) : "",
+      frame: o.frame != null ? o.frame : tierFrame(tier),
+      tier: tier,
+      tierColor: TIER_COLORS[sharedTier] || (meta && meta.color) || col[0],
+      sharedDesc: (meta && meta.desc) || (i && i.desc) || "",
       name: name,
     };
+  }
+  function tierBadgeHTML(lk) {
+    if (!lk || !lk.tier) return "";
+    return '<span class="cx-atier" style="--tc:' + escC(lk.tierColor || "#94a3b8") + '">' + escC(lk.tier) + "</span>";
   }
 
   /* ---------- art: element ornaments for the bar heads (picture 3) ---------- */
@@ -10108,17 +10509,17 @@ try {
     var k = row.dataset.k;
     if (!k) return;
     var lk = lookOfAbility(k);
-    var sig = lk.c1 + lk.c2 + lk.element + (canEdit() ? 1 : 0);
+    var sig = lk.c1 + lk.c2 + lk.element + lk.tier + (canEdit() ? 1 : 0);
     if (row.dataset.cxa === sig) return;
     row.dataset.cxa = sig;
     row.classList.add("cxa");
     var gt = row.querySelector(".gt") || row;
-    row.querySelectorAll(".cxa-blade,.cxe-pen").forEach(function (x) {
+    row.querySelectorAll(".cxa-blade,.cx-atier,.cxe-pen").forEach(function (x) {
       x.remove();
     });
     var b = gt.querySelector("b");
-    if (b) b.insertAdjacentHTML("afterend", bladeHTML(lk, lk.name));
-    else gt.insertAdjacentHTML("beforeend", bladeHTML(lk, lk.name));
+    if (b) b.insertAdjacentHTML("afterend", tierBadgeHTML(lk) + bladeHTML(lk, lk.name));
+    else gt.insertAdjacentHTML("beforeend", tierBadgeHTML(lk) + bladeHTML(lk, lk.name));
     if (canEdit()) (row.querySelector(".in") || row).insertAdjacentHTML("beforeend", pen("ab", k, lk.name));
     watch(row);
   }
@@ -10151,7 +10552,10 @@ try {
     } catch (e) {}
     var k = !isChar && typeof selK !== "undefined" && selK && safeInfo(selK) && safeInfo(selK).name === name ? selK : null;
     if (!isChar && !k) return;
-    var sig = (isChar ? "c" : "a") + name + JSON.stringify(isChar ? (cards().chars || {})[name] || {} : (cards().abilities || {})[name] || {}) + (canEdit() ? 1 : 0);
+    var lookSig = isChar
+      ? JSON.stringify((cards().chars || {})[name] || {})
+      : JSON.stringify((cards().abilities || {})[name] || {}) + "|" + (lookOfAbility(k).tier || "") + "|" + (lookOfAbility(k).c1 || "");
+    var sig = (isChar ? "c" : "a") + name + lookSig + (canEdit() ? 1 : 0);
     if (top.dataset.cxs === sig) return;
     top.dataset.cxs = sig;
     sheet.querySelectorAll(".cxs-head,.cxs-main,.cxe-pen").forEach(function (x) {
@@ -10184,7 +10588,7 @@ try {
       if (canEdit()) top.insertAdjacentHTML("beforeend", pen("ab", k, a.name));
       top.insertAdjacentHTML(
         "afterend",
-        '<div class="cxs-head"><span class="cxf-wrap" data-lv="' + a.frame + '" title="' + escC((a.tier ? a.tier + " · " : "") + FRAME_NAME[a.frame] + " frame") + '">' + frameSVG(a.frame, a.c1, a.c2) + '</span><div class="cxs-ab" style="--a1:' + a.c1 + ";--a2:" + a.c2 + '">' + bladeHTML(a, a.name) + "</div></div>",
+        '<div class="cxs-head"><span class="cxf-wrap" data-lv="' + a.frame + '" title="' + escC((a.tier ? a.tier + " · " : "") + FRAME_NAME[a.frame] + " frame") + '">' + frameSVG(a.frame, a.c1, a.c2) + '</span><div class="cxs-ab" style="--a1:' + a.c1 + ";--a2:" + a.c2 + '">' + tierBadgeHTML(a) + bladeHTML(a, a.name) + "</div></div>",
       );
       watch(sheet.querySelector(".cxs-head"));
     }
@@ -10297,8 +10701,8 @@ try {
     var isChar = kind === "char";
     var name = isChar ? key : (safeInfo(key) || {}).name || key;
     var stored = isChar ? (c.chars || {})[name] : (c.abilities || {})[name];
-    draft = { kind: kind, key: key, name: name, look: Object.assign({}, stored || {}) };
     var auto = isChar ? lookOfChar(name) : lookOfAbility(key);
+    draft = { kind: kind, key: key, name: name, look: Object.assign({}, stored || {}), initTier: isChar ? "" : auto.tier || "", initDesc: isChar ? "" : (auto.sharedDesc || "").trim() };
     var tier = isChar ? "" : auto.tier;
     var styleBtns = isChar
       ? '<div class="cxe-f"><span>Card style</span><div class="cxe-sty" role="radiogroup" aria-label="Card style"><button type="button" class="cxe-s" data-cxs="" aria-pressed="' + !draft.look.style + '">Auto<small>' + escC(STYLE_NAME[auto.style]) + "</small></button>" +
@@ -10319,6 +10723,22 @@ try {
         return [String(x), "Rank " + ["I", "II", "III", "IV", "V"][x - 1]];
       })), "");
     }
+    var sharedTierOpts = (host() && host().abilityTiers) || SHARED_TIERS;
+    var abMetaRow = "";
+    if (!isChar && host() && host().saveAbilityMeta) {
+      abMetaRow =
+        selectHTML(
+          "cxeAbTier",
+          "Shared rarity tier (all UIs)",
+          sharedTierOpts.map(function (t) {
+            return [t, t];
+          }),
+          auto.tier && sharedTierOpts.indexOf(auto.tier) >= 0 ? auto.tier : "",
+        ) +
+        '<label class="cxe-f"><span>Shared description (all UIs)</span><textarea id="cxeAbDesc" class="inp cxe-ta" rows="3">' +
+        escC(auto.sharedDesc || "") +
+        "</textarea></label>";
+    }
     var tierRow = !isChar && tier
       ? selectHTML("cxeTier", "Frame for every " + escC(tier) + " ability", [["", "Keep (" + FRAME_NAME[tierFrame(tier)] + ")"]].concat(FRAME_NAME.map(function (f, i) {
           return [String(i), f];
@@ -10332,14 +10752,14 @@ try {
     el.setAttribute("aria-labelledby", "cxeT");
     el.innerHTML =
       '<div class="cxe-card"><button type="button" class="cxe-x" aria-label="Close">×</button>' +
-      '<h3 id="cxeT">' + (isChar ? "Card look" : "Ability look") + " · " + escC(name) + "</h3>" +
-      '<p class="cxe-sub">Saved for everyone in the Codex. Colours start from the ' + (isChar ? "character’s main ability" : "ability’s branch") + ".</p>" +
+      '<h3 id="cxeT">' + (isChar ? "Card look" : "Ability & tier") + " · " + escC(name) + "</h3>" +
+      '<p class="cxe-sub">Saved automatically for every UI style (Classic, Minimal, Nexus, Manga, and Codex).</p>' +
       '<div id="cxePrev">' + previewHTML() + "</div>" + styleBtns +
       '<div class="cxe-row"><label class="cxe-f cxe-c"><span>Main colour</span><input type="color" id="cxeC1" value="' + escC(draft.look.c1 || auto.c1) + '"></label>' +
       '<label class="cxe-f cxe-c"><span>Glow colour</span><input type="color" id="cxeC2" value="' + escC(draft.look.c2 || auto.c2) + '"></label>' +
       '<button type="button" class="btn ghost cxe-rc" id="cxeRc">Use ability colours</button></div>' +
       '<div class="cxe-row">' + selectHTML("cxeEl", "Element", els, draft.look.element || "") + selectHTML("cxeFr", isChar ? "Category frame" : "Frame", frames, draft.look.frame != null ? draft.look.frame : "") + "</div>" +
-      rankRow + tierRow +
+      abMetaRow + rankRow + tierRow +
       '<p class="cxe-msg" id="cxeMsg" role="status"></p>' +
       '<div class="row cxe-acts"><button type="button" class="btn" id="cxeSave">Save</button>' +
       (isChar ? '<button type="button" class="btn ghost" id="cxeDet">Edit details</button>' : "") +
@@ -10463,14 +10883,32 @@ try {
       } catch (e) {}
       return done(true, "Card look saved on this device.");
     }
+    var abTierSel = $id("cxeAbTier");
+    var abDescEl = $id("cxeAbDesc");
+    var wantAbTier = !reset && !isChar && abTierSel && abTierSel.value ? abTierSel.value : "";
+    var wantAbDesc = !reset && !isChar && abDescEl ? abDescEl.value.trim() : null;
     if (!h.saveCards) return done(false, "This app version cannot save card looks yet.");
     h.saveCards(c).then(function (res) {
       if (!res || !res.ok) return done(false, (res && res.message) || "Could not save.");
       local = res.cards || c;
+      var finish = function (extraMsg) {
+        done(true, extraMsg ? res.message + " " + extraMsg : res.message);
+      };
+      var tierChanged = !isChar && wantAbTier && wantAbTier !== draft.initTier;
+      var descChanged = !isChar && wantAbDesc !== null && wantAbDesc !== draft.initDesc;
+      if (!isChar && h.saveAbilityMeta && (tierChanged || descChanged)) {
+        return h.saveAbilityMeta(name, {
+          tier: tierChanged ? wantAbTier : undefined,
+          description: descChanged ? wantAbDesc : undefined,
+        }).then(function (rAb) {
+          if (rAb && !rAb.ok) return finish("Tier not saved: " + rAb.message);
+          finish(rAb && rAb.changed ? rAb.message : "");
+        });
+      }
       if (!rankWant) return done(true, res.message);
       return h.saveAbilityRank(name, mainAb, rankWant).then(function (r2) {
-        if (r2 && !r2.ok) return done(true, res.message + " Rank not saved: " + r2.message);
-        done(true, r2 && r2.changed ? res.message + " " + r2.message : res.message);
+        if (r2 && !r2.ok) return finish("Rank not saved: " + r2.message);
+        finish(r2 && r2.changed ? r2.message : "");
       });
     }, function () {
       done(false, "Could not save.");
@@ -13595,11 +14033,14 @@ try {
       "</div></div>"
     );
   }
+  function abilityNameOf(sheet) {
+    var title = sheet.querySelector(".sh-top h3");
+    return title ? String(title.textContent || "").trim() : "";
+  }
   function decorate(sheet) {
     var add = sheet.querySelector("#bAdd");
     if (!add || sheet.querySelector("#cxAssign")) return;
-    var title0 = sheet.querySelector(".sh-top h3");
-    var name0 = title0 ? String(title0.textContent || "").trim() : "";
+    var name0 = abilityNameOf(sheet);
     var sec = add.closest ? add.closest(".sec") : null;
     if (name0 && sec && !sheet.querySelector("#cxTies")) {
       var html = tiesHTML(name0);
@@ -13607,15 +14048,14 @@ try {
     }
     var h = host();
     if (!h || !h.staff || typeof h.assignAbility !== "function") return;
-    var title = sheet.querySelector(".sh-top h3");
-    var name = title ? String(title.textContent || "").trim() : "";
+    var name = abilityNameOf(sheet);
     if (!name) return;
     var b = document.createElement("button");
     b.type = "button";
     b.className = "btn ghost";
     b.id = "cxAssign";
     b.textContent = "Assign in archive";
-    b.title = "Series, season and rank for every style";
+    b.title = "Series, season, tier and level for every style";
     b.setAttribute("data-ability", name);
     b.addEventListener("click", function (ev) {
       ev.preventDefault();
@@ -13627,13 +14067,131 @@ try {
     });
     add.insertAdjacentElement("afterend", b);
   }
+  function interceptStaffClicks(sheet) {
+    sheet.addEventListener(
+      "click",
+      function (ev) {
+        var h = host();
+        if (!h || !h.staff || typeof h.assignAbility !== "function") return;
+        var t = ev.target;
+        if (!t || !t.closest) return;
+        var name = abilityNameOf(sheet);
+        if (!name) return;
+        // Canon holder "+" button -> open shared popup preselecting that canon holder
+        var addCanon = t.closest("[data-add]");
+        if (addCanon && sheet.contains(addCanon)) {
+          var holder = addCanon.getAttribute("data-add");
+          if (holder) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            try {
+              h.assignAbility(name, { characterNames: [holder] });
+            } catch (e) {}
+            return;
+          }
+        }
+        // "Add canon holders" -> open shared popup preselecting all missing Codex canon holders
+        var bCanon = t.closest("#bCanon");
+        if (bCanon && sheet.contains(bCanon)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          try {
+            h.assignAbility(name, { selectCanon: true });
+          } catch (e) {}
+          return;
+        }
+        // "+ Assign characters" -> open shared popup for staff so every style shares the edit
+        var bAdd = t.closest("#bAdd");
+        if (bAdd && sheet.contains(bAdd)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          try {
+            h.assignAbility(name);
+          } catch (e) {}
+        }
+      },
+      true,
+    );
+  }
+  function decorateMenu(modal) {
+    var h = host();
+    if (!h || !h.staff) return;
+    var mCanon = modal.querySelector("#mCanon");
+    if (mCanon && !mCanon.getAttribute("data-cx-bound")) {
+      mCanon.setAttribute("data-cx-bound", "1");
+      var sub = mCanon.querySelector("i");
+      if (sub)
+        sub.textContent =
+          "Staff: open any ability sheet and press Add canon holders to pick series, season, tier and level for every UI.";
+      var bold = mCanon.querySelector("b");
+      if (bold) bold.textContent = "Fill canon holders (shared archive)";
+    }
+    var mClear = modal.querySelector("#mClear");
+    if (mClear && !mClear.getAttribute("data-cx-bound")) {
+      mClear.setAttribute("data-cx-bound", "1");
+      var cb = mClear.querySelector("b");
+      var ci = mClear.querySelector("i");
+      if (cb) cb.textContent = "Clear device-local draft";
+      if (ci)
+        ci.textContent =
+          "Clears local browser draft only — does not delete shared archive assignments.";
+    }
+    var mExp = modal.querySelector("#mExp");
+    if (mExp && !mExp.getAttribute("data-cx-bound")) {
+      mExp.setAttribute("data-cx-bound", "1");
+      var eb = mExp.querySelector("b");
+      var ei = mExp.querySelector("i");
+      if (eb) eb.textContent = "Export or import device-local draft";
+      if (ei)
+        ei.textContent = "Backup or restore local browser draft only (not the shared archive).";
+    }
+  }
+  function interceptMenuClicks(modal, sheet) {
+    modal.addEventListener(
+      "click",
+      function (ev) {
+        var h = host();
+        if (!h || !h.staff || typeof h.assignAbility !== "function") return;
+        var t = ev.target;
+        if (!t || !t.closest) return;
+        var mCanon = t.closest("#mCanon");
+        if (!mCanon || !modal.contains(mCanon)) return;
+        var currentName = sheet ? abilityNameOf(sheet) : "";
+        ev.preventDefault();
+        ev.stopPropagation();
+        modal.hidden = true;
+        if (currentName) {
+          try {
+            h.assignAbility(currentName, { selectCanon: true });
+          } catch (e) {}
+        } else if (typeof window.__cdxConfirm === "function") {
+          window.__cdxConfirm({
+            verb: "OK",
+            noun: "shared canon assignment",
+            body: "Open any ability in the tree and tap Add canon holders to assign its canon holders with series, season, tier and level across every UI.",
+            onYes: function () {},
+          });
+        }
+      },
+      true,
+    );
+  }
   function boot() {
     var sheet = document.getElementById("sheet");
     if (!sheet || !window.MutationObserver) return;
+    interceptStaffClicks(sheet);
     decorate(sheet);
     new MutationObserver(function () {
       decorate(sheet);
     }).observe(sheet, { childList: true });
+    var modal = document.getElementById("modal");
+    if (modal) {
+      interceptMenuClicks(modal, sheet);
+      decorateMenu(modal);
+      new MutationObserver(function () {
+        decorateMenu(modal);
+      }).observe(modal, { childList: true });
+    }
   }
   try {
     boot();

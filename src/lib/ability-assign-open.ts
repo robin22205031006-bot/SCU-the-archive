@@ -10,13 +10,22 @@ export interface AbilityAssignRequest {
   ability: string;
   /** Characters to preselect (card ids). */
   characterIds?: string[] | undefined;
+  /** Characters to preselect by display or Codex canon name (resolved against the archive). */
+  characterNames?: string[] | undefined;
+  /** When true, preselect all missing Codex canon holders for this ability. */
+  selectCanon?: boolean | undefined;
 }
 
 export function openAbilityAssign(req: AbilityAssignRequest): void {
   if (typeof window === "undefined" || !req?.ability?.trim()) return;
   window.dispatchEvent(
     new CustomEvent<AbilityAssignRequest>(ABILITY_ASSIGN_EVENT, {
-      detail: { ability: req.ability.trim().slice(0, 120), characterIds: req.characterIds },
+      detail: {
+        ability: req.ability.trim().slice(0, 120),
+        characterIds: req.characterIds,
+        characterNames: req.characterNames,
+        selectCanon: req.selectCanon,
+      },
     }),
   );
 }

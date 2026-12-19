@@ -93,6 +93,7 @@ import {
   storyCharacterKey,
   unifyStoryCharacters,
 } from "./story-dataset";
+import { canonOnlyOrgById, hydrateGroupWithCodex, mergeGroupsWithCodex } from "./codex-orgs";
 
 export { mergeCharacterCards, resolveEntityId, getMergedSecondaryIds };
 
@@ -158,18 +159,23 @@ export const entitiesQuery = (kinds: string[]) =>
     gcTime: CACHE_GC_MS,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const [{ data, error }, seal] = await Promise.all([
+      const hasGroup = kinds.some((k) => GROUP_LINK_KINDS.includes(k as Entity["kind"]));
+      const [{ data, error }, seal, edits] = await Promise.all([
         supabase
           .from("entities")
           .select(ENTITY_SUMMARY_COLUMNS)
           .in("kind", kinds as Entity["kind"][])
           .order("name"),
         kinds.includes("character") ? activeSealView() : Promise.resolve(null),
+        hasGroup ? readCodexEdits() : Promise.resolve(null),
       ]);
       if (error) throw error;
       const raw = ((data ?? []) as Partial<Entity>[]).map(withEntitySummaryDefaults);
+      const unified = hasGroup
+        ? mergeGroupsWithCodex(unifiedEntities(raw, kinds), kinds, edits)
+        : unifiedEntities(raw, kinds);
       // Shared spoiler seal (Admin panel): readers never get people or deaths past it.
-      return applySealToCharacters(unifiedEntities(raw, kinds), seal);
+      return applySealToCharacters(unified, seal);
     },
   });
 
@@ -187,12 +193,15 @@ export const entityByIdQuery = (id: string) => {
         !e ? e : isCharacterSealed(e, seal) ? sealedCharacterStub(e) : sealStatus(e, seal);
       const canonOnly = canonOnlyCharacterById(targetId);
       if (canonOnly) return sealed(hydrateCanonAbilities(canonOnly));
+      if (targetId.startsWith("codex:org:")) {
+        const edits = await readCodexEdits();
+        return canonOnlyOrgById(targetId, edits);
+      }
       if (isCanonOnlyId(targetId)) return null;
-      const { data, error } = await supabase
-        .from("entities")
-        .select("*")
-        .eq("id", targetId)
-        .maybeSingle();
+      const [{ data, error }, edits] = await Promise.all([
+        supabase.from("entities").select("*").eq("id", targetId).maybeSingle(),
+        readCodexEdits(),
+      ]);
       if (error) {
         if (
           (error as { code?: string }).code === "PGRST205" ||
@@ -202,7 +211,10 @@ export const entityByIdQuery = (id: string) => {
         }
         throw error;
       }
-      return data ? sealed(hydrateCanonAbilities(hydrateStoryCharacter(data, true))) : null;
+      if (!data) return null;
+      if (data.kind === "character")
+        return sealed(hydrateCanonAbilities(hydrateStoryCharacter(data, true)));
+      return hydrateGroupWithCodex(data, edits, true);
     },
   });
 };

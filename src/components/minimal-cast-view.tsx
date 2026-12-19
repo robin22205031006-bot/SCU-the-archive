@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import type { Entity } from "@/lib/entities";
+import { abilityDef } from "@/lib/abilities";
+import { canonCharacterFor } from "@/lib/story-dataset";
 import { CAST_GROUPS, castGroupMeta, castMemberFor, type CastGroup } from "@/lib/scu-cast";
 
 function initials(name: string) {
@@ -154,10 +156,31 @@ const CastGrid = memo(function CastGrid({
     <div className="mcast-grid">
       {list.map((e) => {
         const cast = castMemberFor(e.name);
-        const g = castGroupMeta(cast?.group)?.id ?? "others";
-        const title = cast?.title || e.alias || "";
-        const bloodline = cast?.bloodline || e.category || "";
-        const abilities = cast?.abilities || e.description || "Not recorded in the files.";
+        const canon = canonCharacterFor(e.name, e.alias);
+        const stats =
+          e.stats && typeof e.stats === "object" && !Array.isArray(e.stats)
+            ? (e.stats as Record<string, unknown>)
+            : null;
+        const g = castGroupMeta(canon?.group ?? cast?.group)?.id ?? "others";
+        const realName =
+          (typeof stats?.["real_name"] === "string" && stats["real_name"].trim()) ||
+          canon?.realName ||
+          cast?.realName ||
+          "";
+        const title = e.alias || canon?.codename || cast?.title || "";
+        const bloodline =
+          (typeof stats?.["bloodline"] === "string" && stats["bloodline"].trim()) ||
+          canon?.bloodline ||
+          cast?.bloodline ||
+          e.category ||
+          "";
+        const abilityLabels = (e.abilities ?? []).map((a) => abilityDef(a).label).filter(Boolean);
+        const abilities =
+          (abilityLabels.length ? abilityLabels.join(" · ") : "") ||
+          canon?.desc ||
+          cast?.abilities ||
+          e.description ||
+          "Not recorded in the files.";
         return (
           <article
             key={e.id}
@@ -186,9 +209,9 @@ const CastGrid = memo(function CastGrid({
               </div>
             </div>
             <div className="mcast-meta" data-spoiler="char">
-              {cast?.realName ? (
+              {realName ? (
                 <span className="mcast-tag mcast-real">
-                  Real name: <Highlight text={cast.realName} term={query} />
+                  Real name: <Highlight text={realName} term={query} />
                 </span>
               ) : (
                 <span className="mcast-tag">No real name yet</span>

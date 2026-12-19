@@ -1098,6 +1098,21 @@
   }
   window.__codexFeedUpdate = function (next) {
     window.__codexFeed = next;
+    try {
+      if (typeof window.__codexIndexAbilityMeta === "function") window.__codexIndexAbilityMeta(next);
+      if (typeof window.__codexCardsUpdate === "function") window.__codexCardsUpdate();
+      if (typeof window.__codexTierBarRefresh === "function") window.__codexTierBarRefresh();
+    } catch (e) {}
+  };
+  window.__codexHasActiveEdit = function () {
+    try {
+      if ($id("cxe") || ($id("xcfm") && !$id("xcfm").hidden)) return true;
+      var sl = $id("slide");
+      if (sl && !sl.hidden && sl.dataset.open === "true") return true;
+      var ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
+    } catch (e) {}
+    return false;
   };
 
   /* ---------- 4. spring motion on segmented controls and the reveal dial ---------- */
@@ -2452,22 +2467,12 @@
     }
   })();
 
-  /* ---------- 11. the archive changed while the reader is here: offer a refresh ---------- */
+  /* ---------- 11. automatic sync (no extra Refresh button needed) ---------- */
   window.__codexOfferRefresh = function () {
-    if (!H || $id("cxRefresh")) return;
-    document.body.insertAdjacentHTML(
-      "beforeend",
-      '<div class="cx-refresh" id="cxRefresh" role="status"><span>The archive was updated.</span><button type="button" class="btn" id="cxRefreshGo">Refresh</button><button type="button" class="cx-refresh-x" id="cxRefreshX" aria-label="Dismiss">×</button></div>',
-    );
-    $id("cxRefreshGo").onclick = function () {
-      try {
-        H.reload && H.reload();
-      } catch (e) {}
-    };
-    $id("cxRefreshX").onclick = function () {
-      var el = $id("cxRefresh");
-      if (el) el.remove();
-    };
+    if (!H || (window.__codexHasActiveEdit && window.__codexHasActiveEdit())) return;
+    try {
+      H.reload && H.reload();
+    } catch (e) {}
   };
 
   /* ---------- 12. staff edits made in the Codex reach the archive (and so every style) ---------- */
@@ -2657,7 +2662,24 @@
           );
         });
       }
-      // everything else (events, rosters, organizations...) is shared through codex_edits
+      // organizations edited or created in the Codex save directly to `entities` for every UI
+      if (H.saveOrg && !same(next.orgs, before.orgs) && Array.isArray(next.orgs)) {
+        var bOrgs = Array.isArray(before.orgs) ? before.orgs : [];
+        next.orgs.forEach(function (o) {
+          if (!o || !o.name) return;
+          var prevO = bOrgs.find(function (x) {
+            return x && x.id === o.id;
+          });
+          if (prevO && same(prevO, o)) return;
+          jobs.push(
+            H.saveOrg(
+              { name: o.name, kind: o.kind, aka: o.aka || [], desc: o.desc || "" },
+              prevO ? prevO.name : undefined,
+            ),
+          );
+        });
+      }
+      // everything else (events, rosters, deaths, quotes...) is shared through codex_edits
       if (H.saveCodexEdits) jobs.push(H.saveCodexEdits(next));
       if (!jobs.length) return;
       Promise.all(jobs).then(function (res) {
@@ -2751,6 +2773,14 @@
       } catch (e) {}
     };
     orgDetail.__cxOrg = true;
+  }
+  if (typeof ORGS === "function" && !ORGS.__cxMerged && typeof window.__codexMergeOrgs === "function") {
+    var _origORGS = ORGS;
+    // eslint-disable-next-line no-global-assign
+    ORGS = function () {
+      return window.__codexMergeOrgs(_origORGS());
+    };
+    ORGS.__cxMerged = true;
   }
   deco(document.body);
 })();
@@ -2921,5 +2951,187 @@ try {
         lastS = 0;
       }
     }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+  })();
+} catch (e) {}
+
+/* ---------- shared rarity tier browser inside the Codex Abilities tab ---------- */
+try {
+  (function sharedAbilityTiers() {
+    var TIERS = ["All", "Mythic", "Legendary", "Rare", "Exceptional", "Unique", "Ancient", "Standard", "Role"];
+    var TCOL = {
+      Mythic: "#ff2d2d",
+      Legendary: "#f59e0b",
+      Rare: "#38bdf8",
+      Exceptional: "#a855f7",
+      Unique: "#ec4899",
+      Ancient: "#c084fc",
+      Standard: "#94a3b8",
+      Role: "#d4af37",
+    };
+    var activeTier = "All";
+    var esc = function (s) {
+      return String(s || "").replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    };
+    function findCodexKey(name) {
+      if (typeof BR === "undefined" || !Array.isArray(BR)) return null;
+      var want = window.__codexNorm ? window.__codexNorm(name) : String(name || "").toLowerCase().trim();
+      for (var bi = 0; bi < BR.length; bi++) {
+        var gs = BR[bi].g || [];
+        for (var gi = 0; gi < gs.length; gi++) {
+          var gn = window.__codexNorm ? window.__codexNorm(String(gs[gi].n).replace(/\*$/, "")) : String(gs[gi].n).toLowerCase().trim();
+          if (gn === want) return bi + "|" + gi;
+          var ks = gs[gi].k || [];
+          for (var li = 0; li < ks.length; li++) {
+            var ln = window.__codexNorm ? window.__codexNorm(String(ks[li].n).replace(/\*$/, "")) : String(ks[li].n).toLowerCase().trim();
+            if (ln === want) return bi + "|" + gi + "|" + li;
+          }
+        }
+      }
+      return null;
+    }
+    function listAbilities() {
+      var f = window.__codexFeed || null;
+      return (f && Array.isArray(f.abilities)) ? f.abilities : [];
+    }
+    function mount() {
+      var view = document.getElementById("view");
+      if (!view) return;
+      var onTrees = typeof tab !== "undefined" && tab === "trees";
+      var oldBar = document.getElementById("cxTierBar");
+      var oldGrid = document.getElementById("cxTierGrid");
+      if (!onTrees) {
+        if (oldBar) oldBar.remove();
+        if (oldGrid) oldGrid.remove();
+        view.classList.remove("cx-tier-filtering");
+        return;
+      }
+      var list = listAbilities();
+      if (!list.length) return;
+      var counts = { All: list.length };
+      list.forEach(function (a) {
+        if (a && a.tier) counts[a.tier] = (counts[a.tier] || 0) + 1;
+      });
+      var barHTML =
+        '<div class="cx-tbar" id="cxTierBar" role="tablist" aria-label="Ability rarity tiers">' +
+        TIERS.map(function (t) {
+          var c = counts[t] || 0;
+          if (t !== "All" && !c) return "";
+          var col = TCOL[t] || "var(--c1)";
+          var on = activeTier === t;
+          return (
+            '<button type="button" role="tab" class="cx-tchip" data-cxtier="' +
+            t +
+            '" aria-selected="' +
+            on +
+            '" style="--tc:' +
+            col +
+            '">' +
+            (t === "All" ? "Codex View (All)" : esc(t)) +
+            ' <small>' +
+            c +
+            "</small></button>"
+          );
+        }).join("") +
+        "</div>";
+      if (!oldBar) view.insertAdjacentHTML("afterbegin", barHTML);
+      else oldBar.outerHTML = barHTML;
+      var host = window.__codexHost || null;
+      var canAdmin = !!(host && host.admin && host.saveAbilityMeta);
+      if (activeTier === "All") {
+        view.classList.remove("cx-tier-filtering");
+        if (oldGrid) oldGrid.remove();
+        return;
+      }
+      view.classList.add("cx-tier-filtering");
+      var filtered = list
+        .filter(function (a) {
+          return a && a.tier === activeTier;
+        })
+        .sort(function (a, b) {
+          return String(a.name).localeCompare(String(b.name));
+        });
+      var gridHTML =
+        '<div class="cx-tgrid" id="cxTierGrid" data-tier="' +
+        esc(activeTier) +
+        '">' +
+        filtered
+          .map(function (a) {
+            var col = a.color || TCOL[a.tier] || "#94a3b8";
+            var ck = findCodexKey(a.name);
+            var h = Array.isArray(a.holders) && a.holders.length ? a.holders.slice(0, 4).join(", ") : "";
+            return (
+              '<article class="cx-tcard" style="--tc:' +
+              esc(col) +
+              '"' +
+              (ck ? ' data-cxtk="' + esc(ck) + '" role="button" tabindex="0"' : "") +
+              ">" +
+              '<div class="cx-tcard-h"><b>' +
+              esc(a.name) +
+              '</b><span class="cx-atier" style="--tc:' +
+              esc(col) +
+              '">' +
+              esc(a.tier) +
+              "</span>" +
+              (a.group ? '<span class="cx-agroup">' + esc(a.group) + "</span>" : "") +
+              (canAdmin && ck
+                ? '<button type="button" class="cx-tedit" data-cxte="' +
+                  esc(ck) +
+                  '" aria-label="Edit ' +
+                  esc(a.name) +
+                  '">Edit</button>'
+                : "") +
+              "</div>" +
+              (a.desc ? '<p class="cx-tcard-d">' + esc(a.desc) + "</p>" : "") +
+              (h ? '<small class="cx-tcard-w">' + esc(h) + "</small>" : "") +
+              "</article>"
+            );
+          })
+          .join("") +
+        "</div>";
+      var barNow = document.getElementById("cxTierBar");
+      if (oldGrid) oldGrid.outerHTML = gridHTML;
+      else if (barNow) barNow.insertAdjacentHTML("afterend", gridHTML);
+    }
+    window.__codexTierBarRefresh = mount;
+    document.addEventListener("click", function (e) {
+      var tb = e.target && e.target.closest ? e.target.closest("[data-cxtier]") : null;
+      if (tb) {
+        activeTier = tb.getAttribute("data-cxtier") || "All";
+        mount();
+        return;
+      }
+      var ed = e.target && e.target.closest ? e.target.closest("[data-cxte]") : null;
+      if (ed) {
+        e.stopPropagation();
+        var ek = ed.getAttribute("data-cxte");
+        if (ek && window.__codexCards && window.__codexCards.open) window.__codexCards.open("ab", ek);
+        return;
+      }
+      var card = e.target && e.target.closest ? e.target.closest("[data-cxtk]") : null;
+      if (card && typeof openSheet === "function") {
+        var k = card.getAttribute("data-cxtk");
+        if (k) openSheet(k);
+      }
+    });
+    var viewEl = document.getElementById("view");
+    if (viewEl) {
+      var queued = false;
+      new MutationObserver(function (recs) {
+        if (queued) return;
+        var own = recs.every(function (r) {
+          var t = r.target && r.target.nodeType === 1 ? r.target : r.target && r.target.parentElement;
+          return t && t.closest && t.closest("#cxTierBar,#cxTierGrid");
+        });
+        if (own) return;
+        queued = true;
+        requestAnimationFrame(function () {
+          queued = false;
+          mount();
+        });
+      }).observe(viewEl, { childList: true });
+      mount();
+    }
   })();
 } catch (e) {}

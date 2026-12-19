@@ -185,11 +185,11 @@ export function hydrateStoryCharacter<T extends Entity>(input: T, full = false):
   if (!locked.has("stats")) {
     const base = nextStats ?? { ...stats };
     let filled = false;
-    if (canon.realName && !(typeof base["real_name"] === "string" && base["real_name"].trim())) {
+    if (canon.realName && base["real_name"] !== canon.realName) {
       base["real_name"] = canon.realName;
       filled = true;
     }
-    if (canon.bloodline && !(typeof base["bloodline"] === "string" && base["bloodline"].trim())) {
+    if (canon.bloodline && base["bloodline"] !== canon.bloodline) {
       base["bloodline"] = canon.bloodline;
       filled = true;
     }

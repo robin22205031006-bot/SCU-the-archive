@@ -89,6 +89,7 @@ import {
 import { syncEntityRoles } from "@/lib/role-sync";
 import { readStoryDossier } from "@/lib/story-dossier";
 import { StoryDossierPanel } from "@/components/story-dossier-panel";
+import { CodexNotesPanel } from "@/components/codex-notes-panel";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -714,6 +715,7 @@ export function NexusDossier({
                   {menu === "story" && !season && storyDossier && (
                     <StoryDossierPanel entity={e} variant="nexus" title="Story dossier" />
                   )}
+                  {menu === "story" && !season && <CodexNotesPanel entity={e} variant="nexus" />}
                   {menu === "story" && (season || !storyDossier) && (
                     <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/90">
                       {sd.story ||

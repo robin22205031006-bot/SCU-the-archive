@@ -49,12 +49,15 @@ export interface CodexFeedCharacter {
    * Story fields staff locked on the archive card (their edits win over the canon in every
    * style, the Codex included): the card's title, text and status are sent for those only.
    */
-  locked?: Array<"title" | "text" | "status"> | undefined;
+  locked?: Array<"title" | "text" | "status" | "realName" | "bloodline"> | undefined;
   title?: string | undefined;
   text?: string | undefined;
   status?: "alive" | "dead" | undefined;
   /** Character tier the other styles show (Mythic, Guardian, Legendary, ...). */
   tier?: { label: string; color: string } | undefined;
+  /** True when staff locked the character's ability list in the archive (syncs holders into Codex branches). */
+  lockedAbilities?: boolean | undefined;
+  abilities?: string[] | undefined;
 }
 /** An archive timeline event the Codex Chronicle does not have yet. */
 export interface CodexFeedEvent {
@@ -90,6 +93,10 @@ export interface CodexFeedBond {
 export interface CodexFeedGroup {
   name: string;
   kind: string;
+  aka?: string[] | undefined;
+  desc?: string | undefined;
+  status?: string | undefined;
+  locked?: Array<"desc" | "aka"> | undefined;
   members: string[];
   /** Characters whose records name this group (src/lib/story-dossier.ts), not memberships. */
   named?: string[] | undefined;
@@ -122,10 +129,22 @@ export interface CodexFeedSeries {
   /** Archive members (series_characters) by card name; the Codex adds them to the series roster. */
   members?: string[] | undefined;
 }
+export interface CodexFeedPin {
+  id: string;
+  name: string;
+  era?: string | undefined;
+  faction?: string | undefined;
+  report?: string | undefined;
+  battles?: string | undefined;
+  sentinels?: string[] | undefined;
+  posX?: number | undefined;
+  posY?: number | undefined;
+}
 export interface CodexFeedAtlas {
   world: { image: string; top: string; width: number; height: number };
   routes: { from: string; to: string; label: string }[];
   locations: unknown[];
+  pins?: CodexFeedPin[] | undefined;
 }
 export interface CodexFeedMask {
   characters: boolean;
@@ -140,7 +159,10 @@ export interface CodexFeedSeal {
   applies: boolean;
 }
 export interface CodexFeedAbility {
+  key?: string | undefined;
   name: string;
+  tier?: string | undefined;
+  color?: string | undefined;
   desc?: string | undefined;
   holders: string[];
   /** App registry category (power, element, beast, art, role) to help place it in a Codex branch. */
@@ -264,7 +286,10 @@ export interface CodexMembershipInput {
   group_id: string;
 }
 export interface CodexAbilityInput {
+  key?: string | undefined;
   label: string;
+  tier?: string | undefined;
+  color?: string | undefined;
   description?: string | undefined;
   group?: string | undefined;
 }
@@ -365,7 +390,7 @@ export function codexSeasonsFor(
 function lockedStory(e: CodexEntityInput): Partial<CodexFeedCharacter> {
   const locked = new Set(e.locked_fields ?? []);
   const out: Partial<CodexFeedCharacter> = {};
-  const marks: Array<"title" | "text" | "status"> = [];
+  const marks: Array<"title" | "text" | "status" | "realName" | "bloodline"> = [];
   if (locked.has("alias") && e.alias?.trim()) {
     out.title = clip(e.alias.split(/\s*·\s*/).join(", "), 200);
     marks.push("title");
@@ -377,6 +402,17 @@ function lockedStory(e: CodexEntityInput): Partial<CodexFeedCharacter> {
   if (locked.has("status") && e.status?.trim()) {
     out.status = /dead/i.test(e.status) ? "dead" : "alive";
     marks.push("status");
+  }
+  if (locked.has("stats") && e.stats && typeof e.stats === "object" && !Array.isArray(e.stats)) {
+    const st = e.stats as Record<string, unknown>;
+    if (typeof st["real_name"] === "string" && st["real_name"].trim()) {
+      out.realName = clip(st["real_name"], 120);
+      marks.push("realName");
+    }
+    if (typeof st["bloodline"] === "string" && st["bloodline"].trim()) {
+      out.bloodline = clip(st["bloodline"], 120);
+      marks.push("bloodline");
+    }
   }
   if (marks.length) out.locked = marks;
   return out;
@@ -472,9 +508,23 @@ export function buildCodexFeed({
     const name = e.name?.trim();
     if (!name) continue;
     if (e.id) nameById.set(e.id, name);
+    const statsObj =
+      e.stats && typeof e.stats === "object" && !Array.isArray(e.stats)
+        ? (e.stats as Record<string, unknown>)
+        : null;
+    const realName =
+      !masked.characters && typeof statsObj?.["real_name"] === "string"
+        ? clip(statsObj["real_name"], 120) || undefined
+        : undefined;
+    const bloodline =
+      !masked.characters && typeof statsObj?.["bloodline"] === "string"
+        ? clip(statsObj["bloodline"], 120) || undefined
+        : undefined;
     // The shared "characters" mask hides status, role, abilities and skills: none of it is sent.
     characters.push({
       name,
+      ...(realName ? { realName } : {}),
+      ...(bloodline ? { bloodline } : {}),
       aliases: (e.alias ?? "")
         .split(/[,/]/)
         .map((a) => a.trim())
@@ -487,6 +537,9 @@ export function buildCodexFeed({
         const t = masked.characters ? null : tierDef(e.character_tier);
         return t ? { tier: { label: t.label, color: t.color } } : {};
       })(),
+      ...(!masked.characters && !masked.abilities && (e.locked_fields ?? []).includes("abilities")
+        ? { lockedAbilities: true, abilities: labels(list(e.abilities)) }
+        : {}),
     });
     if (masked.characters) continue;
     for (const ab of list(e.abilities)) {
@@ -571,22 +624,32 @@ export function buildCodexFeed({
   }
   const seen = new Set<string>();
   const abilityOut: CodexFeedAbility[] = [];
-  const push = (name: string, desc?: string, group?: string) => {
+  const push = (
+    name: string,
+    desc?: string,
+    group?: string,
+    key?: string,
+    tier?: string,
+    color?: string,
+  ) => {
     name = abilityLabel(name);
     const k = name.trim().toLowerCase();
     if (!k || seen.has(k)) return;
     seen.add(k);
     // The "abilities" mask hides who holds what.
     const h = masked.abilities ? [] : (holders.get(k) ?? []);
-    if (!h.length && !desc) return;
+    if (!h.length && !desc && !tier) return;
     abilityOut.push({
+      ...(key ? { key } : {}),
       name: name.trim(),
+      ...(tier ? { tier } : {}),
+      ...(color ? { color } : {}),
       desc: clip(desc, 400) || undefined,
       holders: h,
       group: group || undefined,
     });
   };
-  for (const a of abilities) push(a.label, a.description, a.group);
+  for (const a of abilities) push(a.label, a.description, a.group, a.key, a.tier, a.color);
   if (!masked.characters) for (const e of entities) for (const ab of list(e.abilities)) push(ab);
   const rels: CodexFeedRelation[] = [];
   const bonds: CodexFeedBond[] = [];
@@ -651,15 +714,27 @@ export function buildCodexFeed({
     for (const g of groups) {
       const name = g.name?.trim();
       if (!g.id || !name || !g.kind || g.kind === "character") continue;
+      if (g.id.startsWith("codex:")) continue;
       const m = members.get(g.id) ?? [];
       const named = charactersNamingGroup(g, people)
         .map((c) => c.name)
         .filter((x) => !m.includes(x))
         .slice(0, 60);
-      if (!m.length && !named.length) continue;
+      const aka = (g.alias ?? "")
+        .split(/\s*[·,/]\s*/)
+        .map((a) => a.trim())
+        .filter((a) => a && a.toLowerCase() !== name.toLowerCase());
+      const desc = clip(g.description, 2400) || undefined;
+      const glk: Array<"desc" | "aka"> = [];
+      if ((g.locked_fields ?? []).includes("description") && desc) glk.push("desc");
+      if ((g.locked_fields ?? []).includes("alias") && aka.length) glk.push("aka");
       groupOut.push({
         name: clip(name, 80),
         kind: g.kind,
+        ...(aka.length ? { aka } : {}),
+        ...(desc ? { desc } : {}),
+        ...(g.status ? { status: clip(g.status, 40) } : {}),
+        ...(glk.length ? { locked: glk } : {}),
         members: m.slice(0, 200),
         ...(named.length ? { named } : {}),
       });

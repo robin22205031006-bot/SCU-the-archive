@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   createFileRoute,
   isRedirect,
@@ -75,16 +75,25 @@ function AuthenticatedLayout() {
   const location = useLocation();
   const auth = useOptionalAuth();
   const sessionQuery = useSession();
+  const refreshedForRef = useRef<string | null>(null);
 
   const user = auth ? (auth.user ?? sessionQuery.data ?? null) : (sessionQuery.data ?? null);
   const isLoading = auth ? auth.isLoading && !user : sessionQuery.isLoading && !user;
   const backendConfigured = hasSupabaseConfig();
+  const authLoading = auth?.isLoading ?? false;
+  const authUser = auth?.user ?? null;
+  const refreshAuth = auth?.refreshAuth;
 
   useEffect(() => {
-    if (auth && !auth.isLoading && !auth.user && backendConfigured) {
-      void auth.refreshAuth();
+    if (authUser) {
+      refreshedForRef.current = null;
+      return;
     }
-  }, [auth, backendConfigured, location.pathname]);
+    if (!refreshAuth || authLoading || !backendConfigured) return;
+    if (refreshedForRef.current === location.pathname) return;
+    refreshedForRef.current = location.pathname;
+    void refreshAuth();
+  }, [authUser, authLoading, refreshAuth, backendConfigured, location.pathname]);
 
   if (isLoading) {
     return <AuthLoadingFallback />;

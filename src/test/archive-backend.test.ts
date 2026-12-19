@@ -24,4 +24,16 @@ describe("published archive connection", () => {
     expect(resolveArchiveBackend(env).url).toBe("https://preview.example");
     expect(env.SUPABASE_URL).toBe("http://runtime.internal");
   });
+  it("strips accidental KEY= prefixes and whitespace from pasted environment values", () => {
+    const resolved = resolveArchiveBackend({
+      VITE_SUPABASE_URL: "  VITE_SUPABASE_URL=https://preview.example/  ",
+      VITE_SUPABASE_PUBLISHABLE_KEY: "VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_abc123",
+      VITE_SUPABASE_PROJECT_ID: '"VITE_SUPABASE_PROJECT_ID=proj123"',
+    });
+    expect(resolved).toEqual({
+      url: "https://preview.example",
+      key: "sb_publishable_abc123",
+      projectId: "proj123",
+    });
+  });
 });

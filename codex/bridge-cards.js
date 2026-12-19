@@ -190,24 +190,55 @@
       custom: !!(o.style || o.c1 || o.c2 || o.element || o.frame != null),
     };
   }
+  var SHARED_TIERS = ["Mythic", "Legendary", "Rare", "Exceptional", "Unique", "Ancient", "Standard", "Role"];
+  var TIER_COLORS = {
+    Mythic: "#ff2d2d",
+    Legendary: "#f59e0b",
+    Rare: "#38bdf8",
+    Exceptional: "#a855f7",
+    Unique: "#ec4899",
+    Ancient: "#c084fc",
+    Standard: "#94a3b8",
+    Role: "#d4af37",
+  };
+  function sharedMeta(name) {
+    if (!name) return null;
+    try {
+      var map = window.__codexAbilityMeta || {};
+      var n = window.__codexNorm ? window.__codexNorm(String(name).replace(/\*$/, "")) : String(name).toLowerCase().trim();
+      return map[n] || null;
+    } catch (e) {
+      return null;
+    }
+  }
   function lookOfAbility(k, who) {
     var i = safeInfo(k);
     var name = i ? i.name : "";
+    var meta = sharedMeta(name);
     var o = (cards().abilities || {})[name] || {};
     var col = colorsOfInfo(i);
+    if (meta && meta.color && !o.c1) col = [meta.color, col[1]];
     /* A character's own colour wins inside their card (Ethan's green wind vs a blue wind guardian). */
     if (who) {
       var co = (cards().chars || {})[who] || {};
       if (mainKey(who) === k && (co.c1 || co.c2)) col = [co.c1 || col[0], co.c2 || col[1]];
     }
+    var sharedTier = meta && meta.tier ? meta.tier : "";
+    var tier = sharedTier || (i ? (i.br.id === "guardian" ? "Guardian" : i.br.tier) : "");
     return {
       c1: o.c1 || col[0],
       c2: o.c2 || col[1],
       element: o.element || elementOfInfo(i),
-      frame: o.frame != null ? o.frame : i ? (i.br.id === "guardian" ? tierFrame("Guardian") : tierFrame(i.br.tier)) : 2,
-      tier: i ? (i.br.id === "guardian" ? "Guardian" : i.br.tier) : "",
+      frame: o.frame != null ? o.frame : tierFrame(tier),
+      tier: tier,
+      tierColor: TIER_COLORS[sharedTier] || (meta && meta.color) || col[0],
+      sharedDesc: (meta && meta.desc) || (i && i.desc) || "",
       name: name,
     };
+  }
+  function tierBadgeHTML(lk) {
+    if (!lk || !lk.tier) return "";
+    return '<span class="cx-atier" style="--tc:' + escC(lk.tierColor || "#94a3b8") + '">' + escC(lk.tier) + "</span>";
   }
 
   /* ---------- art: element ornaments for the bar heads (picture 3) ---------- */
@@ -442,17 +473,17 @@
     var k = row.dataset.k;
     if (!k) return;
     var lk = lookOfAbility(k);
-    var sig = lk.c1 + lk.c2 + lk.element + (canEdit() ? 1 : 0);
+    var sig = lk.c1 + lk.c2 + lk.element + lk.tier + (canEdit() ? 1 : 0);
     if (row.dataset.cxa === sig) return;
     row.dataset.cxa = sig;
     row.classList.add("cxa");
     var gt = row.querySelector(".gt") || row;
-    row.querySelectorAll(".cxa-blade,.cxe-pen").forEach(function (x) {
+    row.querySelectorAll(".cxa-blade,.cx-atier,.cxe-pen").forEach(function (x) {
       x.remove();
     });
     var b = gt.querySelector("b");
-    if (b) b.insertAdjacentHTML("afterend", bladeHTML(lk, lk.name));
-    else gt.insertAdjacentHTML("beforeend", bladeHTML(lk, lk.name));
+    if (b) b.insertAdjacentHTML("afterend", tierBadgeHTML(lk) + bladeHTML(lk, lk.name));
+    else gt.insertAdjacentHTML("beforeend", tierBadgeHTML(lk) + bladeHTML(lk, lk.name));
     if (canEdit()) (row.querySelector(".in") || row).insertAdjacentHTML("beforeend", pen("ab", k, lk.name));
     watch(row);
   }
@@ -485,7 +516,10 @@
     } catch (e) {}
     var k = !isChar && typeof selK !== "undefined" && selK && safeInfo(selK) && safeInfo(selK).name === name ? selK : null;
     if (!isChar && !k) return;
-    var sig = (isChar ? "c" : "a") + name + JSON.stringify(isChar ? (cards().chars || {})[name] || {} : (cards().abilities || {})[name] || {}) + (canEdit() ? 1 : 0);
+    var lookSig = isChar
+      ? JSON.stringify((cards().chars || {})[name] || {})
+      : JSON.stringify((cards().abilities || {})[name] || {}) + "|" + (lookOfAbility(k).tier || "") + "|" + (lookOfAbility(k).c1 || "");
+    var sig = (isChar ? "c" : "a") + name + lookSig + (canEdit() ? 1 : 0);
     if (top.dataset.cxs === sig) return;
     top.dataset.cxs = sig;
     sheet.querySelectorAll(".cxs-head,.cxs-main,.cxe-pen").forEach(function (x) {
@@ -518,7 +552,7 @@
       if (canEdit()) top.insertAdjacentHTML("beforeend", pen("ab", k, a.name));
       top.insertAdjacentHTML(
         "afterend",
-        '<div class="cxs-head"><span class="cxf-wrap" data-lv="' + a.frame + '" title="' + escC((a.tier ? a.tier + " · " : "") + FRAME_NAME[a.frame] + " frame") + '">' + frameSVG(a.frame, a.c1, a.c2) + '</span><div class="cxs-ab" style="--a1:' + a.c1 + ";--a2:" + a.c2 + '">' + bladeHTML(a, a.name) + "</div></div>",
+        '<div class="cxs-head"><span class="cxf-wrap" data-lv="' + a.frame + '" title="' + escC((a.tier ? a.tier + " · " : "") + FRAME_NAME[a.frame] + " frame") + '">' + frameSVG(a.frame, a.c1, a.c2) + '</span><div class="cxs-ab" style="--a1:' + a.c1 + ";--a2:" + a.c2 + '">' + tierBadgeHTML(a) + bladeHTML(a, a.name) + "</div></div>",
       );
       watch(sheet.querySelector(".cxs-head"));
     }
@@ -631,8 +665,8 @@
     var isChar = kind === "char";
     var name = isChar ? key : (safeInfo(key) || {}).name || key;
     var stored = isChar ? (c.chars || {})[name] : (c.abilities || {})[name];
-    draft = { kind: kind, key: key, name: name, look: Object.assign({}, stored || {}) };
     var auto = isChar ? lookOfChar(name) : lookOfAbility(key);
+    draft = { kind: kind, key: key, name: name, look: Object.assign({}, stored || {}), initTier: isChar ? "" : auto.tier || "", initDesc: isChar ? "" : (auto.sharedDesc || "").trim() };
     var tier = isChar ? "" : auto.tier;
     var styleBtns = isChar
       ? '<div class="cxe-f"><span>Card style</span><div class="cxe-sty" role="radiogroup" aria-label="Card style"><button type="button" class="cxe-s" data-cxs="" aria-pressed="' + !draft.look.style + '">Auto<small>' + escC(STYLE_NAME[auto.style]) + "</small></button>" +
@@ -653,6 +687,22 @@
         return [String(x), "Rank " + ["I", "II", "III", "IV", "V"][x - 1]];
       })), "");
     }
+    var sharedTierOpts = (host() && host().abilityTiers) || SHARED_TIERS;
+    var abMetaRow = "";
+    if (!isChar && host() && host().saveAbilityMeta) {
+      abMetaRow =
+        selectHTML(
+          "cxeAbTier",
+          "Shared rarity tier (all UIs)",
+          sharedTierOpts.map(function (t) {
+            return [t, t];
+          }),
+          auto.tier && sharedTierOpts.indexOf(auto.tier) >= 0 ? auto.tier : "",
+        ) +
+        '<label class="cxe-f"><span>Shared description (all UIs)</span><textarea id="cxeAbDesc" class="inp cxe-ta" rows="3">' +
+        escC(auto.sharedDesc || "") +
+        "</textarea></label>";
+    }
     var tierRow = !isChar && tier
       ? selectHTML("cxeTier", "Frame for every " + escC(tier) + " ability", [["", "Keep (" + FRAME_NAME[tierFrame(tier)] + ")"]].concat(FRAME_NAME.map(function (f, i) {
           return [String(i), f];
@@ -666,14 +716,14 @@
     el.setAttribute("aria-labelledby", "cxeT");
     el.innerHTML =
       '<div class="cxe-card"><button type="button" class="cxe-x" aria-label="Close">×</button>' +
-      '<h3 id="cxeT">' + (isChar ? "Card look" : "Ability look") + " · " + escC(name) + "</h3>" +
-      '<p class="cxe-sub">Saved for everyone in the Codex. Colours start from the ' + (isChar ? "character’s main ability" : "ability’s branch") + ".</p>" +
+      '<h3 id="cxeT">' + (isChar ? "Card look" : "Ability & tier") + " · " + escC(name) + "</h3>" +
+      '<p class="cxe-sub">Saved automatically for every UI style (Classic, Minimal, Nexus, Manga, and Codex).</p>' +
       '<div id="cxePrev">' + previewHTML() + "</div>" + styleBtns +
       '<div class="cxe-row"><label class="cxe-f cxe-c"><span>Main colour</span><input type="color" id="cxeC1" value="' + escC(draft.look.c1 || auto.c1) + '"></label>' +
       '<label class="cxe-f cxe-c"><span>Glow colour</span><input type="color" id="cxeC2" value="' + escC(draft.look.c2 || auto.c2) + '"></label>' +
       '<button type="button" class="btn ghost cxe-rc" id="cxeRc">Use ability colours</button></div>' +
       '<div class="cxe-row">' + selectHTML("cxeEl", "Element", els, draft.look.element || "") + selectHTML("cxeFr", isChar ? "Category frame" : "Frame", frames, draft.look.frame != null ? draft.look.frame : "") + "</div>" +
-      rankRow + tierRow +
+      abMetaRow + rankRow + tierRow +
       '<p class="cxe-msg" id="cxeMsg" role="status"></p>' +
       '<div class="row cxe-acts"><button type="button" class="btn" id="cxeSave">Save</button>' +
       (isChar ? '<button type="button" class="btn ghost" id="cxeDet">Edit details</button>' : "") +
@@ -797,14 +847,32 @@
       } catch (e) {}
       return done(true, "Card look saved on this device.");
     }
+    var abTierSel = $id("cxeAbTier");
+    var abDescEl = $id("cxeAbDesc");
+    var wantAbTier = !reset && !isChar && abTierSel && abTierSel.value ? abTierSel.value : "";
+    var wantAbDesc = !reset && !isChar && abDescEl ? abDescEl.value.trim() : null;
     if (!h.saveCards) return done(false, "This app version cannot save card looks yet.");
     h.saveCards(c).then(function (res) {
       if (!res || !res.ok) return done(false, (res && res.message) || "Could not save.");
       local = res.cards || c;
+      var finish = function (extraMsg) {
+        done(true, extraMsg ? res.message + " " + extraMsg : res.message);
+      };
+      var tierChanged = !isChar && wantAbTier && wantAbTier !== draft.initTier;
+      var descChanged = !isChar && wantAbDesc !== null && wantAbDesc !== draft.initDesc;
+      if (!isChar && h.saveAbilityMeta && (tierChanged || descChanged)) {
+        return h.saveAbilityMeta(name, {
+          tier: tierChanged ? wantAbTier : undefined,
+          description: descChanged ? wantAbDesc : undefined,
+        }).then(function (rAb) {
+          if (rAb && !rAb.ok) return finish("Tier not saved: " + rAb.message);
+          finish(rAb && rAb.changed ? rAb.message : "");
+        });
+      }
       if (!rankWant) return done(true, res.message);
       return h.saveAbilityRank(name, mainAb, rankWant).then(function (r2) {
-        if (r2 && !r2.ok) return done(true, res.message + " Rank not saved: " + r2.message);
-        done(true, r2 && r2.changed ? res.message + " " + r2.message : res.message);
+        if (r2 && !r2.ok) return finish("Rank not saved: " + r2.message);
+        finish(r2 && r2.changed ? r2.message : "");
       });
     }, function () {
       done(false, "Could not save.");

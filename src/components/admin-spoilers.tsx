@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Switch } from "@/components/ui/switch";
 import { codexEditsQuery } from "@/lib/codex-edits";
 import { resetSealRuntime } from "@/lib/spoiler-runtime";
@@ -34,6 +35,7 @@ export function AdminSpoilers() {
   const edits = useQuery(codexEditsQuery).data ?? null;
   const [draft, setDraft] = useState<SpoilerSettings>(current);
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   useEffect(() => setDraft(current), [current]);
   const groups = useMemo(() => sealOptions(edits), [edits]);
   const preview = useMemo(() => computeSeal(draft.seal, edits), [draft.seal, edits]);
@@ -122,10 +124,22 @@ export function AdminSpoilers() {
         <Button onClick={() => void save()} disabled={!dirty || saving}>
           {saving ? "Saving…" : "Save spoiler settings"}
         </Button>
-        <Button variant="ghost" onClick={() => setDraft(current)} disabled={!dirty || saving}>
+        <Button variant="ghost" onClick={() => setConfirmDiscard(true)} disabled={!dirty || saving}>
           Discard changes
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        variant="warning"
+        title="Discard spoiler setting changes?"
+        description="Unsaved edits to spoiler masks and the story seal will revert to the active settings."
+        confirmLabel="Discard changes"
+        onConfirm={() => {
+          setDraft(current);
+          setConfirmDiscard(false);
+        }}
+      />
     </div>
   );
 }
