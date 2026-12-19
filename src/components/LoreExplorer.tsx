@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { QueryClientContext } from "@tanstack/react-query";
+import { QueryClient, QueryClientContext } from "@tanstack/react-query";
 import { Bookmark, MoreVertical, Pin, Share2, Square, Trash2, Volume2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidateArchive } from "@/lib/archive-sync";
@@ -549,17 +549,14 @@ export function LoreExplorer({
           const opts = timelineQuery;
           const list = qc
             ? await qc.fetchQuery(opts)
-            : await (opts.queryFn as () => Promise<Array<Record<string, unknown>>>)();
+            : await new QueryClient().fetchQuery(opts);
           raw = (list ?? []).map((ev) => ({
             id: typeof ev["id"] === "string" ? ev["id"] : undefined,
             title: typeof ev["title"] === "string" ? ev["title"] : undefined,
             description: typeof ev["description"] === "string" ? ev["description"] : undefined,
             era: typeof ev["era"] === "string" ? ev["era"] : undefined,
             series: typeof ev["series"] === "string" ? ev["series"] : undefined,
-            year:
-              typeof ev["event_date"] === "string" || typeof ev["event_date"] === "number"
-                ? (ev["event_date"] as string | number)
-                : undefined,
+            year: typeof ev["created_at"] === "string" ? ev["created_at"] : undefined,
             category: "Chronicle",
           }));
         }

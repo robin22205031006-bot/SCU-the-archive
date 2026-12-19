@@ -287,30 +287,6 @@ export function FxLibrary({
         onOpenChange={(o) => !o && setOpen(null)}
         onSimulate={onSimulate}
       />
-      <ConfirmDialog
-        open={confirmDiscard}
-        onOpenChange={setConfirmDiscard}
-        variant="warning"
-        title="Discard unsaved chain edits?"
-        description="Your unsaved changes to ability upgrade chains will be lost."
-        confirmLabel="Discard"
-        onConfirm={() => {
-          setDraft(null);
-          setConfirmDiscard(false);
-        }}
-      />
-      <ConfirmDialog
-        open={confirmDiscard}
-        onOpenChange={setConfirmDiscard}
-        variant="warning"
-        title="Discard unsaved chain edits?"
-        description="Your unsaved changes to ability upgrade chains will be lost."
-        confirmLabel="Discard"
-        onConfirm={() => {
-          setDraft(null);
-          setConfirmDiscard(false);
-        }}
-      />
     </section>
   );
 }
@@ -324,7 +300,6 @@ export function FxChains({ onSimulate }: { onSimulate?: ((key: string) => void) 
   const [draft, setDraft] = useState<FxLineage[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [previewKey, setPreviewKey] = useState<string | null>(null);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const list = draft ?? lineages;
   const chained = new Set(list.flatMap((l) => l.steps));
@@ -538,6 +513,18 @@ export function FxChains({ onSimulate }: { onSimulate?: ((key: string) => void) 
         open={!!previewKey}
         onOpenChange={(o) => !o && setPreviewKey(null)}
         onSimulate={onSimulate}
+      />
+      <ConfirmDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        variant="warning"
+        title="Discard unsaved chain edits?"
+        description="Your unsaved changes to ability upgrade chains will be lost."
+        confirmLabel="Discard"
+        onConfirm={() => {
+          setDraft(null);
+          setConfirmDiscard(false);
+        }}
       />
     </section>
   );

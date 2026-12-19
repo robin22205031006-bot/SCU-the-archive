@@ -50,7 +50,6 @@ export function LoreChat() {
   const isManga = useIsManga();
   const { motionActive, spec } = useAppMotion();
   const [confirmReset, setConfirmReset] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   const ask = useServerFn(askLore);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");

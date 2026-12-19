@@ -78,23 +78,6 @@ export function Timeline() {
     const el = document.getElementById(`timeline-event-${id}`);
     el?.scrollIntoView({ behavior: motionActive ? "smooth" : "auto", block: "center" });
   };
-  const [highlightedId, setHighlightedId] = useState<string | null>(null);
-  const highlightTimer = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
-    },
-    [],
-  );
-
-  const jumpToEvent = (id: string) => {
-    setHighlightedId(id);
-    if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
-    highlightTimer.current = window.setTimeout(() => setHighlightedId(null), 2200);
-    const el = document.getElementById(`timeline-event-${id}`);
-    el?.scrollIntoView({ behavior: motionActive ? "smooth" : "auto", block: "center" });
-  };
 
   const seriesCounts = useMemo(() => {
     const counts = new Map<string, number>();

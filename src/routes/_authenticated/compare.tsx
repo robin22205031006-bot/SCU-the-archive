@@ -428,7 +428,6 @@ function ComparePage() {
                       className="rounded-full border border-accent/60 bg-accent/10 px-3 py-1 text-xs text-foreground"
                     >
                       {RELATIONSHIP_LABELS[rel.relationship_type] ?? rel.relationship_type}
-                      {rel.notes ? ` · ${rel.notes}` : ""}
                     </span>
                   ))}
                 </div>
@@ -518,7 +517,7 @@ function ComparePage() {
                     <Link
                       key={target.id}
                       to="/character"
-                      search={{ id: target.id }}
+                      search={{ e: target.id }}
                       className="rounded-full border border-border bg-secondary/50 px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
                     >
                       {target.name}
@@ -595,7 +594,7 @@ function Head({ e, isManga }: { e: Entity; isManga: boolean }) {
       )}
       <Link
         to="/character"
-        search={{ id: e.id }}
+        search={{ e: e.id }}
         className="group inline-flex items-center gap-1 text-base font-medium text-foreground hover:text-accent sm:text-lg"
       >
         <span className="truncate">{e.name}</span>

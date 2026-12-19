@@ -106,7 +106,6 @@ export function AdminTypography() {
   const [newFontName, setNewFontName] = useState("");
   const [newFontUrl, setNewFontUrl] = useState("");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const s = draft ?? settings;
   const set = (patch: Partial<TypographySettings>) => setDraft({ ...s, ...patch });

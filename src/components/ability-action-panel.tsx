@@ -172,7 +172,7 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
         ...f,
         title: ev.title?.trim() || f.title,
         when:
-          [ev.era, ev.event_date].filter((x) => typeof x === "string" && x.trim()).join(" · ") ||
+          [ev.era, ev.created_at].filter((x) => typeof x === "string" && x.trim()).join(" · ") ||
           f.when,
         quote: ev.description?.trim() || f.quote,
       };

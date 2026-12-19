@@ -161,7 +161,8 @@ const CastGrid = memo(function CastGrid({
           e.stats && typeof e.stats === "object" && !Array.isArray(e.stats)
             ? (e.stats as Record<string, unknown>)
             : null;
-        const g = castGroupMeta(canon?.group ?? cast?.group)?.id ?? "others";
+        const g =
+          CAST_GROUPS.find((entry) => entry.id === canon?.group)?.id ?? cast?.group ?? "others";
         const realName =
           (typeof stats?.["real_name"] === "string" && stats["real_name"].trim()) ||
           canon?.realName ||
