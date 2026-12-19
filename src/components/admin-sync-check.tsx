@@ -1,11 +1,19 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { useIsRealStaff } from "@/hooks/use-admin";
 import { supabase } from "@/integrations/supabase/client";
+import { invalidateArchive } from "@/lib/archive-sync";
+import {
+  applySyncFixes,
+  planSyncFixes,
+  type SyncFixAliasRow,
+  type SyncFixResult,
+} from "@/lib/apply-sync-fixes";
 import {
   ENTITY_SUMMARY_COLUMNS,
   unifiedEntities,
@@ -46,7 +54,7 @@ async function loadSyncInputs() {
   const [ents, tl, al, se, edits, spoiler, html] = await Promise.all([
     supabase.from("entities").select(ENTITY_SUMMARY_COLUMNS).order("name").range(0, 4999),
     supabase.from("timeline_events").select("*").order("sort_order").range(0, 4999),
-    supabase.from("entity_name_aliases").select("alias_norm").range(0, 4999),
+    supabase.from("entity_name_aliases").select("alias_norm, canonical_name").range(0, 4999),
     supabase.from("series").select("id, title, description, season_names, season_count"),
     readCodexEdits(),
     readSpoilerSettings().catch(() => null),
@@ -66,7 +74,9 @@ async function loadSyncInputs() {
     mergedEvents: mergeTimeline(events, edits, catalogue),
     edits,
     spoiler,
+    aliasRows: al.error ? [] : ((al.data ?? []) as SyncFixAliasRow[]),
     aliasNorms: al.error ? null : (al.data ?? []).map((r) => r.alias_norm),
+    seriesRows: catalogue,
     series: se.error ? null : catalogue.map((s) => ({ id: s.id, title: s.title })),
     codexOrgs: html ? parseCodexOrgs(html) : null,
     timelineError: tl.error?.message ?? null,
@@ -96,6 +106,8 @@ function readLocal(key: string): string | null {
 }
 
 export function AdminSyncCheck() {
+  const qc = useQueryClient();
+  const isStaff = useIsRealStaff();
   const q = useQuery({
     queryKey: ["admin-sync-check"],
     queryFn: loadSyncInputs,
@@ -108,6 +120,10 @@ export function AdminSyncCheck() {
   const [area, setArea] = useState<SyncArea | "all">("all");
   const [visibleOnly, setVisibleOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [applyResult, setApplyResult] = useState<SyncFixResult | null>(null);
 
   const devices = useMemo(() => {
     try {
@@ -137,6 +153,51 @@ export function AdminSyncCheck() {
       }),
     });
   }, [q.data]);
+
+  const fixPlan = useMemo(() => {
+    const d = q.data;
+    if (!d) return null;
+    return planSyncFixes({
+      entities: d.db,
+      events: d.dbEvents,
+      aliases: d.aliasRows,
+      series: d.seriesRows,
+      edits: d.edits,
+    });
+  }, [q.data]);
+
+  const runFixes = async () => {
+    if (!isStaff || applying) return;
+    setApplying(true);
+    setApplyResult(null);
+    setConfirmOpen(false);
+    setProgress("Starting…");
+    try {
+      const res = await applySyncFixes((msg) => setProgress(msg));
+      setApplyResult(res);
+      await Promise.all([
+        invalidateArchive(qc),
+        qc.invalidateQueries({ queryKey: ["timeline"] }),
+        qc.invalidateQueries({ queryKey: ["app-settings", "codex_edits"] }),
+        qc.invalidateQueries({ queryKey: ["app-settings", "codex_cards"] }),
+        qc.invalidateQueries({ queryKey: ["notes"] }),
+        qc.invalidateQueries({ queryKey: ["search-index"] }),
+      ]);
+      await q.refetch();
+      if (res.totalErrors > 0) {
+        toast.warning(
+          `Applied ${res.totalApplied} fix(es) with ${res.totalErrors} error(s). Check the summary below.`,
+        );
+      } else {
+        toast.success(`Applied ${res.totalApplied} fix(es) to the live archive.`);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not apply fixes.");
+    } finally {
+      setApplying(false);
+      setProgress("");
+    }
+  };
 
   const filtered = useMemo(() => {
     if (!report) return [];
@@ -235,6 +296,138 @@ export function AdminSyncCheck() {
       </div>
       {q.data?.timelineError && (
         <p className="text-destructive">Timeline could not be read: {q.data.timelineError}</p>
+      )}
+
+      {isStaff && fixPlan && (
+        <div className="rounded-xl border border-primary/40 bg-muted/30 p-4 grid gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="grid gap-1 max-w-prose">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-base">
+                  Apply pending 0019 &amp; 0022 fixes directly
+                </span>
+                <Badge variant={fixPlan.totalActions > 0 ? "secondary" : "default"}>
+                  {fixPlan.totalActions > 0
+                    ? `${fixPlan.totalActions} pending action${fixPlan.totalActions === 1 ? "" : "s"}`
+                    : "All caught up"}
+                </Badge>
+              </div>
+              <p className="text-muted-foreground">
+                Runs the same idempotent, lock-safe fixes as migrations 0019 and 0022 through
+                your signed-in staff session (no Lovable credits or SQL editor required).
+              </p>
+            </div>
+            {fixPlan.totalActions > 0 && !confirmOpen && (
+              <Button
+                size="sm"
+                onClick={() => setConfirmOpen(true)}
+                disabled={applying || q.isFetching}
+              >
+                {applying ? "Applying…" : "Review & apply fixes"}
+              </Button>
+            )}
+          </div>
+
+          <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3 text-xs text-muted-foreground">
+            <span>
+              Forgotten Ones:{" "}
+              <strong className="text-foreground">
+                {fixPlan.deleteForgottenAlias || fixPlan.insertForgottenOrg
+                  ? [
+                      fixPlan.deleteForgottenAlias ? "remove blocking alias" : "",
+                      fixPlan.insertForgottenOrg ? "create org" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" + ")
+                  : "done"}
+              </strong>
+            </span>
+            <span>
+              Duplicate merges/renames:{" "}
+              <strong className="text-foreground">
+                {fixPlan.merges.filter((m) => m.action !== "skip-locked").length}
+              </strong>
+            </span>
+            <span>
+              Ruled locked fields:{" "}
+              <strong className="text-foreground">{fixPlan.fieldUpdates.length}</strong>
+            </span>
+            <span>
+              Locked ability reorders:{" "}
+              <strong className="text-foreground">{fixPlan.abilityUpdates.length}</strong>
+            </span>
+            <span>
+              Missing story dossiers:{" "}
+              <strong className="text-foreground">{fixPlan.dossiers.length}</strong>
+            </span>
+            <span>
+              &quot;Robin&quot; / &quot;Shadow Robin&quot; renames:{" "}
+              <strong className="text-foreground">
+                {fixPlan.eventRenames.length + fixPlan.evSerKeyRenames.length}
+              </strong>
+            </span>
+            <span>
+              Archive events folded:{" "}
+              <strong className="text-foreground">
+                {fixPlan.chronicleFolds.length + fixPlan.archiveRepeatFolds.length}
+              </strong>
+            </span>
+            <span>
+              Season-label placements:{" "}
+              <strong className="text-foreground">{fixPlan.placements.length}</strong>
+            </span>
+          </div>
+
+          {confirmOpen && (
+            <div className="rounded-lg border border-border/80 bg-background p-3 grid gap-2">
+              <p className="font-medium">
+                This will run {fixPlan.totalActions} change
+                {fixPlan.totalActions === 1 ? "" : "s"} directly on your live archive database.
+                Unrelated cards, locked fields not on the 0022 ruling list, and existing story
+                dossiers are left untouched.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => void runFixes()} disabled={applying}>
+                  Apply {fixPlan.totalActions} fix
+                  {fixPlan.totalActions === 1 ? "" : "es"} to live database
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirmOpen(false)}
+                  disabled={applying}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {applying && progress && (
+            <p className="text-xs font-medium text-foreground">{progress}</p>
+          )}
+
+          {applyResult && (
+            <div className="rounded-lg border border-border/80 bg-background p-3 grid gap-2 text-xs">
+              <div className="font-medium">
+                Finished: {applyResult.totalApplied} applied
+                {applyResult.totalErrors > 0 ? `, ${applyResult.totalErrors} error(s)` : ""}.
+              </div>
+              <ul className="grid gap-1 text-muted-foreground">
+                {applyResult.steps.map((s) => (
+                  <li key={s.key}>
+                    <span className={s.errors.length ? "text-destructive" : "text-foreground"}>
+                      {s.errors.length ? "✗" : "✓"}
+                    </span>{" "}
+                    {s.label}: {s.applied} applied
+                    {s.skipped ? `, ${s.skipped} skipped` : ""}
+                    {s.errors.length ? ` — ${s.errors.slice(0, 3).join("; ")}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       )}
 
       <section className="grid gap-3">

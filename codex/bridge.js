@@ -2995,111 +2995,281 @@ try {
       var f = window.__codexFeed || null;
       return (f && Array.isArray(f.abilities)) ? f.abilities : [];
     }
+    var lastCountsSig = "";
+    var lastGridHTML = "";
+    var isMounting = false;
+    var tierQuery = "";
+    function isOwnNode(node) {
+      return !!(node && node.nodeType === 1 && (node.id === "cxTierBar" || node.id === "cxTierGrid"));
+    }
+    function syncHints() {
+      var listEl = document.getElementById("cxTierList");
+      var rowEl = document.getElementById("cxTierRow");
+      if (!listEl || !rowEl) return;
+      var max = listEl.scrollWidth - listEl.clientWidth;
+      var hasLeft = listEl.scrollLeft > 4;
+      var hasRight = max > 4 && listEl.scrollLeft < max - 4;
+      rowEl.classList.toggle("has-left", hasLeft);
+      rowEl.classList.toggle("has-right", hasRight);
+      var lBtn = rowEl.querySelector(".cx-tbar-hint.l");
+      var rBtn = rowEl.querySelector(".cx-tbar-hint.r");
+      if (lBtn) lBtn.disabled = !hasLeft;
+      if (rBtn) rBtn.disabled = !hasRight;
+    }
+    function applyTierFilterInPlace() {
+      var listEl = document.getElementById("cxTierList");
+      if (!listEl) return;
+      var q = tierQuery.trim().toLowerCase();
+      var shown = 0;
+      var chips = listEl.querySelectorAll(".cx-tchip");
+      for (var i = 0; i < chips.length; i++) {
+        var chip = chips[i];
+        var t = chip.getAttribute("data-cxtier") || "";
+        var label = t === "All" ? "codex view all" : t.toLowerCase();
+        var match = !q || label.indexOf(q) !== -1;
+        chip.hidden = !match;
+        if (match) shown++;
+        chip.setAttribute("aria-selected", activeTier === t ? "true" : "false");
+      }
+      var emptyEl = document.getElementById("cxTierEmpty");
+      if (emptyEl) emptyEl.hidden = shown > 0;
+      var sel = document.getElementById("cxTierSelect");
+      if (sel && sel.value !== activeTier) sel.value = activeTier;
+      var clr = document.getElementById("cxTierClear");
+      if (clr) clr.hidden = !tierQuery;
+      requestAnimationFrame(syncHints);
+    }
     function mount() {
-      var view = document.getElementById("view");
-      if (!view) return;
-      var onTrees = typeof tab !== "undefined" && tab === "trees";
-      var oldBar = document.getElementById("cxTierBar");
-      var oldGrid = document.getElementById("cxTierGrid");
-      if (!onTrees) {
-        if (oldBar) oldBar.remove();
-        if (oldGrid) oldGrid.remove();
-        view.classList.remove("cx-tier-filtering");
-        return;
-      }
-      var list = listAbilities();
-      if (!list.length) return;
-      var counts = { All: list.length };
-      list.forEach(function (a) {
-        if (a && a.tier) counts[a.tier] = (counts[a.tier] || 0) + 1;
-      });
-      var barHTML =
-        '<div class="cx-tbar" id="cxTierBar" role="tablist" aria-label="Ability rarity tiers">' +
-        TIERS.map(function (t) {
-          var c = counts[t] || 0;
-          if (t !== "All" && !c) return "";
-          var col = TCOL[t] || "var(--c1)";
-          var on = activeTier === t;
-          return (
-            '<button type="button" role="tab" class="cx-tchip" data-cxtier="' +
-            t +
-            '" aria-selected="' +
-            on +
-            '" style="--tc:' +
-            col +
-            '">' +
-            (t === "All" ? "Codex View (All)" : esc(t)) +
-            ' <small>' +
-            c +
-            "</small></button>"
-          );
-        }).join("") +
-        "</div>";
-      if (!oldBar) view.insertAdjacentHTML("afterbegin", barHTML);
-      else oldBar.outerHTML = barHTML;
-      var host = window.__codexHost || null;
-      var canAdmin = !!(host && host.admin && host.saveAbilityMeta);
-      if (activeTier === "All") {
-        view.classList.remove("cx-tier-filtering");
-        if (oldGrid) oldGrid.remove();
-        return;
-      }
-      view.classList.add("cx-tier-filtering");
-      var filtered = list
-        .filter(function (a) {
-          return a && a.tier === activeTier;
-        })
-        .sort(function (a, b) {
-          return String(a.name).localeCompare(String(b.name));
+      if (isMounting) return;
+      isMounting = true;
+      try {
+        var view = document.getElementById("view");
+        if (!view) return;
+        var onTrees = typeof tab !== "undefined" && tab === "trees";
+        var oldBar = document.getElementById("cxTierBar");
+        var oldGrid = document.getElementById("cxTierGrid");
+        if (!onTrees) {
+          if (oldBar) oldBar.remove();
+          if (oldGrid) oldGrid.remove();
+          lastCountsSig = "";
+          lastGridHTML = "";
+          view.classList.remove("cx-tier-filtering");
+          return;
+        }
+        var list = listAbilities();
+        if (!list.length) return;
+        var counts = { All: list.length };
+        list.forEach(function (a) {
+          if (a && a.tier) counts[a.tier] = (counts[a.tier] || 0) + 1;
         });
-      var gridHTML =
-        '<div class="cx-tgrid" id="cxTierGrid" data-tier="' +
-        esc(activeTier) +
-        '">' +
-        filtered
-          .map(function (a) {
-            var col = a.color || TCOL[a.tier] || "#94a3b8";
-            var ck = findCodexKey(a.name);
-            var h = Array.isArray(a.holders) && a.holders.length ? a.holders.slice(0, 4).join(", ") : "";
-            return (
-              '<article class="cx-tcard" style="--tc:' +
-              esc(col) +
-              '"' +
-              (ck ? ' data-cxtk="' + esc(ck) + '" role="button" tabindex="0"' : "") +
-              ">" +
-              '<div class="cx-tcard-h"><b>' +
-              esc(a.name) +
-              '</b><span class="cx-atier" style="--tc:' +
-              esc(col) +
-              '">' +
-              esc(a.tier) +
-              "</span>" +
-              (a.group ? '<span class="cx-agroup">' + esc(a.group) + "</span>" : "") +
-              (canAdmin && ck
-                ? '<button type="button" class="cx-tedit" data-cxte="' +
-                  esc(ck) +
-                  '" aria-label="Edit ' +
-                  esc(a.name) +
-                  '">Edit</button>'
-                : "") +
-              "</div>" +
-              (a.desc ? '<p class="cx-tcard-d">' + esc(a.desc) + "</p>" : "") +
-              (h ? '<small class="cx-tcard-w">' + esc(h) + "</small>" : "") +
-              "</article>"
-            );
+        var availTiers = TIERS.filter(function (t) {
+          return t === "All" || (counts[t] || 0) > 0;
+        });
+        var countsSig = availTiers.map(function (t) { return t + ":" + (counts[t] || 0); }).join("|");
+        if (!oldBar || countsSig !== lastCountsSig) {
+          var prevList = document.getElementById("cxTierList");
+          var prevScroll = prevList ? prevList.scrollLeft : 0;
+          var chipsHTML = availTiers
+            .map(function (t) {
+              var c = counts[t] || 0;
+              var col = TCOL[t] || "var(--c1)";
+              var on = activeTier === t;
+              return (
+                '<button type="button" role="tab" class="cx-tchip" data-cxtier="' +
+                t +
+                '" aria-selected="' +
+                on +
+                '" style="--tc:' +
+                col +
+                '">' +
+                (t === "All" ? "Codex View (All)" : esc(t)) +
+                " <small>" +
+                c +
+                "</small></button>"
+              );
+            })
+            .join("");
+          var optsHTML = availTiers
+            .map(function (t) {
+              var c = counts[t] || 0;
+              return (
+                '<option value="' +
+                t +
+                '"' +
+                (activeTier === t ? " selected" : "") +
+                ">" +
+                (t === "All" ? "All tiers" : esc(t)) +
+                " (" +
+                c +
+                ")</option>"
+              );
+            })
+            .join("");
+          var barHTML =
+            '<div class="cx-tbar-wrap" id="cxTierBar">' +
+            '<div class="cx-tbar-tools">' +
+            '<div class="cx-tbar-search">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+            '<input type="search" id="cxTierSearch" value="' +
+            esc(tierQuery) +
+            '" placeholder="Find tier (Mythic, Rare…)" aria-label="Filter ability tiers" autocomplete="off">' +
+            '<button type="button" id="cxTierClear" class="cx-tbar-clr" aria-label="Clear tier filter"' +
+            (tierQuery ? "" : " hidden") +
+            ">&times;</button>" +
+            "</div>" +
+            '<label class="cx-tbar-selwrap">' +
+            '<select id="cxTierSelect" class="cx-tbar-sel" aria-label="Jump to ability tier">' +
+            optsHTML +
+            "</select>" +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+            "</label>" +
+            "</div>" +
+            '<div class="cx-tbar-row" id="cxTierRow">' +
+            '<button type="button" class="cx-tbar-hint l" data-cxtscroll="-1" aria-label="Scroll tiers left" disabled>' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>' +
+            "</button>" +
+            '<div class="cx-tbar" id="cxTierList" role="tablist" aria-label="Ability rarity tiers">' +
+            chipsHTML +
+            '<span class="cx-tbar-empty" id="cxTierEmpty" hidden>No matching tier</span>' +
+            "</div>" +
+            '<button type="button" class="cx-tbar-hint r" data-cxtscroll="1" aria-label="Scroll tiers right">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' +
+            "</button>" +
+            "</div>" +
+            "</div>";
+          if (!oldBar) view.insertAdjacentHTML("afterbegin", barHTML);
+          else oldBar.outerHTML = barHTML;
+          lastCountsSig = countsSig;
+          var nextList = document.getElementById("cxTierList");
+          if (nextList) {
+            if (prevScroll) nextList.scrollLeft = prevScroll;
+            nextList.addEventListener("scroll", syncHints, { passive: true });
+          }
+          applyTierFilterInPlace();
+        } else {
+          applyTierFilterInPlace();
+        }
+        var host = window.__codexHost || null;
+        var canAdmin = !!(host && host.admin && host.saveAbilityMeta);
+        if (activeTier === "All") {
+          view.classList.remove("cx-tier-filtering");
+          if (oldGrid) oldGrid.remove();
+          lastGridHTML = "";
+          return;
+        }
+        view.classList.add("cx-tier-filtering");
+        var filtered = list
+          .filter(function (a) {
+            return a && a.tier === activeTier;
           })
-          .join("") +
-        "</div>";
-      var barNow = document.getElementById("cxTierBar");
-      if (oldGrid) oldGrid.outerHTML = gridHTML;
-      else if (barNow) barNow.insertAdjacentHTML("afterend", gridHTML);
+          .sort(function (a, b) {
+            return String(a.name).localeCompare(String(b.name));
+          });
+        var gridHTML =
+          '<div class="cx-tgrid" id="cxTierGrid" data-tier="' +
+          esc(activeTier) +
+          '">' +
+          filtered
+            .map(function (a) {
+              var col = a.color || TCOL[a.tier] || "#94a3b8";
+              var ck = findCodexKey(a.name);
+              var h = Array.isArray(a.holders) && a.holders.length ? a.holders.slice(0, 4).join(", ") : "";
+              return (
+                '<article class="cx-tcard" style="--tc:' +
+                esc(col) +
+                '"' +
+                (ck ? ' data-cxtk="' + esc(ck) + '" role="button" tabindex="0"' : "") +
+                ">" +
+                '<div class="cx-tcard-h"><b>' +
+                esc(a.name) +
+                '</b><span class="cx-atier" style="--tc:' +
+                esc(col) +
+                '">' +
+                esc(a.tier) +
+                "</span>" +
+                (a.group ? '<span class="cx-agroup">' + esc(a.group) + "</span>" : "") +
+                (canAdmin && ck
+                  ? '<button type="button" class="cx-tedit" data-cxte="' +
+                    esc(ck) +
+                    '" aria-label="Edit ' +
+                    esc(a.name) +
+                    '">Edit</button>'
+                  : "") +
+                "</div>" +
+                (a.desc ? '<p class="cx-tcard-d">' + esc(a.desc) + "</p>" : "") +
+                (h ? '<small class="cx-tcard-w">' + esc(h) + "</small>" : "") +
+                "</article>"
+              );
+            })
+            .join("") +
+          "</div>";
+        var barNow = document.getElementById("cxTierBar");
+        if (!oldGrid) {
+          if (barNow) barNow.insertAdjacentHTML("afterend", gridHTML);
+          lastGridHTML = gridHTML;
+        } else if (gridHTML !== lastGridHTML) {
+          oldGrid.outerHTML = gridHTML;
+          lastGridHTML = gridHTML;
+        }
+      } finally {
+        isMounting = false;
+      }
+    }
+    function selectTier(nextTier) {
+      activeTier = nextTier || "All";
+      mount();
+      var activeChip = document.querySelector('#cxTierList [data-cxtier="' + activeTier + '"]');
+      if (activeChip && !activeChip.hidden && activeChip.scrollIntoView) {
+        activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+      requestAnimationFrame(syncHints);
     }
     window.__codexTierBarRefresh = mount;
+    window.addEventListener("resize", syncHints, { passive: true });
+    document.addEventListener("input", function (e) {
+      if (e.target && e.target.id === "cxTierSearch") {
+        tierQuery = e.target.value || "";
+        applyTierFilterInPlace();
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.target && e.target.id === "cxTierSearch" && e.key === "Enter") {
+        var first = document.querySelector("#cxTierList .cx-tchip:not([hidden])");
+        if (first) {
+          e.preventDefault();
+          selectTier(first.getAttribute("data-cxtier") || "All");
+        }
+      }
+    });
+    document.addEventListener("change", function (e) {
+      if (e.target && e.target.id === "cxTierSelect") {
+        selectTier(e.target.value || "All");
+      }
+    });
     document.addEventListener("click", function (e) {
+      var sc = e.target && e.target.closest ? e.target.closest("[data-cxtscroll]") : null;
+      if (sc) {
+        var listEl = document.getElementById("cxTierList");
+        if (listEl) {
+          var dir = Number(sc.getAttribute("data-cxtscroll")) || 1;
+          var step = Math.max(160, Math.round(listEl.clientWidth * 0.65));
+          listEl.scrollBy({ left: dir * step, behavior: "smooth" });
+        }
+        return;
+      }
+      if (e.target && e.target.closest && e.target.closest("#cxTierClear")) {
+        tierQuery = "";
+        var inp = document.getElementById("cxTierSearch");
+        if (inp) {
+          inp.value = "";
+          inp.focus();
+        }
+        applyTierFilterInPlace();
+        return;
+      }
       var tb = e.target && e.target.closest ? e.target.closest("[data-cxtier]") : null;
       if (tb) {
-        activeTier = tb.getAttribute("data-cxtier") || "All";
-        mount();
+        selectTier(tb.getAttribute("data-cxtier") || "All");
         return;
       }
       var ed = e.target && e.target.closest ? e.target.closest("[data-cxte]") : null;
@@ -3119,10 +3289,15 @@ try {
     if (viewEl) {
       var queued = false;
       new MutationObserver(function (recs) {
-        if (queued) return;
+        if (isMounting || queued) return;
         var own = recs.every(function (r) {
-          var t = r.target && r.target.nodeType === 1 ? r.target : r.target && r.target.parentElement;
-          return t && t.closest && t.closest("#cxTierBar,#cxTierGrid");
+          for (var i = 0; i < r.addedNodes.length; i++) {
+            if (!isOwnNode(r.addedNodes[i])) return false;
+          }
+          for (var j = 0; j < r.removedNodes.length; j++) {
+            if (!isOwnNode(r.removedNodes[j])) return false;
+          }
+          return true;
         });
         if (own) return;
         queued = true;
