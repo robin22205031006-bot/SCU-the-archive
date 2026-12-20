@@ -1269,6 +1269,18 @@
     return null;
   }
   function statusHTML(n) {
+    if (typeof window.__codexShieldPreset === "function" && window.__codexShieldPreset() !== "full") {
+      var stNow = window.__codexApi && typeof window.__codexApi.stAt === "function" ? window.__codexApi.stAt(n) : "alive";
+      if (stNow === "unseen") return "";
+      var label = stNow === "dead" ? "Dead" : stNow === "returned" ? "Returned" : "Alive";
+      return (
+        '<section class="sec cxst" aria-label="Status history"><div class="cxst-h"><h4>Status</h4><span class="cxst-now tone-' +
+        toneOf(label) +
+        '"><i></i>' +
+        escH(label) +
+        ' at this shield point</span></div><p class="note">Full status history is hidden while your local spoiler shield is active.</p></section>'
+      );
+    }
     var tl = statusFor(n);
     if (!tl || !tl.steps || !tl.steps.length) return "";
     var changes = tl.steps.filter(function (x) {
@@ -3315,12 +3327,13 @@ try {
   })();
 } catch (e) {}
 
-/* ---------- Start Here guide, local reader spoiler shield & Core Chronicle toggle ---------- */
+/* ---------- Start Here guide, local reader spoiler shield, Core Chronicle toggle, lightweight mode & mobile Search ---------- */
 try {
   (function () {
     var SHIELD_KEY = "scu-reader-shield-v1";
     var OPEN_KEY = "scu-start-here-open-v1";
     var EXTRAS_KEY = "scu-chron-archive-extras-v1";
+    var LIGHT_KEY = "scu-lightweight-v1";
     var SHIELD_OPTS = [
       ["full", "Full story (no shield)", "Full story"],
       ["pre-sentinels", "Before Sentinels (prequel eras)", "Before S1"],
@@ -3332,6 +3345,9 @@ try {
       ["redline", "Through Redline (before Between Worlds)", "Up to Redline"],
     ];
 
+    function api() {
+      return window.__codexApi || null;
+    }
     function lsGet(k) {
       try {
         return localStorage.getItem(k);
@@ -3363,6 +3379,30 @@ try {
     function showExtras() {
       return lsGet(EXTRAS_KEY) === "1";
     }
+    function isLight() {
+      return lsGet(LIGHT_KEY) === "1";
+    }
+    function applyLight(on) {
+      document.documentElement.dataset.lightweight = on ? "on" : "off";
+      if (typeof window.__codexSyncLightweight === "function") {
+        window.__codexSyncLightweight();
+      }
+    }
+    applyLight(isLight());
+
+    function enhanceSearchButton() {
+      var b = document.getElementById("bSearch");
+      if (!b || b.classList.contains("cx-search-btn")) return;
+      b.classList.add("cx-search-btn");
+      b.setAttribute("aria-label", "Search Codex");
+      b.setAttribute("title", "Search");
+      var lbl = document.createElement("span");
+      lbl.className = "cx-search-lbl";
+      lbl.textContent = "Search";
+      b.appendChild(lbl);
+    }
+    enhanceSearchButton();
+
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
         return c === "&"
@@ -3376,30 +3416,12 @@ try {
                 : "&#39;";
       });
     }
-    function cutoffIndex(preset) {
-      if (preset === "full" || typeof EV === "undefined" || !Array.isArray(EV)) return Infinity;
-      function lastInEra(eraId) {
-        for (var i = EV.length - 1; i >= 0; i--) {
-          if (EV[i] && EV[i].e === eraId) return i;
-        }
-        return -1;
+    function cutoffIndex(preset, evList) {
+      if (typeof window.__codexShieldCut === "function") {
+        return window.__codexShieldCut(evList);
       }
-      if (preset === "pre-sentinels") {
-        var p = lastInEra("modern");
-        return p >= 0 ? p : lastInEra("c20");
-      }
-      if (preset === "redline") {
-        var r = lastInEra("redline");
-        return r >= 0 ? r : lastInEra("sentinels");
-      }
-      var num = Number(preset.slice(1));
-      var re = new RegExp("\\b(?:S" + num + "|Season\\s*" + num + ")\\b", "i");
-      for (var j = EV.length - 1; j >= 0; j--) {
-        var ev = EV[j];
-        if (!ev || ev.e !== "sentinels") continue;
-        if (re.test((ev.y || "") + " " + (ev.t || ""))) return j;
-      }
-      return preset === "s5" ? lastInEra("sentinels") : lastInEra("modern");
+      if (preset === "full" || !Array.isArray(evList)) return Infinity;
+      return Infinity;
     }
     function isOwn(n) {
       if (!n || n.nodeType !== 1) return false;
@@ -3407,20 +3429,87 @@ try {
         n.id === "cxStartHere" ||
         n.id === "cxChronToggle" ||
         n.id === "cxShieldNote" ||
-        (n.closest && n.closest("#cxStartHere,#cxChronToggle,#cxShieldNote"))
+        n.id === "cxCastShieldNote" ||
+        (n.closest && n.closest("#cxStartHere,#cxChronToggle,#cxShieldNote,#cxCastShieldNote"))
       );
     }
-    function isChronTab() {
-      return typeof tab !== "undefined" && tab === "chron";
+    function curTab() {
+      var a = api();
+      if (a && typeof a.getTab === "function") return a.getTab();
+      return typeof tab !== "undefined" ? tab : "";
     }
     function switchTab(t) {
       var btn = document.querySelector('#navbar button[data-tab="' + t + '"]');
       if (btn) btn.click();
     }
+    function rerenderCodex() {
+      var a = api();
+      if (a && typeof a.render === "function") {
+        a.render();
+      } else if (typeof render === "function") {
+        render();
+      }
+    }
 
     var isPainting = false;
+    function applyCastShield() {
+      var view = document.getElementById("view");
+      if (!view) return;
+      var oldCastNote = document.getElementById("cxCastShieldNote");
+      if (curTab() !== "cast") {
+        if (oldCastNote) oldCastNote.remove();
+        return;
+      }
+      var preset = getPreset();
+      var activeOpt = optFor(preset);
+      var a = api();
+      var stFn = a && typeof a.stAt === "function" ? a.stAt : null;
+      var cards = view.querySelectorAll(".cgrid2 [data-xchar], .cxv-list [data-xchar]");
+      var hidden = 0;
+      for (var i = 0; i < cards.length; i++) {
+        var el = cards[i];
+        var nm = el.getAttribute("data-xchar") || "";
+        var unseen =
+          preset !== "full" &&
+          (el.classList.contains("sealed") || (stFn && nm && stFn(nm) === "unseen"));
+        el.style.display = unseen ? "none" : "";
+        if (unseen) hidden++;
+      }
+      if (preset !== "full" && hidden > 0) {
+        var html =
+          '<div id="cxCastShieldNote" class="cx-shnote" role="status">Hiding <b>' +
+          hidden +
+          "</b> unintroduced character" +
+          (hidden === 1 ? "" : "s") +
+          " and rewinding later deaths for your <b>" +
+          esc(activeOpt[2]) +
+          '</b> shield. <button type="button" data-cxshclear="1">Show all</button></div>';
+        var grid = view.querySelector(".cgrid2, .cxv-list");
+        if (grid) {
+          if (oldCastNote) {
+            var tmp = document.createElement("div");
+            tmp.innerHTML = html;
+            if (oldCastNote.innerHTML !== tmp.firstChild.innerHTML) oldCastNote.outerHTML = html;
+          } else {
+            grid.insertAdjacentHTML("beforebegin", html);
+          }
+        }
+      } else if (oldCastNote) {
+        oldCastNote.remove();
+      }
+    }
+
     function applyChronState() {
-      if (!isChronTab() || typeof ERAS === "undefined" || typeof EV === "undefined") return;
+      var a = api();
+      var ERAS_L = a && Array.isArray(a.ERAS) ? a.ERAS : typeof ERAS !== "undefined" ? ERAS : null;
+      var EV_L = a && Array.isArray(a.EV) ? a.EV : typeof EV !== "undefined" ? EV : null;
+      if (curTab() !== "chron" || !ERAS_L || !EV_L) {
+        var staleBar = document.getElementById("cxChronToggle");
+        var staleNote = document.getElementById("cxShieldNote");
+        if (staleBar) staleBar.remove();
+        if (staleNote) staleNote.remove();
+        return;
+      }
       var view = document.getElementById("view");
       if (!view) return;
       var extras = showExtras();
@@ -3428,38 +3517,34 @@ try {
       var activeOpt = optFor(preset);
       var archIdx = -1;
       var archCount = 0;
-      for (var i = 0; i < ERAS.length; i++) {
-        if (ERAS[i] && ERAS[i].id === "archive") archIdx = i;
+      for (var i = 0; i < ERAS_L.length; i++) {
+        if (ERAS_L[i] && ERAS_L[i].id === "archive") archIdx = i;
       }
-      for (var j = 0; j < EV.length; j++) {
-        if (EV[j] && EV[j].e === "archive") archCount++;
+      for (var j = 0; j < EV_L.length; j++) {
+        if (EV_L[j] && EV_L[j].e === "archive") archCount++;
       }
 
       // Redirect away from the "From the archive" era when Core Chronicle is active.
-      if (!extras && archIdx >= 0 && typeof S !== "undefined" && S.ce === archIdx) {
+      if (!extras && archIdx >= 0 && a && typeof a.getCe === "function" && a.getCe() === archIdx) {
         var sentIdx = -1;
-        for (var k = 0; k < ERAS.length; k++) {
-          if (ERAS[k] && ERAS[k].id === "sentinels") sentIdx = k;
+        for (var k = 0; k < ERAS_L.length; k++) {
+          if (ERAS_L[k] && ERAS_L[k].id === "sentinels") sentIdx = k;
         }
-        S.ce = sentIdx >= 0 ? sentIdx : 0;
-        if (typeof render === "function") {
-          render.keep = false;
-          render();
-          return;
-        }
+        a.setCe(sentIdx >= 0 ? sentIdx : 0);
+        rerenderCodex();
+        return;
       }
 
       // Hide/show the "From the archive" orb in the Chronicle era strip.
-      var orbs = view.querySelectorAll(".orbs button, .orbs .orb, [data-xorb]");
       if (archIdx >= 0) {
-        var eraBtns = view.querySelectorAll('.orbs > button');
-        if (eraBtns.length === ERAS.length) {
+        var eraBtns = view.querySelectorAll(".orbs > button");
+        if (eraBtns.length === ERAS_L.length) {
           eraBtns[archIdx].style.display = extras ? "" : "none";
         }
       }
 
       // Render Core Chronicle vs + Archive extras toggle.
-      var coreCount = EV.length - archCount;
+      var coreCount = EV_L.length - archCount;
       var oldBar = document.getElementById("cxChronToggle");
       if (archCount > 0) {
         var barHtml =
@@ -3492,12 +3577,12 @@ try {
       }
 
       // Apply local reader spoiler shield to Chronicle event rows.
-      var cutoff = cutoffIndex(preset);
+      var cutoff = cutoffIndex(preset, EV_L);
       var hidden = 0;
       var rows = view.querySelectorAll("#tree [data-xev]");
       for (var r = 0; r < rows.length; r++) {
         var idx = Number(rows[r].getAttribute("data-xev"));
-        var evObj = EV[idx];
+        var evObj = EV_L[idx];
         var sealed =
           preset !== "full" &&
           evObj &&
@@ -3520,8 +3605,13 @@ try {
           '</b> shield. <button type="button" data-cxshclear="1">Show all</button></div>';
         var tree = document.getElementById("tree");
         if (tree) {
-          if (oldNote) oldNote.outerHTML = noteHtml;
-          else tree.insertAdjacentHTML("beforebegin", noteHtml);
+          if (oldNote) {
+            var tmp2 = document.createElement("div");
+            tmp2.innerHTML = noteHtml;
+            if (oldNote.innerHTML !== tmp2.firstChild.innerHTML) oldNote.outerHTML = noteHtml;
+          } else {
+            tree.insertAdjacentHTML("beforebegin", noteHtml);
+          }
         }
       } else if (oldNote) {
         oldNote.remove();
@@ -3534,9 +3624,11 @@ try {
       if (!view) return;
       isPainting = true;
       try {
+        enhanceSearchButton();
         var open = isGuideOpen();
         var preset = getPreset();
         var activeOpt = optFor(preset);
+        var light = isLight();
         var html = "";
         if (!open) {
           html =
@@ -3547,6 +3639,13 @@ try {
                 esc(activeOpt[2]) +
                 "</button>"
               : "") +
+            '<button type="button" class="cx-sh-pill' +
+            (light ? " lite" : "") +
+            '" data-cxlight="1" aria-pressed="' +
+            light +
+            '">' +
+            (light ? "Battery saver: On" : "Battery saver") +
+            "</button>" +
             "</div>";
         } else {
           var opts = SHIELD_OPTS.map(function (o) {
@@ -3569,10 +3668,17 @@ try {
             '<select id="cxShieldSel" aria-label="My local spoiler shield">' +
             opts +
             "</select></label>" +
-            '<small class="cx-sh-note">Saved on this device only · never changes staff masks</small>' +
+            '<small class="cx-sh-note">Hides unintroduced cast &amp; rewinds future deaths on this device only · never changes staff masks</small>' +
             '<div class="cx-sh-links">' +
             '<button type="button" data-cxgo="chron">Core Chronicle</button>' +
             '<button type="button" data-cxgo="cast">Core Cast</button>' +
+            '<button type="button" class="cx-sh-lite' +
+            (light ? " on" : "") +
+            '" data-cxlight="1" aria-pressed="' +
+            light +
+            '">' +
+            (light ? "Battery saver: On" : "Battery saver: Off") +
+            "</button>" +
             "</div></section>";
         }
         var existing = document.getElementById("cxStartHere");
@@ -3587,6 +3693,7 @@ try {
           }
         }
         applyChronState();
+        applyCastShield();
       } finally {
         isPainting = false;
       }
@@ -3595,6 +3702,7 @@ try {
     document.addEventListener("change", function (e) {
       if (e.target && e.target.id === "cxShieldSel") {
         lsSet(SHIELD_KEY, e.target.value || "full");
+        rerenderCodex();
         paint();
       }
     });
@@ -3613,6 +3721,14 @@ try {
       }
       if (t.closest("[data-cxshclear]")) {
         lsSet(SHIELD_KEY, "full");
+        rerenderCodex();
+        paint();
+        return;
+      }
+      if (t.closest("[data-cxlight]")) {
+        var next = !isLight();
+        lsSet(LIGHT_KEY, next ? "1" : "0");
+        applyLight(next);
         paint();
         return;
       }
@@ -3628,7 +3744,17 @@ try {
       }
     });
     window.addEventListener("storage", function (e) {
-      if (e.key === SHIELD_KEY || e.key === OPEN_KEY || e.key === EXTRAS_KEY) paint();
+      if (e.key === LIGHT_KEY) {
+        applyLight(isLight());
+        paint();
+        return;
+      }
+      if (e.key === SHIELD_KEY) {
+        rerenderCodex();
+        paint();
+        return;
+      }
+      if (e.key === OPEN_KEY || e.key === EXTRAS_KEY) paint();
     });
 
     var viewEl = document.getElementById("view");

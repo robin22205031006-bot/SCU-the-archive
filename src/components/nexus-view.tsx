@@ -17,6 +17,14 @@ import {
 import { readDossier, resolveDossierMeta } from "@/lib/nexus-season";
 import { readStoryDossier } from "@/lib/story-dossier";
 import { codexEditsQuery } from "@/lib/codex-edits";
+import {
+  getMainAbilityForCharacter,
+  orderWithMainAbility,
+  resolveMainAbilityKey,
+  useCodexCards,
+} from "@/lib/codex-cards";
+import { abilityDef } from "@/lib/abilities";
+import { NexusAbilitySymbol } from "@/components/nexus-ability-symbol";
 import { computeReaderSeal, useReaderShield } from "@/lib/reader-shield";
 import { applySealToCharacters } from "@/lib/spoiler-settings";
 import { StartHereGuide } from "@/components/start-here-guide";
@@ -899,6 +907,15 @@ const DossierPanel = memo(function DossierPanel({
 }) {
   const { data: full } = useQuery(entityByIdQuery(summary.id));
   const e = full ?? summary;
+  const codexCards = useCodexCards();
+  const mainAbility =
+    e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
+  const orderedAbilities = useMemo(
+    () => orderWithMainAbility(e.abilities ?? [], mainAbility),
+    [e.abilities, mainAbility],
+  );
+  const mainIconKey =
+    e.kind === "character" ? resolveMainAbilityKey(codexCards, e, orderedAbilities) : null;
   const meta = resolveDossierMeta(e, seriesId || null, seasonNumber);
   const emblemRoles = useMemo(
     () =>
@@ -976,6 +993,10 @@ const DossierPanel = memo(function DossierPanel({
                     transition={{ duration: 0.45, ease: EASE }}
                     className="h-full w-full object-cover"
                   />
+                ) : mainIconKey ? (
+                  <div className="grid h-full w-full place-items-center">
+                    <NexusAbilitySymbol name={mainIconKey} className="h-20 w-20" />
+                  </div>
                 ) : (
                   <div className="grid h-full w-full place-items-center">
                     <span className="font-display text-6xl" style={{ color }}>
@@ -1023,13 +1044,31 @@ const DossierPanel = memo(function DossierPanel({
             ))}
         </motion.dl>
 
-        {(e.abilities?.length ?? 0) > 0 && (
+        {!masked && mainIconKey && (
+          <motion.div
+            variants={item}
+            data-spoiler="char"
+            className="mt-4 flex items-center gap-2.5 rounded-xl border border-nexus-glow/25 bg-nexus-bg/70 px-3 py-2"
+          >
+            <NexusAbilitySymbol name={mainIconKey} className="h-6 w-6 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-nexus-muted">
+                Main ability
+              </p>
+              <p className="truncate text-xs font-medium text-nexus-fg">
+                {abilityDef(mainIconKey).label}
+              </p>
+            </div>
+          </motion.div>
+        )}
+
+        {orderedAbilities.length > 0 && (
           <motion.div variants={item} data-spoiler="char" className="mt-4">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-nexus-muted">
               Abilities
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {(masked ? [] : e.abilities).slice(0, 8).map((a) => (
+              {(masked ? [] : orderedAbilities).slice(0, 8).map((a) => (
                 <span
                   key={a}
                   className="rounded-full border px-2 py-0.5 text-[10px]"
@@ -1069,13 +1108,22 @@ const DossierPanel = memo(function DossierPanel({
               Edit
             </button>
           )}
-          <Link
-            to="/character"
-            search={{ e: e.id, series: seriesId || undefined, season: seasonNumber ?? undefined }}
-            className="ml-auto inline-flex items-center gap-1 rounded-full bg-nexus-glow px-3 py-1.5 text-xs font-semibold text-nexus-bg"
-          >
-            Full dossier <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Link
+              to="/compare"
+              search={{ a: e.id }}
+              className="inline-flex items-center gap-1 rounded-full border border-nexus-glow/35 px-3 py-1.5 text-xs font-medium text-nexus-fg hover:border-nexus-glow hover:bg-nexus-glow/10"
+            >
+              Compare
+            </Link>
+            <Link
+              to="/character"
+              search={{ e: e.id, series: seriesId || undefined, season: seasonNumber ?? undefined }}
+              className="inline-flex items-center gap-1 rounded-full bg-nexus-glow px-3 py-1.5 text-xs font-semibold text-nexus-bg"
+            >
+              Full dossier <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </motion.div>
       </motion.div>
     </motion.aside>

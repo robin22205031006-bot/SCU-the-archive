@@ -8308,3 +8308,26 @@ html[data-reading="on"] .ambient-bg canvas {
     display: none;
   }
 }
+
+/* Mobile lightweight / battery-saver mode (device-local, scu-lightweight-v1) */
+html[data-lightweight="on"] *,
+html[data-lightweight="on"] *::before,
+html[data-lightweight="on"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-lightweight="on"] canvas[aria-hidden="true"],
+html[data-lightweight="on"] .nexus-shell::before,
+html[data-lightweight="on"] .nexus-shell::after,
+html[data-lightweight="on"] .nexus-grid {
+  display: none !important;
+}
+html[data-lightweight="on"] .nexus-command,
+html[data-lightweight="on"] .nexus-panel,
+html[data-lightweight="on"] .manga-panel {
+  box-shadow: none !important;
+}
+

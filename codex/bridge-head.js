@@ -24,6 +24,81 @@
     if (host && host.motion === false) document.documentElement.dataset.motion = "off";
   } catch (e) {}
 
+  /* Device-local mobile lightweight (battery-saver) mode: shared with React/Nexus. */
+  var LW_KEY = "scu-lightweight-v1";
+  function syncLightweight() {
+    try {
+      var on = localStorage.getItem(LW_KEY) === "1";
+      document.documentElement.dataset.lightweight = on ? "on" : "off";
+    } catch (e) {}
+  }
+  syncLightweight();
+  window.__codexSyncLightweight = syncLightweight;
+  window.addEventListener("storage", function (e) {
+    if (e.key === LW_KEY) syncLightweight();
+  });
+
+  /* Real-time cross-tab / cross-UI sync listener for story edits, entities, and abilities. */
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      var _scuBc = new BroadcastChannel("scu-realtime-sync-v1");
+      _scuBc.addEventListener("message", function (ev) {
+        var d = ev && ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.topic === "edits" || d.topic === "entities" || d.topic === "abilities" || d.topic === "all") {
+          try {
+            var activeEdit = typeof window.__codexHasActiveEdit === "function" && window.__codexHasActiveEdit();
+            if (host && typeof host.cards === "object" && typeof window.__codexFeedUpdate === "function" && window.parent && window.parent.__SCU_CODEX_FEED__) {
+              window.__codexFeedUpdate(window.parent.__SCU_CODEX_FEED__);
+            }
+            if (!activeEdit && typeof window.__codexCardsUpdate === "function" && d.topic === "abilities") {
+              window.__codexCardsUpdate();
+            }
+          } catch (err) {}
+        }
+      });
+    }
+  } catch (e) {}
+
+  /* Device-local reader spoiler shield cutoff helper (never mutates S.pos or staff masks). */
+  var SH_KEY = "scu-reader-shield-v1";
+  var SH_VALID = { full: 1, "pre-sentinels": 1, s1: 1, s2: 1, s3: 1, s4: 1, s5: 1, redline: 1 };
+  function readShieldPreset() {
+    try {
+      var raw = localStorage.getItem(SH_KEY);
+      return raw && SH_VALID[raw] ? raw : "full";
+    } catch (e) {
+      return "full";
+    }
+  }
+  window.__codexShieldPreset = readShieldPreset;
+  window.__codexShieldCut = function (evList) {
+    var preset = readShieldPreset();
+    if (preset === "full" || !Array.isArray(evList) || !evList.length) return Infinity;
+    function lastInEra(eraId) {
+      for (var i = evList.length - 1; i >= 0; i--) {
+        if (evList[i] && evList[i].e === eraId) return i;
+      }
+      return -1;
+    }
+    if (preset === "pre-sentinels") {
+      var p = lastInEra("modern");
+      return p >= 0 ? p : lastInEra("c20");
+    }
+    if (preset === "redline") {
+      var r = lastInEra("redline");
+      return r >= 0 ? r : lastInEra("sentinels");
+    }
+    var num = Number(preset.slice(1));
+    var re = new RegExp("\\b(?:S" + num + "|Season\\s*" + num + ")\\b", "i");
+    for (var j = evList.length - 1; j >= 0; j--) {
+      var ev = evList[j];
+      if (!ev || ev.e !== "sentinels") continue;
+      if (re.test((ev.y || "") + " " + (ev.t || ""))) return j;
+    }
+    return preset === "s5" ? lastInEra("sentinels") : lastInEra("modern");
+  };
+
   /* Layout mode (the app's src/lib/layout-mode.ts): auto | pc | phone, device-local.
    * Inside the app the frame already has the app's width (a phone column in Phone mode, the
    * desktop width in PC mode); here the Codex mirrors it as html[data-layout] and offers the

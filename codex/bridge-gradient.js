@@ -17,8 +17,11 @@
     reducedMq.addEventListener("change", function () {
       reducedNow = reducedMq.matches;
     });
+  function isLight() {
+    return doc.documentElement.dataset.lightweight === "on";
+  }
   function still() {
-    return reducedNow || doc.documentElement.dataset.motion === "off";
+    return reducedNow || doc.documentElement.dataset.motion === "off" || isLight();
   }
   function hex(c, fb) {
     c = String(c || "").trim();
@@ -126,7 +129,11 @@
       };
       var loop = function (now) {
         raf = 0;
-        if (doc.hidden) return;
+        if (doc.hidden || isLight()) {
+          cv.style.display = isLight() ? "none" : "";
+          return;
+        }
+        cv.style.display = "";
         if (now - last > 33) {
           last = now;
           draw(now);
@@ -134,6 +141,15 @@
         if (!still()) raf = requestAnimationFrame(loop);
       };
       var kick = function () {
+        if (isLight()) {
+          cv.style.display = "none";
+          if (raf) {
+            cancelAnimationFrame(raf);
+            raf = 0;
+          }
+          return;
+        }
+        cv.style.display = "";
         if (!raf) raf = requestAnimationFrame(loop);
       };
       size();
@@ -159,9 +175,13 @@
         });
       }).observe(doc.documentElement, {
         attributes: true,
-        attributeFilter: ["style", "data-motion", "class"],
+        attributeFilter: ["style", "data-motion", "data-lightweight", "class"],
       });
       setInterval(function () {
+        if (isLight()) {
+          cv.style.display = "none";
+          return;
+        }
         read();
         if (still()) draw(performance.now());
       }, 1200);

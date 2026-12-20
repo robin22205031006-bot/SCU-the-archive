@@ -6,7 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { useNexusMotion } from "@/hooks/use-nexus-motion";
 import { useEscapeClose } from "@/hooks/use-escape-close";
-import { Compass, LogIn, Palette, X, User, Sparkles } from "lucide-react";
+import { BatteryLow, Compass, LogIn, Palette, Search, Sparkles, User, X } from "lucide-react";
+import { OPEN_SEARCH_EVENT } from "@/components/universal-search";
+import { useLightweightMode } from "@/lib/lightweight-mode";
 import { useIsStaff } from "@/hooks/use-admin";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +36,7 @@ export function NexusChrome() {
   const user = auth?.user ?? null;
   const isStaff = useIsStaff();
   const enabled = useAnimationsEnabled();
+  const [lightweight, setLightweight] = useLightweightMode();
   const moving = useNexusMotion();
   const nexusTheme = useNexusTheme();
   const fx3dEnabled = useNexus3dFxEnabled();
@@ -137,6 +140,34 @@ export function NexusChrome() {
           </Button>
           <Button
             variant="ghost"
+            size="sm"
+            aria-label="Search archive"
+            title="Search"
+            onClick={(e) => {
+              playClick(e);
+              window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT));
+            }}
+            className="h-9 shrink-0 gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 hover:text-white"
+          >
+            <Search className="h-4 w-4" />
+            <span className="hidden min-[380px]:inline">Search</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={lightweight ? "Turn off battery saver" : "Turn on battery saver"}
+            aria-pressed={lightweight}
+            title={lightweight ? "Battery saver: On" : "Battery saver: Off"}
+            onClick={(e) => {
+              playClick(e);
+              setLightweight(!lightweight);
+            }}
+            className={`shrink-0 transition-colors hover:bg-nexus-glow/20 hover:text-nexus-fg ${lightweight ? "border border-emerald-400/50 bg-emerald-500/15 text-emerald-300" : ""}`}
+          >
+            <BatteryLow className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
             size="icon"
             aria-label={enabled ? "Pause animations" : "Enable animations"}
             aria-pressed={enabled}
@@ -145,7 +176,7 @@ export function NexusChrome() {
               playClick(e);
               setAnimationsEnabled(!enabled);
             }}
-            className="hover:bg-nexus-glow/20 hover:text-nexus-fg transition-colors"
+            className="hidden sm:inline-flex hover:bg-nexus-glow/20 hover:text-nexus-fg transition-colors"
           >
             <Sparkles className={enabled ? "text-nexus-glow" : ""} />
           </Button>
@@ -174,7 +205,7 @@ export function NexusChrome() {
             >
               <Link to="/auth" aria-label="Sign in" title="Sign in" onClick={(e) => playClick(e)}>
                 <LogIn className="h-3.5 w-3.5" />
-                <span className="hidden min-[360px]:inline">Sign in</span>
+                <span className="hidden sm:inline">Sign in</span>
               </Link>
             </Button>
           )}
@@ -201,6 +232,34 @@ export function NexusChrome() {
                 Layout
               </span>
               <LayoutModePicker />
+            </div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/20 pb-3">
+              <div className="flex flex-col">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-cyan-300/80">
+                  Battery saver
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  Pauses background shaders, blur &amp; motion on this device.
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-pressed={lightweight}
+                onClick={(e) => {
+                  playClick(e);
+                  setLightweight(!lightweight);
+                }}
+                className={
+                  lightweight
+                    ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                    : "border-cyan-400/35 bg-slate-900 text-slate-200 hover:bg-slate-800"
+                }
+              >
+                <BatteryLow className="mr-1.5 h-3.5 w-3.5" />
+                {lightweight ? "On" : "Off"}
+              </Button>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {tabs.map((t) => (

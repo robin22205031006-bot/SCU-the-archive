@@ -59,6 +59,14 @@ import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import { StoryDossierPanel } from "@/components/story-dossier-panel";
 import { CodexNotesPanel } from "@/components/codex-notes-panel";
 import { useDossierVariant } from "@/hooks/use-dossier-variant";
+import { NexusAbilitySymbol } from "@/components/nexus-ability-symbol";
+import {
+  getCardLookForCharacter,
+  getMainAbilityForCharacter,
+  orderWithMainAbility,
+  resolveMainAbilityKey,
+  useCodexCards,
+} from "@/lib/codex-cards";
 
 // Manga-only dossier layout (~200 KB); other styles never download it.
 const MangaCharacterSpread = lazy(() =>
@@ -533,8 +541,23 @@ function ClassicDossier() {
         : [],
     [e, activeSeriesId, seasonNum, activeSeason],
   );
+  const codexCards = useCodexCards();
+  const customLook = useMemo(
+    () => (e ? getCardLookForCharacter(codexCards, e) : null),
+    [codexCards, e],
+  );
+  const chosenMainAbility = useMemo(
+    () => (e ? getMainAbilityForCharacter(codexCards, e) : null),
+    [codexCards, e],
+  );
+  const mainAbilityIconKey = useMemo(
+    () => (e ? resolveMainAbilityKey(codexCards, e, e.abilities ?? []) : null),
+    [codexCards, e],
+  );
   const seasonHue = seasonIdx >= 0 ? SEASON_HUES[seasonIdx % SEASON_HUES.length] : null;
-  const accent = seasonHue ? `hsl(${seasonHue} 85% 60%)` : "var(--accent)";
+  const accent = seasonHue
+    ? `hsl(${seasonHue} 85% 60%)`
+    : customLook?.c1 || "var(--accent)";
 
   if (entityError) {
     return (
@@ -1105,11 +1128,19 @@ function ClassicDossier() {
                     seasonNumber: seasonNum,
                     allowedAbilityKeys: resolvedMeta?.sd.abilityKeys,
                   });
+                  const orderedKeys = orderWithMainAbility(
+                    resolved.active.map((a) => a.abilityKey),
+                    chosenMainAbility,
+                  );
+                  const byKey = new Map(resolved.active.map((a) => [a.abilityKey, a]));
+                  const orderedActive = orderedKeys
+                    .map((k) => byKey.get(k))
+                    .filter((x): x is (typeof resolved.active)[number] => Boolean(x));
                   return (
                     <div className="grid gap-4">
-                      {resolved.active.length > 0 ? (
+                      {orderedActive.length > 0 ? (
                         <div className="flex flex-wrap gap-2">
-                          {resolved.active.map((item) => {
+                          {orderedActive.map((item) => {
                             const def = abilityDef(item.abilityKey);
                             const isAssigned =
                               item.hasSeasonOverride ||
@@ -1412,7 +1443,7 @@ function ClassicDossier() {
 
         {/* RIGHT — render + far-right edge tabs */}
         <div className="relative hidden min-h-0 min-[860px]:block">
-          {e.image_url && (
+          {e.image_url ? (
             <div className="absolute inset-0 flex items-end justify-center overflow-hidden">
               <div
                 className="absolute inset-0"
@@ -1436,6 +1467,31 @@ function ClassicDossier() {
                 className="relative h-[92%] w-auto max-w-full object-contain object-bottom [mask-image:linear-gradient(to_top,black_55%,transparent_98%)]"
               />
             </div>
+          ) : (
+            mainAbilityIconKey && (
+              <div className="absolute inset-0 flex items-center justify-center overflow-hidden pr-12">
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background: `radial-gradient(circle at 50% 50%, ${accent} 0%, transparent 58%)`,
+                    opacity: 0.2,
+                  }}
+                />
+                <motion.div
+                  key={`${e.id}-${mainAbilityIconKey}`}
+                  initial={animOn ? { opacity: 0, scale: 0.92 } : false}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
+                  className="relative grid h-48 w-48 place-items-center rounded-full border bg-black/45 shadow-2xl"
+                  style={{
+                    borderColor: customLook?.c2 ? `${customLook.c2}99` : "rgba(255,255,255,0.18)",
+                    boxShadow: `0 0 60px ${accent}33`,
+                  }}
+                >
+                  <NexusAbilitySymbol name={mainAbilityIconKey} className="h-28 w-28" />
+                </motion.div>
+              </div>
+            )
           )}
           <nav
             className="absolute right-0 top-0 flex h-full w-12 flex-col border-l border-white/10 bg-black/50"

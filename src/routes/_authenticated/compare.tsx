@@ -23,6 +23,12 @@ import {
   type StoryLinkTarget,
 } from "@/lib/story-dossier";
 import { MangaChapterBanner } from "@/components/manga-primitives";
+import {
+  computeReaderSeal,
+  readerShieldOption,
+  useReaderShield,
+} from "@/lib/reader-shield";
+import { applySealToCharacters } from "@/lib/spoiler-settings";
 
 type CompareSearch = { a?: string | undefined; b?: string | undefined };
 
@@ -157,11 +163,22 @@ function ComparePage() {
   const nexus = !isManga && uiStyle === "nexus";
   const { motionActive, spec } = useAppMotion();
   const [seasonKey, setSeasonKey] = useState<string>("all");
+  const [shieldPreset, setShieldPreset] = useReaderShield();
 
   const { data, isLoading } = useQuery(entitiesQuery(["character"]));
-  const chars = useMemo(() => data ?? [], [data]);
+  const rawChars = useMemo(() => data ?? [], [data]);
+  const readerSeal = useMemo(() => computeReaderSeal(shieldPreset), [shieldPreset]);
+  const chars = useMemo(
+    () => (readerSeal ? applySealToCharacters(rawChars, readerSeal) : rawChars),
+    [rawChars, readerSeal],
+  );
+  const hiddenCastCount = Math.max(0, rawChars.length - chars.length);
   const left = chars.find((c) => c.id === a);
   const right = chars.find((c) => c.id === b);
+  const shieldedSelection =
+    shieldPreset !== "full" &&
+    ((a && !left && rawChars.some((c) => c.id === a)) ||
+      (b && !right && rawChars.some((c) => c.id === b)));
 
   const { data: leftRels } = useQuery(characterRelationshipsQuery(left?.id ?? ""));
 
@@ -247,18 +264,32 @@ function ComparePage() {
   return (
     <main className={`mx-auto w-full max-w-5xl px-4 pb-24 sm:px-5 ${isManga ? "pt-6" : "pt-28"}`}>
       {isManga ? (
-        <MangaChapterBanner
-          chapter="CH. 12 // VERSUS ARCHIVE"
-          jp="比較・関係図"
-          title="Compare"
-          subtitle="Side-by-side breakdown of roles, abilities, combat stats, shared factions, and canon bonds."
-          stamp="比較"
-        />
+        <div className="grid gap-3">
+          <MangaChapterBanner
+            chapter="CH. 12 // VERSUS ARCHIVE"
+            jp="比較・関係図"
+            title="Compare"
+            subtitle="Side-by-side breakdown of roles, abilities, combat stats, shared factions, and canon bonds."
+            stamp="比較"
+          />
+          {left && right && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => void copyShareUrl()}
+                className="inline-flex h-10 items-center gap-1.5 border-2 border-foreground bg-background px-3 font-mono text-xs font-semibold text-foreground hover:bg-foreground hover:text-background"
+              >
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Copy link
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-[0.25em] text-accent">Archive</p>
-            <h1 className="mt-2 text-4xl font-medium">Compare characters</h1>
+            <h1 className="mt-2 text-3xl font-medium sm:text-4xl">Compare characters</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Pick two characters to compare stats, abilities, factions, and canon bonds.
             </p>
@@ -267,13 +298,32 @@ function ComparePage() {
             <button
               type="button"
               onClick={() => void copyShareUrl()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-secondary px-3 text-xs text-foreground hover:border-accent hover:text-accent"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-secondary px-3.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent"
             >
               <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
               Copy link
             </button>
           )}
         </header>
+      )}
+      {shieldPreset !== "full" && (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent/10 px-3.5 py-2 text-xs text-foreground"
+        >
+          <span>
+            Spoiler shield active: <strong>{readerShieldOption(shieldPreset).shortLabel}</strong>
+            {hiddenCastCount > 0 ? ` (${hiddenCastCount} later cast hidden)` : ""}
+            {shieldedSelection ? " — one selected character is not introduced yet." : ""}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShieldPreset("full")}
+            className="font-semibold underline underline-offset-2 hover:text-accent"
+          >
+            Show all
+          </button>
+        </div>
       )}
 
       <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-3">
@@ -317,7 +367,153 @@ function ComparePage() {
         </p>
       ) : (
         <div className="mt-8 grid gap-6" data-spoiler="char">
-          <div className={`overflow-x-auto ${panelClass}`}>
+          {/* Mobile stacked comparison (no horizontal scrolling on phones) */}
+          <div className="grid gap-4 sm:hidden">
+            <div className={`grid grid-cols-2 gap-3 p-3.5 ${panelClass}`}>
+              {[left, right].map((person) => (
+                <div key={person.id} className="flex min-w-0 flex-col gap-2">
+                  {person.image_url && (
+                    <img
+                      src={person.image_url}
+                      alt=""
+                      className={`h-24 w-full object-cover object-top ${
+                        isManga ? "border-2 border-foreground" : "rounded-lg border border-border/60"
+                      }`}
+                      loading="lazy"
+                    />
+                  )}
+                  <Link
+                    to="/character"
+                    search={{ e: person.id }}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:text-accent"
+                  >
+                    <span className="truncate">{person.name}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                  </Link>
+                  {person.role && (
+                    <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                      {person.role}
+                    </p>
+                  )}
+                </div>
+              ))}
+              {seasonKeys.length > 0 && (
+                <label className="col-span-2 mt-1 grid gap-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+                  Stat profile
+                  <select
+                    aria-label="Compare season profile (mobile)"
+                    value={activeSeason}
+                    onChange={(e) => setSeasonKey(e.target.value)}
+                    className={`h-10 text-xs font-normal normal-case tracking-normal text-foreground ${
+                      isManga
+                        ? "border-2 border-foreground bg-background px-2 font-mono"
+                        : "rounded-md border border-input bg-background px-2.5"
+                    }`}
+                  >
+                    <option value="all">All-time</option>
+                    {seasonKeys.map((k) => (
+                      <option key={k} value={k}>
+                        {k.includes(":") ? `Season ${k.split(":")[1]}` : k}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+
+            <div className={`grid divide-y divide-border/60 p-3.5 ${panelClass}`}>
+              <MobilePair label="Also known as" l={left.alias} r={right.alias} />
+              <MobilePair label="Status" l={left.status} r={right.status} />
+              <MobilePair label="Category" l={left.category} r={right.category} />
+              <MobilePair label="Tier" l={left.character_tier} r={right.character_tier} />
+              {((left.abilities?.length ?? 0) > 0 || (right.abilities?.length ?? 0) > 0) && (
+                <div className="grid gap-2 py-3">
+                  <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <span>Abilities</span>
+                    {sharedAbilities.size > 0 && (
+                      <span className="font-semibold text-accent">
+                        {sharedAbilities.size} shared
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[left, right].map((person) => (
+                      <ul key={person.id} className="flex flex-wrap content-start gap-1">
+                        {(person.abilities ?? []).length ? (
+                          (person.abilities ?? []).map((ab) => (
+                            <li
+                              key={ab}
+                              className={`rounded-full border px-2 py-0.5 text-[11px] leading-tight ${
+                                sharedAbilities.has(ab)
+                                  ? "border-accent bg-accent/10 text-foreground"
+                                  : "border-border text-muted-foreground"
+                              }`}
+                            >
+                              {ab}
+                            </li>
+                          ))
+                        ) : (
+                          <li className="text-xs text-muted-foreground">—</li>
+                        )}
+                      </ul>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {(nexusComparison.length > 0
+                ? nexusComparison.map((row) => ({
+                    key: row.key,
+                    label: row.label,
+                    l: row.l || undefined,
+                    r: row.r || undefined,
+                    max: 100,
+                  }))
+                : statKeys.map((k) => ({
+                    key: k,
+                    label: k.replace(/_/g, " "),
+                    l: leftTopStats[k],
+                    r: rightTopStats[k],
+                    max: Math.max(leftTopStats[k] ?? 0, rightTopStats[k] ?? 0, 1),
+                  }))
+              ).map((s) => (
+                <div key={s.key} className="grid gap-1.5 py-2.5">
+                  <p className="text-[11px] font-medium capitalize tracking-wide text-muted-foreground">
+                    {s.label}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[
+                      { id: left.id, v: s.l, lead: (s.l ?? -1) > (s.r ?? -1) },
+                      { id: right.id, v: s.r, lead: (s.r ?? -1) > (s.l ?? -1) },
+                    ].map((side) =>
+                      side.v === undefined ? (
+                        <span key={side.id} className="text-xs text-muted-foreground">
+                          —
+                        </span>
+                      ) : (
+                        <div key={side.id} className="flex items-center gap-1.5">
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                            <div
+                              className={`h-full rounded-full ${side.lead ? "bg-accent" : "bg-accent/55"}`}
+                              style={{
+                                width: `${Math.max(0, Math.min(100, (side.v / s.max) * 100))}%`,
+                              }}
+                            />
+                          </div>
+                          <span
+                            className={`w-7 text-right text-xs tabular-nums ${side.lead ? "font-semibold text-accent" : "text-foreground"}`}
+                          >
+                            {side.v}
+                          </span>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={`hidden overflow-x-auto sm:block ${panelClass}`}>
             <table className="w-full min-w-[520px] table-fixed text-sm">
               <caption className="sr-only">
                 {left.name} compared with {right.name}
@@ -512,16 +708,29 @@ function ComparePage() {
                   <Users className="h-3.5 w-3.5" aria-hidden="true" />
                   Mutual connections
                 </p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {bondAnalysis.mutualConnections.map((target) => (
-                    <Link
+                    <div
                       key={target.id}
-                      to="/character"
-                      search={{ e: target.id }}
-                      className="rounded-full border border-border bg-secondary/50 px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
+                      className="inline-flex items-center overflow-hidden rounded-full border border-border bg-secondary/50"
                     >
-                      {target.name}
-                    </Link>
+                      <Link
+                        to="/character"
+                        search={{ e: target.id }}
+                        className="px-3 py-1.5 text-xs text-foreground hover:text-accent"
+                      >
+                        {target.name}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => set("b", target.id)}
+                        title={`Compare ${left.name} with ${target.name}`}
+                        aria-label={`Compare ${left.name} with ${target.name}`}
+                        className="border-l border-border px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground hover:bg-accent/15 hover:text-accent"
+                      >
+                        VS
+                      </button>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -564,7 +773,7 @@ function Picker({
       <select
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-10 min-w-0 bg-background px-2 text-sm font-normal text-foreground ${
+        className={`h-11 min-w-0 bg-background px-2.5 text-sm font-normal text-foreground ${
           isManga ? "border-2 border-foreground font-mono" : "rounded-md border border-input"
         }`}
       >
@@ -576,6 +785,21 @@ function Picker({
         ))}
       </select>
     </label>
+  );
+}
+
+function MobilePair({ label, l, r }: { label: string; l?: string | null; r?: string | null }) {
+  if (!l && !r) return null;
+  return (
+    <div className="grid gap-1 py-2.5 first:pt-0 last:pb-0">
+      <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <div className="grid grid-cols-2 gap-2.5 text-xs leading-snug text-foreground">
+        <span>{l || "—"}</span>
+        <span>{r || "—"}</span>
+      </div>
+    </div>
   );
 }
 

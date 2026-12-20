@@ -533,5 +533,18 @@ html[data-motion="off"] .cx-tbar-hint,html[data-motion="off"] .cx-tbar-search in
 .cx-ctog button.on{color:var(--ink);background:color-mix(in srgb,#93B6FF 24%,transparent)}
 .cx-shnote{margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px solid color-mix(in srgb,#93B6FF 40%,var(--line));background:color-mix(in srgb,#93B6FF 12%,transparent);font-size:.76rem;color:var(--ink)}
 .cx-shnote button{appearance:none;border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;font-weight:600;cursor:pointer;padding:0 2px}
+.cx-sh-pill.lite,.cx-sh-links button.cx-sh-lite.on{border-color:color-mix(in srgb,#34d399 52%,var(--line));background:color-mix(in srgb,#34d399 16%,transparent);color:var(--ink)}
+/* Visible labeled Search button on Codex header (including mobile) */
+#bSearch.cx-search-btn{width:auto!important;min-width:44px;padding:0 11px!important;gap:6px;display:inline-flex!important;align-items:center;justify-content:center;border-radius:999px!important;border:1px solid color-mix(in srgb,var(--c1) 42%,var(--line))!important;background:color-mix(in srgb,var(--panel) 88%,transparent)!important}
+#bSearch.cx-search-btn svg{width:17px;height:17px;flex-shrink:0}
+.cx-search-lbl{font-size:.74rem;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+@media (max-width:345px){#bSearch.cx-search-btn{padding:0 9px!important}.cx-search-lbl{display:none}}
+/* Mobile lightweight / battery-saver mode inside Codex */
+html[data-lightweight="on"] #cxGrad,
+html[data-lightweight="on"] canvas.cx-fx{display:none!important}
+html[data-lightweight="on"] *,
+html[data-lightweight="on"] *::before,
+html[data-lightweight="on"] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+
 
 

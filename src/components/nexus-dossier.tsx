@@ -47,6 +47,11 @@ import { useNexusMotion } from "@/hooks/use-nexus-motion";
 import { useIsStaff } from "@/hooks/use-admin";
 import { useAbilityRegistryVersion } from "@/hooks/use-ability-registry";
 import { invalidateArchive } from "@/lib/archive-sync";
+import {
+  getMainAbilityForCharacter,
+  orderWithMainAbility,
+  useCodexCards,
+} from "@/lib/codex-cards";
 import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -241,6 +246,9 @@ export function NexusDossier({
     return (links ?? []).map((l) => byId.get(l.group_id)).filter(Boolean) as Entity[];
   }, [links, groups]);
 
+  const codexCards = useCodexCards();
+  const mainAbility =
+    e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
   const allowedAbilityKeys = sd.abilityKeys;
   // Season-scoped abilities: carried-over from earlier seasons + newly acquired this season; future/other seasons excluded.
   const abilities = useMemo(() => {
@@ -252,13 +260,21 @@ export function NexusDossier({
       seasonNumber: season?.n,
       allowedAbilityKeys,
     });
-    return resolved.active.map((a) => ({
-      name: a.abilityKey,
-      level: a.level,
-      origin: a.origin,
-      def: abilityDef(a.abilityKey),
-    }));
-  }, [charAbilities, season?.seriesId, season?.n, e.abilities, allowedAbilityKeys, abilityVersion]);
+    const orderedKeys = orderWithMainAbility(
+      resolved.active.map((a) => a.abilityKey),
+      mainAbility,
+    );
+    const byKey = new Map(resolved.active.map((a) => [a.abilityKey, a]));
+    return orderedKeys
+      .map((k) => byKey.get(k))
+      .filter((a): a is (typeof resolved.active)[number] => Boolean(a))
+      .map((a) => ({
+        name: a.abilityKey,
+        level: a.level,
+        origin: a.origin,
+        def: abilityDef(a.abilityKey),
+      }));
+  }, [charAbilities, season?.seriesId, season?.n, e.abilities, allowedAbilityKeys, abilityVersion, mainAbility]);
 
   const seriesTitleMap = useMemo(
     () => new Map((allSeries ?? []).map((x) => [x.id, x.title])),

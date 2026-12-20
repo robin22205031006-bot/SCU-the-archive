@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { invalidateArchive } from "@/lib/archive-sync";
 import { hydrateAbilityRegistry } from "@/hooks/use-ability-registry";
+import { subscribeSync } from "@/lib/realtime-sync";
+import { codexCardsQuery, sanitizeCodexCards } from "@/lib/codex-cards";
 
 /**
  * Live sync for every UI style: any story write (this app in any style, the Codex host, another
@@ -53,7 +55,17 @@ export function ArchiveRealtime() {
     } catch {
       channel = null; // realtime unavailable: query invalidation after local writes still works
     }
+    const unsubscribeSync = subscribeSync((topic, msg) => {
+      if (topic === "cards" && msg?.payload) {
+        qc.setQueryData(codexCardsQuery.queryKey, sanitizeCodexCards(msg.payload));
+      }
+      if (topic === "cards" || topic === "settings" || topic === "abilities" || topic === "all") {
+        needsAbilityRefresh = true;
+      }
+      refresh();
+    });
     return () => {
+      unsubscribeSync();
       clearTimeout(timer);
       if (channel) void supabase.removeChannel(channel);
     };

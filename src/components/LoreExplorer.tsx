@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { QueryClient, QueryClientContext } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { Bookmark, MoreVertical, Pin, Share2, Square, Trash2, Volume2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidateArchive } from "@/lib/archive-sync";
@@ -10,12 +11,19 @@ import { StatusTooltip } from "@/components/status-tooltip";
 import { MotionCard, MotionPage, MotionPresence, MotionSection } from "@/components/app-motion";
 import { LoreCardContextMenu } from "@/components/lore-card-context-menu";
 import {
+  LoreExplorerDetail,
+  type LoreDetailOrigin,
+} from "@/components/lore-explorer-detail";
+import {
   LoreBreadcrumb,
   useLoreBreadcrumbParent,
   type LoreBreadcrumbSegment,
 } from "@/components/lore-breadcrumb";
+import { useAppMotion } from "@/hooks/use-app-motion";
 import { useLongPress } from "@/hooks/use-long-press";
 import { useLoreTts } from "@/hooks/use-lore-tts";
+import { calculateElementAudioPan, useUIFeedback } from "@/hooks/use-ui-feedback";
+import { sfx, withAudioPan } from "@/lib/scu-audio";
 import { buildLoreSharePayload, executeLoreShare } from "@/lib/lore-card-actions";
 import {
   clearLoreBookmarkEntries,
@@ -62,6 +70,9 @@ export interface LoreItem {
   year?: string | number;
   era?: string;
   series?: string;
+  alias?: string;
+  image_url?: string;
+  abilities?: string[];
 }
 
 export type LoreTab = "characters" | "organizations" | "timeline";
@@ -169,6 +180,7 @@ interface LoreExplorerCardProps {
   onToggleSpeak: (itemKey: string, item: LoreItem) => void;
   onUpdateProperty: (itemKey: string, patch: Partial<LoreItem>) => void;
   onOpenContextMenu: (state: ActiveContextMenuState) => void;
+  onOpenDetail: (itemKey: string, item: LoreItem, el?: Element | null) => void;
 }
 
 const LoreExplorerCard = memo(function LoreExplorerCard({
@@ -183,10 +195,14 @@ const LoreExplorerCard = memo(function LoreExplorerCard({
   onToggleSpeak,
   onUpdateProperty,
   onOpenContextMenu,
+  onOpenDetail,
 }: LoreExplorerCardProps) {
+  const { style: feedbackStyle, triggerClick, triggerFeedback } = useUIFeedback();
   const displayName = item.name || item.event_name || item.title || "Unnamed";
   const currentTier = resolveItemTier(item);
   const currentCategory = resolveItemCategory(item);
+  const cardElRef = useRef<HTMLDivElement>(null);
+  const longPressedRef = useRef(false);
   const tierChoices = useMemo(
     () => Array.from(new Set([...LORE_TIER_OPTIONS, currentTier])),
     [currentTier],
@@ -198,6 +214,9 @@ const LoreExplorerCard = memo(function LoreExplorerCard({
 
   const openMenuAt = useCallback(
     (x: number, y: number) => {
+      if (feedbackStyle !== "minimal") {
+        triggerFeedback("click", { pan: 0 });
+      }
       onOpenContextMenu({
         itemKey,
         item,
@@ -206,12 +225,42 @@ const LoreExplorerCard = memo(function LoreExplorerCard({
         y,
       });
     },
-    [onOpenContextMenu, itemKey, item, displayName],
+    [onOpenContextMenu, itemKey, item, displayName, feedbackStyle, triggerFeedback],
   );
 
   const { pressing, handlers } = useLongPress({
-    onTrigger: ({ x, y }) => openMenuAt(x, y),
+    onTrigger: ({ x, y }) => {
+      longPressedRef.current = true;
+      openMenuAt(x, y);
+      window.setTimeout(() => {
+        longPressedRef.current = false;
+      }, 450);
+    },
   });
+
+  const handleSurfaceClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (longPressedRef.current) {
+        longPressedRef.current = false;
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("button, select, option, a, input, label")) return;
+      onOpenDetail(itemKey, item, cardElRef.current?.closest("article") ?? e.currentTarget);
+    },
+    [itemKey, item, onOpenDetail],
+  );
+
+  const handleSurfaceKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onOpenDetail(itemKey, item, cardElRef.current?.closest("article") ?? e.currentTarget);
+      }
+    },
+    [itemKey, item, onOpenDetail],
+  );
 
   return (
     <MotionCard
@@ -232,18 +281,26 @@ const LoreExplorerCard = memo(function LoreExplorerCard({
               ? "border-emerald-400 ring-2 ring-emerald-400/50"
               : isPinned
                 ? "border-emerald-500/70"
-                : "border-gray-700"
+                : "border-gray-700 hover:border-red-500/50"
       }`}
     >
       <div
+        ref={cardElRef}
         {...handlers}
+        onClick={handleSurfaceClick}
+        onKeyDown={handleSurfaceKeyDown}
+        role="group"
+        tabIndex={0}
+        aria-label={`Open details for ${displayName}`}
         data-lore-card-surface="true"
-        className="flex flex-1 flex-col justify-between gap-3"
+        className="flex flex-1 cursor-pointer flex-col justify-between gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:rounded"
       >
         <div>
           <div className="flex items-start justify-between gap-2 mb-2">
             <div className="min-w-0">
-              <h3 className="text-xl font-bold text-red-400">{displayName}</h3>
+              <h3 className="text-xl font-bold text-red-400 transition-colors hover:text-red-300">
+                {displayName}
+              </h3>
               {isPinned && (
                 <span className="mt-1 inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
                   <Pin className="h-2.5 w-2.5" aria-hidden="true" />
@@ -259,7 +316,10 @@ const LoreExplorerCard = memo(function LoreExplorerCard({
               </StatusTooltip>
               <button
                 type="button"
-                onClick={() => onToggleBookmark(itemKey, item)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleBookmark(itemKey, item);
+                }}
                 aria-pressed={isBookmarked}
                 aria-label={
                   isBookmarked ? `Remove bookmark for ${displayName}` : `Bookmark ${displayName}`
@@ -286,6 +346,8 @@ const LoreExplorerCard = memo(function LoreExplorerCard({
                 aria-haspopup="menu"
                 title="Long-press card or click for quick actions (Bookmark, Share, Pin)"
                 onClick={(e) => {
+                  e.stopPropagation();
+                  triggerClick(e);
                   const rect = e.currentTarget.getBoundingClientRect();
                   openMenuAt(rect.right - 220, rect.bottom + 6);
                 }}
@@ -318,7 +380,14 @@ const LoreExplorerCard = memo(function LoreExplorerCard({
             </div>
             <button
               type="button"
-              onClick={() => onToggleSpeak(itemKey, item)}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (feedbackStyle !== "minimal") {
+                  if (isSpeaking) sfx.click();
+                  else sfx.pop();
+                }
+                onToggleSpeak(itemKey, item);
+              }}
               aria-pressed={isSpeaking}
               aria-label={isSpeaking ? `Stop narrating ${displayName}` : `Listen to ${displayName}`}
               title={isSpeaking ? "Stop lore narration" : "Listen to lore narration"}
@@ -423,9 +492,29 @@ export function LoreExplorer({
   const [contextMenu, setContextMenu] = useState<ActiveContextMenuState | null>(null);
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [detailKey, setDetailKey] = useState<string | null>(null);
+  const [detailOrigin, setDetailOrigin] = useState<LoreDetailOrigin | null>(null);
+  const [detailDirection, setDetailDirection] = useState<number>(0);
   const parentSegments = useLoreBreadcrumbParent();
   const statusTimerRef = useRef<number | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
+  const { motionActive } = useAppMotion();
+  const {
+    style: feedbackStyle,
+    triggerClick,
+    triggerNavigation,
+    triggerFeedback,
+  } = useUIFeedback();
+
+  const playSfx = useCallback(
+    (fn: () => void, target?: Element | null) => {
+      if (feedbackStyle === "minimal") return;
+      const pan = target ? calculateElementAudioPan(target) : null;
+      if (pan) withAudioPan(pan, fn);
+      else fn();
+    },
+    [feedbackStyle],
+  );
 
   const announceStatus = useCallback((message: string) => {
     setStatusMessage(message);
@@ -522,6 +611,9 @@ export function LoreExplorer({
     const entityToLore = (e: Entity): LoreItem => ({
       id: e.id,
       name: e.name,
+      alias: e.alias ?? undefined,
+      image_url: e.image_url ?? undefined,
+      abilities: e.abilities && e.abilities.length > 0 ? e.abilities : undefined,
       description: e.description ?? undefined,
       lore: e.description ?? undefined,
       category: e.category ?? e.kind ?? undefined,
@@ -612,46 +704,62 @@ export function LoreExplorer({
     (itemKey: string, item: LoreItem) => {
       const result = toggleLoreBookmarkEntry(itemKey, item, tab);
       setBookmarks(result.entries);
+      playSfx(() => {
+        if (result.bookmarked) sfx.add();
+        else sfx.click();
+      });
     },
-    [tab],
+    [tab, playSfx],
   );
 
   const handleClearBookmarks = useCallback(() => {
     setBookmarks(clearLoreBookmarkEntries());
-  }, []);
+    playSfx(() => sfx.remove());
+  }, [playSfx]);
 
   const handleTogglePin = useCallback(
     (itemKey: string, item: LoreItem, entryTab: LoreTab = tab) => {
       const result = toggleLorePinEntry(itemKey, item, entryTab);
       setPins(result.entries);
+      playSfx(() => {
+        if (result.pinned) sfx.pop();
+        else sfx.click();
+      });
       const name = item.name || item.event_name || item.title || "Entry";
       announceStatus(result.pinned ? `Pinned ${name} to Quick Access` : `Unpinned ${name}`);
     },
-    [tab, announceStatus],
+    [tab, announceStatus, playSfx],
   );
 
-  const handleUnpin = useCallback((itemKey: string) => {
-    setPins(removeLorePinEntry(itemKey));
-  }, []);
+  const handleUnpin = useCallback(
+    (itemKey: string) => {
+      setPins(removeLorePinEntry(itemKey));
+      playSfx(() => sfx.remove());
+    },
+    [playSfx],
+  );
 
   const handleClearPins = useCallback(() => {
     setPins(clearLorePinEntries());
+    playSfx(() => sfx.remove());
     announceStatus("Cleared pinned quick access entries");
-  }, [announceStatus]);
+  }, [announceStatus, playSfx]);
 
   const handleShareItem = useCallback(
     async (itemKey: string, item: LoreItem) => {
+      playSfx(() => sfx.pop());
       const payload = buildLoreSharePayload(item, itemKey);
       const result = await executeLoreShare(payload);
       if (result.status !== "cancelled") {
         announceStatus(result.message);
       }
     },
-    [announceStatus],
+    [announceStatus, playSfx],
   );
 
   const handleJumpToPinned = useCallback(
     (entry: LorePinEntry) => {
+      triggerNavigation();
       setViewBookmarksOnly(false);
       setSearch("");
       setActiveSection("all");
@@ -660,14 +768,46 @@ export function LoreExplorer({
       }
       focusCardByKey(entry.key);
     },
-    [initialItems, tab, focusCardByKey],
+    [initialItems, tab, focusCardByKey, triggerNavigation],
   );
+
+  const handleOpenDetail = useCallback(
+    (itemKey: string, item: LoreItem, el?: Element | null) => {
+      if (el && typeof window !== "undefined") {
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+        const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v));
+        setDetailOrigin({
+          dx: clamp((cx - vw / 2) * 0.28, 180),
+          dy: clamp((cy - vh / 2) * 0.28, 140),
+        });
+      } else {
+        setDetailOrigin({ dx: 0, dy: 24 });
+      }
+      setDetailDirection(0);
+      setDetailKey(itemKey);
+      playSfx(() => sfx.tierReveal(resolveItemTier(item)), el);
+    },
+    [playSfx],
+  );
+
+  const handleCloseDetail = useCallback(() => {
+    playSfx(() => sfx.whoosh());
+    setDetailKey(null);
+  }, [playSfx]);
 
   // Immutable property updater: updating tier/category replaces the item object
   // in the single-source-of-truth array so derived sections immediately re-render
   // and relocate the item to its new section.
   const handleUpdateItemProperty = useCallback(
     (itemKey: string, patch: Partial<LoreItem>) => {
+      playSfx(() => {
+        if (patch.tier !== undefined) sfx.tierReveal(patch.tier);
+        else sfx.pop();
+      });
       const normalizedPatch: Partial<LoreItem> = {
         ...patch,
         ...(patch.tier !== undefined ? { character_tier: patch.tier } : {}),
@@ -825,6 +965,52 @@ export function LoreExplorer({
     [activeSection, orderedSectionNames],
   );
 
+  const visibleItemEntries = useMemo(() => {
+    const out: Array<{ key: string; item: LoreItem }> = [];
+    for (const sectionName of visibleSectionNames) {
+      const sectionItems = sectionsMap.get(sectionName) ?? [];
+      sectionItems.forEach((item, idx) => {
+        const fallbackIdx = items.indexOf(item);
+        const key = getLoreItemKey(item, fallbackIdx >= 0 ? fallbackIdx : idx);
+        out.push({ key, item });
+      });
+    }
+    return out;
+  }, [visibleSectionNames, sectionsMap, items]);
+
+  const detailIndex = useMemo(
+    () => (detailKey ? visibleItemEntries.findIndex((x) => x.key === detailKey) : -1),
+    [detailKey, visibleItemEntries],
+  );
+
+  const activeDetailItem = useMemo(() => {
+    if (!detailKey) return null;
+    if (detailIndex >= 0) return visibleItemEntries[detailIndex]?.item ?? null;
+    return (
+      liveItemByKey.get(detailKey) ??
+      bookmarks.find((b) => b.key === detailKey)?.item ??
+      null
+    );
+  }, [detailKey, detailIndex, visibleItemEntries, liveItemByKey, bookmarks]);
+
+  const handleDetailPrev = useCallback(() => {
+    if (detailIndex <= 0) return;
+    const prev = visibleItemEntries[detailIndex - 1];
+    if (!prev) return;
+    triggerNavigation();
+    setDetailDirection(-1);
+    setDetailKey(prev.key);
+  }, [detailIndex, visibleItemEntries, triggerNavigation]);
+
+  const handleDetailNext = useCallback(() => {
+    if (detailIndex < 0 || detailIndex >= visibleItemEntries.length - 1) return;
+    const next = visibleItemEntries[detailIndex + 1];
+    if (!next) return;
+    triggerNavigation();
+    setDetailDirection(1);
+    setDetailKey(next.key);
+  }, [detailIndex, visibleItemEntries, triggerNavigation]);
+
   return (
     <MotionPage className="p-6 bg-gray-900 text-white min-h-screen">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -842,7 +1028,8 @@ export function LoreExplorer({
           {!initialItems && statusEvents.length > 0 && (
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                triggerNavigation(e);
                 stopSpeaking();
                 setViewBookmarksOnly(false);
                 setTab("timeline");
@@ -861,7 +1048,8 @@ export function LoreExplorer({
           )}
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              triggerFeedback("switch", e);
               setViewBookmarksOnly((v) => !v);
               setActiveSection("all");
             }}
@@ -886,7 +1074,8 @@ export function LoreExplorer({
               <button
                 key={mode}
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  triggerFeedback("switch", e);
                   setGroupBy(mode);
                   setActiveSection("all");
                 }}
@@ -917,6 +1106,7 @@ export function LoreExplorer({
               onClick:
                 activeSection !== "all" || viewBookmarksOnly || query.length > 0
                   ? () => {
+                      triggerNavigation();
                       setViewBookmarksOnly(false);
                       setActiveSection("all");
                       setSearch("");
@@ -935,6 +1125,7 @@ export function LoreExplorer({
               onClick:
                 activeSection !== "all" || query.length > 0
                   ? () => {
+                      triggerNavigation();
                       setActiveSection("all");
                       setSearch("");
                     }
@@ -945,7 +1136,13 @@ export function LoreExplorer({
                   {
                     id: `lore-sec-${activeSection}`,
                     label: `${groupBy === "tier" ? "Tier" : "Category"}: ${activeSection}`,
-                    onClick: query.length > 0 ? () => setSearch("") : undefined,
+                    onClick:
+                      query.length > 0
+                        ? () => {
+                            triggerNavigation();
+                            setSearch("");
+                          }
+                        : undefined,
                   },
                 ]
               : []),
@@ -978,7 +1175,10 @@ export function LoreExplorer({
           </span>
           <button
             type="button"
-            onClick={() => setStatusMessage(null)}
+            onClick={(e) => {
+              triggerClick(e);
+              setStatusMessage(null);
+            }}
             aria-label="Dismiss notification"
             className="rounded p-0.5 text-sky-200/80 hover:bg-sky-900/50 hover:text-white"
           >
@@ -1045,7 +1245,8 @@ export function LoreExplorer({
             <button
               key={t}
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                triggerNavigation(e);
                 stopSpeaking();
                 setViewBookmarksOnly(false);
                 setTab(t);
@@ -1091,7 +1292,10 @@ export function LoreExplorer({
               )}
               <button
                 type="button"
-                onClick={() => setViewBookmarksOnly(false)}
+                onClick={(e) => {
+                  triggerClick(e);
+                  setViewBookmarksOnly(false);
+                }}
                 className="rounded border border-gray-700 bg-gray-800 px-2.5 py-1 text-gray-200 hover:bg-gray-700"
               >
                 Browse all
@@ -1120,7 +1324,10 @@ export function LoreExplorer({
             type="button"
             role="tab"
             aria-selected={activeSection === "all"}
-            onClick={() => setActiveSection("all")}
+            onClick={(e) => {
+              triggerClick(e);
+              setActiveSection("all");
+            }}
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
               activeSection === "all"
                 ? "bg-red-600 text-white"
@@ -1135,7 +1342,10 @@ export function LoreExplorer({
               type="button"
               role="tab"
               aria-selected={activeSection === sec}
-              onClick={() => setActiveSection(sec)}
+              onClick={(e) => {
+                triggerClick(e);
+                setActiveSection(sec);
+              }}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                 activeSection === sec
                   ? "bg-red-600 text-white"
@@ -1160,7 +1370,8 @@ export function LoreExplorer({
             </p>
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                triggerClick(e);
                 setSearch("");
                 setViewBookmarksOnly(false);
               }}
@@ -1172,6 +1383,64 @@ export function LoreExplorer({
         ) : (
           <p className="text-gray-500">No records found in cache or database.</p>
         )
+      ) : motionActive ? (
+        <motion.div
+          animate={
+            detailKey
+              ? { scale: 0.985, opacity: 0.84 }
+              : { scale: 1, opacity: 1 }
+          }
+          transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.85 }}
+          style={{ transformOrigin: "50% 35%" }}
+          className="space-y-8"
+        >
+          {visibleSectionNames.map((sectionName, sIdx) => {
+            const sectionItems = sectionsMap.get(sectionName) ?? [];
+            return (
+              <section
+                key={sectionName}
+                aria-label={`${sectionName} section`}
+                data-section={sectionName}
+                className="space-y-4"
+              >
+                <MotionSection delay={Math.min(sIdx * 0.04, 0.2)}>
+                  <div className="flex items-center justify-between border-b border-gray-800 pb-2">
+                    <h2 className="text-lg font-semibold uppercase tracking-wider text-red-400">
+                      {sectionName}{" "}
+                      <span className="text-sm font-normal text-gray-400">
+                        ({sectionItems.length})
+                      </span>
+                    </h2>
+                  </div>
+                </MotionSection>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {sectionItems.map((item, idx) => {
+                    const fallbackIdx = items.indexOf(item);
+                    const itemKey = getLoreItemKey(item, fallbackIdx >= 0 ? fallbackIdx : idx);
+                    return (
+                      <LoreExplorerCard
+                        key={itemKey}
+                        item={item}
+                        itemKey={itemKey}
+                        idx={idx}
+                        isBookmarked={bookmarkedKeySet.has(itemKey)}
+                        isPinned={pinnedKeySet.has(itemKey)}
+                        isHighlighted={highlightedKey === itemKey}
+                        isSpeaking={speakingKey === itemKey}
+                        onToggleBookmark={handleToggleBookmark}
+                        onToggleSpeak={toggleSpeak}
+                        onUpdateProperty={handleUpdateItemProperty}
+                        onOpenContextMenu={setContextMenu}
+                        onOpenDetail={handleOpenDetail}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </motion.div>
       ) : (
         <div className="space-y-8">
           {visibleSectionNames.map((sectionName, sIdx) => {
@@ -1212,6 +1481,7 @@ export function LoreExplorer({
                         onToggleSpeak={toggleSpeak}
                         onUpdateProperty={handleUpdateItemProperty}
                         onOpenContextMenu={setContextMenu}
+                        onOpenDetail={handleOpenDetail}
                       />
                     );
                   })}
@@ -1221,6 +1491,28 @@ export function LoreExplorer({
           })}
         </div>
       )}
+
+      <LoreExplorerDetail
+        item={activeDetailItem}
+        itemKey={detailKey}
+        tab={tab}
+        origin={detailOrigin}
+        direction={detailDirection}
+        canGoPrev={detailIndex > 0}
+        canGoNext={detailIndex >= 0 && detailIndex < visibleItemEntries.length - 1}
+        isBookmarked={detailKey ? bookmarkedKeySet.has(detailKey) : false}
+        isPinned={detailKey ? pinnedKeySet.has(detailKey) : false}
+        isSpeaking={detailKey ? speakingKey === detailKey : false}
+        allowFullDossierLink={!initialItems}
+        onClose={handleCloseDetail}
+        onPrev={handleDetailPrev}
+        onNext={handleDetailNext}
+        onToggleBookmark={handleToggleBookmark}
+        onTogglePin={handleTogglePin}
+        onToggleSpeak={toggleSpeak}
+        onShare={(k, it) => void handleShareItem(k, it)}
+        onUpdateProperty={handleUpdateItemProperty}
+      />
 
       <LoreCardContextMenu
         open={contextMenu !== null}
@@ -1240,6 +1532,10 @@ export function LoreExplorer({
         onPin={() => {
           if (!contextMenu) return;
           handleTogglePin(contextMenu.itemKey, contextMenu.item);
+        }}
+        onOpenDetails={() => {
+          if (!contextMenu) return;
+          handleOpenDetail(contextMenu.itemKey, contextMenu.item);
         }}
         onClose={() => setContextMenu(null)}
       />

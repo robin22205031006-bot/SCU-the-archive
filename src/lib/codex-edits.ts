@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import type { CodexStoryEdits } from "./story-dataset";
+import { broadcastSync } from "./realtime-sync";
 
 /**
  * Story edits staff make inside the Codex (its "S.ed" layer: events, deaths and returns, new
@@ -111,5 +112,6 @@ export async function saveCodexEdits(next: unknown): Promise<CodexStoryEdits> {
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;
+  broadcastSync("edits");
   return value;
 }

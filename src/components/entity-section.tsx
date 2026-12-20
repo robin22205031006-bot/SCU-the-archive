@@ -66,6 +66,13 @@ import { useUiToggles } from "@/lib/ui-toggles";
 import { isFavorite, toggleFavorite } from "@/lib/favorites";
 import { Heart } from "lucide-react";
 import { AbilityBadge, AbilityBadgeRow } from "./ability-badge";
+import { NexusAbilitySymbol } from "./nexus-ability-symbol";
+import {
+  getMainAbilityForCharacter,
+  orderWithMainAbility,
+  resolveMainAbilityKey,
+  useCodexCards,
+} from "@/lib/codex-cards";
 import { AbilityCustomEmblem } from "./ability-custom-emblem";
 import { AbilityRankPips } from "./ability-rank-pips";
 import { resolveCustomAbilityEmblem } from "@/lib/ability-emblem-resolver";
@@ -216,6 +223,7 @@ export function ThemeSongButton({ url }: { url: string }) {
 }
 
 const Avatar = memo(function Avatar({ e, size }: { e: Entity; size: string }) {
+  const codexCards = useCodexCards();
   if (e.image_url) {
     return (
       <div className={`${size} aspect-square shrink-0 overflow-hidden rounded-xl bg-secondary`}>
@@ -235,6 +243,26 @@ const Avatar = memo(function Avatar({ e, size }: { e: Entity; size: string }) {
     return (
       <div className={`${size} grid aspect-square shrink-0 place-items-center`}>
         <GroupGenreEmblem entity={e} variant="seal" size={sealSize} className="h-full w-full" />
+      </div>
+    );
+  }
+  const mainKey = resolveMainAbilityKey(codexCards, e, sortAbilities(e.abilities ?? []));
+  if (mainKey) {
+    const def = abilityDef(mainKey);
+    return (
+      <div
+        className={`${size} grid aspect-square shrink-0 place-items-center rounded-xl border border-border/50 bg-secondary`}
+        style={
+          def.color
+            ? {
+                borderColor: `${def.color}55`,
+                background: `radial-gradient(circle at 50% 50%, ${def.color}22, transparent 78%)`,
+              }
+            : undefined
+        }
+        title={def.label}
+      >
+        <NexusAbilitySymbol name={mainKey} className="h-3/5 w-3/5" />
       </div>
     );
   }
@@ -270,6 +298,9 @@ const CardBody = memo(function CardBody({
       : null;
   const roleText = meta?.role || e.role;
   const genderText = meta?.gender;
+  const codexCards = useCodexCards();
+  const mainAbility =
+    e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
   const emblemRoles =
     e.kind === "character"
       ? resolveEntityEmblemRoles(e, {
@@ -347,7 +378,10 @@ const CardBody = memo(function CardBody({
         )}
       {e.kind === "character" && (e.abilities?.length ?? 0) > 0 && (
         <div data-spoiler="char" className="mt-1.5">
-          <AbilityBadgeRow abilities={sortAbilities(e.abilities ?? [])} max={3} />
+          <AbilityBadgeRow
+            abilities={orderWithMainAbility(sortAbilities(e.abilities ?? []), mainAbility)}
+            max={3}
+          />
         </div>
       )}
     </div>

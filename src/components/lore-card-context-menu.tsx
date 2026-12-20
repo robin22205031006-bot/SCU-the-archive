@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Bookmark, Check, Pin, PinOff, Share2, X } from "lucide-react";
+import { Bookmark, Check, Maximize2, Pin, PinOff, Share2, X } from "lucide-react";
 import { clampContextMenuPosition } from "@/lib/lore-card-actions";
+import { useUIFeedback } from "@/hooks/use-ui-feedback";
 
 export interface LoreCardContextMenuProps {
   open: boolean;
@@ -12,11 +13,12 @@ export interface LoreCardContextMenuProps {
   onBookmark: () => void;
   onShare: () => void;
   onPin: () => void;
+  onOpenDetails?: () => void;
   onClose: () => void;
 }
 
 const MENU_ESTIMATED_WIDTH = 236;
-const MENU_ESTIMATED_HEIGHT = 204;
+const MENU_ESTIMATED_HEIGHT = 248;
 
 export function LoreCardContextMenu({
   open,
@@ -28,9 +30,11 @@ export function LoreCardContextMenu({
   onBookmark,
   onShare,
   onPin,
+  onOpenDetails,
   onClose,
 }: LoreCardContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const { triggerClick, triggerFeedback } = useUIFeedback();
 
   useEffect(() => {
     if (!open) return;
@@ -41,6 +45,7 @@ export function LoreCardContextMenu({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        triggerFeedback("click");
         onClose();
         return;
       }
@@ -54,6 +59,7 @@ export function LoreCardContextMenu({
         const dir = e.key === "ArrowDown" ? 1 : -1;
         const nextIdx = activeIdx < 0 ? 0 : (activeIdx + dir + items.length) % items.length;
         items[nextIdx]?.focus();
+        triggerClick(items[nextIdx]);
       }
     };
 
@@ -70,7 +76,7 @@ export function LoreCardContextMenu({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("pointerdown", handlePointerDown, { capture: true });
     };
-  }, [open, onClose]);
+  }, [open, onClose, triggerClick, triggerFeedback]);
 
   if (!open) return null;
 
@@ -80,7 +86,7 @@ export function LoreCardContextMenu({
     anchorX,
     anchorY,
     MENU_ESTIMATED_WIDTH,
-    MENU_ESTIMATED_HEIGHT,
+    onOpenDetails ? MENU_ESTIMATED_HEIGHT : 204,
     vw,
     vh,
     12,
@@ -101,7 +107,10 @@ export function LoreCardContextMenu({
         </span>
         <button
           type="button"
-          onClick={onClose}
+          onClick={(e) => {
+            triggerClick(e);
+            onClose();
+          }}
           aria-label="Close actions menu"
           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-gray-800 hover:text-white"
         >
@@ -109,10 +118,27 @@ export function LoreCardContextMenu({
         </button>
       </div>
 
+      {onOpenDetails && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={(e) => {
+            triggerFeedback("nav", e);
+            onOpenDetails();
+            onClose();
+          }}
+          className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-gray-100 transition-colors hover:bg-gray-800/90 focus:bg-gray-800 focus:outline-none"
+        >
+          <Maximize2 className="h-4 w-4 text-red-400" aria-hidden="true" />
+          <span>View details</span>
+        </button>
+      )}
+
       <button
         type="button"
         role="menuitem"
-        onClick={() => {
+        onClick={(e) => {
+          triggerFeedback("switch", e);
           onBookmark();
           onClose();
         }}
@@ -131,7 +157,8 @@ export function LoreCardContextMenu({
       <button
         type="button"
         role="menuitem"
-        onClick={() => {
+        onClick={(e) => {
+          triggerClick(e);
           onShare();
           onClose();
         }}
@@ -144,7 +171,8 @@ export function LoreCardContextMenu({
       <button
         type="button"
         role="menuitem"
-        onClick={() => {
+        onClick={(e) => {
+          triggerFeedback("switch", e);
           onPin();
           onClose();
         }}

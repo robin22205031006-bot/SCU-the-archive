@@ -553,6 +553,81 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
     if (host && host.motion === false) document.documentElement.dataset.motion = "off";
   } catch (e) {}
 
+  /* Device-local mobile lightweight (battery-saver) mode: shared with React/Nexus. */
+  var LW_KEY = "scu-lightweight-v1";
+  function syncLightweight() {
+    try {
+      var on = localStorage.getItem(LW_KEY) === "1";
+      document.documentElement.dataset.lightweight = on ? "on" : "off";
+    } catch (e) {}
+  }
+  syncLightweight();
+  window.__codexSyncLightweight = syncLightweight;
+  window.addEventListener("storage", function (e) {
+    if (e.key === LW_KEY) syncLightweight();
+  });
+
+  /* Real-time cross-tab / cross-UI sync listener for story edits, entities, and abilities. */
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      var _scuBc = new BroadcastChannel("scu-realtime-sync-v1");
+      _scuBc.addEventListener("message", function (ev) {
+        var d = ev && ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.topic === "edits" || d.topic === "entities" || d.topic === "abilities" || d.topic === "all") {
+          try {
+            var activeEdit = typeof window.__codexHasActiveEdit === "function" && window.__codexHasActiveEdit();
+            if (host && typeof host.cards === "object" && typeof window.__codexFeedUpdate === "function" && window.parent && window.parent.__SCU_CODEX_FEED__) {
+              window.__codexFeedUpdate(window.parent.__SCU_CODEX_FEED__);
+            }
+            if (!activeEdit && typeof window.__codexCardsUpdate === "function" && d.topic === "abilities") {
+              window.__codexCardsUpdate();
+            }
+          } catch (err) {}
+        }
+      });
+    }
+  } catch (e) {}
+
+  /* Device-local reader spoiler shield cutoff helper (never mutates S.pos or staff masks). */
+  var SH_KEY = "scu-reader-shield-v1";
+  var SH_VALID = { full: 1, "pre-sentinels": 1, s1: 1, s2: 1, s3: 1, s4: 1, s5: 1, redline: 1 };
+  function readShieldPreset() {
+    try {
+      var raw = localStorage.getItem(SH_KEY);
+      return raw && SH_VALID[raw] ? raw : "full";
+    } catch (e) {
+      return "full";
+    }
+  }
+  window.__codexShieldPreset = readShieldPreset;
+  window.__codexShieldCut = function (evList) {
+    var preset = readShieldPreset();
+    if (preset === "full" || !Array.isArray(evList) || !evList.length) return Infinity;
+    function lastInEra(eraId) {
+      for (var i = evList.length - 1; i >= 0; i--) {
+        if (evList[i] && evList[i].e === eraId) return i;
+      }
+      return -1;
+    }
+    if (preset === "pre-sentinels") {
+      var p = lastInEra("modern");
+      return p >= 0 ? p : lastInEra("c20");
+    }
+    if (preset === "redline") {
+      var r = lastInEra("redline");
+      return r >= 0 ? r : lastInEra("sentinels");
+    }
+    var num = Number(preset.slice(1));
+    var re = new RegExp("\\b(?:S" + num + "|Season\\s*" + num + ")\\b", "i");
+    for (var j = evList.length - 1; j >= 0; j--) {
+      var ev = evList[j];
+      if (!ev || ev.e !== "sentinels") continue;
+      if (re.test((ev.y || "") + " " + (ev.t || ""))) return j;
+    }
+    return preset === "s5" ? lastInEra("sentinels") : lastInEra("modern");
+  };
+
   /* Layout mode (the app's src/lib/layout-mode.ts): auto | pc | phone, device-local.
    * Inside the app the frame already has the app's width (a phone column in Phone mode, the
    * desktop width in PC mode); here the Codex mirrors it as html[data-layout] and offers the
@@ -2748,7 +2823,7 @@ const _render6=render;render=function(){_render6();setTimeout(fitHit,80);};
 applyPrefs();applyReader();try{routeFromHash();}catch(e){if(window.console)console.warn("[codex] start page skipped",e);tab="home";}
 
 $("bMenu").onclick=openMenu2;
-try{window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,editChar:typeof editChar==="function"?editChar:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
+try{const _cxOrigStAt=stAt;stAt=function(n,pp){if(pp===undefined&&typeof window.__codexShieldCut==="function"){const sh=window.__codexShieldCut(EV);if(sh<Infinity){const p=S.pos==null?sh:Math.min(S.pos,sh);return _cxOrigStAt(n,p);}}return _cxOrigStAt(n,pp);};if(typeof primaryKey==="function"){const _cxOrigPK=primaryKey;window.__codexOrigPrimaryKey=_cxOrigPK;primaryKey=function(n){if(typeof window.__codexMainKey==="function"){try{const mk=window.__codexMainKey(n);if(mk)return mk;}catch(err){}}return _cxOrigPK(n);};}window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,origStAt:_cxOrigStAt,editChar:typeof editChar==="function"?editChar:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,EV:EV,ERAS:ERAS,EVC:EVC,getTab:function(){return tab;},getPos:function(){return S.pos;},getCe:function(){return S.ce;},setCe:function(i){S.ce=i;},render:function(){try{render.keep=false;}catch(err){}render();},setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
 render();
 })();
 </script>
@@ -3288,6 +3363,19 @@ html[data-motion="off"] .cx-tbar-hint,html[data-motion="off"] .cx-tbar-search in
 .cx-ctog button.on{color:var(--ink);background:color-mix(in srgb,#93B6FF 24%,transparent)}
 .cx-shnote{margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px solid color-mix(in srgb,#93B6FF 40%,var(--line));background:color-mix(in srgb,#93B6FF 12%,transparent);font-size:.76rem;color:var(--ink)}
 .cx-shnote button{appearance:none;border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;font-weight:600;cursor:pointer;padding:0 2px}
+.cx-sh-pill.lite,.cx-sh-links button.cx-sh-lite.on{border-color:color-mix(in srgb,#34d399 52%,var(--line));background:color-mix(in srgb,#34d399 16%,transparent);color:var(--ink)}
+/* Visible labeled Search button on Codex header (including mobile) */
+#bSearch.cx-search-btn{width:auto!important;min-width:44px;padding:0 11px!important;gap:6px;display:inline-flex!important;align-items:center;justify-content:center;border-radius:999px!important;border:1px solid color-mix(in srgb,var(--c1) 42%,var(--line))!important;background:color-mix(in srgb,var(--panel) 88%,transparent)!important}
+#bSearch.cx-search-btn svg{width:17px;height:17px;flex-shrink:0}
+.cx-search-lbl{font-size:.74rem;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+@media (max-width:345px){#bSearch.cx-search-btn{padding:0 9px!important}.cx-search-lbl{display:none}}
+/* Mobile lightweight / battery-saver mode inside Codex */
+html[data-lightweight="on"] #cxGrad,
+html[data-lightweight="on"] canvas.cx-fx{display:none!important}
+html[data-lightweight="on"] *,
+html[data-lightweight="on"] *::before,
+html[data-lightweight="on"] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+
 
 
 
@@ -7097,6 +7185,18 @@ html.cxh-full #hud.cxh-on .hcn {
     return null;
   }
   function statusHTML(n) {
+    if (typeof window.__codexShieldPreset === "function" && window.__codexShieldPreset() !== "full") {
+      var stNow = window.__codexApi && typeof window.__codexApi.stAt === "function" ? window.__codexApi.stAt(n) : "alive";
+      if (stNow === "unseen") return "";
+      var label = stNow === "dead" ? "Dead" : stNow === "returned" ? "Returned" : "Alive";
+      return (
+        '<section class="sec cxst" aria-label="Status history"><div class="cxst-h"><h4>Status</h4><span class="cxst-now tone-' +
+        toneOf(label) +
+        '"><i></i>' +
+        escH(label) +
+        ' at this shield point</span></div><p class="note">Full status history is hidden while your local spoiler shield is active.</p></section>'
+      );
+    }
     var tl = statusFor(n);
     if (!tl || !tl.steps || !tl.steps.length) return "";
     var changes = tl.steps.filter(function (x) {
@@ -9143,12 +9243,13 @@ try {
   })();
 } catch (e) {}
 
-/* ---------- Start Here guide, local reader spoiler shield & Core Chronicle toggle ---------- */
+/* ---------- Start Here guide, local reader spoiler shield, Core Chronicle toggle, lightweight mode & mobile Search ---------- */
 try {
   (function () {
     var SHIELD_KEY = "scu-reader-shield-v1";
     var OPEN_KEY = "scu-start-here-open-v1";
     var EXTRAS_KEY = "scu-chron-archive-extras-v1";
+    var LIGHT_KEY = "scu-lightweight-v1";
     var SHIELD_OPTS = [
       ["full", "Full story (no shield)", "Full story"],
       ["pre-sentinels", "Before Sentinels (prequel eras)", "Before S1"],
@@ -9160,6 +9261,9 @@ try {
       ["redline", "Through Redline (before Between Worlds)", "Up to Redline"],
     ];
 
+    function api() {
+      return window.__codexApi || null;
+    }
     function lsGet(k) {
       try {
         return localStorage.getItem(k);
@@ -9191,6 +9295,30 @@ try {
     function showExtras() {
       return lsGet(EXTRAS_KEY) === "1";
     }
+    function isLight() {
+      return lsGet(LIGHT_KEY) === "1";
+    }
+    function applyLight(on) {
+      document.documentElement.dataset.lightweight = on ? "on" : "off";
+      if (typeof window.__codexSyncLightweight === "function") {
+        window.__codexSyncLightweight();
+      }
+    }
+    applyLight(isLight());
+
+    function enhanceSearchButton() {
+      var b = document.getElementById("bSearch");
+      if (!b || b.classList.contains("cx-search-btn")) return;
+      b.classList.add("cx-search-btn");
+      b.setAttribute("aria-label", "Search Codex");
+      b.setAttribute("title", "Search");
+      var lbl = document.createElement("span");
+      lbl.className = "cx-search-lbl";
+      lbl.textContent = "Search";
+      b.appendChild(lbl);
+    }
+    enhanceSearchButton();
+
     function esc(s) {
       return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
         return c === "&"
@@ -9204,30 +9332,12 @@ try {
                 : "&#39;";
       });
     }
-    function cutoffIndex(preset) {
-      if (preset === "full" || typeof EV === "undefined" || !Array.isArray(EV)) return Infinity;
-      function lastInEra(eraId) {
-        for (var i = EV.length - 1; i >= 0; i--) {
-          if (EV[i] && EV[i].e === eraId) return i;
-        }
-        return -1;
+    function cutoffIndex(preset, evList) {
+      if (typeof window.__codexShieldCut === "function") {
+        return window.__codexShieldCut(evList);
       }
-      if (preset === "pre-sentinels") {
-        var p = lastInEra("modern");
-        return p >= 0 ? p : lastInEra("c20");
-      }
-      if (preset === "redline") {
-        var r = lastInEra("redline");
-        return r >= 0 ? r : lastInEra("sentinels");
-      }
-      var num = Number(preset.slice(1));
-      var re = new RegExp("\\b(?:S" + num + "|Season\\s*" + num + ")\\b", "i");
-      for (var j = EV.length - 1; j >= 0; j--) {
-        var ev = EV[j];
-        if (!ev || ev.e !== "sentinels") continue;
-        if (re.test((ev.y || "") + " " + (ev.t || ""))) return j;
-      }
-      return preset === "s5" ? lastInEra("sentinels") : lastInEra("modern");
+      if (preset === "full" || !Array.isArray(evList)) return Infinity;
+      return Infinity;
     }
     function isOwn(n) {
       if (!n || n.nodeType !== 1) return false;
@@ -9235,20 +9345,87 @@ try {
         n.id === "cxStartHere" ||
         n.id === "cxChronToggle" ||
         n.id === "cxShieldNote" ||
-        (n.closest && n.closest("#cxStartHere,#cxChronToggle,#cxShieldNote"))
+        n.id === "cxCastShieldNote" ||
+        (n.closest && n.closest("#cxStartHere,#cxChronToggle,#cxShieldNote,#cxCastShieldNote"))
       );
     }
-    function isChronTab() {
-      return typeof tab !== "undefined" && tab === "chron";
+    function curTab() {
+      var a = api();
+      if (a && typeof a.getTab === "function") return a.getTab();
+      return typeof tab !== "undefined" ? tab : "";
     }
     function switchTab(t) {
       var btn = document.querySelector('#navbar button[data-tab="' + t + '"]');
       if (btn) btn.click();
     }
+    function rerenderCodex() {
+      var a = api();
+      if (a && typeof a.render === "function") {
+        a.render();
+      } else if (typeof render === "function") {
+        render();
+      }
+    }
 
     var isPainting = false;
+    function applyCastShield() {
+      var view = document.getElementById("view");
+      if (!view) return;
+      var oldCastNote = document.getElementById("cxCastShieldNote");
+      if (curTab() !== "cast") {
+        if (oldCastNote) oldCastNote.remove();
+        return;
+      }
+      var preset = getPreset();
+      var activeOpt = optFor(preset);
+      var a = api();
+      var stFn = a && typeof a.stAt === "function" ? a.stAt : null;
+      var cards = view.querySelectorAll(".cgrid2 [data-xchar], .cxv-list [data-xchar]");
+      var hidden = 0;
+      for (var i = 0; i < cards.length; i++) {
+        var el = cards[i];
+        var nm = el.getAttribute("data-xchar") || "";
+        var unseen =
+          preset !== "full" &&
+          (el.classList.contains("sealed") || (stFn && nm && stFn(nm) === "unseen"));
+        el.style.display = unseen ? "none" : "";
+        if (unseen) hidden++;
+      }
+      if (preset !== "full" && hidden > 0) {
+        var html =
+          '<div id="cxCastShieldNote" class="cx-shnote" role="status">Hiding <b>' +
+          hidden +
+          "</b> unintroduced character" +
+          (hidden === 1 ? "" : "s") +
+          " and rewinding later deaths for your <b>" +
+          esc(activeOpt[2]) +
+          '</b> shield. <button type="button" data-cxshclear="1">Show all</button></div>';
+        var grid = view.querySelector(".cgrid2, .cxv-list");
+        if (grid) {
+          if (oldCastNote) {
+            var tmp = document.createElement("div");
+            tmp.innerHTML = html;
+            if (oldCastNote.innerHTML !== tmp.firstChild.innerHTML) oldCastNote.outerHTML = html;
+          } else {
+            grid.insertAdjacentHTML("beforebegin", html);
+          }
+        }
+      } else if (oldCastNote) {
+        oldCastNote.remove();
+      }
+    }
+
     function applyChronState() {
-      if (!isChronTab() || typeof ERAS === "undefined" || typeof EV === "undefined") return;
+      var a = api();
+      var ERAS_L = a && Array.isArray(a.ERAS) ? a.ERAS : typeof ERAS !== "undefined" ? ERAS : null;
+      var EV_L = a && Array.isArray(a.EV) ? a.EV : typeof EV !== "undefined" ? EV : null;
+      if (curTab() !== "chron" || !ERAS_L || !EV_L) {
+        var staleBar = document.getElementById("cxChronToggle");
+        var staleNote = document.getElementById("cxShieldNote");
+        if (staleBar) staleBar.remove();
+        if (staleNote) staleNote.remove();
+        return;
+      }
       var view = document.getElementById("view");
       if (!view) return;
       var extras = showExtras();
@@ -9256,38 +9433,34 @@ try {
       var activeOpt = optFor(preset);
       var archIdx = -1;
       var archCount = 0;
-      for (var i = 0; i < ERAS.length; i++) {
-        if (ERAS[i] && ERAS[i].id === "archive") archIdx = i;
+      for (var i = 0; i < ERAS_L.length; i++) {
+        if (ERAS_L[i] && ERAS_L[i].id === "archive") archIdx = i;
       }
-      for (var j = 0; j < EV.length; j++) {
-        if (EV[j] && EV[j].e === "archive") archCount++;
+      for (var j = 0; j < EV_L.length; j++) {
+        if (EV_L[j] && EV_L[j].e === "archive") archCount++;
       }
 
       // Redirect away from the "From the archive" era when Core Chronicle is active.
-      if (!extras && archIdx >= 0 && typeof S !== "undefined" && S.ce === archIdx) {
+      if (!extras && archIdx >= 0 && a && typeof a.getCe === "function" && a.getCe() === archIdx) {
         var sentIdx = -1;
-        for (var k = 0; k < ERAS.length; k++) {
-          if (ERAS[k] && ERAS[k].id === "sentinels") sentIdx = k;
+        for (var k = 0; k < ERAS_L.length; k++) {
+          if (ERAS_L[k] && ERAS_L[k].id === "sentinels") sentIdx = k;
         }
-        S.ce = sentIdx >= 0 ? sentIdx : 0;
-        if (typeof render === "function") {
-          render.keep = false;
-          render();
-          return;
-        }
+        a.setCe(sentIdx >= 0 ? sentIdx : 0);
+        rerenderCodex();
+        return;
       }
 
       // Hide/show the "From the archive" orb in the Chronicle era strip.
-      var orbs = view.querySelectorAll(".orbs button, .orbs .orb, [data-xorb]");
       if (archIdx >= 0) {
-        var eraBtns = view.querySelectorAll('.orbs > button');
-        if (eraBtns.length === ERAS.length) {
+        var eraBtns = view.querySelectorAll(".orbs > button");
+        if (eraBtns.length === ERAS_L.length) {
           eraBtns[archIdx].style.display = extras ? "" : "none";
         }
       }
 
       // Render Core Chronicle vs + Archive extras toggle.
-      var coreCount = EV.length - archCount;
+      var coreCount = EV_L.length - archCount;
       var oldBar = document.getElementById("cxChronToggle");
       if (archCount > 0) {
         var barHtml =
@@ -9320,12 +9493,12 @@ try {
       }
 
       // Apply local reader spoiler shield to Chronicle event rows.
-      var cutoff = cutoffIndex(preset);
+      var cutoff = cutoffIndex(preset, EV_L);
       var hidden = 0;
       var rows = view.querySelectorAll("#tree [data-xev]");
       for (var r = 0; r < rows.length; r++) {
         var idx = Number(rows[r].getAttribute("data-xev"));
-        var evObj = EV[idx];
+        var evObj = EV_L[idx];
         var sealed =
           preset !== "full" &&
           evObj &&
@@ -9348,8 +9521,13 @@ try {
           '</b> shield. <button type="button" data-cxshclear="1">Show all</button></div>';
         var tree = document.getElementById("tree");
         if (tree) {
-          if (oldNote) oldNote.outerHTML = noteHtml;
-          else tree.insertAdjacentHTML("beforebegin", noteHtml);
+          if (oldNote) {
+            var tmp2 = document.createElement("div");
+            tmp2.innerHTML = noteHtml;
+            if (oldNote.innerHTML !== tmp2.firstChild.innerHTML) oldNote.outerHTML = noteHtml;
+          } else {
+            tree.insertAdjacentHTML("beforebegin", noteHtml);
+          }
         }
       } else if (oldNote) {
         oldNote.remove();
@@ -9362,9 +9540,11 @@ try {
       if (!view) return;
       isPainting = true;
       try {
+        enhanceSearchButton();
         var open = isGuideOpen();
         var preset = getPreset();
         var activeOpt = optFor(preset);
+        var light = isLight();
         var html = "";
         if (!open) {
           html =
@@ -9375,6 +9555,13 @@ try {
                 esc(activeOpt[2]) +
                 "</button>"
               : "") +
+            '<button type="button" class="cx-sh-pill' +
+            (light ? " lite" : "") +
+            '" data-cxlight="1" aria-pressed="' +
+            light +
+            '">' +
+            (light ? "Battery saver: On" : "Battery saver") +
+            "</button>" +
             "</div>";
         } else {
           var opts = SHIELD_OPTS.map(function (o) {
@@ -9397,10 +9584,17 @@ try {
             '<select id="cxShieldSel" aria-label="My local spoiler shield">' +
             opts +
             "</select></label>" +
-            '<small class="cx-sh-note">Saved on this device only · never changes staff masks</small>' +
+            '<small class="cx-sh-note">Hides unintroduced cast &amp; rewinds future deaths on this device only · never changes staff masks</small>' +
             '<div class="cx-sh-links">' +
             '<button type="button" data-cxgo="chron">Core Chronicle</button>' +
             '<button type="button" data-cxgo="cast">Core Cast</button>' +
+            '<button type="button" class="cx-sh-lite' +
+            (light ? " on" : "") +
+            '" data-cxlight="1" aria-pressed="' +
+            light +
+            '">' +
+            (light ? "Battery saver: On" : "Battery saver: Off") +
+            "</button>" +
             "</div></section>";
         }
         var existing = document.getElementById("cxStartHere");
@@ -9415,6 +9609,7 @@ try {
           }
         }
         applyChronState();
+        applyCastShield();
       } finally {
         isPainting = false;
       }
@@ -9423,6 +9618,7 @@ try {
     document.addEventListener("change", function (e) {
       if (e.target && e.target.id === "cxShieldSel") {
         lsSet(SHIELD_KEY, e.target.value || "full");
+        rerenderCodex();
         paint();
       }
     });
@@ -9441,6 +9637,14 @@ try {
       }
       if (t.closest("[data-cxshclear]")) {
         lsSet(SHIELD_KEY, "full");
+        rerenderCodex();
+        paint();
+        return;
+      }
+      if (t.closest("[data-cxlight]")) {
+        var next = !isLight();
+        lsSet(LIGHT_KEY, next ? "1" : "0");
+        applyLight(next);
         paint();
         return;
       }
@@ -9456,7 +9660,17 @@ try {
       }
     });
     window.addEventListener("storage", function (e) {
-      if (e.key === SHIELD_KEY || e.key === OPEN_KEY || e.key === EXTRAS_KEY) paint();
+      if (e.key === LIGHT_KEY) {
+        applyLight(isLight());
+        paint();
+        return;
+      }
+      if (e.key === SHIELD_KEY) {
+        rerenderCodex();
+        paint();
+        return;
+      }
+      if (e.key === OPEN_KEY || e.key === EXTRAS_KEY) paint();
     });
 
     var viewEl = document.getElementById("view");
@@ -10761,23 +10975,86 @@ try {
     var g = (i.leaf && i.leaf.gc) || (i.gr && i.gr.gc);
     return g ? [g[0], g[1]] : [i.br.c1, i.br.c2];
   }
-  /* A character's main ability: the rarest canon hold outside the Guardians (a role, not a power). */
-  function mainKey(n) {
-    var hold = (typeof HOLD !== "undefined" && HOLD[n]) || [];
-    var list = hold.slice().sort(function (a, b) {
-      return a.n - b.n;
-    });
-    for (var j = 0; j < list.length; j++) {
-      var i = safeInfo(list[j].k);
-      if (i && i.br.id !== "guardian") return list[j].k;
-    }
-    if (list.length) return list[0].k;
+  function normAb(s) {
     try {
-      var mine = mineKeys(n);
-      if (mine.length) return mine[0];
+      if (window.__codexNorm) return window.__codexNorm(String(s || "").replace(/\*$/, ""));
     } catch (e) {}
-    return null;
+    return String(s || "").replace(/\*$/, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
+  /* All abilities a character holds (canon HOLD groups + device-assigned mineKeys), deduplicated. */
+  function charAbilities(n) {
+    var out = [];
+    var seen = {};
+    var add = function (k, holders) {
+      if (!k || seen[k]) return;
+      var i = safeInfo(k);
+      if (!i || !i.name) return;
+      seen[k] = 1;
+      out.push({
+        k: k,
+        name: i.name,
+        norm: normAb(i.name),
+        brId: i.br.id,
+        brName: i.br.nm || "",
+        el: elementOfInfo(i),
+        holders: holders != null ? holders : 999,
+      });
+    };
+    var hold = (typeof HOLD !== "undefined" && HOLD[n]) || [];
+    hold.slice().sort(function (a, b) {
+      return a.n - b.n;
+    }).forEach(function (h) {
+      add(h.k, h.n);
+    });
+    try {
+      mineKeys(n).forEach(function (mk) {
+        add(mk, 50);
+      });
+    } catch (e) {}
+    return out;
+  }
+  function autoMainKey(n) {
+    var list = charAbilities(n);
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].brId !== "guardian") return list[j].k;
+    }
+    return list.length ? list[0].k : null;
+  }
+  function resolveMainKey(n, chosenName) {
+    if (chosenName) {
+      var want = normAb(chosenName);
+      var list = charAbilities(n);
+      for (var j = 0; j < list.length; j++) {
+        if (list[j].norm === want) return list[j].k;
+      }
+      /* Fallback: scan BR in case an admin picked a leaf ability or renamed entry */
+      try {
+        if (typeof BR !== "undefined" && Array.isArray(BR)) {
+          for (var b = 0; b < BR.length; b++) {
+            var gs = BR[b].g || [];
+            for (var gi = 0; gi < gs.length; gi++) {
+              var gk = b + "|" + gi;
+              var gInfo = safeInfo(gk);
+              if (gInfo && normAb(gInfo.name) === want) return gk;
+              var kids = gs[gi].k || [];
+              for (var li = 0; li < kids.length; li++) {
+                var lk = b + "|" + gi + "|" + li;
+                var lInfo = safeInfo(lk);
+                if (lInfo && normAb(lInfo.name) === want) return lk;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    return autoMainKey(n);
+  }
+  /* A character's main ability: admin pick (codex_cards.chars[n].mainAbility) first, then rarest non-Guardian hold. */
+  function mainKey(n) {
+    var o = (cards().chars || {})[n] || {};
+    return resolveMainKey(n, o.mainAbility);
+  }
+  window.__codexMainKey = mainKey;
   function charFrameAuto(n) {
     var hold = (typeof HOLD !== "undefined" && HOLD[n]) || [];
     var best = -1;
@@ -10791,9 +11068,9 @@ try {
     if (guard) return tierFrame("Guardian");
     return best < 0 ? 0 : best;
   }
-  function lookOfChar(n) {
-    var o = (cards().chars || {})[n] || {};
-    var k = mainKey(n);
+  function lookOfCharWith(n, o) {
+    o = o || {};
+    var k = resolveMainKey(n, o.mainAbility);
     var i = k ? safeInfo(k) : null;
     var el = o.element || (i ? elementOfInfo(i) : "energy");
     var col = i ? colorsOfInfo(i) : null;
@@ -10813,8 +11090,12 @@ try {
       frame: o.frame != null ? o.frame : charFrameAuto(n),
       main: i ? i.name : "",
       mainKey: k,
-      custom: !!(o.style || o.c1 || o.c2 || o.element || o.frame != null),
+      mainAbility: o.mainAbility || "",
+      custom: !!(o.style || o.c1 || o.c2 || o.element || o.frame != null || o.mainAbility),
     };
+  }
+  function lookOfChar(n) {
+    return lookOfCharWith(n, (cards().chars || {})[n] || {});
   }
   var SHARED_TIERS = ["Mythic", "Legendary", "Rare", "Exceptional", "Unique", "Ancient", "Standard", "Role"];
   var TIER_COLORS = {
@@ -11072,11 +11353,29 @@ try {
       );
     io.observe(el);
   }
+  function charIconSVG(name, mk, sz) {
+    try {
+      if (mk && typeof emA === "function") return emA(mk, sz);
+      if (typeof emC === "function") return emC(name, sz);
+    } catch (e) {}
+    return "";
+  }
+  function syncTileIcon(tile, name, mk, sz) {
+    if (!tile || tile.querySelector("img.cx-pt")) return;
+    var want = String(mk || "");
+    if (tile.dataset.cxeMk === want) return;
+    var svg = charIconSVG(name, mk, sz);
+    if (!svg) return;
+    var cur = tile.querySelector("svg:not(.cxb-x)");
+    if (cur) cur.outerHTML = svg;
+    else tile.insertAdjacentHTML("afterbegin", svg);
+    tile.dataset.cxeMk = want;
+  }
   function paintCastRow(row) {
     var n = row.dataset.xchar;
     if (!n) return;
     var lk = lookOfChar(n);
-    var sig = lk.style + lk.c1 + lk.c2 + lk.element + lk.frame + (canEdit() ? 1 : 0);
+    var sig = lk.style + lk.c1 + lk.c2 + lk.element + lk.frame + "|" + (lk.mainKey || "") + (canEdit() ? 1 : 0);
     if (row.dataset.cxb === sig) return;
     row.dataset.cxb = sig;
     row.classList.add("cxb");
@@ -11090,6 +11389,7 @@ try {
     inner.insertAdjacentHTML("afterbegin", bannerLayers(lk, false));
     var tile = inner.querySelector(".tile");
     if (tile) {
+      syncTileIcon(tile, n, lk.mainKey, 34);
       tile.insertAdjacentHTML("beforeend", '<span class="cxb-ring" aria-hidden="true"></span>' + (RINGX[lk.style] || ""));
     }
     if (canEdit()) inner.insertAdjacentHTML("beforeend", pen("char", n, n));
@@ -11143,7 +11443,7 @@ try {
     var k = !isChar && typeof selK !== "undefined" && selK && safeInfo(selK) && safeInfo(selK).name === name ? selK : null;
     if (!isChar && !k) return;
     var lookSig = isChar
-      ? JSON.stringify((cards().chars || {})[name] || {})
+      ? JSON.stringify((cards().chars || {})[name] || {}) + "|" + (lookOfChar(name).mainKey || "")
       : JSON.stringify((cards().abilities || {})[name] || {}) + "|" + (lookOfAbility(k).tier || "") + "|" + (lookOfAbility(k).c1 || "");
     var sig = (isChar ? "c" : "a") + name + lookSig + (canEdit() ? 1 : 0);
     if (top.dataset.cxs === sig) return;
@@ -11163,7 +11463,10 @@ try {
       });
       top.insertAdjacentHTML("afterbegin", bannerLayers(lk, true));
       var tile = top.querySelector(".tile");
-      if (tile) tile.insertAdjacentHTML("beforeend", '<span class="cxb-ring" aria-hidden="true"></span>' + (RINGX[lk.style] || ""));
+      if (tile) {
+        syncTileIcon(tile, name, lk.mainKey, 42);
+        tile.insertAdjacentHTML("beforeend", '<span class="cxb-ring" aria-hidden="true"></span>' + (RINGX[lk.style] || ""));
+      }
       if (canEdit()) top.insertAdjacentHTML("beforeend", pen("char", name, name));
       var frame = '<div class="cxs-head"><span class="cxf-wrap" data-lv="' + lk.frame + '" title="' + escC(FRAME_NAME[lk.frame] + " frame") + '">' + frameSVG(lk.frame, lk.c1, lk.c2) + "</span></div>";
       top.insertAdjacentHTML("afterend", frame);
@@ -11204,6 +11507,22 @@ try {
   window.__codexCardsUpdate = function () {
     local = null;
     repaint();
+    try {
+      var sheet = $id("sheet");
+      if (sheet && !sheet.hidden) {
+        var h = sheet.querySelector(".sh-top h3");
+        var nm = h ? h.textContent.trim() : "";
+        if (nm) {
+          var lk = lookOfChar(nm);
+          var svg = charIconSVG(nm, lk.mainKey, 96);
+          if (svg) {
+            sheet.querySelectorAll(".cxf-core, .cxf-orb-c").forEach(function (el) {
+              if (!el.querySelector("img")) el.innerHTML = svg;
+            });
+          }
+        }
+      }
+    } catch (e) {}
   };
   var pending = false;
   new MutationObserver(function (recs) {
@@ -11258,25 +11577,21 @@ try {
     } catch (e) {}
     return 0;
   }
+  function rankSelectOptions(name, abilityName) {
+    var r = abilityName ? rankNow(name, abilityName) : 0;
+    return [["", r ? "Rank " + r + " (now)" : "Not ranked"]].concat([1, 2, 3, 4, 5].map(function (x) {
+      return [String(x), "Rank " + ["I", "II", "III", "IV", "V"][x - 1]];
+    }));
+  }
   function previewHTML() {
     var d = draft;
     if (d.kind === "char") {
-      var auto = lookOfChar(d.key);
-      var lk = {
-        style: d.look.style || auto.style, c1: d.look.c1 || auto.c1, c2: d.look.c2 || auto.c2,
-        element: d.look.element || auto.element, frame: d.look.frame != null ? d.look.frame : auto.frame,
-      };
+      var lk = lookOfCharWith(d.key, d.look);
       return (
         '<div class="cxe-prev"><div class="xgh ch cxb cx-live" data-cxsty="' + lk.style + '" style="' + styleVars(lk) + '"><span class="in ch">' + bannerLayers(lk, false) +
-        '<span class="tile ch">' + (function () {
-          try {
-            return emC(d.key, 34);
-          } catch (e) {
-            return "";
-          }
-        })() + '<span class="cxb-ring"></span>' + (RINGX[lk.style] || "") + '</span><span class="gt"><b>' + escC(d.key) + "</b><i>" + escC(STYLE_NAME[lk.style]) + "</i></span></span></div>" +
+        '<span class="tile ch">' + charIconSVG(d.key, lk.mainKey, 34) + '<span class="cxb-ring"></span>' + (RINGX[lk.style] || "") + '</span><span class="gt"><b>' + escC(d.key) + "</b><i>" + escC(STYLE_NAME[lk.style]) + "</i></span></span></div>" +
         '<span class="cxf-wrap cx-live" data-lv="' + lk.frame + '">' + frameSVG(lk.frame, lk.c1, lk.c2) + "</span>" +
-        (auto.mainKey ? '<div class="cxs-ab cx-live">' + bladeHTML({ c1: lk.c1, c2: lk.c2, element: lk.element }, auto.main) + "</div>" : "") + "</div>"
+        (lk.mainKey ? '<div class="cxs-ab cx-live"><b class="cxe-an">' + escC(lk.main) + "</b>" + bladeHTML({ c1: lk.c1, c2: lk.c2, element: lk.element }, lk.main) + "</div>" : "") + "</div>"
       );
     }
     var a = lookOfAbility(d.key);
@@ -11294,13 +11609,34 @@ try {
     var auto = isChar ? lookOfChar(name) : lookOfAbility(key);
     draft = { kind: kind, key: key, name: name, look: Object.assign({}, stored || {}), initTier: isChar ? "" : auto.tier || "", initDesc: isChar ? "" : (auto.sharedDesc || "").trim() };
     var tier = isChar ? "" : auto.tier;
+    var mainRow = "";
+    if (isChar) {
+      var abList = charAbilities(name);
+      if (abList.length) {
+        var autoBaseKey = autoMainKey(name);
+        var autoBaseName = autoBaseKey && safeInfo(autoBaseKey) ? safeInfo(autoBaseKey).name : "None";
+        var mainOpts = [["", "Auto (" + autoBaseName + ")"]];
+        var seenOpt = {};
+        abList.forEach(function (ab) {
+          if (seenOpt[ab.norm]) return;
+          seenOpt[ab.norm] = 1;
+          var label = ab.brName ? ab.name + " · " + ab.brName : ab.name;
+          mainOpts.push([ab.name, label]);
+        });
+        if (draft.look.mainAbility && !seenOpt[normAb(draft.look.mainAbility)]) {
+          mainOpts.push([draft.look.mainAbility, draft.look.mainAbility + " (saved)"]);
+        }
+        mainRow = selectHTML("cxeMain", "Main ability (sets card icon)", mainOpts, draft.look.mainAbility || "");
+      }
+    }
     var styleBtns = isChar
-      ? '<div class="cxe-f"><span>Card style</span><div class="cxe-sty" role="radiogroup" aria-label="Card style"><button type="button" class="cxe-s" data-cxs="" aria-pressed="' + !draft.look.style + '">Auto<small>' + escC(STYLE_NAME[auto.style]) + "</small></button>" +
+      ? '<div class="cxe-f"><span>Card style</span><div class="cxe-sty" role="radiogroup" aria-label="Card style"><button type="button" class="cxe-s" data-cxs="" aria-pressed="' + !draft.look.style + '">Auto<small id="cxeAutoSty">' + escC(STYLE_NAME[lookOfCharWith(name, { mainAbility: draft.look.mainAbility }).style]) + "</small></button>" +
         STYLES.map(function (s) {
           return '<button type="button" class="cxe-s" data-cxs="' + s + '" data-cxsty="' + s + '" aria-pressed="' + (draft.look.style === s) + '"><i></i>' + escC(STYLE_NAME[s]) + "</button>";
         }).join("") + "</div></div>"
       : "";
-    var els = [["", "Auto (" + auto.element + ")"]].concat(ELEMENTS.map(function (e) {
+    var autoEl = isChar ? lookOfCharWith(name, { mainAbility: draft.look.mainAbility }).element : auto.element;
+    var els = [["", "Auto (" + autoEl + ")"]].concat(ELEMENTS.map(function (e) {
       return [e, e.charAt(0).toUpperCase() + e.slice(1)];
     }));
     var frames = [["", "Auto (" + FRAME_NAME[isChar ? charFrameAuto(name) : auto.frame] + ")"]].concat(FRAME_NAME.map(function (f, i) {
@@ -11308,10 +11644,7 @@ try {
     }));
     var rankRow = "";
     if (isChar && auto.mainKey && host() && host().saveAbilityRank) {
-      var r = rankNow(name, auto.main);
-      rankRow = selectHTML("cxeRk", "Main ability power: " + escC(auto.main), [["", r ? "Rank " + r + " (now)" : "Not ranked"]].concat([1, 2, 3, 4, 5].map(function (x) {
-        return [String(x), "Rank " + ["I", "II", "III", "IV", "V"][x - 1]];
-      })), "");
+      rankRow = selectHTML("cxeRk", "Main ability power: " + escC(auto.main), rankSelectOptions(name, auto.main), "");
     }
     var sharedTierOpts = (host() && host().abilityTiers) || SHARED_TIERS;
     var abMetaRow = "";
@@ -11344,7 +11677,7 @@ try {
       '<div class="cxe-card"><button type="button" class="cxe-x" aria-label="Close">×</button>' +
       '<h3 id="cxeT">' + (isChar ? "Card look" : "Ability & tier") + " · " + escC(name) + "</h3>" +
       '<p class="cxe-sub">Saved automatically for every UI style (Classic, Minimal, Nexus, Manga, and Codex).</p>' +
-      '<div id="cxePrev">' + previewHTML() + "</div>" + styleBtns +
+      '<div id="cxePrev">' + previewHTML() + "</div>" + mainRow + styleBtns +
       '<div class="cxe-row"><label class="cxe-f cxe-c"><span>Main colour</span><input type="color" id="cxeC1" value="' + escC(draft.look.c1 || auto.c1) + '"></label>' +
       '<label class="cxe-f cxe-c"><span>Glow colour</span><input type="color" id="cxeC2" value="' + escC(draft.look.c2 || auto.c2) + '"></label>' +
       '<button type="button" class="btn ghost cxe-rc" id="cxeRc">Use ability colours</button></div>' +
@@ -11372,6 +11705,30 @@ try {
         refresh();
       }
     });
+    var mainSel = $id("cxeMain");
+    if (mainSel) {
+      mainSel.onchange = function () {
+        if (this.value) draft.look.mainAbility = this.value;
+        else delete draft.look.mainAbility;
+        var nextAuto = lookOfCharWith(name, { mainAbility: draft.look.mainAbility });
+        var styHint = $id("cxeAutoSty");
+        if (styHint) styHint.textContent = STYLE_NAME[nextAuto.style];
+        var elSel = $id("cxeEl");
+        if (elSel && elSel.options[0]) elSel.options[0].textContent = "Auto (" + nextAuto.element + ")";
+        if (!draft.look.c1 && nextAuto.c1 && nextAuto.c1.length === 7) $id("cxeC1").value = nextAuto.c1;
+        if (!draft.look.c2 && nextAuto.c2 && nextAuto.c2.length === 7) $id("cxeC2").value = nextAuto.c2;
+        var rkSel = $id("cxeRk");
+        if (rkSel) {
+          var rkLab = rkSel.closest(".cxe-f") && rkSel.closest(".cxe-f").querySelector("span");
+          if (rkLab) rkLab.textContent = "Main ability power: " + nextAuto.main;
+          var prevVal = rkSel.value;
+          rkSel.innerHTML = rankSelectOptions(name, nextAuto.main).map(function (o) {
+            return '<option value="' + escC(o[0]) + '"' + (String(prevVal) === String(o[0]) ? " selected" : "") + ">" + escC(o[1]) + "</option>";
+          }).join("");
+        }
+        refresh();
+      };
+    }
     $id("cxeC1").oninput = function () {
       draft.look.c1 = this.value;
       refresh();
@@ -11383,7 +11740,7 @@ try {
     $id("cxeRc").onclick = function () {
       delete draft.look.c1;
       delete draft.look.c2;
-      var a2 = isChar ? lookOfChar(name) : lookOfAbility(key);
+      var a2 = isChar ? lookOfCharWith(name, { mainAbility: draft.look.mainAbility }) : lookOfAbility(key);
       var base = isChar ? colorsOfInfo(a2.mainKey ? safeInfo(a2.mainKey) : null) : colorsOfInfo(safeInfo(key));
       $id("cxeC1").value = base[0].length === 7 ? base[0] : "#9db4ff";
       $id("cxeC2").value = base[1].length === 7 ? base[1] : "#eef2ff";
@@ -11432,10 +11789,13 @@ try {
     c.tiers = c.tiers || {};
     var isChar = draft.kind === "char";
     var look = {};
-    ["style", "c1", "c2", "element", "frame"].forEach(function (k) {
+    ["style", "c1", "c2", "element", "frame", "mainAbility"].forEach(function (k) {
       if (draft.look[k] != null && draft.look[k] !== "") look[k] = draft.look[k];
     });
-    if (!isChar) delete look.style;
+    if (!isChar) {
+      delete look.style;
+      delete look.mainAbility;
+    }
     var map = isChar ? c.chars : c.abilities;
     if (reset || !Object.keys(look).length) delete map[draft.name];
     else map[draft.name] = look;
@@ -11449,7 +11809,7 @@ try {
     msg("Saving…");
     var h = host();
     var name = draft.name;
-    var mainAb = isChar ? lookOfChar(name).main : "";
+    var mainAb = isChar ? lookOfCharWith(name, reset ? {} : look).main : "";
     var done = function (ok, text) {
       if (btn) btn.disabled = false;
       if (!ok) return msg(text || "Could not save.", true);
@@ -11470,6 +11830,14 @@ try {
       local = c;
       try {
         localStorage.setItem(LS, JSON.stringify(c));
+        localStorage.setItem("scu-shared-sync-v1", "cards:" + Date.now());
+      } catch (e) {}
+      try {
+        if (typeof BroadcastChannel !== "undefined") {
+          var _bc = new BroadcastChannel("scu-realtime-sync-v1");
+          _bc.postMessage({ topic: "cards", ts: Date.now(), payload: c });
+          _bc.close();
+        }
       } catch (e) {}
       return done(true, "Card look saved on this device.");
     }
@@ -11540,7 +11908,36 @@ try {
       openSheet(m.dataset.cxgo);
     } catch (err) {}
   });
-  window.__codexCards = { lookOfChar: lookOfChar, lookOfAbility: lookOfAbility, frameSVG: frameSVG, tierFrame: tierFrame, open: openEditor, motionOff: motionOff };
+  window.__codexCards = { lookOfChar: lookOfChar, lookOfAbility: lookOfAbility, mainKey: mainKey, charAbilities: charAbilities, frameSVG: frameSVG, tierFrame: tierFrame, open: openEditor, motionOff: motionOff };
+  /* Real-time sync for standalone Codex tabs (embedded Codex is pushed directly by parent host). */
+  function applyRemoteCards(payload) {
+    if (host()) return;
+    if (payload && typeof payload === "object") {
+      try {
+        localStorage.setItem(LS, JSON.stringify(payload));
+      } catch (e) {}
+      local = payload;
+    } else {
+      local = null;
+    }
+    window.__codexCardsUpdate();
+  }
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      var syncBc = new BroadcastChannel("scu-realtime-sync-v1");
+      syncBc.addEventListener("message", function (ev) {
+        var d = ev && ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.topic === "cards" || d.topic === "all") applyRemoteCards(d.payload);
+        else if (d.topic === "abilities") window.__codexCardsUpdate();
+      });
+    }
+  } catch (e) {}
+  window.addEventListener("storage", function (ev) {
+    if (ev.key === LS || (ev.key === "scu-shared-sync-v1" && ev.newValue && /^(cards|all):/.test(ev.newValue))) {
+      applyRemoteCards(null);
+    }
+  });
   paintAll();
 })();
 
@@ -11563,8 +11960,11 @@ try {
     reducedMq.addEventListener("change", function () {
       reducedNow = reducedMq.matches;
     });
+  function isLight() {
+    return doc.documentElement.dataset.lightweight === "on";
+  }
   function still() {
-    return reducedNow || doc.documentElement.dataset.motion === "off";
+    return reducedNow || doc.documentElement.dataset.motion === "off" || isLight();
   }
   function hex(c, fb) {
     c = String(c || "").trim();
@@ -11672,7 +12072,11 @@ try {
       };
       var loop = function (now) {
         raf = 0;
-        if (doc.hidden) return;
+        if (doc.hidden || isLight()) {
+          cv.style.display = isLight() ? "none" : "";
+          return;
+        }
+        cv.style.display = "";
         if (now - last > 33) {
           last = now;
           draw(now);
@@ -11680,6 +12084,15 @@ try {
         if (!still()) raf = requestAnimationFrame(loop);
       };
       var kick = function () {
+        if (isLight()) {
+          cv.style.display = "none";
+          if (raf) {
+            cancelAnimationFrame(raf);
+            raf = 0;
+          }
+          return;
+        }
+        cv.style.display = "";
         if (!raf) raf = requestAnimationFrame(loop);
       };
       size();
@@ -11705,9 +12118,13 @@ try {
         });
       }).observe(doc.documentElement, {
         attributes: true,
-        attributeFilter: ["style", "data-motion", "class"],
+        attributeFilter: ["style", "data-motion", "data-lightweight", "class"],
       });
       setInterval(function () {
+        if (isLight()) {
+          cv.style.display = "none";
+          return;
+        }
         read();
         if (still()) draw(performance.now());
       }, 1200);

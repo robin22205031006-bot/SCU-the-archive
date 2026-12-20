@@ -10,11 +10,13 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
-import { useSession } from "@/hooks/use-admin";
+import { useIsAdmin, useSession } from "@/hooks/use-admin";
 import { favorites, onFavoritesChange, removeFavorite, type FavoriteEntry } from "@/lib/favorites";
 import { useAmbientAtmosphere, useLoreAtmosphere } from "@/lib/ambient-atmosphere";
 import { useUIFeedback } from "@/hooks/use-ui-feedback";
 import { MotionCard, MotionPage, MotionSection } from "@/components/app-motion";
+import { AdminAccordion } from "@/components/admin-accordion";
+import { AdminMainAbility } from "@/components/admin-main-ability";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -36,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 function ProfilePage() {
   const qc = useQueryClient();
   const { data: user } = useSession();
+  const isAdmin = useIsAdmin();
   const [favs, setFavs] = useState<FavoriteEntry[]>([]);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -202,6 +205,34 @@ function ProfilePage() {
           />
         </div>
       </MotionSection>
+
+      {isAdmin && (
+        <MotionSection
+          as="section"
+          delay={0.1}
+          className="glass mt-6 rounded-2xl p-5"
+          aria-label="Admin card customization settings"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg">Admin Card Customization</h2>
+            <Link
+              to="/admin"
+              hash="main-ability"
+              className="text-xs text-accent underline underline-offset-2"
+            >
+              Open in Admin
+            </Link>
+          </div>
+          <AdminAccordion
+            title="Main Ability & Card Icons (All UIs)"
+            defaultOpen={
+              typeof window !== "undefined" && window.location.hash === "#main-ability"
+            }
+          >
+            <AdminMainAbility />
+          </AdminAccordion>
+        </MotionSection>
+      )}
 
       <MotionSection as="section" delay={0.12} className="glass mt-6 rounded-2xl p-5">
         <h2 className="flex items-center gap-2 text-lg">

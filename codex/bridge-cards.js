@@ -135,23 +135,86 @@
     var g = (i.leaf && i.leaf.gc) || (i.gr && i.gr.gc);
     return g ? [g[0], g[1]] : [i.br.c1, i.br.c2];
   }
-  /* A character's main ability: the rarest canon hold outside the Guardians (a role, not a power). */
-  function mainKey(n) {
-    var hold = (typeof HOLD !== "undefined" && HOLD[n]) || [];
-    var list = hold.slice().sort(function (a, b) {
-      return a.n - b.n;
-    });
-    for (var j = 0; j < list.length; j++) {
-      var i = safeInfo(list[j].k);
-      if (i && i.br.id !== "guardian") return list[j].k;
-    }
-    if (list.length) return list[0].k;
+  function normAb(s) {
     try {
-      var mine = mineKeys(n);
-      if (mine.length) return mine[0];
+      if (window.__codexNorm) return window.__codexNorm(String(s || "").replace(/\*$/, ""));
     } catch (e) {}
-    return null;
+    return String(s || "").replace(/\*$/, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   }
+  /* All abilities a character holds (canon HOLD groups + device-assigned mineKeys), deduplicated. */
+  function charAbilities(n) {
+    var out = [];
+    var seen = {};
+    var add = function (k, holders) {
+      if (!k || seen[k]) return;
+      var i = safeInfo(k);
+      if (!i || !i.name) return;
+      seen[k] = 1;
+      out.push({
+        k: k,
+        name: i.name,
+        norm: normAb(i.name),
+        brId: i.br.id,
+        brName: i.br.nm || "",
+        el: elementOfInfo(i),
+        holders: holders != null ? holders : 999,
+      });
+    };
+    var hold = (typeof HOLD !== "undefined" && HOLD[n]) || [];
+    hold.slice().sort(function (a, b) {
+      return a.n - b.n;
+    }).forEach(function (h) {
+      add(h.k, h.n);
+    });
+    try {
+      mineKeys(n).forEach(function (mk) {
+        add(mk, 50);
+      });
+    } catch (e) {}
+    return out;
+  }
+  function autoMainKey(n) {
+    var list = charAbilities(n);
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].brId !== "guardian") return list[j].k;
+    }
+    return list.length ? list[0].k : null;
+  }
+  function resolveMainKey(n, chosenName) {
+    if (chosenName) {
+      var want = normAb(chosenName);
+      var list = charAbilities(n);
+      for (var j = 0; j < list.length; j++) {
+        if (list[j].norm === want) return list[j].k;
+      }
+      /* Fallback: scan BR in case an admin picked a leaf ability or renamed entry */
+      try {
+        if (typeof BR !== "undefined" && Array.isArray(BR)) {
+          for (var b = 0; b < BR.length; b++) {
+            var gs = BR[b].g || [];
+            for (var gi = 0; gi < gs.length; gi++) {
+              var gk = b + "|" + gi;
+              var gInfo = safeInfo(gk);
+              if (gInfo && normAb(gInfo.name) === want) return gk;
+              var kids = gs[gi].k || [];
+              for (var li = 0; li < kids.length; li++) {
+                var lk = b + "|" + gi + "|" + li;
+                var lInfo = safeInfo(lk);
+                if (lInfo && normAb(lInfo.name) === want) return lk;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    return autoMainKey(n);
+  }
+  /* A character's main ability: admin pick (codex_cards.chars[n].mainAbility) first, then rarest non-Guardian hold. */
+  function mainKey(n) {
+    var o = (cards().chars || {})[n] || {};
+    return resolveMainKey(n, o.mainAbility);
+  }
+  window.__codexMainKey = mainKey;
   function charFrameAuto(n) {
     var hold = (typeof HOLD !== "undefined" && HOLD[n]) || [];
     var best = -1;
@@ -165,9 +228,9 @@
     if (guard) return tierFrame("Guardian");
     return best < 0 ? 0 : best;
   }
-  function lookOfChar(n) {
-    var o = (cards().chars || {})[n] || {};
-    var k = mainKey(n);
+  function lookOfCharWith(n, o) {
+    o = o || {};
+    var k = resolveMainKey(n, o.mainAbility);
     var i = k ? safeInfo(k) : null;
     var el = o.element || (i ? elementOfInfo(i) : "energy");
     var col = i ? colorsOfInfo(i) : null;
@@ -187,8 +250,12 @@
       frame: o.frame != null ? o.frame : charFrameAuto(n),
       main: i ? i.name : "",
       mainKey: k,
-      custom: !!(o.style || o.c1 || o.c2 || o.element || o.frame != null),
+      mainAbility: o.mainAbility || "",
+      custom: !!(o.style || o.c1 || o.c2 || o.element || o.frame != null || o.mainAbility),
     };
+  }
+  function lookOfChar(n) {
+    return lookOfCharWith(n, (cards().chars || {})[n] || {});
   }
   var SHARED_TIERS = ["Mythic", "Legendary", "Rare", "Exceptional", "Unique", "Ancient", "Standard", "Role"];
   var TIER_COLORS = {
@@ -446,11 +513,29 @@
       );
     io.observe(el);
   }
+  function charIconSVG(name, mk, sz) {
+    try {
+      if (mk && typeof emA === "function") return emA(mk, sz);
+      if (typeof emC === "function") return emC(name, sz);
+    } catch (e) {}
+    return "";
+  }
+  function syncTileIcon(tile, name, mk, sz) {
+    if (!tile || tile.querySelector("img.cx-pt")) return;
+    var want = String(mk || "");
+    if (tile.dataset.cxeMk === want) return;
+    var svg = charIconSVG(name, mk, sz);
+    if (!svg) return;
+    var cur = tile.querySelector("svg:not(.cxb-x)");
+    if (cur) cur.outerHTML = svg;
+    else tile.insertAdjacentHTML("afterbegin", svg);
+    tile.dataset.cxeMk = want;
+  }
   function paintCastRow(row) {
     var n = row.dataset.xchar;
     if (!n) return;
     var lk = lookOfChar(n);
-    var sig = lk.style + lk.c1 + lk.c2 + lk.element + lk.frame + (canEdit() ? 1 : 0);
+    var sig = lk.style + lk.c1 + lk.c2 + lk.element + lk.frame + "|" + (lk.mainKey || "") + (canEdit() ? 1 : 0);
     if (row.dataset.cxb === sig) return;
     row.dataset.cxb = sig;
     row.classList.add("cxb");
@@ -464,6 +549,7 @@
     inner.insertAdjacentHTML("afterbegin", bannerLayers(lk, false));
     var tile = inner.querySelector(".tile");
     if (tile) {
+      syncTileIcon(tile, n, lk.mainKey, 34);
       tile.insertAdjacentHTML("beforeend", '<span class="cxb-ring" aria-hidden="true"></span>' + (RINGX[lk.style] || ""));
     }
     if (canEdit()) inner.insertAdjacentHTML("beforeend", pen("char", n, n));
@@ -517,7 +603,7 @@
     var k = !isChar && typeof selK !== "undefined" && selK && safeInfo(selK) && safeInfo(selK).name === name ? selK : null;
     if (!isChar && !k) return;
     var lookSig = isChar
-      ? JSON.stringify((cards().chars || {})[name] || {})
+      ? JSON.stringify((cards().chars || {})[name] || {}) + "|" + (lookOfChar(name).mainKey || "")
       : JSON.stringify((cards().abilities || {})[name] || {}) + "|" + (lookOfAbility(k).tier || "") + "|" + (lookOfAbility(k).c1 || "");
     var sig = (isChar ? "c" : "a") + name + lookSig + (canEdit() ? 1 : 0);
     if (top.dataset.cxs === sig) return;
@@ -537,7 +623,10 @@
       });
       top.insertAdjacentHTML("afterbegin", bannerLayers(lk, true));
       var tile = top.querySelector(".tile");
-      if (tile) tile.insertAdjacentHTML("beforeend", '<span class="cxb-ring" aria-hidden="true"></span>' + (RINGX[lk.style] || ""));
+      if (tile) {
+        syncTileIcon(tile, name, lk.mainKey, 42);
+        tile.insertAdjacentHTML("beforeend", '<span class="cxb-ring" aria-hidden="true"></span>' + (RINGX[lk.style] || ""));
+      }
       if (canEdit()) top.insertAdjacentHTML("beforeend", pen("char", name, name));
       var frame = '<div class="cxs-head"><span class="cxf-wrap" data-lv="' + lk.frame + '" title="' + escC(FRAME_NAME[lk.frame] + " frame") + '">' + frameSVG(lk.frame, lk.c1, lk.c2) + "</span></div>";
       top.insertAdjacentHTML("afterend", frame);
@@ -578,6 +667,22 @@
   window.__codexCardsUpdate = function () {
     local = null;
     repaint();
+    try {
+      var sheet = $id("sheet");
+      if (sheet && !sheet.hidden) {
+        var h = sheet.querySelector(".sh-top h3");
+        var nm = h ? h.textContent.trim() : "";
+        if (nm) {
+          var lk = lookOfChar(nm);
+          var svg = charIconSVG(nm, lk.mainKey, 96);
+          if (svg) {
+            sheet.querySelectorAll(".cxf-core, .cxf-orb-c").forEach(function (el) {
+              if (!el.querySelector("img")) el.innerHTML = svg;
+            });
+          }
+        }
+      }
+    } catch (e) {}
   };
   var pending = false;
   new MutationObserver(function (recs) {
@@ -632,25 +737,21 @@
     } catch (e) {}
     return 0;
   }
+  function rankSelectOptions(name, abilityName) {
+    var r = abilityName ? rankNow(name, abilityName) : 0;
+    return [["", r ? "Rank " + r + " (now)" : "Not ranked"]].concat([1, 2, 3, 4, 5].map(function (x) {
+      return [String(x), "Rank " + ["I", "II", "III", "IV", "V"][x - 1]];
+    }));
+  }
   function previewHTML() {
     var d = draft;
     if (d.kind === "char") {
-      var auto = lookOfChar(d.key);
-      var lk = {
-        style: d.look.style || auto.style, c1: d.look.c1 || auto.c1, c2: d.look.c2 || auto.c2,
-        element: d.look.element || auto.element, frame: d.look.frame != null ? d.look.frame : auto.frame,
-      };
+      var lk = lookOfCharWith(d.key, d.look);
       return (
         '<div class="cxe-prev"><div class="xgh ch cxb cx-live" data-cxsty="' + lk.style + '" style="' + styleVars(lk) + '"><span class="in ch">' + bannerLayers(lk, false) +
-        '<span class="tile ch">' + (function () {
-          try {
-            return emC(d.key, 34);
-          } catch (e) {
-            return "";
-          }
-        })() + '<span class="cxb-ring"></span>' + (RINGX[lk.style] || "") + '</span><span class="gt"><b>' + escC(d.key) + "</b><i>" + escC(STYLE_NAME[lk.style]) + "</i></span></span></div>" +
+        '<span class="tile ch">' + charIconSVG(d.key, lk.mainKey, 34) + '<span class="cxb-ring"></span>' + (RINGX[lk.style] || "") + '</span><span class="gt"><b>' + escC(d.key) + "</b><i>" + escC(STYLE_NAME[lk.style]) + "</i></span></span></div>" +
         '<span class="cxf-wrap cx-live" data-lv="' + lk.frame + '">' + frameSVG(lk.frame, lk.c1, lk.c2) + "</span>" +
-        (auto.mainKey ? '<div class="cxs-ab cx-live">' + bladeHTML({ c1: lk.c1, c2: lk.c2, element: lk.element }, auto.main) + "</div>" : "") + "</div>"
+        (lk.mainKey ? '<div class="cxs-ab cx-live"><b class="cxe-an">' + escC(lk.main) + "</b>" + bladeHTML({ c1: lk.c1, c2: lk.c2, element: lk.element }, lk.main) + "</div>" : "") + "</div>"
       );
     }
     var a = lookOfAbility(d.key);
@@ -668,13 +769,34 @@
     var auto = isChar ? lookOfChar(name) : lookOfAbility(key);
     draft = { kind: kind, key: key, name: name, look: Object.assign({}, stored || {}), initTier: isChar ? "" : auto.tier || "", initDesc: isChar ? "" : (auto.sharedDesc || "").trim() };
     var tier = isChar ? "" : auto.tier;
+    var mainRow = "";
+    if (isChar) {
+      var abList = charAbilities(name);
+      if (abList.length) {
+        var autoBaseKey = autoMainKey(name);
+        var autoBaseName = autoBaseKey && safeInfo(autoBaseKey) ? safeInfo(autoBaseKey).name : "None";
+        var mainOpts = [["", "Auto (" + autoBaseName + ")"]];
+        var seenOpt = {};
+        abList.forEach(function (ab) {
+          if (seenOpt[ab.norm]) return;
+          seenOpt[ab.norm] = 1;
+          var label = ab.brName ? ab.name + " · " + ab.brName : ab.name;
+          mainOpts.push([ab.name, label]);
+        });
+        if (draft.look.mainAbility && !seenOpt[normAb(draft.look.mainAbility)]) {
+          mainOpts.push([draft.look.mainAbility, draft.look.mainAbility + " (saved)"]);
+        }
+        mainRow = selectHTML("cxeMain", "Main ability (sets card icon)", mainOpts, draft.look.mainAbility || "");
+      }
+    }
     var styleBtns = isChar
-      ? '<div class="cxe-f"><span>Card style</span><div class="cxe-sty" role="radiogroup" aria-label="Card style"><button type="button" class="cxe-s" data-cxs="" aria-pressed="' + !draft.look.style + '">Auto<small>' + escC(STYLE_NAME[auto.style]) + "</small></button>" +
+      ? '<div class="cxe-f"><span>Card style</span><div class="cxe-sty" role="radiogroup" aria-label="Card style"><button type="button" class="cxe-s" data-cxs="" aria-pressed="' + !draft.look.style + '">Auto<small id="cxeAutoSty">' + escC(STYLE_NAME[lookOfCharWith(name, { mainAbility: draft.look.mainAbility }).style]) + "</small></button>" +
         STYLES.map(function (s) {
           return '<button type="button" class="cxe-s" data-cxs="' + s + '" data-cxsty="' + s + '" aria-pressed="' + (draft.look.style === s) + '"><i></i>' + escC(STYLE_NAME[s]) + "</button>";
         }).join("") + "</div></div>"
       : "";
-    var els = [["", "Auto (" + auto.element + ")"]].concat(ELEMENTS.map(function (e) {
+    var autoEl = isChar ? lookOfCharWith(name, { mainAbility: draft.look.mainAbility }).element : auto.element;
+    var els = [["", "Auto (" + autoEl + ")"]].concat(ELEMENTS.map(function (e) {
       return [e, e.charAt(0).toUpperCase() + e.slice(1)];
     }));
     var frames = [["", "Auto (" + FRAME_NAME[isChar ? charFrameAuto(name) : auto.frame] + ")"]].concat(FRAME_NAME.map(function (f, i) {
@@ -682,10 +804,7 @@
     }));
     var rankRow = "";
     if (isChar && auto.mainKey && host() && host().saveAbilityRank) {
-      var r = rankNow(name, auto.main);
-      rankRow = selectHTML("cxeRk", "Main ability power: " + escC(auto.main), [["", r ? "Rank " + r + " (now)" : "Not ranked"]].concat([1, 2, 3, 4, 5].map(function (x) {
-        return [String(x), "Rank " + ["I", "II", "III", "IV", "V"][x - 1]];
-      })), "");
+      rankRow = selectHTML("cxeRk", "Main ability power: " + escC(auto.main), rankSelectOptions(name, auto.main), "");
     }
     var sharedTierOpts = (host() && host().abilityTiers) || SHARED_TIERS;
     var abMetaRow = "";
@@ -718,7 +837,7 @@
       '<div class="cxe-card"><button type="button" class="cxe-x" aria-label="Close">×</button>' +
       '<h3 id="cxeT">' + (isChar ? "Card look" : "Ability & tier") + " · " + escC(name) + "</h3>" +
       '<p class="cxe-sub">Saved automatically for every UI style (Classic, Minimal, Nexus, Manga, and Codex).</p>' +
-      '<div id="cxePrev">' + previewHTML() + "</div>" + styleBtns +
+      '<div id="cxePrev">' + previewHTML() + "</div>" + mainRow + styleBtns +
       '<div class="cxe-row"><label class="cxe-f cxe-c"><span>Main colour</span><input type="color" id="cxeC1" value="' + escC(draft.look.c1 || auto.c1) + '"></label>' +
       '<label class="cxe-f cxe-c"><span>Glow colour</span><input type="color" id="cxeC2" value="' + escC(draft.look.c2 || auto.c2) + '"></label>' +
       '<button type="button" class="btn ghost cxe-rc" id="cxeRc">Use ability colours</button></div>' +
@@ -746,6 +865,30 @@
         refresh();
       }
     });
+    var mainSel = $id("cxeMain");
+    if (mainSel) {
+      mainSel.onchange = function () {
+        if (this.value) draft.look.mainAbility = this.value;
+        else delete draft.look.mainAbility;
+        var nextAuto = lookOfCharWith(name, { mainAbility: draft.look.mainAbility });
+        var styHint = $id("cxeAutoSty");
+        if (styHint) styHint.textContent = STYLE_NAME[nextAuto.style];
+        var elSel = $id("cxeEl");
+        if (elSel && elSel.options[0]) elSel.options[0].textContent = "Auto (" + nextAuto.element + ")";
+        if (!draft.look.c1 && nextAuto.c1 && nextAuto.c1.length === 7) $id("cxeC1").value = nextAuto.c1;
+        if (!draft.look.c2 && nextAuto.c2 && nextAuto.c2.length === 7) $id("cxeC2").value = nextAuto.c2;
+        var rkSel = $id("cxeRk");
+        if (rkSel) {
+          var rkLab = rkSel.closest(".cxe-f") && rkSel.closest(".cxe-f").querySelector("span");
+          if (rkLab) rkLab.textContent = "Main ability power: " + nextAuto.main;
+          var prevVal = rkSel.value;
+          rkSel.innerHTML = rankSelectOptions(name, nextAuto.main).map(function (o) {
+            return '<option value="' + escC(o[0]) + '"' + (String(prevVal) === String(o[0]) ? " selected" : "") + ">" + escC(o[1]) + "</option>";
+          }).join("");
+        }
+        refresh();
+      };
+    }
     $id("cxeC1").oninput = function () {
       draft.look.c1 = this.value;
       refresh();
@@ -757,7 +900,7 @@
     $id("cxeRc").onclick = function () {
       delete draft.look.c1;
       delete draft.look.c2;
-      var a2 = isChar ? lookOfChar(name) : lookOfAbility(key);
+      var a2 = isChar ? lookOfCharWith(name, { mainAbility: draft.look.mainAbility }) : lookOfAbility(key);
       var base = isChar ? colorsOfInfo(a2.mainKey ? safeInfo(a2.mainKey) : null) : colorsOfInfo(safeInfo(key));
       $id("cxeC1").value = base[0].length === 7 ? base[0] : "#9db4ff";
       $id("cxeC2").value = base[1].length === 7 ? base[1] : "#eef2ff";
@@ -806,10 +949,13 @@
     c.tiers = c.tiers || {};
     var isChar = draft.kind === "char";
     var look = {};
-    ["style", "c1", "c2", "element", "frame"].forEach(function (k) {
+    ["style", "c1", "c2", "element", "frame", "mainAbility"].forEach(function (k) {
       if (draft.look[k] != null && draft.look[k] !== "") look[k] = draft.look[k];
     });
-    if (!isChar) delete look.style;
+    if (!isChar) {
+      delete look.style;
+      delete look.mainAbility;
+    }
     var map = isChar ? c.chars : c.abilities;
     if (reset || !Object.keys(look).length) delete map[draft.name];
     else map[draft.name] = look;
@@ -823,7 +969,7 @@
     msg("Saving…");
     var h = host();
     var name = draft.name;
-    var mainAb = isChar ? lookOfChar(name).main : "";
+    var mainAb = isChar ? lookOfCharWith(name, reset ? {} : look).main : "";
     var done = function (ok, text) {
       if (btn) btn.disabled = false;
       if (!ok) return msg(text || "Could not save.", true);
@@ -844,6 +990,14 @@
       local = c;
       try {
         localStorage.setItem(LS, JSON.stringify(c));
+        localStorage.setItem("scu-shared-sync-v1", "cards:" + Date.now());
+      } catch (e) {}
+      try {
+        if (typeof BroadcastChannel !== "undefined") {
+          var _bc = new BroadcastChannel("scu-realtime-sync-v1");
+          _bc.postMessage({ topic: "cards", ts: Date.now(), payload: c });
+          _bc.close();
+        }
       } catch (e) {}
       return done(true, "Card look saved on this device.");
     }
@@ -914,6 +1068,35 @@
       openSheet(m.dataset.cxgo);
     } catch (err) {}
   });
-  window.__codexCards = { lookOfChar: lookOfChar, lookOfAbility: lookOfAbility, frameSVG: frameSVG, tierFrame: tierFrame, open: openEditor, motionOff: motionOff };
+  window.__codexCards = { lookOfChar: lookOfChar, lookOfAbility: lookOfAbility, mainKey: mainKey, charAbilities: charAbilities, frameSVG: frameSVG, tierFrame: tierFrame, open: openEditor, motionOff: motionOff };
+  /* Real-time sync for standalone Codex tabs (embedded Codex is pushed directly by parent host). */
+  function applyRemoteCards(payload) {
+    if (host()) return;
+    if (payload && typeof payload === "object") {
+      try {
+        localStorage.setItem(LS, JSON.stringify(payload));
+      } catch (e) {}
+      local = payload;
+    } else {
+      local = null;
+    }
+    window.__codexCardsUpdate();
+  }
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      var syncBc = new BroadcastChannel("scu-realtime-sync-v1");
+      syncBc.addEventListener("message", function (ev) {
+        var d = ev && ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.topic === "cards" || d.topic === "all") applyRemoteCards(d.payload);
+        else if (d.topic === "abilities") window.__codexCardsUpdate();
+      });
+    }
+  } catch (e) {}
+  window.addEventListener("storage", function (ev) {
+    if (ev.key === LS || (ev.key === "scu-shared-sync-v1" && ev.newValue && /^(cards|all):/.test(ev.newValue))) {
+      applyRemoteCards(null);
+    }
+  });
   paintAll();
 })();

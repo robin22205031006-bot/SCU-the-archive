@@ -24,6 +24,7 @@ import { AdminNexusWallpapers } from "@/components/admin-nexus-wallpapers";
 import { AdminAudio } from "@/components/admin-audio";
 import { AdminContradictions } from "@/components/admin-contradictions";
 import { AdminCharacterAbilities } from "@/components/admin-character-abilities";
+import { AdminMainAbility } from "@/components/admin-main-ability";
 import { AdminAccordion } from "@/components/admin-accordion";
 import { AdminUiToggles } from "@/components/admin-ui-toggles";
 import { AdminAuditLog } from "@/components/admin-audit-log";
@@ -387,6 +388,14 @@ function Admin() {
       {isAdmin && (
         <AdminAccordion title="Nexus Wallpapers (Live & Static)">
           <AdminNexusWallpapers />
+        </AdminAccordion>
+      )}
+      {isAdmin && (
+        <AdminAccordion
+          title="Main Ability & Card Icons (All UIs)"
+          defaultOpen={typeof window !== "undefined" && window.location.hash === "#main-ability"}
+        >
+          <AdminMainAbility />
         </AdminAccordion>
       )}
       {isAdmin && (

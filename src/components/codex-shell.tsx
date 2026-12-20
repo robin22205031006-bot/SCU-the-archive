@@ -59,6 +59,7 @@ import { planCharacterPatch, planSeasonTitles } from "@/lib/codex-sync";
 import { saveSeasonTitles } from "@/lib/series-lore.functions";
 import { seriesSeasonNames } from "@/lib/series-seasons";
 import { invalidateArchive } from "@/lib/archive-sync";
+import { broadcastSync } from "@/lib/realtime-sync";
 import { openAbilityAssign } from "@/lib/ability-assign-open";
 import type { Entity } from "@/lib/entities";
 import type { Series } from "@/lib/series";
@@ -196,7 +197,7 @@ function bootSignature(f: CodexFeed): string {
   const parts: string[] = [];
   for (const c of f.characters)
     parts.push(
-      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.aliases.join(",")}|${c.desc ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.tier?.label ?? ""}|${c.image ? c.image.length : 0}`,
+      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.aliases.join(",")}|${c.desc ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.tier?.label ?? ""}|${c.image ? c.image.length : 0}|${(c.abilities ?? []).join(",")}`,
     );
   for (const ev of f.events ?? []) parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.desc ?? ""}`);
   for (const a of f.abilities)
@@ -225,7 +226,7 @@ function structuralSignature(f: CodexFeed): string {
   const parts: string[] = [];
   for (const c of f.characters)
     parts.push(
-      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.image ? c.image.length : 0}|${c.lockedAbilities ? (c.abilities ?? []).join(",") : ""}`,
+      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.image ? c.image.length : 0}|${(c.abilities ?? []).join(",")}`,
     );
   for (const ev of f.events ?? []) parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.desc ?? ""}`);
   for (const a of f.abilities) parts.push(`ab|${a.name}|${a.holders.join(",")}`);
@@ -513,6 +514,7 @@ export function CodexStage() {
         if (!titles) return { ok: true, changed: false, message: "" };
         await saveSeasonTitles({ data: { seriesId: sr.id, titles } });
         await invalidateArchive(qc);
+        broadcastSync("entities");
         return {
           ok: true,
           changed: true,
@@ -554,6 +556,7 @@ export function CodexStage() {
           });
           if (error) throw error;
           await invalidateArchive(qc);
+          broadcastSync("entities");
           return {
             ok: true,
             changed: true,
@@ -585,6 +588,7 @@ export function CodexStage() {
       if (error)
         return { ok: false, changed: false, message: "Only staff can change archive cards." };
       await invalidateArchive(qc);
+      broadcastSync("entities");
       return {
         ok: true,
         changed: true,
@@ -602,7 +606,16 @@ export function CodexStage() {
         const stored = await saveCodexEdits(edits);
         ownEdits.current = JSON.stringify(stored);
         qc.setQueryData(codexEditsQuery.queryKey, stored);
-        await qc.invalidateQueries({ queryKey: ["timeline"] });
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["timeline"] }),
+          qc.invalidateQueries({ queryKey: ["entities"] }),
+          qc.invalidateQueries({ queryKey: ["entity"] }),
+          qc.invalidateQueries({ queryKey: ["series"] }),
+          qc.invalidateQueries({ queryKey: ["series-characters"] }),
+          qc.invalidateQueries({ queryKey: ["entity-links"] }),
+          qc.invalidateQueries({ queryKey: ["search-index"] }),
+          qc.invalidateQueries({ queryKey: ["nexus-series-abilities"] }),
+        ]);
         return { ok: true, changed: true, message: "Codex edits saved for every style." };
       } catch (e) {
         return {
@@ -646,6 +659,7 @@ export function CodexStage() {
           .eq("id", id);
         if (error) throw error;
         await invalidateArchive(qc);
+        broadcastSync("entities");
         return { ok: true, changed: true, message: `${card.name} is now ${next} in every style.` };
       } catch {
         return { ok: false, changed: false, message: "Only staff can change archive cards." };
@@ -668,6 +682,7 @@ export function CodexStage() {
       try {
         await renameArchiveSeries(sr.id, newTitle);
         await invalidateArchive(qc);
+        broadcastSync("entities");
         return {
           ok: true,
           changed: true,
@@ -707,7 +722,10 @@ export function CodexStage() {
           id = created.id;
         }
         const changed = await setArchiveSeriesMember(sr.id, id, on);
-        if (changed) await invalidateArchive(qc);
+        if (changed) {
+          await invalidateArchive(qc);
+          broadcastSync("entities");
+        }
         return {
           ok: true,
           changed,
@@ -752,6 +770,7 @@ export function CodexStage() {
           if (error) throw error;
         }
         await invalidateArchive(qc);
+        broadcastSync("entities");
         return {
           ok: true,
           changed: true,
@@ -833,6 +852,7 @@ export function CodexStage() {
           if (error) throw error;
         }
         await invalidateArchive(qc);
+        broadcastSync("entities");
         return {
           ok: true,
           changed: true,
@@ -857,6 +877,7 @@ export function CodexStage() {
         const previous = qc.getQueryData(codexCardsQuery.queryKey) as CodexCards | undefined;
         const stored = await saveCodexCards(next);
         qc.setQueryData(codexCardsQuery.queryKey, stored);
+        void qc.invalidateQueries({ queryKey: codexCardsQuery.queryKey });
         if (previous) {
           // the frame repaints from the cards query, so restoring the query restores the cards
           toastWithUndo(
@@ -864,6 +885,7 @@ export function CodexStage() {
             async () => {
               const back = await saveCodexCards(previous);
               qc.setQueryData(codexCardsQuery.queryKey, back);
+              void qc.invalidateQueries({ queryKey: codexCardsQuery.queryKey });
             },
             { undone: "Card look restored" },
           );
@@ -927,6 +949,7 @@ export function CodexStage() {
         .eq("id", row.id);
       if (error) return { ok: false, changed: false, message: error.message };
       await invalidateArchive(qc);
+      broadcastSync("abilities");
       return { ok: true, changed: true, message: `${ability} rank saved for every style.` };
     },
     [isAdmin, qc],
@@ -968,6 +991,7 @@ export function CodexStage() {
         });
         if (error) throw error;
         await invalidateArchive(qc);
+        broadcastSync("abilities");
         return {
           ok: true,
           changed: true,
@@ -1074,6 +1098,10 @@ export function CodexStage() {
   // Tell the frame when card looks or admin rights change, so cards repaint in place.
   useEffect(() => {
     if (!enabled) return;
+    if (window.__SCU_CODEX_HOST__) {
+      window.__SCU_CODEX_HOST__.cards = cards ?? { chars: {}, abilities: {}, tiers: {} };
+      window.__SCU_CODEX_HOST__.admin = isAdmin;
+    }
     const win = frameRef.current?.contentWindow as
       (Window & { __codexCardsUpdate?: () => void }) | null | undefined;
     try {

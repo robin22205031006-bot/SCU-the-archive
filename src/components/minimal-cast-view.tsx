@@ -9,6 +9,14 @@ import {
 import type { Entity } from "@/lib/entities";
 import { abilityDef } from "@/lib/abilities";
 import { canonCharacterFor } from "@/lib/story-dataset";
+import {
+  getMainAbilityForCharacter,
+  orderWithMainAbility,
+  resolveMainAbilityKey,
+  useCodexCards,
+  type CodexCards,
+} from "@/lib/codex-cards";
+import { NexusAbilitySymbol } from "@/components/nexus-ability-symbol";
 import { CAST_GROUPS, castGroupMeta, castMemberFor, type CastGroup } from "@/lib/scu-cast";
 
 function initials(name: string) {
@@ -73,6 +81,7 @@ export function MinimalCastView({
   // skips re-rendering while only the input changes.
   const deferredList = useDeferredValue(list);
   const deferredQuery = useDeferredValue(query);
+  const codexCards = useCodexCards();
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
   return (
@@ -127,7 +136,12 @@ export function MinimalCastView({
       {!loading && list.length === 0 ? (
         <p className="mcast-empty">No one matches that yet.</p>
       ) : (
-        <CastGrid list={deferredList} query={deferredQuery} onOpenRef={onOpenRef} />
+        <CastGrid
+          list={deferredList}
+          query={deferredQuery}
+          codexCards={codexCards}
+          onOpenRef={onOpenRef}
+        />
       )}
       <footer className="mcast-foot">
         Real names come from the character chart; characters added later don’t have one yet. Where
@@ -140,10 +154,12 @@ export function MinimalCastView({
 const CastGrid = memo(function CastGrid({
   list,
   query,
+  codexCards,
   onOpenRef,
 }: {
   list: Entity[];
   query: string;
+  codexCards: CodexCards;
   onOpenRef: { current: (e: Entity) => void };
 }) {
   const open = (e: Entity) => (ev: KeyboardEvent) => {
@@ -175,7 +191,10 @@ const CastGrid = memo(function CastGrid({
           cast?.bloodline ||
           e.category ||
           "";
-        const abilityLabels = (e.abilities ?? []).map((a) => abilityDef(a).label).filter(Boolean);
+        const chosenMain = getMainAbilityForCharacter(codexCards, e);
+        const orderedAbilities = orderWithMainAbility(e.abilities ?? [], chosenMain);
+        const mainIconKey = resolveMainAbilityKey(codexCards, e, orderedAbilities);
+        const abilityLabels = orderedAbilities.map((a) => abilityDef(a).label).filter(Boolean);
         const abilities =
           (abilityLabels.length ? abilityLabels.join(" · ") : "") ||
           canon?.desc ||
@@ -196,7 +215,13 @@ const CastGrid = memo(function CastGrid({
           >
             <div className="mcast-top">
               <div className="mcast-av" aria-hidden="true" data-spoiler="char">
-                {e.image_url ? <img src={e.image_url} alt="" loading="lazy" /> : initials(e.name)}
+                {e.image_url ? (
+                  <img src={e.image_url} alt="" loading="lazy" />
+                ) : mainIconKey ? (
+                  <NexusAbilitySymbol name={mainIconKey} className="h-7 w-7" />
+                ) : (
+                  initials(e.name)
+                )}
               </div>
               <div data-spoiler="char">
                 <h2>
@@ -223,7 +248,12 @@ const CastGrid = memo(function CastGrid({
                 </span>
               )}
             </div>
-            <p className="mcast-lbl">Abilities</p>
+            <p className="mcast-lbl flex items-center gap-1.5">
+              {mainIconKey && (
+                <NexusAbilitySymbol name={mainIconKey} className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>Abilities</span>
+            </p>
             <p data-spoiler="char">
               <Highlight text={abilities} term={query} />
             </p>

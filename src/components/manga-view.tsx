@@ -44,6 +44,13 @@ import { SeasonEditor } from "@/components/nexus-dossier";
 import { resolveCustomAbilityEmblem } from "@/lib/ability-emblem-resolver";
 import { readCharacter3dAvatars } from "@/lib/models-3d";
 import { AbilityBadge } from "@/components/ability-badge";
+import { NexusAbilitySymbol } from "@/components/nexus-ability-symbol";
+import {
+  getMainAbilityForCharacter,
+  orderWithMainAbility,
+  resolveMainAbilityKey,
+  useCodexCards,
+} from "@/lib/codex-cards";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import { useOptionalAbilityContext } from "@/context/AbilityContext";
 import { StatRadar } from "@/components/stat-radar";
@@ -238,6 +245,15 @@ const MangaEntityCard = memo(function MangaEntityCard({
   triggerInteractionSfx: (kind: "click", ev?: React.MouseEvent<HTMLElement>) => void;
 }) {
   const tier = tierDef(e.character_tier);
+  const codexCards = useCodexCards();
+  const mainAbility =
+    e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
+  const orderedAbilities = useMemo(
+    () => orderWithMainAbility(e.abilities ?? [], mainAbility),
+    [e.abilities, mainAbility],
+  );
+  const mainIconKey =
+    e.kind === "character" ? resolveMainAbilityKey(codexCards, e, orderedAbilities) : null;
   const cardRoles = useMemo(() => (e.kind === "character" ? resolveEntityEmblemRoles(e) : []), [e]);
   const actionCutColor = isFantasy ? "#5ce1b8" : activeGenre === "shonen" ? "#e86a33" : "#38bdf8";
 
@@ -383,6 +399,8 @@ const MangaEntityCard = memo(function MangaEntityCard({
           fallbackNode={
             e.kind !== "character" ? (
               <GroupGenreEmblem entity={e} variant="seal" size="md" />
+            ) : mainIconKey ? (
+              <NexusAbilitySymbol name={mainIconKey} className="h-9 w-9" />
             ) : undefined
           }
           size="card"
@@ -428,18 +446,18 @@ const MangaEntityCard = memo(function MangaEntityCard({
           isFantasy ? "border-t border-[#c5a869]/35" : "border-t border-border/25"
         }`}
       >
-        {(e.abilities ?? []).length > 0 && (
+        {orderedAbilities.length > 0 && (
           <div className="flex flex-wrap gap-1" onClick={(ev) => ev.stopPropagation()}>
-            {e.abilities.slice(0, 3).map((ab) => (
+            {orderedAbilities.slice(0, 3).map((ab) => (
               <AbilityBadge key={ab} name={ab} />
             ))}
-            {e.abilities.length > 3 && (
+            {orderedAbilities.length > 3 && (
               <span
                 className={`border px-1.5 py-0.5 font-mono text-[9px] font-bold ${
                   isFantasy ? "border-[#c5a869]/60 bg-[#1a241e] text-[#c5a869]" : "border-border"
                 }`}
               >
-                +{e.abilities.length - 3}
+                +{orderedAbilities.length - 3}
               </span>
             )}
           </div>
