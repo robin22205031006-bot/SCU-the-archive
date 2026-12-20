@@ -58,10 +58,21 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+const INDEX_ALIAS_PATHS = new Set(["/index", "/index/", "/index.html"]);
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     if (request.signal?.aborted) {
       return abortedResponse();
+    }
+    if (request.method === "GET" || request.method === "HEAD") {
+      const url = new URL(request.url);
+      if (INDEX_ALIAS_PATHS.has(url.pathname)) {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: `/${url.search}` },
+        });
+      }
     }
     try {
       const handler = await getServerEntry();

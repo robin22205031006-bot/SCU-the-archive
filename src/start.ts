@@ -17,6 +17,21 @@ const attachFreshAuth = createMiddleware({ type: "function" }).client(async ({ n
   return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
 });
 
+const INDEX_ALIAS_PATHS = new Set(["/index", "/index/", "/index.html"]);
+
+const indexRedirectMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (request.method === "GET" || request.method === "HEAD") {
+    const url = new URL(request.url);
+    if (INDEX_ALIAS_PATHS.has(url.pathname)) {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: `/${url.search}` },
+      });
+    }
+  }
+  return next();
+});
+
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   try {
     return await next();
@@ -45,5 +60,5 @@ const csrfMiddleware = createCsrfMiddleware({
 export const startInstance = createStart(() => ({
   defaultSsr: false,
   functionMiddleware: [attachFreshAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [indexRedirectMiddleware, errorMiddleware, csrfMiddleware],
 }));

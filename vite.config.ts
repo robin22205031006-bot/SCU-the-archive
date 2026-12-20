@@ -1,66 +1,23 @@
-import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
-
-const srcDir = fileURLToPath(new URL("./src", import.meta.url));
+import viteReact from "@vitejs/plugin-react";
 
 export default defineConfig(({ command }) => ({
-  css: {
-    transformer: "lightningcss",
-  },
   resolve: {
     tsconfigPaths: true,
-    alias: {
-      "@": srcDir,
-    },
-    dedupe: [
-      "react",
-      "react-dom",
-      "react/jsx-runtime",
-      "react/jsx-dev-runtime",
-      "@tanstack/react-query",
-      "@tanstack/query-core",
-    ],
-  },
-  optimizeDeps: {
-    include: [
-      "react",
-      "react-dom",
-      "react-dom/client",
-      "react/jsx-runtime",
-      "react/jsx-dev-runtime",
-    ],
-    ignoreOutdatedRequests: true,
   },
   server: {
     host: "0.0.0.0",
     port: 3000,
     allowedHosts: true,
-    hmr: {
-      overlay: false,
-    },
-    watch: {
-      ignored: [
-        "**/node_modules/**",
-        "**/dist/**",
-        "**/.output/**",
-        "**/android/**",
-        "**/lore-export/**",
-        "**/public/lore-export/**",
-        "**/drizzle/**",
-        "**/.agents/**",
-        "**/.lovable/**",
-        "**/codex/**",
-        "**/src/test/**",
-      ],
-    },
+    hmr: false,
   },
   preview: {
     host: "0.0.0.0",
     port: 3000,
+    allowedHosts: true,
   },
   plugins: [
     tailwindcss(),
@@ -80,7 +37,7 @@ export default defineConfig(({ command }) => ({
             output: {
               dir: "dist",
               serverDir: "dist/server",
-              publicDir: "dist/public",
+              publicDir: "dist/client",
             },
           }),
         ]

@@ -28,9 +28,18 @@ export function useLayoutMode(): LayoutMode {
 
 /** True when this window should show the app inside the phone column (Phone mode, wide screen). */
 export function usePhoneFrame(mode: LayoutMode): boolean {
-  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
+  const [state, setState] = useState<{
+    width: number;
+    inFrame: boolean;
+    screen: ReturnType<typeof readScreen>;
+  }>({ width: 0, inFrame: false, screen: null });
   useEffect(() => {
-    const on = () => setWidth(window.innerWidth);
+    const on = () =>
+      setState({
+        width: window.innerWidth,
+        inFrame: isPhoneFrame(),
+        screen: readScreen(window),
+      });
     on();
     window.addEventListener("resize", on);
     window.addEventListener("orientationchange", on);
@@ -41,10 +50,5 @@ export function usePhoneFrame(mode: LayoutMode): boolean {
       window.removeEventListener(LAYOUT_EVENT, on);
     };
   }, []);
-  return shouldUsePhoneFrame(
-    mode,
-    width,
-    isPhoneFrame(),
-    typeof window === "undefined" ? null : readScreen(window),
-  );
+  return shouldUsePhoneFrame(mode, state.width, state.inFrame, state.screen);
 }

@@ -1,157 +1,66 @@
-import JSZip from "jszip";
-import { parsePdf } from "./pdfParser.js";
+import { parsePdf } from "@/utils/pdfParser";
 
-/**
- * Browser-safe document text extractor for Smart Lore Ingest.
- * Supports .pdf (existing pdfjs parser), .docx (jszip + word/document.xml),
- * .txt, and .md files, plus direct written text combined cleanly.
- */
-export const SMART_INGEST_ACCEPT =
-  ".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown";
+export const SMART_INGEST_ACCEPT = ".docx,.pdf,.txt,.md,.json,application/pdf,text/plain";
 
-const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-
-function normalizeNewlines(text: string): string {
-  return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+async function parseDocx(file: File): Promise<string> {
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const xml = await zip.file("word/document.xml")?.async("string");
+  if (!xml) {
+    throw new Error(`Could not read document text from ${file.name}.`);
+  }
+  return xml
+    .replace(/<\/w:p>/g, "\n")
+    .replace(/<w:tab\/>/g, "\t")
+    .replace(/<w:br\/>/g, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
-function xmlParagraphsToText(xmlString: string): string {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xmlString, "application/xml");
-  const parseErr = doc.querySelector("parsererror");
-  if (parseErr) throw new Error("Could not read the DOCX XML content.");
-
-  const lines: string[] = [];
-  const paragraphs = Array.from(doc.getElementsByTagNameNS(WORD_NS, "p"));
-  if (paragraphs.length === 0) {
-    // Fallback if namespace prefix differs.
-    const fallback = doc.getElementsByTagName("w:p");
-    for (let i = 0; i < fallback.length; i++) {
-      const t = (fallback[i]?.textContent ?? "").trim();
-      if (t) lines.push(t);
-    }
-    return lines.join("\n\n");
-  }
-
-  for (const p of paragraphs) {
-    const runs: string[] = [];
-    const walker = doc.createTreeWalker(p, NodeFilter.SHOW_ELEMENT);
-    let node = walker.nextNode() as Element | null;
-    while (node) {
-      const ln = node.localName;
-      if (ln === "t") runs.push(node.textContent ?? "");
-      else if (ln === "tab") runs.push(" ");
-      else if (ln === "br" || ln === "cr") runs.push("\n");
-      node = walker.nextNode() as Element | null;
-    }
-    const line = runs.join("").replace(/[ \t]+\n/g, "\n").trim();
-    if (line) lines.push(line);
-  }
-  return lines.join("\n\n");
-}
-
-export async function parseDocx(file: File): Promise<string> {
-  const buffer = await file.arrayBuffer();
-  const zip = await JSZip.loadAsync(buffer);
-  const parts: string[] = [];
-
-  const mainXml = zip.file("word/document.xml");
-  if (!mainXml) {
-    throw new Error(`"${file.name}" does not look like a valid .docx document.`);
-  }
-  const mainText = xmlParagraphsToText(await mainXml.async("string"));
-  if (mainText) parts.push(mainText);
-
-  // Include footnotes/endnotes if present (story lore docs often put canon notes there).
-  for (const extraPath of ["word/footnotes.xml", "word/endnotes.xml"]) {
-    const f = zip.file(extraPath);
-    if (!f) continue;
-    try {
-      const extraText = xmlParagraphsToText(await f.async("string"));
-      if (extraText) parts.push(extraText);
-    } catch {
-      /* ignore optional note stream errors */
-    }
-  }
-
-  const combined = normalizeNewlines(parts.join("\n\n"));
-  if (!combined) {
-    throw new Error(`No readable text was found inside "${file.name}".`);
-  }
-  return combined;
-}
-
-export async function readSmartIngestFile(file: File): Promise<string> {
+async function readStoryFile(file: File): Promise<string> {
   const lower = file.name.toLowerCase();
-  if (lower.endsWith(".doc") && !lower.endsWith(".docx")) {
-    throw new Error(
-      `"${file.name}" is an older binary .doc file. Please save it as .docx or .pdf, or paste the text directly.`,
-    );
-  }
   if (lower.endsWith(".pdf") || file.type === "application/pdf") {
-    const text = normalizeNewlines(await parsePdf(file));
-    if (!text) throw new Error(`No readable text was found inside "${file.name}".`);
-    return text;
+    return parsePdf(file);
   }
-  if (
-    lower.endsWith(".docx") ||
-    file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-  ) {
+  if (lower.endsWith(".docx")) {
     return parseDocx(file);
   }
-  if (
-    lower.endsWith(".txt") ||
-    lower.endsWith(".md") ||
-    file.type.startsWith("text/")
-  ) {
-    const text = normalizeNewlines(await file.text());
-    if (!text) throw new Error(`"${file.name}" is empty.`);
-    return text;
-  }
-  throw new Error(
-    `Unsupported file type for "${file.name}". Use .docx, .pdf, .txt, .md, or write directly.`,
-  );
-}
-
-export interface CombinedIngestInput {
-  sourceLabel: string;
-  sourceText: string;
-  fileNames: string[];
-  hasDirectText: boolean;
+  return (await file.text()).trim();
 }
 
 export async function combineSmartIngestInputs(
-  files: readonly File[],
+  files: File[],
   directText: string,
-  customLabel?: string,
-): Promise<CombinedIngestInput> {
+  sourceLabel: string,
+): Promise<{ sourceText: string; sourceLabel: string }> {
   const sections: string[] = [];
-  const fileNames: string[] = [];
+  const labels: string[] = [];
 
   for (const file of files) {
-    const body = await readSmartIngestFile(file);
-    fileNames.push(file.name);
-    sections.push(files.length > 1 || directText.trim() ? `[Source: ${file.name}]\n${body}` : body);
+    const content = await readStoryFile(file);
+    if (content) {
+      sections.push(`=== FILE: ${file.name} ===\n${content}`);
+      labels.push(file.name);
+    }
   }
 
-  const typed = normalizeNewlines(directText);
-  if (typed) {
-    sections.push(files.length > 0 ? `[Source: Direct note]\n${typed}` : typed);
+  const trimmedDirect = directText.trim();
+  if (trimmedDirect) {
+    sections.push(trimmedDirect);
   }
 
-  const sourceText = normalizeNewlines(sections.join("\n\n"));
-  const defaultLabel =
-    fileNames.length === 1 && !typed
-      ? fileNames[0]!
-      : fileNames.length > 0
-        ? `${fileNames.join(", ")}${typed ? " + notes" : ""}`
-        : "Direct story note";
-  const sourceLabel = (customLabel?.trim() || defaultLabel).slice(0, 280);
+  const resolvedLabel =
+    sourceLabel.trim() ||
+    (labels.length > 0 ? labels.join(", ") : trimmedDirect ? "Direct story note" : "Untitled");
 
   return {
-    sourceLabel,
-    sourceText,
-    fileNames,
-    hasDirectText: Boolean(typed),
+    sourceText: sections.join("\n\n").trim(),
+    sourceLabel: resolvedLabel,
   };
 }

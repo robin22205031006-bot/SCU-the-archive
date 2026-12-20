@@ -96,7 +96,11 @@ const AppVersionChecker = lazy(() =>
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: ({ location }) => {
-    if (location.pathname === "/index") {
+    if (
+      location.pathname === "/index" ||
+      location.pathname === "/index/" ||
+      location.pathname === "/index.html"
+    ) {
       throw redirect({ to: "/" });
     }
   },
@@ -164,10 +168,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 // replace the open archive with the browser's offline error page.
 const STALE_RECOVERY = `(function(){var K="scu-stale-reload";function go(){if(navigator.onLine===false)return;try{var t=+sessionStorage.getItem(K)||0;if(Date.now()-t<60000)return;sessionStorage.setItem(K,String(Date.now()));}catch(e){}var done=function(){var u=new URL(location.href);u.searchParams.set("r",String(Date.now()));location.replace(u.toString());};try{var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(done,done);}catch(e){done();}}window.addEventListener("vite:preloadError",function(e){e.preventDefault();go();});window.addEventListener("error",function(e){var t=e.target;if(t&&(t.tagName==="SCRIPT"||t.tagName==="LINK")&&/\\/assets\\//.test(t.src||t.href||""))go();},true);window.addEventListener("unhandledrejection",function(e){var m=String(e.reason&&e.reason.message||e.reason||"");if(/dynamically imported module|Importing a module script failed|error loading dynamically/i.test(m))go();});setTimeout(function(){var b=document.body;if(b&&!b.innerText.trim()&&!document.querySelector("canvas,img,svg"))go();},12000);})();`;
 
-// Google Fonts stylesheets are render-blocking by default. They ship with media="print"
-// so the page paints immediately, then switch to "all" once downloaded (display=swap).
-const ASYNC_FONTS = `(function(){document.querySelectorAll("link[data-async-font]").forEach(function(l){function s(){l.media="all"}if(l.sheet)s();else l.addEventListener("load",s,{once:true})})})();`;
-
 // Layout mode before first paint: PC widens the viewport so a phone renders the desktop layout;
 // every other mode restores the device-width viewport (a phone always fits its own screen).
 const LAYOUT_EARLY = `(function(){try{var m=null;try{m=localStorage.getItem(${JSON.stringify(LAYOUT_KEY)});}catch(e){}var h=document.documentElement;if(m==="pc"||m==="phone")h.setAttribute("data-layout",m);else h.removeAttribute("data-layout");if(window.name===${JSON.stringify(PHONE_FRAME_NAME)})return;var c=m==="pc"?"width=${PC_VIEWPORT_WIDTH}, viewport-fit=cover":${JSON.stringify(DEFAULT_VIEWPORT)};document.querySelectorAll('meta[name="viewport"]').forEach(function(v){if(v.getAttribute("content")!==c)v.setAttribute("content",c);});}catch(e){}})();`;
@@ -176,18 +176,29 @@ const PRE_THEME_STYLE =
   "html:not([data-theme]),html:not([data-theme]) body{background-color:#020408;color-scheme:dark}";
 
 function RootShell({ children }: { children: ReactNode }) {
+  // Google Fonts stylesheets ship with media="print" so initial paint isn't blocked.
+  // Flip them to media="all" after hydration so React never sees a pre-hydration attribute mismatch.
+  useEffect(() => {
+    document.querySelectorAll<HTMLLinkElement>("link[data-async-font]").forEach((link) => {
+      const enable = () => {
+        link.media = "all";
+      };
+      if (link.sheet) enable();
+      else link.addEventListener("load", enable, { once: true });
+    });
+  }, []);
+
   return (
-    <html lang="en" className="dark">
-      <head>
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head suppressHydrationWarning>
         <HeadContent />
         {/* Dark first paint only until appearance settings load (they set data-theme);
             after that the theme tokens paint html/body, so Light mode works in every style. */}
         <style>{PRE_THEME_STYLE}</style>
         <script dangerouslySetInnerHTML={{ __html: STALE_RECOVERY }} />
-        <script dangerouslySetInnerHTML={{ __html: ASYNC_FONTS }} />
         <script dangerouslySetInnerHTML={{ __html: LAYOUT_EARLY }} />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         {children}
         <Scripts />
       </body>
