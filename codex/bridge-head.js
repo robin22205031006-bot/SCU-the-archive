@@ -355,6 +355,22 @@
       for (var i = 0; i < BR.length; i++) if (BR[i].id === id) return i;
       return -1;
     };
+    if (ab.sector === "role" || (!ab.sector && (ab.tier === "Role" || ab.group === "role"))) {
+      if (/\b(captain|leader|director|founder|support)\b/.test(text)) {
+        var rc = idOf("role_command");
+        if (rc >= 0) return rc;
+      }
+      if (/\b(main lead|main antagonist|antagonist)\b/.test(text)) {
+        var rs = idOf("role_story");
+        if (rs >= 0) return rs;
+      }
+      if (/\b(anti[- ]?villain|anti[- ]?hero)\b/.test(text)) {
+        var ra = idOf("role_align");
+        if (ra >= 0) return ra;
+      }
+      var rcb = idOf("role_combat");
+      return rcb >= 0 ? rcb : idOf("soldier");
+    }
     // the name decides first, then the description
     var pass = [nameOnly, text];
     for (var p = 0; p < pass.length; p++)
@@ -363,7 +379,6 @@
           var i = idOf(BRANCH_RULES[r][0]);
           if (i >= 0) return i;
         }
-    if (ab.group === "role") return idOf("soldier");
     if (ab.group === "beast") return idOf("beast");
     if (ab.group === "art") return idOf("blade");
     return -1;
@@ -414,9 +429,27 @@
         });
       });
     }
+    // Hydrate holders into Codex role entries (they ship with empty h:[] so canon ability lists stay pure).
+    var byNormRole = {};
+    BR.forEach(function (br) {
+      if (br.tier !== "Roles") return;
+      br.g.forEach(function (gr) {
+        var rk = norm(String(gr.n).replace(/\*$/, ""));
+        if (rk) byNormRole[rk] = gr;
+      });
+    });
     sorted.forEach(function (ab) {
       var k = norm(ab.name);
-      if (!k || have.has(k)) return;
+      if (!k) return;
+      if (byNormRole[k] && (ab.holders || []).length) {
+        var rh = byNormRole[k];
+        rh.h = rh.h || [];
+        (ab.holders || []).forEach(function (h) {
+          var cx = nameMap[h] || null;
+          if (cx && rh.h.indexOf(cx) < 0) rh.h.push(cx);
+        });
+      }
+      if (have.has(k)) return;
       have.add(k);
       var holders = (ab.holders || [])
         .map(function (h) {

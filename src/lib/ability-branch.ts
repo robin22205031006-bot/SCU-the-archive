@@ -9,7 +9,7 @@ import { resolveAbilityAliasPure } from "@/lib/ability-rank";
 export interface CodexBranchMeta {
   id: string;
   label: string;
-  branchTier: "Godly" | "Exceptional" | "Laws" | "Primary" | "Skills";
+  branchTier: "Godly" | "Exceptional" | "Laws" | "Primary" | "Skills" | "Roles";
 }
 
 export const CODEX_BRANCHES: readonly CodexBranchMeta[] = [
@@ -44,6 +44,10 @@ export const CODEX_BRANCHES: readonly CodexBranchMeta[] = [
   { id: "blade", label: "Blade Arts", branchTier: "Skills" },
   { id: "seal", label: "Seal Arts", branchTier: "Skills" },
   { id: "tech", label: "Tech and Serum", branchTier: "Skills" },
+  { id: "role_command", label: "Command & Team", branchTier: "Roles" },
+  { id: "role_story", label: "Story Arc", branchTier: "Roles" },
+  { id: "role_align", label: "Alignment", branchTier: "Roles" },
+  { id: "role_combat", label: "Combat Roles", branchTier: "Roles" },
   { id: "archive", label: "From the Archive", branchTier: "Skills" },
 ] as const;
 
@@ -127,8 +131,130 @@ export function branchForAbility(
       }
     }
   }
-  if (group === "role") return BY_ID.get("soldier")!;
+  if (group === "role") {
+    if (/\b(captain|leader|director|founder|support)\b/.test(full))
+      return BY_ID.get("role_command")!;
+    if (/\b(main lead|main antagonist|antagonist)\b/.test(full)) return BY_ID.get("role_story")!;
+    if (/\b(anti[- ]?villain|anti[- ]?hero)\b/.test(full)) return BY_ID.get("role_align")!;
+    return BY_ID.get("role_combat")!;
+  }
   if (group === "beast") return BY_ID.get("beast")!;
   if (group === "art") return BY_ID.get("blade")!;
   return BY_ID.get("archive")!;
+}
+
+/**
+ * Three top-level sectors shown separately in the ability section of every UI
+ * (Classic, Minimal, Nexus, Manga, and Codex):
+ * - ability: Supernatural powers, elements, cores, guardians, beast traits, and magical arts.
+ * - skill: Trained, martial, stealth, weapon, tech, suit, serum, and seal disciplines.
+ * - role: Narrative, command, alignment, and combat role classifications.
+ */
+export type AbilitySector = "ability" | "skill" | "role";
+
+export const ABILITY_SECTOR_ORDER: readonly AbilitySector[] = ["ability", "skill", "role"];
+
+export const ABILITY_SECTOR_LABELS: Record<AbilitySector, string> = {
+  ability: "Abilities",
+  skill: "Skills",
+  role: "Roles",
+};
+
+export const ABILITY_SECTOR_SINGULAR: Record<AbilitySector, string> = {
+  ability: "Ability",
+  skill: "Skill",
+  role: "Role",
+};
+
+export const ABILITY_SECTOR_DESCRIPTIONS: Record<AbilitySector, string> = {
+  ability: "Supernatural powers, cores, elements, guardians, beast traits, and magical arts.",
+  skill: "Trained combat, stealth, blade, seal, serum, and tactical technology disciplines.",
+  role: "Command, squad, story-arc, alignment, and combat role classifications.",
+};
+
+export const ABILITY_SECTOR_JP: Record<AbilitySector, string> = {
+  ability: "異能",
+  skill: "技術",
+  role: "役割",
+};
+
+const SKILL_KEYS = new Set<string>([
+  "tech_genius",
+  "long_range_overwatch",
+  "sentinel_frame_tech",
+  "vanguard_x_protocol",
+  "tech_suits",
+  "kinetic_suits",
+  "ghost_01_armament",
+  "super_soldier",
+  "shadow_steps",
+  "long_range",
+  "blades",
+  "ichor",
+  "shishjutsu",
+  "curse_binding",
+]);
+
+const FORCE_ABILITY_KEYS = new Set<string>(["architect_cube_guardian"]);
+
+const SKILL_BRANCH_IDS = new Set<string>(["assassin", "soldier", "blade", "seal", "tech"]);
+
+const ROLE_BRANCH_IDS = new Set<string>([
+  "role_command",
+  "role_story",
+  "role_align",
+  "role_combat",
+]);
+
+export function sectorForBranchId(branchId: string): AbilitySector {
+  if (ROLE_BRANCH_IDS.has(branchId)) return "role";
+  if (SKILL_BRANCH_IDS.has(branchId) || branchId === "archive") return "skill";
+  return "ability";
+}
+
+function normSectorKey(s: string | null | undefined): string {
+  return String(s ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/** Classify any registry, custom, or ad-hoc entry into Ability, Skill, or Role. */
+export function abilitySector(def: {
+  key?: string | null | undefined;
+  label: string;
+  tier?: string | null | undefined;
+  group?: string | null | undefined;
+  description?: string | null | undefined;
+}): AbilitySector {
+  if (def.tier === "Role") return "role";
+
+  const key = normSectorKey(def.key || def.label);
+  const labelKey = normSectorKey(def.label);
+  if (FORCE_ABILITY_KEYS.has(key) || FORCE_ABILITY_KEYS.has(labelKey)) return "ability";
+  if (SKILL_KEYS.has(key) || SKILL_KEYS.has(labelKey)) return "skill";
+  if (def.group === "role") return "role";
+
+  const br = branchForAbility(def.label, def.description, def.group);
+  if (br.branchTier === "Skills" && br.id !== "archive") return "skill";
+  return "ability";
+}
+
+/** Partition any list into Abilities, Skills, and Roles while preserving item order. */
+export function partitionByAbilitySector<T>(
+  items: readonly T[],
+  getDef: (item: T) => {
+    key?: string | null | undefined;
+    label: string;
+    tier?: string | null | undefined;
+    group?: string | null | undefined;
+    description?: string | null | undefined;
+  },
+): Record<AbilitySector, T[]> {
+  const out: Record<AbilitySector, T[]> = { ability: [], skill: [], role: [] };
+  for (const item of items) {
+    out[abilitySector(getDef(item))].push(item);
+  }
+  return out;
 }

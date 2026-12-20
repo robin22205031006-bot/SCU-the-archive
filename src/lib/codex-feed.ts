@@ -11,6 +11,7 @@ import {
   relationshipLinks,
 } from "@/lib/story-dossier";
 import { lookupAbility } from "@/lib/abilities";
+import { abilitySector, type AbilitySector } from "@/lib/ability-branch";
 import { tierDef } from "@/lib/character-tier";
 import {
   ABILITY_RANK_META,
@@ -167,6 +168,8 @@ export interface CodexFeedAbility {
   holders: string[];
   /** App registry category (power, element, beast, art, role) to help place it in a Codex branch. */
   group?: string | undefined;
+  /** Top-level sector: ability (supernatural power), skill (trained/tech/seal), or role. */
+  sector?: AbilitySector | undefined;
 }
 export interface CodexFeedSeason {
   key: string;
@@ -647,6 +650,7 @@ export function buildCodexFeed({
       desc: clip(desc, 400) || undefined,
       holders: h,
       group: group || undefined,
+      sector: abilitySector({ key, label: name.trim(), tier, group, description: desc }),
     });
   };
   for (const a of abilities) push(a.label, a.description, a.group, a.key, a.tier, a.color);

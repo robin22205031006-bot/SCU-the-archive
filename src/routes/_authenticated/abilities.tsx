@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Shield,
   Sparkles,
   Swords,
   Trash2,
@@ -29,7 +30,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { openAbilityAssign } from "@/lib/ability-assign-open";
 import { invalidateArchive } from "@/lib/archive-sync";
-import { branchForAbility, CODEX_BRANCHES } from "@/lib/ability-branch";
+import {
+  ABILITY_SECTOR_DESCRIPTIONS,
+  ABILITY_SECTOR_JP,
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  abilitySector,
+  branchForAbility,
+  CODEX_BRANCHES,
+  type AbilitySector,
+} from "@/lib/ability-branch";
 import { entitiesQuery, type Entity } from "@/lib/entities";
 import { RoleEmblemBadge } from "@/components/role-emblem";
 import {
@@ -76,7 +86,7 @@ import { useOptionalAbilityContext } from "@/context/AbilityContext";
 // Route skeletons imported at top for lazy Suspense fallback
 import { sfx } from "@/lib/scu-audio";
 import { SpoilerToggle, useSpoilerMask } from "@/lib/spoiler-mask";
-import { NexusExplorer, NexusSpotlight } from "@/components/nexus-explorer";
+import { NexusExplorer, NexusSpotlight, NexusWorkspace } from "@/components/nexus-explorer";
 import { useNexusMotion } from "@/hooks/use-nexus-motion";
 import { useUiStyle } from "@/lib/ui-style";
 import type { Json } from "@/integrations/supabase/types";
@@ -212,6 +222,7 @@ function AbilitiesTabs() {
 function AbilitiesHub() {
   const isManga = useIsManga();
   const uiStyle = useUiStyle();
+  const isMinimal = !isManga && uiStyle === "minimal";
   const nexus = !isManga && uiStyle === "nexus";
   const isAdmin = useIsAdmin();
   const holdersMasked = useSpoilerMask("abilities");
@@ -219,6 +230,7 @@ function AbilitiesHub() {
   const qc = useQueryClient();
   const { holdersMap: holders, isLoading } = useAbilityHolders();
   const defs = useAllHubAbilities();
+  const [sector, setSector] = useState<AbilitySector>("ability");
   const [q, setQ] = useState("");
   const [tier, setTier] = useState<AbilityTier | "all">("all");
   const [branchFilter, setBranchFilter] = useState<string>("all");
@@ -236,25 +248,59 @@ function AbilitiesHub() {
     void hydrateAbilityRegistry(true);
   }, []);
 
+  const bySector = useMemo(() => {
+    const out: Record<AbilitySector, AbilityDef[]> = {
+      ability: [],
+      skill: [],
+      role: [],
+    };
+    for (const d of defs) {
+      out[abilitySector(d)].push(d);
+    }
+    for (const s of ABILITY_SECTOR_ORDER) {
+      out[s].sort((a, b) => a.label.localeCompare(b.label));
+    }
+    return out;
+  }, [defs]);
+
+  const sectorDefs = bySector[sector];
+
+  const selectSector = (next: AbilitySector) => {
+    if (next === sector) return;
+    sfx.click();
+    setSector(next);
+    setTier("all");
+    setBranchFilter("all");
+    setGroupFilter("all");
+    setRankFilter(0);
+    setOpenKey(null);
+  };
+
   useEffect(() => {
-    if (tier !== "all" && !isLoading && !defs.some((d) => d.tier === tier)) {
+    if (tier !== "all" && !isLoading && !sectorDefs.some((d) => d.tier === tier)) {
       setTier("all");
     }
-  }, [tier, isLoading, defs]);
+  }, [tier, isLoading, sectorDefs]);
 
+  const sectorTiers = useMemo(
+    () => TIER_ORDER.filter((t) => sectorDefs.some((d) => d.tier === t)),
+    [sectorDefs],
+  );
   const presentBranches = useMemo(() => {
-    const ids = new Set(defs.map((d) => branchForAbility(d.label, d.description, d.group).id));
+    const ids = new Set(
+      sectorDefs.map((d) => branchForAbility(d.label, d.description, d.group).id),
+    );
     return CODEX_BRANCHES.filter((b) => ids.has(b.id));
-  }, [defs]);
+  }, [sectorDefs]);
   const presentGroups = useMemo(() => {
-    const ids = new Set(defs.map((d) => d.group));
+    const ids = new Set(sectorDefs.map((d) => d.group));
     return Object.keys(ABILITY_GROUP_LABELS).filter((g) => ids.has(g as AbilityDef["group"]));
-  }, [defs]);
+  }, [sectorDefs]);
 
   const needle = q.trim().toLowerCase();
   const filtered = useMemo(
     () =>
-      defs.filter((d) => {
+      sectorDefs.filter((d) => {
         if (tier !== "all" && d.tier !== tier) return false;
         if (groupFilter !== "all" && d.group !== groupFilter) return false;
         const br = branchForAbility(d.label, d.description, d.group);
@@ -276,7 +322,17 @@ function AbilitiesHub() {
           (!holdersMasked && entryHolders.some((e) => e.name.toLowerCase().includes(needle)))
         );
       }),
-    [defs, tier, groupFilter, branchFilter, rankFilter, needle, holders, holdersMasked, abilityCtx],
+    [
+      sectorDefs,
+      tier,
+      groupFilter,
+      branchFilter,
+      rankFilter,
+      needle,
+      holders,
+      holdersMasked,
+      abilityCtx,
+    ],
   );
 
   const byTier = useMemo(() => {
@@ -288,6 +344,18 @@ function AbilitiesHub() {
     }
     for (const arr of groups.values()) arr.sort((a, b) => a.label.localeCompare(b.label));
     return groups;
+  }, [filtered]);
+
+  const byRoleBranch = useMemo(() => {
+    const groups = new Map<string, { label: string; items: AbilityDef[] }>();
+    for (const d of filtered) {
+      const br = branchForAbility(d.label, d.description, d.group);
+      const entry = groups.get(br.id) ?? { label: br.label, items: [] };
+      entry.items.push(d);
+      groups.set(br.id, entry);
+    }
+    for (const entry of groups.values()) entry.items.sort((a, b) => a.label.localeCompare(b.label));
+    return [...groups.entries()];
   }, [filtered]);
 
   const presentTiers = TIER_ORDER.filter((t) => byTier.has(t));
@@ -390,9 +458,14 @@ function AbilitiesHub() {
         {isAdmin && showAdd && (
           <MotionSection key="add-ability-form">
             <AddAbilityForm
-              onSaved={(addedTier) => {
+              defaultSector={sector}
+              onSaved={(addedDef) => {
                 setShowAdd(false);
-                if (addedTier && tier !== "all" && tier !== addedTier) setTier(addedTier);
+                if (addedDef) {
+                  const targetSector = abilitySector(addedDef);
+                  if (targetSector !== sector) setSector(targetSector);
+                  if (tier !== "all" && tier !== addedDef.tier) setTier(addedDef.tier);
+                }
                 void qc.invalidateQueries({ queryKey: ["app-settings"] });
               }}
             />
@@ -406,6 +479,8 @@ function AbilitiesHub() {
               onClose={() => setEditingDef(null)}
               onSaved={(nextTier) => {
                 setEditingDef(null);
+                const nextSector = abilitySector({ ...editingDef, tier: nextTier });
+                if (nextSector !== sector) setSector(nextSector);
                 if (tier !== "all" && nextTier !== tier) setTier(nextTier);
                 void qc.invalidateQueries({ queryKey: ["app-settings"] });
               }}
@@ -414,56 +489,192 @@ function AbilitiesHub() {
         )}
       </MotionPresence>
 
-      {nexus && defs.length > 0 && <NexusAbilityHero defs={defs} />}
       {nexus ? (
         <LoreBreadcrumbProvider segments={[{ id: "abilities-hub-root", label: "Abilities Hub" }]}>
-          <NexusExplorer
-            label="Abilities"
-            loading={isLoading}
-            records={defs.map((def) => {
-              const br = branchForAbility(def.label, def.description, def.group);
+          <NexusWorkspace
+            views={ABILITY_SECTOR_ORDER.map((sec) => {
+              const secDefs = bySector[sec];
+              const SectorIcon = sec === "ability" ? Sparkles : sec === "skill" ? Swords : Shield;
               return {
-                id: def.key,
-                title: def.label,
-                group: TIER_LABELS[def.tier],
-                subtitle: `${br.label} · ${ABILITY_GROUP_LABELS[def.group]}`,
-                icon: (
-                  <NexusAbilitySymbol
-                    name={def.key}
-                    label={def.label}
-                    description={def.description}
-                    rank={tierToIntrinsicRank(def.tier)}
-                    className="h-10 w-10"
-                  />
+                id: sec,
+                title: `${ABILITY_SECTOR_LABELS[sec]} (${secDefs.length})`,
+                icon: <SectorIcon className="h-4 w-4 text-accent" aria-hidden="true" />,
+                content: (
+                  <div>
+                    {secDefs.length > 0 && <NexusAbilityHero defs={secDefs} sector={sec} />}
+                    <NexusExplorer
+                      label={ABILITY_SECTOR_LABELS[sec]}
+                      loading={isLoading}
+                      records={secDefs.map((def) => {
+                        const br = branchForAbility(def.label, def.description, def.group);
+                        return {
+                          id: def.key,
+                          title: def.label,
+                          group: sec === "ability" ? TIER_LABELS[def.tier] : br.label,
+                          subtitle:
+                            sec === "ability"
+                              ? `${br.label} · ${ABILITY_GROUP_LABELS[def.group]}`
+                              : sec === "skill"
+                                ? `${TIER_LABELS[def.tier]} · ${br.label}`
+                                : br.label,
+                          icon: (
+                            <NexusAbilitySymbol
+                              name={def.key}
+                              label={def.label}
+                              description={def.description}
+                              rank={tierToIntrinsicRank(def.tier)}
+                              className="h-10 w-10"
+                            />
+                          ),
+                          def,
+                        };
+                      })}
+                      renderDetail={({ def }) => (
+                        <div>
+                          <AbilityFxLauncher name={def.key} />
+                          <AbilityCard
+                            def={def}
+                            holders={
+                              holders.get(normalizeAbilityKey(def.key)) ??
+                              holders.get(def.key) ??
+                              []
+                            }
+                            open
+                            onToggle={() => {}}
+                            isAdmin={isAdmin}
+                            isCustom={customKeys.has(def.key)}
+                            onEdit={() => setEditingDef(def)}
+                            onDeleteCustom={() => setDeletingDef(def)}
+                          />
+                        </div>
+                      )}
+                    />
+                  </div>
                 ),
-                def,
               };
             })}
-            renderDetail={({ def }) => (
-              <div>
-                <AbilityFxLauncher name={def.key} />
-                <AbilityCard
-                  def={def}
-                  holders={holders.get(normalizeAbilityKey(def.key)) ?? holders.get(def.key) ?? []}
-                  open
-                  onToggle={() => {}}
-                  isAdmin={isAdmin}
-                  isCustom={customKeys.has(def.key)}
-                  onEdit={() => setEditingDef(def)}
-                  onDeleteCustom={() => setDeletingDef(def)}
-                />
-              </div>
-            )}
           />
         </LoreBreadcrumbProvider>
       ) : (
         <>
+          <section
+            aria-label="Abilities, skills, and roles sectors"
+            className={
+              isManga
+                ? "mb-6 grid gap-2.5 sm:grid-cols-3"
+                : isMinimal
+                  ? "mb-6 flex flex-wrap gap-2 border-b border-border pb-3"
+                  : "mb-6 grid gap-3 sm:grid-cols-3"
+            }
+          >
+            {ABILITY_SECTOR_ORDER.map((sec, idx) => {
+              const active = sector === sec;
+              const count = bySector[sec].length;
+              const SectorIcon = sec === "ability" ? Sparkles : sec === "skill" ? Swords : Shield;
+              if (isManga) {
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => selectSector(sec)}
+                    className={`manga-panel flex items-center justify-between gap-3 border-[3px] border-foreground px-4 py-3 text-left transition-transform ${
+                      active
+                        ? "bg-foreground text-background shadow-[4px_4px_0_#b91c1c]"
+                        : "bg-card text-foreground hover:-translate-y-0.5"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p
+                        className={`font-mono text-[10px] font-bold uppercase tracking-[0.2em] ${
+                          active ? "text-[#fca5a5]" : "text-muted-foreground"
+                        }`}
+                      >
+                        0{idx + 1} // {ABILITY_SECTOR_JP[sec]}
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1.5 font-display text-xl uppercase tracking-wide">
+                        <SectorIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{ABILITY_SECTOR_LABELS[sec]}</span>
+                      </p>
+                    </div>
+                    <span
+                      className={`border-2 px-2 py-0.5 font-mono text-xs font-bold ${
+                        active
+                          ? "border-[#fca5a5] bg-[#b91c1c] text-white"
+                          : "border-foreground bg-background text-foreground"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              }
+              if (isMinimal) {
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => selectSector(sec)}
+                    className={`inline-flex items-center gap-2 border px-3.5 py-1.5 text-sm ${
+                      active
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <SectorIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{ABILITY_SECTOR_LABELS[sec]}</span>
+                    <span className="font-mono text-xs opacity-80">{count}</span>
+                  </button>
+                );
+              }
+              return (
+                <button
+                  key={sec}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => selectSector(sec)}
+                  className={`glass rounded-2xl border p-4 text-left transition ${
+                    active
+                      ? "border-accent bg-accent/10 shadow-[0_0_24px_rgba(212,175,55,0.14)]"
+                      : "border-border/70 hover:border-accent/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                      <SectorIcon
+                        className={`h-4 w-4 ${active ? "text-accent" : "text-muted-foreground"}`}
+                        aria-hidden="true"
+                      />
+                      {ABILITY_SECTOR_LABELS[sec]}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
+                        active
+                          ? "bg-accent text-accent-foreground"
+                          : "bg-secondary/70 text-muted-foreground"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    {ABILITY_SECTOR_DESCRIPTIONS[sec]}
+                  </p>
+                </button>
+              );
+            })}
+          </section>
+
           {(tier !== "all" || rankFilter !== 0 || needle.length > 0 || openKey !== null) && (
             <LoreBreadcrumb
               segments={[
                 {
                   id: "abilities-hub-root",
-                  label: "Abilities Hub",
+                  label: ABILITY_SECTOR_LABELS[sector],
                   onClick: () => {
                     setTier("all");
                     setRankFilter(0);
@@ -535,7 +746,7 @@ function AbilitiesHub() {
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search abilities or characters…"
+                placeholder={`Search ${ABILITY_SECTOR_LABELS[sector].toLowerCase()} or characters…`}
                 className={
                   isManga
                     ? "h-9 w-64 rounded-none border-2 border-foreground bg-background pl-8 font-mono text-xs"
@@ -543,37 +754,41 @@ function AbilitiesHub() {
                 }
               />
             </div>
-            <button
-              onClick={() => setTier("all")}
-              className={
-                isManga
-                  ? `border-2 border-foreground px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                      tier === "all"
-                        ? "bg-foreground text-background"
-                        : "bg-background text-foreground hover:bg-secondary"
-                    }`
-                  : `rounded-full px-3 py-1 text-xs ${tier === "all" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`
-              }
-            >
-              All
-            </button>
-            {TIER_ORDER.map((t) => (
-              <button
-                key={t}
-                onClick={() => setTier(tier === t ? "all" : t)}
-                className={
-                  isManga
-                    ? `border-2 border-foreground px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                        tier === t
-                          ? "border-[#b91c1c] bg-[#b91c1c] text-white"
-                          : "bg-background text-foreground hover:bg-secondary"
-                      }`
-                    : `rounded-full px-3 py-1 text-xs ${tier === t ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`
-                }
-              >
-                {TIER_LABELS[t]}
-              </button>
-            ))}
+            {sectorTiers.length > 1 && (
+              <>
+                <button
+                  onClick={() => setTier("all")}
+                  className={
+                    isManga
+                      ? `border-2 border-foreground px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                          tier === "all"
+                            ? "bg-foreground text-background"
+                            : "bg-background text-foreground hover:bg-secondary"
+                        }`
+                      : `rounded-full px-3 py-1 text-xs ${tier === "all" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`
+                  }
+                >
+                  All
+                </button>
+                {sectorTiers.map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setTier(tier === t ? "all" : t)}
+                    className={
+                      isManga
+                        ? `border-2 border-foreground px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                            tier === t
+                              ? "border-[#b91c1c] bg-[#b91c1c] text-white"
+                              : "bg-background text-foreground hover:bg-secondary"
+                          }`
+                        : `rounded-full px-3 py-1 text-xs ${tier === t ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`
+                    }
+                  >
+                    {TIER_LABELS[t]}
+                  </button>
+                ))}
+              </>
+            )}
             <div className="flex basis-full flex-wrap items-center gap-1.5 pt-1">
               <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                 Emblem Rank:
@@ -697,12 +912,68 @@ function AbilitiesHub() {
             <EntityGridSkeleton count={6} />
           ) : filtered.length === 0 ? (
             isManga ? (
-              <MangaThoughtBox label="EMPTY REGISTRY" className="py-12 text-center">
-                No abilities match this tier stamp or search needle.
+              <MangaThoughtBox label="EMPTY SECTOR" className="py-12 text-center">
+                No {ABILITY_SECTOR_LABELS[sector].toLowerCase()} match this filter or search.
               </MangaThoughtBox>
             ) : (
-              <p className="py-16 text-center text-sm text-muted-foreground">No abilities match.</p>
+              <p className="py-16 text-center text-sm text-muted-foreground">
+                No {ABILITY_SECTOR_LABELS[sector].toLowerCase()} match.
+              </p>
             )
+          ) : sector === "role" ? (
+            byRoleBranch.map(([bId, group], gIdx) => (
+              <MotionSection
+                key={bId}
+                as="section"
+                delay={Math.min(gIdx * 0.04, 0.2)}
+                className="mb-8"
+              >
+                {isManga ? (
+                  <h2 className="mb-4 flex items-center justify-between gap-2 border-b-[3px] border-foreground pb-2">
+                    <span className="flex items-center gap-2 font-display text-2xl uppercase tracking-wider">
+                      <HankoStamp kanji={ABILITY_SECTOR_JP.role} tilt={-2} />
+                      <span>{group.label}</span>
+                    </span>
+                    <span className="border border-foreground bg-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-background">
+                      {group.items.length} ROLES
+                    </span>
+                  </h2>
+                ) : (
+                  <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                    {group.label}{" "}
+                    <span className="text-muted-foreground">({group.items.length})</span>
+                  </h2>
+                )}
+                <div className="scu-card-grid grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.items.map((d, idx) => (
+                    <AbilityCard
+                      key={d.key}
+                      index={idx}
+                      def={d}
+                      previewRank={rankFilter !== 0 ? rankFilter : undefined}
+                      holders={holders.get(normalizeAbilityKey(d.key)) ?? holders.get(d.key) ?? []}
+                      open={openKey === d.key}
+                      onToggle={() => {
+                        sfx.click();
+                        const nextOpen = openKey === d.key ? null : d.key;
+                        setOpenKey(nextOpen);
+                        if (nextOpen) {
+                          abilityCtx?.selectAbility(d.key, {
+                            rank: rankFilter !== 0 ? rankFilter : tierToIntrinsicRank(d.tier),
+                            triggerImpact: false,
+                          });
+                        }
+                      }}
+                      isAdmin={isAdmin}
+                      isCustom={customKeys.has(d.key)}
+                      onEdit={() => setEditingDef(d)}
+                      onDeleteCustom={() => setDeletingDef(d)}
+                    />
+                  ))}
+                </div>
+              </MotionSection>
+            ))
           ) : (
             presentTiers.map((t, tIdx) => (
               <MotionSection
@@ -1164,13 +1435,23 @@ function RoleHoldersManager({
   );
 }
 
-function AddAbilityForm({ onSaved }: { onSaved: (addedTier?: AbilityTier) => void }) {
+function AddAbilityForm({
+  defaultSector = "ability",
+  onSaved,
+}: {
+  defaultSector?: AbilitySector;
+  onSaved: (addedDef?: AbilityDef) => void;
+}) {
   const [label, setLabel] = useState("");
-  const [tier, setTier] = useState<AbilityTier>("Rare");
+  const [tier, setTier] = useState<AbilityTier>(
+    defaultSector === "role" ? "Role" : defaultSector === "skill" ? "Standard" : "Rare",
+  );
+  const [group, setGroup] = useState<AbilityDef["group"]>(
+    defaultSector === "role" ? "role" : defaultSector === "skill" ? "art" : "power",
+  );
   const [color, setColor] = useState("#a855f7");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
   const qc = useQueryClient();
 
   const submit = async () => {
@@ -1182,7 +1463,7 @@ function AddAbilityForm({ onSaved }: { onSaved: (addedTier?: AbilityTier) => voi
         key: `custom_${normalizeAbilityKey(clean)}`,
         label: clean,
         tier,
-        group: "power",
+        group: tier === "Role" ? "role" : group,
         color,
         icon: Sparkles,
         ...(description.trim() ? { description: description.trim() } : {}),
@@ -1208,7 +1489,7 @@ function AddAbilityForm({ onSaved }: { onSaved: (addedTier?: AbilityTier) => voi
       if (error) throw error;
       void invalidateArchive(qc);
       toast.success(`"${clean}" added to the registry.`);
-      onSaved(tier);
+      onSaved(def);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save ability.");
     } finally {
@@ -1240,6 +1521,23 @@ function AddAbilityForm({ onSaved }: { onSaved: (addedTier?: AbilityTier) => voi
             </option>
           ))}
           <option value="Role">Role</option>
+        </select>
+      </div>
+      <div className="grid gap-1.5">
+        <Label>Group</Label>
+        <select
+          value={tier === "Role" ? "role" : group}
+          disabled={tier === "Role"}
+          onChange={(e) => setGroup(e.target.value as AbilityDef["group"])}
+          className="h-9 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
+        >
+          {(Object.entries(ABILITY_GROUP_LABELS) as [AbilityDef["group"], string][]).map(
+            ([g, lbl]) => (
+              <option key={g} value={g}>
+                {lbl}
+              </option>
+            ),
+          )}
         </select>
       </div>
       <div className="grid gap-1.5">
@@ -1431,6 +1729,7 @@ function EditAbilityForm({
 
 function NexusAbilityHero({
   defs,
+  sector = "ability",
 }: {
   defs: {
     key: string;
@@ -1439,6 +1738,7 @@ function NexusAbilityHero({
     tier: keyof typeof TIER_LABELS;
     group: keyof typeof ABILITY_GROUP_LABELS;
   }[];
+  sector?: AbilitySector;
 }) {
   const moving = useNexusMotion();
   const members = defs.map((def) => {
@@ -1465,16 +1765,18 @@ function NexusAbilityHero({
       ),
     };
   });
+  const codexTitle =
+    sector === "role" ? "ROLE CODEX" : sector === "skill" ? "SKILL CODEX" : "ABILITY CODEX";
   return (
     <section
-      aria-label="Ability showcase"
+      aria-label={`${ABILITY_SECTOR_LABELS[sector]} showcase`}
       className="nexus-cluster relative mb-6 overflow-hidden rounded-lg border border-border bg-card/40"
     >
       <div className="relative h-48 sm:h-56">
         <NexusSpotlight members={members} offset={0} moving={moving} />
       </div>
       <p className="pb-3 text-center font-mono text-[10px] tracking-[.3em] text-muted-foreground">
-        ABILITY CODEX · {defs.length} RECORDED
+        {codexTitle} · {defs.length} RECORDED
       </p>
     </section>
   );

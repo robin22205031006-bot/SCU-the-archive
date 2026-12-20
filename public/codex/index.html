@@ -49,6 +49,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .arrow svg{width:18px;height:18px}
 .orbs{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:none}
 .orbs::-webkit-scrollbar{display:none}
+.orbs-sectors{display:flex;flex-direction:column;gap:10px;margin:6px 0 8px}
+.orbs-group{border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:16px;padding:8px 10px 4px;background:color-mix(in srgb,var(--panel) 55%,transparent);transition:border-color 200ms,background 200ms}
+.orbs-group.active{border-color:color-mix(in srgb,var(--c1) 60%,var(--line));background:color-mix(in srgb,var(--panel) 82%,transparent)}
+.orbs-hd{display:flex;align-items:center;gap:8px;padding:0 2px 2px}
+.orbs-title{font-family:"Cormorant Garamond",Georgia,serif;font-size:.98rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.orbs-group.active .orbs-title{color:var(--ink)}
+.orbs-dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+.orbs-group.active .orbs-dot{background:var(--c1);box-shadow:0 0 8px var(--c1)}
+.orbs-rule{flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--line) 90%,transparent),transparent)}
+.orbs-cnt{font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.orbs-car{display:flex;align-items:center;gap:6px;min-width:0}
+.orbs-sec{flex:1;min-width:0;padding:8px 2px 6px}
+.orbs-btn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);display:grid;place-items:center;padding:0;transition:border-color 180ms,color 180ms,background 180ms}
+.orbs-btn:hover,.orbs-btn:focus-visible{border-color:var(--c1);color:var(--ink)}
+.orbs-btn svg{width:15px;height:15px}
+.char-sec-hd{margin:10px 0 4px;font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .tl{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:.75rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding:0 4px;align-self:center;opacity:.8}
 .mini{flex:none;width:56px;background:none;border:0;padding:0;text-align:center;scroll-snap-align:center}
 .mini .mo{width:46px;height:46px;margin:0 auto;border-radius:14px;display:grid;place-items:center;border:1px solid var(--line);background:var(--panel);transition:transform 200ms,box-shadow 200ms,border-color 200ms}
@@ -287,6 +303,8 @@ h4.sub{margin:18px 0 6px;font-size:.75rem;letter-spacing:.14em;text-transform:up
 .hero .bl{max-width:62ch;font-size:1rem}
 .arrow{top:100px}
 .orbs{flex-wrap:wrap;justify-content:center;overflow:visible;gap:10px 8px}
+.orbs-sec{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;gap:8px}
+.orbs-sec .tl{display:block}
 .tl{display:none}
 .mini{width:64px}.mini .mo{width:52px;height:52px}
 .tree{max-width:860px;margin-left:auto;margin-right:auto}
@@ -884,6 +902,22 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
       for (var i = 0; i < BR.length; i++) if (BR[i].id === id) return i;
       return -1;
     };
+    if (ab.sector === "role" || (!ab.sector && (ab.tier === "Role" || ab.group === "role"))) {
+      if (/\b(captain|leader|director|founder|support)\b/.test(text)) {
+        var rc = idOf("role_command");
+        if (rc >= 0) return rc;
+      }
+      if (/\b(main lead|main antagonist|antagonist)\b/.test(text)) {
+        var rs = idOf("role_story");
+        if (rs >= 0) return rs;
+      }
+      if (/\b(anti[- ]?villain|anti[- ]?hero)\b/.test(text)) {
+        var ra = idOf("role_align");
+        if (ra >= 0) return ra;
+      }
+      var rcb = idOf("role_combat");
+      return rcb >= 0 ? rcb : idOf("soldier");
+    }
     // the name decides first, then the description
     var pass = [nameOnly, text];
     for (var p = 0; p < pass.length; p++)
@@ -892,7 +926,6 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
           var i = idOf(BRANCH_RULES[r][0]);
           if (i >= 0) return i;
         }
-    if (ab.group === "role") return idOf("soldier");
     if (ab.group === "beast") return idOf("beast");
     if (ab.group === "art") return idOf("blade");
     return -1;
@@ -943,9 +976,27 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
         });
       });
     }
+    // Hydrate holders into Codex role entries (they ship with empty h:[] so canon ability lists stay pure).
+    var byNormRole = {};
+    BR.forEach(function (br) {
+      if (br.tier !== "Roles") return;
+      br.g.forEach(function (gr) {
+        var rk = norm(String(gr.n).replace(/\*$/, ""));
+        if (rk) byNormRole[rk] = gr;
+      });
+    });
     sorted.forEach(function (ab) {
       var k = norm(ab.name);
-      if (!k || have.has(k)) return;
+      if (!k) return;
+      if (byNormRole[k] && (ab.holders || []).length) {
+        var rh = byNormRole[k];
+        rh.h = rh.h || [];
+        (ab.holders || []).forEach(function (h) {
+          var cx = nameMap[h] || null;
+          if (cx && rh.h.indexOf(cx) < 0) rh.h.push(cx);
+        });
+      }
+      if (have.has(k)) return;
       have.add(k);
       var holders = (ab.holders || [])
         .map(function (h) {
@@ -1581,7 +1632,7 @@ G("Anthony Chip","The chip that gave Derek his peak and his moral fracture.",["D
 G("Ayaan’s Suit","A tech hero’s armor: it makes him functional under fear.",["Ayaan Siddique"],"Exo-Strength Amplification|A limited, controlled strength boost.;;Repulsor Bracers|Precision blasts, not city-busters.;;Kinetic Dampening Layer|Impact survival.;;Combat HUD|Threat prioritization and predictive movement.;;Emergency Auto-Stabilization|Keeps him conscious when injured.;;Adaptive Nano-Weave Plating|Reconfigures durability based on the threat.;;Energy Recycling Core|Energy efficiency over raw output.;;Multi-Role Deployment Nodes|Modular deployable support systems.;;Sentinel Drive|Short-burst flight plus a kinetic charge impact.;;Aegis Pulse|A deployable energy shield for civilians or allies.;;Precision Barrage|Configurable non-lethal or lethal repulsor fire.;;Overclock Veil|A brief system override at extreme physical cost.;;Fallback Architect|Instant battlefield restructuring using drones.")]}
 );
 
-const TIERS=["Godly","Exceptional","Laws","Primary","Skills"];
+const TIERS=["Godly","Exceptional","Laws","Primary","Skills","Roles"];
 
 (()=>{const FIRE=["#FF7A1A","#FFD45C"],LAVA=["#FF3B1F","#FFB347"],BLUE=["#4FA8FF","#D6EDFF"];
  const cl=s=>s.replace(/\*$/,"");const grp=(b,n)=>BR.find(x=>x.id===b).g.find(g=>cl(g.n)===n);
@@ -1616,8 +1667,37 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills"];
    {n:"Fire Guardian",d:"An element guardian, in the other upper guardians section. No holder has been named yet.",h:[],gd:"fire",sub:"Element guardian",gc:["#FF7A1A","#FFD45C"],k:[]},
    {n:"Earth Guardian",d:"An element guardian, in the other upper guardians section. No holder has been named yet.",h:[],gd:"earth",sub:"Element guardian",gc:["#B98A52","#F0D9A8"],k:[]},
    {n:"Lightning Guardian",d:"An element guardian, in the other upper guardians section. No holder has been named yet.",h:[],gd:"lightning",sub:"Element guardian",gc:["#F2C230","#FFF6C2"],k:[]},
-   {n:"Cube Guardian",d:"A guardian of the Architect Cube or its fragments. The Cube enhances one side of the holder, physical or mental, depending on where they work most, and damages the other. It never gives an extra ability.",h:["Altan El-Mansur","Ramiz Al-Ahd","Dorian Cross"],gd:"cube",sub:"Cube guardian",gc:["#E6C57A","#FFF3C9"],k:[{n:"Physical enhancement",d:"Agnus’s side: the body is strengthened. His mind slowly broke as the price."},{n:"Mental enhancement",d:"Ramiz’s side, from Cube fragments only. He never held the Cube itself."}]}
-  ]});
+    {n:"Cube Guardian",d:"A guardian of the Architect Cube or its fragments. The Cube enhances one side of the holder, physical or mental, depending on where they work most, and damages the other. It never gives an extra ability.",h:["Altan El-Mansur","Ramiz Al-Ahd","Dorian Cross"],gd:"cube",sub:"Cube guardian",gc:["#E6C57A","#FFF3C9"],k:[{n:"Physical enhancement",d:"Agnus’s side: the body is strengthened. His mind slowly broke as the price."},{n:"Mental enhancement",d:"Ramiz’s side, from Cube fragments only. He never held the Cube itself."}]}
+   ]});
+ /* role sectors appended after existing branches so positional S.A keys never shift */
+ if(!bt("role_command"))BR.push(
+  {id:"role_command",nm:"Command & Team",tier:"Roles",c1:"#38BDF8",c2:"#BAE6FD",bl:"Squad and organization roles: leadership, command, oversight, founding, and frontline support.",x:["soldier"],g:[
+   {n:"Captain",d:"Field squad captain leading tactical strikes and frontline team formations.",h:[],sub:"Command role",k:[]},
+   {n:"Leader",d:"Primary sovereign commander setting doctrine, alliances, and strategic direction.",h:[],sub:"Command role",k:[]},
+   {n:"Director",d:"Executive overseer directing intelligence networks, missions, and covert operations.",h:[],sub:"Command role",k:[]},
+   {n:"Founder",d:"Original architect and progenitor who forged the organization, bloodline, or order.",h:[],sub:"Command role",k:[]},
+   {n:"Support",d:"Vital backline, barrier, medical, or logistical specialist sustaining allies in battle.",h:[],sub:"Team role",k:[]}
+  ]},
+  {id:"role_story",nm:"Story Arc",tier:"Roles",c1:"#22D3EE",c2:"#EF4444",bl:"Primary narrative positions anchoring a series conflict or season arc.",x:["order"],g:[
+   {n:"Main Lead",d:"Central protagonist anchoring the series narrative and primary conflict.",h:[],sub:"Story role",k:[]},
+   {n:"Main Antagonist",d:"Supreme opposing force driving the existential threat of the arc or series.",h:[],sub:"Story role",k:[]},
+   {n:"Antagonist",d:"Active adversary opposing the protagonists across engagements and schemes.",h:[],sub:"Story role",k:[]}
+  ]},
+  {id:"role_align",nm:"Alignment",tier:"Roles",c1:"#A855F7",c2:"#F97316",bl:"Moral and narrative alignment roles operating beyond simple hero and villain lines.",x:["balance"],g:[
+   {n:"Anti-Villain",d:"Villainous figure driven by tragic conviction, honor, or sympathetic ideals.",h:[],sub:"Alignment role",k:[]},
+   {n:"Anti-Hero",d:"Unconventional hero operating beyond conventional codes to secure ruthless justice.",h:[],sub:"Alignment role",k:[]}
+  ]},
+  {id:"role_combat",nm:"Combat Roles",tier:"Roles",c1:"#F59E0B",c2:"#FDE68A",bl:"Archetype and battlefield classifications defining how a fighter operates in story encounters.",x:["assassin","soldier","blade"],g:[
+   {n:"Assassin",d:"Precision elimination specialist targeting vital openings from stealth.",h:[],sub:"Combat role",k:[]},
+   {n:"Spy",d:"Clandestine reconnaissance, infiltration, and counter-intelligence operative.",h:[],sub:"Combat role",k:[]},
+   {n:"Combat Specialist",d:"Versatile hand-to-hand and weapon tactician excelling in direct exchanges.",h:[],sub:"Combat role",k:[]},
+   {n:"Tactician",d:"Battlefield strategist orchestrating positioning, counters, and squad synergy.",h:[],sub:"Combat role",k:[]},
+   {n:"Swordsman",d:"Trained blade duelist relying on clean footwork and disciplined parries.",h:[],sub:"Combat role",k:[]},
+   {n:"Sword Master",d:"Peak blade virtuoso executing multi-angle slashes faster than the eye can track.",h:[],sub:"Combat role",k:[]},
+   {n:"Jester",d:"Unpredictable trickster fighting role pairing misdirection with lethal timing.",h:[],sub:"Combat role",k:[]},
+   {n:"Beast Transformation",d:"Full or partial shift unleashing primal anatomy, claws, and predatory instincts.",h:[],sub:"Combat role",k:[]}
+  ]}
+ );
  /* emblems redrawn so each reads as what it is */
  try{Object.assign(GLY,{
   lightning:`<path class="ga" d="M64 3 L20 58 H44 L30 97 L82 38 H56 L72 3Z"/><path class="gb" d="M64 3 L48 33 L56 38 L72 3Z"/><path class="gb" d="M88 16 L78 32 H85 L80 44 L95 26 H88Z"/><path class="gt" style="stroke-width:3.2" d="M10 36 l10 -9 l-2 10 l10 -7 M90 72 l-10 7 l7 3 l-10 9"/>`,
@@ -1627,7 +1707,11 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills"];
   shadow:`<path class="ga" d="M50 6 C28 8 18 32 22 58 C24 76 14 88 6 94 H94 C86 88 76 76 78 58 C82 32 72 8 50 6Z"/><ellipse class="gk" cx="50" cy="42" rx="15" ry="19"/><path class="gb" d="M38 40 L46 43 L38 46Z M62 40 L54 43 L62 46Z"/>`,
   arcane:`<circle class="gt" style="stroke-width:3.6" cx="50" cy="50" r="42"/><path class="gt" style="stroke-width:3.6" d="M50 14 L81 68 H19Z M50 86 L19 32 H81Z"/><circle class="ga" cx="50" cy="50" r="7"/><circle class="gw" cx="48" cy="48" r="2"/>`,
   assassin:`<path class="ga" d="M50 3 L60 50 L50 64 L40 50Z"/><path class="gk" opacity=".3" d="M50 3 L60 50 L50 64Z"/><path class="gb" d="M28 62 H72 V70 H28Z"/><path class="ga" d="M45 70 H55 V90 H45Z"/><circle class="gb" cx="50" cy="94" r="5"/>`,
-  guardian:`<path class="gb" d="M26 40 C12 38 4 28 2 14 C16 16 24 22 28 32Z M74 40 C88 38 96 28 98 14 C84 16 76 22 72 32Z"/><path class="gb" d="M28 56 C14 56 6 66 6 80 C18 78 26 72 30 62Z M72 56 C86 56 94 66 94 80 C82 78 74 72 70 62Z"/><path class="ga" d="M50 12 L74 22 V52 C74 70 62 82 50 90 C38 82 26 70 26 52 V22Z"/><path class="gk" opacity=".3" d="M50 12 L74 22 V52 C74 70 62 82 50 90Z"/><path class="gb" d="M50 28 L55 42 H70 L58 51 L62 66 L50 57 L38 66 L42 51 L30 42 H45Z"/>`
+  guardian:`<path class="gb" d="M26 40 C12 38 4 28 2 14 C16 16 24 22 28 32Z M74 40 C88 38 96 28 98 14 C84 16 76 22 72 32Z"/><path class="gb" d="M28 56 C14 56 6 66 6 80 C18 78 26 72 30 62Z M72 56 C86 56 94 66 94 80 C82 78 74 72 70 62Z"/><path class="ga" d="M50 12 L74 22 V52 C74 70 62 82 50 90 C38 82 26 70 26 52 V22Z"/><path class="gk" opacity=".3" d="M50 12 L74 22 V52 C74 70 62 82 50 90Z"/><path class="gb" d="M50 28 L55 42 H70 L58 51 L62 66 L50 57 L38 66 L42 51 L30 42 H45Z"/>`,
+  role_command:MOT.crown||MOT.shield,
+  role_story:MOT.star4||MOT.eye,
+  role_align:MOT.scales||MOT.mirror,
+  role_combat:MOT.crosshair||MOT.blade
  });}catch(e){}
  /* lightning: each ability gets its own shape, and colours match what their names say */
  try{Object.assign(MOT,{
@@ -1678,22 +1762,32 @@ const cvi=i=>cvg(i.br,(i.leaf&&i.leaf.gc)?{gc:i.leaf.gc}:i.gr);
 function setTheme(){const br=BR[S.last];document.documentElement.style.setProperty("--c1",br.c1);document.documentElement.style.setProperty("--c2",br.c2);}
 
 /* ---------- views ---------- */
-function stat(){const t=totals();$("stat").textContent=`${BR.length} branches · ${t.n} abilities · ${t.a} assigned`;}
+const brSector=br=>br.tier==="Roles"?"role":br.tier==="Skills"?"skill":"ability";
+const ORB_SECTORS=[["ability","Abilities"],["skill","Skills"],["role","Roles"]];
+function stat(){const t=totals();const ab=BR.filter(x=>brSector(x)==="ability").length,sk=BR.filter(x=>brSector(x)==="skill").length,rl=BR.filter(x=>brSector(x)==="role").length;$("stat").textContent=`${ab} abilities · ${sk} skills · ${rl} roles · ${t.a} assigned`;}
 function treesHTML(){
   const br=BR[S.last],b=S.last;
+  const activeSec=brSector(br);
   const nG=br.g.length,nL=br.g.reduce((a,g)=>a+g.k.length,0);
   const asg=br.g.reduce((a,_,g)=>a+keysOf(b,g).filter(k=>A(k).length).length,0);
-  let orbs="",lastTier="";
-  BR.forEach((x,i)=>{if(x.tier!==lastTier){orbs+=`<span class="tl">${x.tier}</span>`;lastTier=x.tier;}
-    orbs+=`<button class="mini" data-i="${i}" aria-current="${i===b}" aria-label="${esc(x.nm)}" style="${cv(x)}"><div class="mo">${em(x.id,30)}</div><span>${esc(x.nm)}</span></button>`;});
+  const carousels=ORB_SECTORS.map(([sec,lbl])=>{
+    const items=BR.map((x,i)=>({x,i})).filter(o=>brSector(o.x)===sec);
+    let orbs="",lastTier="";
+    items.forEach(({x,i})=>{
+      if(sec==="ability"&&x.tier!==lastTier){orbs+=`<span class="tl">${x.tier}</span>`;lastTier=x.tier;}
+      orbs+=`<button class="mini" data-i="${i}" aria-current="${i===b}" aria-label="${esc(x.nm)}" style="${cv(x)}"><div class="mo">${em(x.id,30)}</div><span>${esc(x.nm)}</span></button>`;
+    });
+    return`<div class="orbs-group${activeSec===sec?" active":""}" data-sector="${sec}"><div class="orbs-hd"><span class="orbs-dot" aria-hidden="true"></span><span class="orbs-title">${lbl}</span><span class="orbs-rule" aria-hidden="true"></span><span class="orbs-cnt">${items.length} ${items.length===1?"branch":"branches"}</span></div><div class="orbs-car"><button type="button" class="orbs-btn" data-cscroll="orbs-${sec}" data-dir="-1" aria-label="Scroll ${lbl} left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="orbs orbs-sec" id="orbs-${sec}" role="region" aria-label="${lbl} carousel">${orbs}</div><button type="button" class="orbs-btn" data-cscroll="orbs-${sec}" data-dir="1" aria-label="Scroll ${lbl} right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>`;
+  }).join("");
   let tree="";
   br.g.forEach((g,gi)=>{const k=kG(b,gi);const has=grpAssigned(b,gi);const open=openG.has(k);const cnt=A(k).length;
     const kids=g.k.map((lf,li)=>{const kk=kL(b,gi,li);const c=A(kk).length;return`<button class="leaf${selK===kk?" sel":""}${c?" has":""}${P(g)?" prop":""}" data-k="${kk}"><span class="lem">${emA(kk,24)}</span>${esc(clean(lf.n))}${c?`<span class="ct">${c}</span>`:""}</button>`;}).join("");
-    tree+=`<section class="grp${open?" open":""}" style="${cvg(br,g)}"><button class="gh ch${selK===k?" sel":""}${has?" has":""}${P(g)?" prop":""}" data-k="${k}" data-g="1"><span class="in ch"><span class="tile ch">${emA(k,30)}</span><span class="gt"><b>${esc(clean(g.n))}</b><i>${P(g)?'<span class="pill new">PROPOSED</span>':'<span class="pill cn">CANON</span>'}${g.sub?`<span class="pill cn" style="border-color:var(--c1);color:var(--c1)">${esc(g.sub)}</span>`:""}${g.k.length?g.k.length+" abilities inside":"Core ability"}</i></span>${cnt?`<span class="badge">${cnt}</span>`:""}${g.k.length?`<span class="chev" data-chev="${k}" role="button" aria-label="Expand or collapse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span>`:""}</span></button>${g.k.length?`<div class="kids">${kids}</div>`:""}</section>`;});
+    tree+=`<section class="grp${open?" open":""}" style="${cvg(br,g)}"><button class="gh ch${selK===k?" sel":""}${has?" has":""}${P(g)?" prop":""}" data-k="${k}" data-g="1"><span class="in ch"><span class="tile ch">${emA(k,30)}</span><span class="gt"><b>${esc(clean(g.n))}</b><i>${P(g)?'<span class="pill new">PROPOSED</span>':'<span class="pill cn">CANON</span>'}${g.sub?`<span class="pill cn" style="border-color:var(--c1);color:var(--c1)">${esc(g.sub)}</span>`:""}${g.k.length?g.k.length+" abilities inside":(activeSec==="role"?"Role":activeSec==="skill"?"Core skill":"Core ability")}</i></span>${cnt?`<span class="badge">${cnt}</span>`:""}${g.k.length?`<span class="chev" data-chev="${k}" role="button" aria-label="Expand or collapse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span>`:""}</span></button>${g.k.length?`<div class="kids">${kids}</div>`:""}</section>`;});
+  const unitLbl=activeSec==="role"?"roles":activeSec==="skill"?"skills":"groups";
   return`<section class="hero" id="hero" style="${cv(br)}"><button class="arrow l" id="aPrev" aria-label="Previous branch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow r" id="aNext" aria-label="Next branch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
   <span class="tier">${br.tier}</span><div class="orb" id="orb"><div class="glow"></div><svg class="rings" viewBox="0 0 196 196" aria-hidden="true"><g class="r1"><circle cx="98" cy="98" r="92" fill="none" stroke="${br.c1}" stroke-width="1.5" stroke-dasharray="3 9" opacity=".7"/><path d="M98 2 L104 14 L92 14Z M98 194 L104 182 L92 182Z M2 98 L14 92 L14 104Z M194 98 L182 92 L182 104Z" fill="${br.c1}"/></g><g class="r2"><circle cx="98" cy="98" r="80" fill="none" stroke="${br.c2}" stroke-width="1" opacity=".55"/><path d="M98 18 L102 26 L94 26Z M178 98 L170 94 L170 102Z M98 178 L94 170 L102 170Z M18 98 L26 102 L26 94Z" fill="${br.c2}" opacity=".9"/></g></svg><div class="pingr"></div><div class="core">${em(br.id,112)}</div></div>
-  <h2>${esc(br.nm)}</h2><p class="bl">${esc(br.bl)}</p><div class="sts"><span><b>${nG}</b> groups</span><span><b>${nL}</b> inside</span><span><b>${asg}</b> assigned</span></div></section>
-  <div class="orbs" id="orbs">${orbs}</div><div class="tree" id="tree" style="${cv(br)}">${tree}</div>`;
+  <h2>${esc(br.nm)}</h2><p class="bl">${esc(br.bl)}</p><div class="sts"><span><b>${nG}</b> ${unitLbl}</span>${activeSec==="role"?"":`<span><b>${nL}</b> inside</span>`}<span><b>${asg}</b> assigned</span></div></section>
+  <div class="orbs-sectors" id="orbs-sectors">${carousels}</div><div class="tree" id="tree" style="${cv(br)}">${tree}</div>`;
 }
 function charsHTML(){
   const all=allChars();const map={};Object.keys(S.A).forEach(k=>{if(validKey(k)&&Array.isArray(S.A[k]))A(k).forEach(n=>{(map[n]=map[n]||[]).push(k);});});
@@ -1701,8 +1795,8 @@ function charsHTML(){
   let list=all.filter(c=>!q||(c[0]+" "+c[1]+" "+c[2]).toLowerCase().includes(q));
   list.sort((a,b)=>((map[b[0]]||[]).length-(map[a[0]]||[]).length)||a[0].localeCompare(b[0]));
   const rows=list.map(c=>{const ks=map[c[0]]||[];const g=GRP[c[3]]||GRP.custom;const open=openChar===c[0];
-    let body="";if(open){body=ks.length?ks.map(k=>{const i=info(k);return`<button class="ab" data-go="${k}" style="${cvi(i)}"><span class="tile ch">${emA(i.k,22)}</span><span><b>${esc(i.name)}</b><i>${esc(i.br.nm)}${i.leaf?" › "+esc(clean(i.gr.n)):""}</i></span></button>`;}).join(""):`<p class="note">No abilities assigned yet. Open an ability and add this character.</p>`;}
-    return`<div class="cc"><button data-c="${esc(c[0])}"><span class="av" style="background:${g[1]}">${esc(c[0][0])}</span><span><b>${esc(c[0])}</b><i style="display:block;font-style:normal;font-size:.72rem;color:var(--muted)">${esc(c[2]||g[0])}</i></span><span class="cn">${ks.length?ks.length+(ks.length===1?" ability":" abilities"):"none"}</span></button>${open?`<div class="body">${body}</div>`:""}</div>`;}).join("");
+    let body="";if(open){if(ks.length){const by={ability:[],skill:[],role:[]};ks.forEach(k=>{const i=info(k);by[brSector(i.br)].push(i);});body=ORB_SECTORS.map(([sec,lbl])=>by[sec].length?`<p class="char-sec-hd">${lbl} · ${by[sec].length}</p>`+by[sec].map(i=>`<button class="ab" data-go="${i.k}" style="${cvi(i)}"><span class="tile ch">${emA(i.k,22)}</span><span><b>${esc(i.name)}</b><i>${esc(i.br.nm)}${i.leaf?" › "+esc(clean(i.gr.n)):""}</i></span></button>`).join(""):"").join("");}else body=`<p class="note">No abilities, skills, or roles assigned yet. Open an entry and add this character.</p>`;}
+    return`<div class="cc"><button data-c="${esc(c[0])}"><span class="av" style="background:${g[1]}">${esc(c[0][0])}</span><span><b>${esc(c[0])}</b><i style="display:block;font-style:normal;font-size:.72rem;color:var(--muted)">${esc(c[2]||g[0])}</i></span><span class="cn">${ks.length?ks.length+(ks.length===1?" entry":" entries"):"none"}</span></button>${open?`<div class="body">${body}</div>`:""}</div>`;}).join("");
   return`<h2 style="font-family:'Cormorant Garamond',serif;font-size:2rem;margin:6px 0 4px">Characters</h2><p class="note" style="margin:0 0 10px">Everyone you have assigned shows first. Tap a name to see their abilities.</p><input class="inp" id="qc" type="search" placeholder="Search characters" value="${esc(qChars)}" autocomplete="off"><div class="cgrid">${rows||'<p class="empty">No one matches that.</p>'}</div>`;
 }
 let openChar=null;
@@ -1791,6 +1885,7 @@ function go(k){const p=k.split("|").map(Number);$("modal").hidden=true;tab="tree
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{const t=e.target;
+  const cscr=t.closest("[data-cscroll]");if(cscr){const track=$(cscr.dataset.cscroll);if(track)track.scrollBy({left:(+cscr.dataset.dir||1)*Math.max(180,track.clientWidth*0.72),behavior:"smooth"});return;}
   const mini=t.closest(".mini");if(mini){setCur(+mini.dataset.i);return;}
   if(t.closest("#aPrev")){stepCur(-1);return;}
   if(t.closest("#aNext")){stepCur(1);return;}
@@ -1973,11 +2068,13 @@ function backSheet(){const p=SH.pop();if(!p){closeSheet();return;}const keep=SH.
 const showSh=()=>{$("sheet").hidden=false;$("sheetBack").hidden=false;$("sheet").scrollTop=0;};
 function openCharacter(n){pushHist({t:"ch",a:n});renderChar(n);addBack();}
 function renderChar(n){const c=castRow(n);const g=GRP[c[5]]||GRP.custom;const canon=(HOLD[n]||[]).map(x=>x.k);const mine=mineKeys(n).filter(k=>!canon.includes(k));const evs=EVC[n]||[];const bn=BL.N.find(x=>castOf(x.n)===n);
- const chip=k=>{const i=info(k);return`<button class="chip" data-go="${k}" style="${cvi(i)}"><span style="display:inline-grid;width:20px;height:20px">${emA(k,20)}</span>${esc(i.name)}</button>`;};
+ const chip=(k,isMine)=>{const i=info(k);return`<button class="chip${isMine?" you":""}" data-go="${k}" style="${cvi(i)}" title="${isMine?"Assigned by you":"In the Codex"}"><span style="display:inline-grid;width:20px;height:20px">${emA(k,20)}</span>${esc(i.name)}</button>`;};
+ const allKeys=[];const seenK=new Set();canon.forEach(k=>{if(!seenK.has(k)){seenK.add(k);allKeys.push([k,false]);}});mine.forEach(k=>{if(!seenK.has(k)){seenK.add(k);allKeys.push([k,true]);}});
+ const bySec={ability:[],skill:[],role:[]};allKeys.forEach(([k,m])=>{const i=info(k);bySec[brSector(i.br)].push([k,m]);});
+ const secBlocks=ORB_SECTORS.map(([sec,lbl])=>bySec[sec].length?`<div class="sec" data-sector="${sec}"><h4>${lbl}</h4><div class="chips">${bySec[sec].map(([k,m])=>chip(k,m)).join("")}</div></div>`:"").join("");
  $("sheet").innerHTML=`<div class="grip"></div><div class="sh-top" style="${charVars(n)}"><span class="tile ch">${emC(n,42)}</span><div><h3>${esc(n)}</h3><p>${esc(c[2]||"")} <span class="pill cn" style="border-color:${g[1]};color:${g[1]}">${esc(g[0])}</span>${c[1]?`<span class="pill cn">Real name: ${esc(c[1])}</span>`:""}</p></div></div>
  ${c[3]?`<p class="note" style="margin-top:12px"><b>Bloodline:</b> ${esc(c[3])}</p>`:""}${c[4]?`<p class="desc">${esc(c[4])}</p>`:'<p class="desc">No description recorded yet.</p>'}
- ${canon.length?`<div class="sec"><h4>Abilities in the Codex</h4><div class="chips">${canon.map(chip).join("")}</div></div>`:""}
- ${mine.length?`<div class="sec"><h4>Assigned by you</h4><div class="chips">${mine.map(chip).join("")}</div></div>`:""}
+ ${secBlocks}
  <div class="sec"><h4>Journey ${(()=>{const j=journeyInfo(n);return j.custom?"(edited by you)":j.canon?"(set by canon)":"(from the Chronicle)";})()}</h4><div class="chips">${ERAS.map((e,i)=>{const on=journeyInfo(n).eras.includes(i);return`<button class="chip${on?" you":""}" data-xj="${i}" data-xjn="${esc(n)}" aria-pressed="${on}" style="--c1:${ERAC[e.id][0]};--c2:${lite(ERAC[e.id][0])}">${ERSH[i]}</button>`;}).join("")}</div><p class="note" style="margin:8px 0 0">Tap an era to add or remove it. This changes the lifelines graph at once.${(()=>{const j=journeyInfo(n);return(j.custom)?` <button class="nmb" data-xjr="${esc(n)}">Reset</button>`:"";})()}</p></div>
  ${evs.length?`<div class="sec"><h4>In the Chronicle (${evs.length})</h4><div class="chips">${evs.slice(0,12).map(i=>`<button class="chip" data-xev="${i}" style="${evVars(i)}"><span style="display:inline-grid;width:20px;height:20px">${emE(i,20)}</span>${esc(EV[i].t)}</button>`).join("")}${evs.length>12?`<span class="note" style="margin:6px 0 0">and ${evs.length-12} more</span>`:""}</div></div>`:""}
  ${bn?`<div class="sec"><h4>Bloodlines</h4><div class="chips"><button class="chip" data-xbl="${bn.id}"><span class="dot" style="background:${HC[bn.h]}"></span>${esc(bHouse(bn.h).name)} web</button></div></div>`:""}
@@ -2004,10 +2101,10 @@ const curLen=()=>tab==="trees"?BR.length:tab==="cast"?CGB.length:tab==="chron"?E
 const curIdx=()=>tab==="trees"?S.last:tab==="cast"?S.cg:tab==="chron"?S.ce:S.bh;
 function setCur(i){const n=curLen();i=(i+n)%n;if(tab==="trees")S.last=i;else if(tab==="cast")S.cg=i;else if(tab==="chron")S.ce=i;else if(tab==="blood"){S.bh=i;bSel=null;}else return;render.keep=false;render();const o=$("orb");if(o){o.classList.remove("ping");void o.offsetWidth;o.classList.add("ping");}}
 const stepCur=d=>{if(tab==="graph"||(tab==="trees"&&S.hud))return;setCur(curIdx()+d);};
-function render(){setTheme();stat();const sx=$("orbs")?$("orbs").scrollLeft:0;
+function render(){setTheme();stat();const sxMap={};["orbs","orbs-ability","orbs-skill","orbs-role"].forEach(id=>{const el=$(id);if(el)sxMap[id]=el.scrollLeft;});
  $("view").innerHTML=viewHTML();
  TABS.forEach(t=>$(t[1]).setAttribute("aria-pressed",tab===t[0]));
- const o=$("orbs");if(o){o.scrollLeft=sx;const cur=o.querySelector('[aria-current="true"]');if(cur&&!render.keep){o.scrollTo({left:cur.offsetLeft-o.clientWidth/2+cur.clientWidth/2,behavior:sx?"smooth":"auto"});}}
+ ["orbs","orbs-ability","orbs-skill","orbs-role"].forEach(id=>{const o=$(id);if(!o)return;const sx=sxMap[id]||0;o.scrollLeft=sx;const cur=o.querySelector('[aria-current="true"]');if(cur&&!render.keep){o.scrollTo({left:cur.offsetLeft-o.clientWidth/2+cur.clientWidth/2,behavior:sx?"smooth":"auto"});}});
  if(tab==="cast"){const q=$("qc");q.addEventListener("input",()=>{qChars=q.value;const p=q.selectionStart;render.keep=true;render();const n=$("qc");n.focus();n.setSelectionRange(p,p);});}
  if(tab==="blood")drawBlood();if(tab==="graph")drawGraphs();
  if(tab==="trees"&&S.hud)initHud();
@@ -2072,7 +2169,7 @@ const deco=(radii,spokes)=>{const{W,H,cx,cy}=HD;let s=`<svg class="hdeco" width=
  radii.forEach((r,i)=>{s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--c1)" stroke-opacity="${i%2?".32":".42"}" stroke-width="${i%2?1:1.4}"${i%2?' stroke-dasharray="2 7"':""}/><path d="M${cx-5} ${cy-r-13} L${cx+5} ${cy-r-13} L${cx} ${cy-r-6}Z" fill="var(--c2)" opacity=".85"/>`;});return s+"</svg>";};
 const coreHTML=br=>`<div class="orb"><div class="glow"></div><svg class="rings" viewBox="0 0 196 196" aria-hidden="true"><g class="r1"><circle cx="98" cy="98" r="92" fill="none" stroke="${br.c1}" stroke-width="1.5" stroke-dasharray="3 9" opacity=".7"/><path d="M98 2 L104 14 L92 14Z M98 194 L104 182 L92 182Z M2 98 L14 92 L14 104Z M194 98 L182 92 L182 104Z" fill="${br.c1}"/></g><g class="r2"><circle cx="98" cy="98" r="80" fill="none" stroke="${br.c2}" stroke-width="1" opacity=".55"/></g></svg><div class="core">${em(br.id,86)}</div></div><div class="hcn">${esc(br.nm)}</div>`;
 /* ----- hub: every branch on three rings ----- */
-function hubBuild(){const L=$("hubL");const{cx,cy,f}=HD;const defs=[[["Godly","Exceptional"],100],[["Laws"],176],[["Primary","Skills"],258]];
+function hubBuild(){const L=$("hubL");const{cx,cy,f}=HD;const defs=[[["Godly","Exceptional"],100],[["Laws"],176],[["Primary","Skills","Roles"],258]];
  L.innerHTML=deco(defs.map(d=>d[1]*f),24)+`<div class="hcore" style="left:${cx}px;top:${cy}px"><div class="hhub"><span>SCU</span><b>Abilities</b><i>${BR.length} branches</i></div></div>`;
  HD.hub=defs.map(([tiers,R],ri)=>{const items=BR.map((b,i)=>({b,i})).filter(o=>tiers.includes(o.b.tier));const nodes=items.map((o,j)=>{const n=mkNode(em(o.b.id,Math.round(30*f)),o.b.nm,cv(o.b),Math.round(46*f),"br");n.dataset.bi=o.i;L.appendChild(n);return{el:n,bi:o.i,base:TOP+(j+[0,.5,.25][ri])*TAU/items.length};});return{nodes,R:R*f,rot:HD.hrot[ri]||0,kind:"b"};});
  HD.rings=HD.hub;layAll();}
@@ -6653,11 +6750,41 @@ html.cxh-full #hud.cxh-on .hcn {
       (function () {
         var sp = splitAbilities(s.abilities);
         if (!sp.show.length && !sp.hidden) return "";
+        var meta = window.__codexAbilityMeta || {};
+        var nz =
+          window.__codexNorm ||
+          function (x) {
+            return String(x || "").toLowerCase();
+          };
+        var bySec = { ability: [], skill: [], role: [] };
+        sp.show.forEach(function (nm) {
+          var m = meta[nz(nm)];
+          var sec = m && m.sector ? m.sector : "ability";
+          if (!bySec[sec]) sec = "ability";
+          bySec[sec].push(nm);
+        });
+        var defs = [
+          ["ability", "Abilities this season"],
+          ["skill", "Skills this season"],
+          ["role", "Roles this season"],
+        ];
+        var blocks = defs
+          .map(function (d0) {
+            var list = bySec[d0[0]];
+            if (!list.length) return "";
+            return (
+              '<div class="sec" data-sector="' +
+              d0[0] +
+              '"><h4>' +
+              d0[1] +
+              '</h4><div class="chips">' +
+              list.map(abilityChip).join("") +
+              "</div></div>"
+            );
+          })
+          .join("");
         return (
-          '<div class="sec"><h4>Abilities this season</h4>' +
-          (sp.show.length
-            ? '<div class="chips">' + sp.show.map(abilityChip).join("") + "</div>"
-            : '<p class="note">None recorded for this season.</p>') +
+          (blocks || '<div class="sec"><h4>Abilities this season</h4><p class="note">None recorded for this season.</p></div>') +
           (sp.hidden
             ? '<p class="note">' +
               sp.hidden +
@@ -6666,8 +6793,7 @@ html.cxh-full #hud.cxh-on .hcn {
               " left out: the Codex lists " +
               (sp.hidden === 1 ? "it" : "them") +
               " under other characters.</p>"
-            : "") +
-          "</div>"
+            : "")
         );
       })() +
       '<div class="cxd-facts">' +
@@ -12887,6 +13013,56 @@ try {
         );
       })
       .join("");
+    var bySec = { ability: [], skill: [], role: [] };
+    abs.forEach(function (a, i) {
+      var tier = a.info && a.info.br ? a.info.br.tier : "";
+      var meta = (window.__codexAbilityMeta || {})[nz(a.name)];
+      var sec =
+        tier === "Roles"
+          ? "role"
+          : tier === "Skills"
+            ? "skill"
+            : meta && meta.sector
+              ? meta.sector
+              : "ability";
+      if (!bySec[sec]) sec = "ability";
+      bySec[sec].push({ a: a, i: i });
+    });
+    var secDefs = [
+      ["ability", "Abilities"],
+      ["skill", "Skills"],
+      ["role", "Roles"],
+    ];
+    var groupedHTML = secDefs
+      .map(function (sd) {
+        var list = bySec[sd[0]];
+        if (!list.length) return "";
+        return (
+          '<div class="sec" data-sector="' +
+          sd[0] +
+          '"><h4>' +
+          sd[1] +
+          '</h4><div class="chips">' +
+          list
+            .map(function (item) {
+              var col = item.a.info ? item.a.info.br.c1 : "var(--c1)";
+              return (
+                '<button type="button" class="chip" data-cxgl="' +
+                item.i +
+                '" style="--c1:' +
+                esc(col) +
+                ';--c2:' +
+                esc(col) +
+                '">' +
+                esc(item.a.name) +
+                "</button>"
+              );
+            })
+            .join("") +
+          "</div></div>"
+        );
+      })
+      .join("");
     return (
       '<div class="cxf-orbit" style="--k:' +
       abs.length +
@@ -12895,7 +13071,8 @@ try {
       portrait(n) +
       "</div>" +
       nodes +
-      '</div><div class="cxf-abd" aria-live="polite"></div>'
+      '</div><div class="cxf-abd" aria-live="polite"></div>' +
+      groupedHTML
     );
   }
   function abilityDetail(n, d, a) {
@@ -13521,9 +13698,9 @@ try {
         var h = head(el);
         if (/^In the Chronicle/.test(h)) el.remove();
         else if (/^Bloodlines/.test(h)) panes.lineage.appendChild(el);
-        else if (/^Abilities in the Codex|^Assigned by you/.test(h)) {
-          el.setAttribute("data-cxmask", "char");
-          panes.powers.appendChild(el);
+        else if (/^(Abilities|Skills|Roles)$|^Abilities in the Codex|^Assigned by you/.test(h)) {
+          // Already rendered grouped cleanly by powersHTML; avoid duplicating raw sheet chips.
+          el.remove();
         } else panes.folio.appendChild(el);
       });
       // anything else another bridge added (notices, editors) stays on the first page

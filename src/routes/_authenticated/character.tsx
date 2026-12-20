@@ -24,6 +24,11 @@ import { AbilityBadge } from "@/components/ability-badge";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import { abilityDef } from "@/lib/abilities";
 import {
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
+import {
   abilityRankMeta,
   groupCharacterAbilityProgression,
   tierToIntrinsicRank,
@@ -55,7 +60,7 @@ import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { LoreBreadcrumb } from "@/components/lore-breadcrumb";
 import { useIsManga } from "@/hooks/use-ui-mode";
-import { ArchiveSkeleton } from "@/components/archive-skeleton";
+import { ArchiveSkeleton, CharacterProfileSkeleton } from "@/components/archive-skeleton";
 import { StoryDossierPanel } from "@/components/story-dossier-panel";
 import { CodexNotesPanel } from "@/components/codex-notes-panel";
 import { useDossierVariant } from "@/hooks/use-dossier-variant";
@@ -555,9 +560,7 @@ function ClassicDossier() {
     [codexCards, e],
   );
   const seasonHue = seasonIdx >= 0 ? SEASON_HUES[seasonIdx % SEASON_HUES.length] : null;
-  const accent = seasonHue
-    ? `hsl(${seasonHue} 85% 60%)`
-    : customLook?.c1 || "var(--accent)";
+  const accent = seasonHue ? `hsl(${seasonHue} 85% 60%)` : customLook?.c1 || "var(--accent)";
 
   if (entityError) {
     return (
@@ -601,11 +604,7 @@ function ClassicDossier() {
           </div>
         </div>
       );
-    return (
-      <div className="grid min-h-screen place-items-center bg-[#020408] text-sm text-muted-foreground">
-        Loading dossier…
-      </div>
-    );
+    return <CharacterProfileSkeleton />;
   }
 
   const element = resolveElement(e.abilities, activeSeason?.card_theme ?? e.card_theme);
@@ -1139,48 +1138,73 @@ function ClassicDossier() {
                   return (
                     <div className="grid gap-4">
                       {orderedActive.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {orderedActive.map((item) => {
-                            const def = abilityDef(item.abilityKey);
-                            const isAssigned =
-                              item.hasSeasonOverride ||
-                              item.origin === "carried" ||
-                              item.origin === "newly_acquired" ||
-                              (charAbilities ?? []).length > 0;
-                            const effectiveRank = isAssigned
-                              ? item.level
-                              : tierToIntrinsicRank(def.tier);
-                            const isSelected = abilityCtx?.abilityKey === def.key;
-                            return (
-                              <button
-                                key={item.canonKey}
-                                type="button"
-                                onClick={() => {
-                                  sfx.pop();
-                                  abilityCtx?.selectAbility(def.key, {
-                                    rank: effectiveRank,
-                                    entityId: e.id,
-                                    seriesId: activeSeriesId,
-                                    seasonNumber: seasonNum,
-                                    triggerImpact: true,
-                                  });
-                                }}
-                                className={`rounded-full text-left transition ${
-                                  isSelected
-                                    ? "ring-2 ring-accent/70 ring-offset-1 ring-offset-black"
-                                    : ""
-                                }`}
-                                title={`Inspect ${def.label} (${abilityRankMeta(effectiveRank).label})`}
-                              >
-                                <AbilityBadge
-                                  name={item.abilityKey}
-                                  level={isAssigned ? item.level : undefined}
-                                  showRank={isAssigned}
-                                />
-                              </button>
-                            );
-                          })}
-                        </div>
+                        (() => {
+                          const grouped = partitionByAbilitySector(orderedActive, (item) =>
+                            abilityDef(item.abilityKey),
+                          );
+                          return (
+                            <div className="grid gap-4">
+                              {ABILITY_SECTOR_ORDER.map((sec) => {
+                                const list = grouped[sec];
+                                if (!list.length) return null;
+                                return (
+                                  <section key={sec} data-sector={sec} className="grid gap-2">
+                                    <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1">
+                                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
+                                        {ABILITY_SECTOR_LABELS[sec]}
+                                      </h3>
+                                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                                        {list.length}
+                                      </span>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                      {list.map((item) => {
+                                        const def = abilityDef(item.abilityKey);
+                                        const isAssigned =
+                                          item.hasSeasonOverride ||
+                                          item.origin === "carried" ||
+                                          item.origin === "newly_acquired" ||
+                                          (charAbilities ?? []).length > 0;
+                                        const effectiveRank = isAssigned
+                                          ? item.level
+                                          : tierToIntrinsicRank(def.tier);
+                                        const isSelected = abilityCtx?.abilityKey === def.key;
+                                        return (
+                                          <button
+                                            key={item.canonKey}
+                                            type="button"
+                                            onClick={() => {
+                                              sfx.pop();
+                                              abilityCtx?.selectAbility(def.key, {
+                                                rank: effectiveRank,
+                                                entityId: e.id,
+                                                seriesId: activeSeriesId,
+                                                seasonNumber: seasonNum,
+                                                triggerImpact: true,
+                                              });
+                                            }}
+                                            className={`rounded-full text-left transition ${
+                                              isSelected
+                                                ? "ring-2 ring-accent/70 ring-offset-1 ring-offset-black"
+                                                : ""
+                                            }`}
+                                            title={`Inspect ${def.label} (${abilityRankMeta(effectiveRank).label})`}
+                                          >
+                                            <AbilityBadge
+                                              name={item.abilityKey}
+                                              level={isAssigned ? item.level : undefined}
+                                              showRank={isAssigned}
+                                            />
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </section>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()
                       ) : (
                         <p className="text-sm text-muted-foreground">No abilities recorded.</p>
                       )}

@@ -439,6 +439,56 @@
         );
       })
       .join("");
+    var bySec = { ability: [], skill: [], role: [] };
+    abs.forEach(function (a, i) {
+      var tier = a.info && a.info.br ? a.info.br.tier : "";
+      var meta = (window.__codexAbilityMeta || {})[nz(a.name)];
+      var sec =
+        tier === "Roles"
+          ? "role"
+          : tier === "Skills"
+            ? "skill"
+            : meta && meta.sector
+              ? meta.sector
+              : "ability";
+      if (!bySec[sec]) sec = "ability";
+      bySec[sec].push({ a: a, i: i });
+    });
+    var secDefs = [
+      ["ability", "Abilities"],
+      ["skill", "Skills"],
+      ["role", "Roles"],
+    ];
+    var groupedHTML = secDefs
+      .map(function (sd) {
+        var list = bySec[sd[0]];
+        if (!list.length) return "";
+        return (
+          '<div class="sec" data-sector="' +
+          sd[0] +
+          '"><h4>' +
+          sd[1] +
+          '</h4><div class="chips">' +
+          list
+            .map(function (item) {
+              var col = item.a.info ? item.a.info.br.c1 : "var(--c1)";
+              return (
+                '<button type="button" class="chip" data-cxgl="' +
+                item.i +
+                '" style="--c1:' +
+                esc(col) +
+                ';--c2:' +
+                esc(col) +
+                '">' +
+                esc(item.a.name) +
+                "</button>"
+              );
+            })
+            .join("") +
+          "</div></div>"
+        );
+      })
+      .join("");
     return (
       '<div class="cxf-orbit" style="--k:' +
       abs.length +
@@ -447,7 +497,8 @@
       portrait(n) +
       "</div>" +
       nodes +
-      '</div><div class="cxf-abd" aria-live="polite"></div>'
+      '</div><div class="cxf-abd" aria-live="polite"></div>' +
+      groupedHTML
     );
   }
   function abilityDetail(n, d, a) {
@@ -1073,9 +1124,9 @@
         var h = head(el);
         if (/^In the Chronicle/.test(h)) el.remove();
         else if (/^Bloodlines/.test(h)) panes.lineage.appendChild(el);
-        else if (/^Abilities in the Codex|^Assigned by you/.test(h)) {
-          el.setAttribute("data-cxmask", "char");
-          panes.powers.appendChild(el);
+        else if (/^(Abilities|Skills|Roles)$|^Abilities in the Codex|^Assigned by you/.test(h)) {
+          // Already rendered grouped cleanly by powersHTML; avoid duplicating raw sheet chips.
+          el.remove();
         } else panes.folio.appendChild(el);
       });
       // anything else another bridge added (notices, editors) stays on the first page

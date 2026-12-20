@@ -24,6 +24,11 @@ import {
   useCodexCards,
 } from "@/lib/codex-cards";
 import { abilityDef } from "@/lib/abilities";
+import {
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
 import { NexusAbilitySymbol } from "@/components/nexus-ability-symbol";
 import { computeReaderSeal, useReaderShield } from "@/lib/reader-shield";
 import { applySealToCharacters } from "@/lib/spoiler-settings";
@@ -908,8 +913,7 @@ const DossierPanel = memo(function DossierPanel({
   const { data: full } = useQuery(entityByIdQuery(summary.id));
   const e = full ?? summary;
   const codexCards = useCodexCards();
-  const mainAbility =
-    e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
+  const mainAbility = e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
   const orderedAbilities = useMemo(
     () => orderWithMainAbility(e.abilities ?? [], mainAbility),
     [e.abilities, mainAbility],
@@ -1062,24 +1066,41 @@ const DossierPanel = memo(function DossierPanel({
           </motion.div>
         )}
 
-        {orderedAbilities.length > 0 && (
-          <motion.div variants={item} data-spoiler="char" className="mt-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-nexus-muted">
-              Abilities
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {(masked ? [] : orderedAbilities).slice(0, 8).map((a) => (
-                <span
-                  key={a}
-                  className="rounded-full border px-2 py-0.5 text-[10px]"
-                  style={{ borderColor: color, color }}
-                >
-                  {a}
-                </span>
-              ))}
-            </div>
-          </motion.div>
-        )}
+        {orderedAbilities.length > 0 &&
+          (() => {
+            const grouped = partitionByAbilitySector(orderedAbilities, (a) => abilityDef(a));
+            return (
+              <motion.div variants={item} data-spoiler="char" className="mt-4 space-y-3">
+                {ABILITY_SECTOR_ORDER.map((sec) => {
+                  const list = grouped[sec];
+                  if (!list.length) return null;
+                  return (
+                    <div key={sec} data-sector={sec}>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-nexus-muted">
+                          {ABILITY_SECTOR_LABELS[sec]}
+                        </p>
+                        <span className="font-mono text-[10px] text-nexus-muted tabular-nums">
+                          {list.length}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {(masked ? [] : list).slice(0, 8).map((a) => (
+                          <span
+                            key={a}
+                            className="rounded-full border px-2 py-0.5 text-[10px]"
+                            style={{ borderColor: color, color }}
+                          >
+                            {abilityDef(a).label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </motion.div>
+            );
+          })()}
 
         {(e.description?.trim() || fallbackSummary) && (
           <motion.p

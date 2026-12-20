@@ -31,6 +31,12 @@ import { stripMerged } from "@/lib/sanitize-lore";
 import { tierDef } from "@/lib/character-tier";
 import { abilityDef } from "@/lib/abilities";
 import {
+  ABILITY_SECTOR_JP,
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
+import {
   abilityRankMeta,
   buildAbilityRankMap,
   groupCharacterAbilityProgression,
@@ -246,8 +252,7 @@ const MangaEntityCard = memo(function MangaEntityCard({
 }) {
   const tier = tierDef(e.character_tier);
   const codexCards = useCodexCards();
-  const mainAbility =
-    e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
+  const mainAbility = e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
   const orderedAbilities = useMemo(
     () => orderWithMainAbility(e.abilities ?? [], mainAbility),
     [e.abilities, mainAbility],
@@ -446,22 +451,43 @@ const MangaEntityCard = memo(function MangaEntityCard({
           isFantasy ? "border-t border-[#c5a869]/35" : "border-t border-border/25"
         }`}
       >
-        {orderedAbilities.length > 0 && (
-          <div className="flex flex-wrap gap-1" onClick={(ev) => ev.stopPropagation()}>
-            {orderedAbilities.slice(0, 3).map((ab) => (
-              <AbilityBadge key={ab} name={ab} />
-            ))}
-            {orderedAbilities.length > 3 && (
-              <span
-                className={`border px-1.5 py-0.5 font-mono text-[9px] font-bold ${
-                  isFantasy ? "border-[#c5a869]/60 bg-[#1a241e] text-[#c5a869]" : "border-border"
-                }`}
-              >
-                +{orderedAbilities.length - 3}
-              </span>
-            )}
-          </div>
-        )}
+        {orderedAbilities.length > 0 &&
+          (() => {
+            const grouped = partitionByAbilitySector(orderedAbilities, (ab) => abilityDef(ab));
+            return (
+              <div className="flex flex-col gap-1" onClick={(ev) => ev.stopPropagation()}>
+                {ABILITY_SECTOR_ORDER.map((sec) => {
+                  const list = grouped[sec];
+                  if (!list.length) return null;
+                  return (
+                    <div key={sec} className="flex flex-wrap items-center gap-1">
+                      <span
+                        className={`font-mono text-[8px] font-bold uppercase tracking-wider ${
+                          isFantasy ? "text-[#c5a869]" : "text-muted-foreground"
+                        }`}
+                      >
+                        {ABILITY_SECTOR_LABELS[sec]}:
+                      </span>
+                      {list.slice(0, 2).map((ab) => (
+                        <AbilityBadge key={ab} name={ab} />
+                      ))}
+                      {list.length > 2 && (
+                        <span
+                          className={`border px-1 py-0.5 font-mono text-[8px] font-bold ${
+                            isFantasy
+                              ? "border-[#c5a869]/60 bg-[#1a241e] text-[#c5a869]"
+                              : "border-border"
+                          }`}
+                        >
+                          +{list.length - 2}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         {cardRoles.length > 0 && (
           <RoleEmblemStrip
             roles={cardRoles}
@@ -1299,76 +1325,100 @@ export function MangaCharacterSpread({
           {mergedAbilities.length === 0 ? (
             <MangaThoughtBox>No combat arts recorded yet.</MangaThoughtBox>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {mergedAbilities.map((ab, idx) => {
-                const def = abilityDef(ab);
-                const isFantasyGenre = themeCtx
-                  ? themeCtx.primarySystem === "manga" && themeCtx.mangaSubTheme === "fantasy"
-                  : isManga && activeGenre === "fantasy";
-                return (
-                  <motion.div
-                    key={ab}
-                    {...(isFantasyGenre && motionActive
-                      ? { whileHover: { y: -3, scale: 1.01 } }
-                      : {})}
-                    transition={{ type: "spring", stiffness: 280, damping: 22 }}
-                    {...(isFantasyGenre && motionActive
-                      ? { style: { animationDelay: `${(idx % 4) * 0.55}s` } }
-                      : {})}
-                    onClick={() => {
-                      const assigned = resolveAssignedAbilityRank(ab, abilityRankMap);
-                      const effRank = assigned ?? tierToIntrinsicRank(def.tier);
-                      abilityCtx?.selectAbility(def.key, {
-                        rank: effRank,
-                        entityId: e.id,
-                        seriesId: activeSeason?.series_id ?? null,
-                        seasonNumber,
-                        triggerImpact: true,
-                      });
-                      triggerAnimeActionCut({
-                        color: def.color,
-                        label: def.label,
-                        intensity: def.tier === "Mythic" || effRank === 5 ? "heavy" : "normal",
-                      });
-                    }}
-                    className={`relative cursor-pointer overflow-hidden p-3 ${
-                      !themeCtx?.isMinimal ? "studio-bloom-border " : ""
-                    }${
-                      isFantasyGenre
-                        ? `${motionActive ? "card-idle-breath" : ""} rounded-lg border-2 border-[#c5a869]/85 bg-[#15221b] text-[#f5ebe6] shadow-[0_8px_22px_rgba(0,0,0,0.45),0_0_14px_rgba(92,225,184,0.16)] fantasy-mint-aura-hover hover:mint-emerald-aura focus-within:mint-emerald-aura`
-                        : "border border-border bg-background/80"
-                    }`}
-                  >
-                    <GenreCardFrame theme={activeGenre} compact />
-                    {isFantasyGenre && <IvyDecoration variant="compact" />}
-                    <div className="relative flex items-center justify-between gap-2">
-                      <AbilityBadge
-                        name={ab}
-                        level={resolveAssignedAbilityRank(ab, abilityRankMap)}
-                      />
-                      <span
-                        className={`font-mono text-[9px] font-bold uppercase ${
-                          isFantasyGenre ? "text-[#5ce1b8]" : "text-muted-foreground"
-                        }`}
-                      >
-                        {def.tier}
-                      </span>
-                    </div>
-                    {def.description && (
-                      <p
-                        className={`relative mt-2 rounded p-2 text-xs leading-relaxed ${
-                          isFantasyGenre
-                            ? "parchment-dot-grid border border-[#c5a869]/60 text-[#15221b]"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        {def.description}
-                      </p>
-                    )}
-                  </motion.div>
-                );
-              })}
-            </div>
+            (() => {
+              const grouped = partitionByAbilitySector(mergedAbilities, (ab) => abilityDef(ab));
+              const isFantasyGenre = themeCtx
+                ? themeCtx.primarySystem === "manga" && themeCtx.mangaSubTheme === "fantasy"
+                : isManga && activeGenre === "fantasy";
+              return (
+                <div className="grid gap-5">
+                  {ABILITY_SECTOR_ORDER.map((sec) => {
+                    const list = grouped[sec];
+                    if (!list.length) return null;
+                    return (
+                      <section key={sec} data-sector={sec} className="grid gap-2.5">
+                        <div className="flex items-center justify-between gap-2 border-b-2 border-foreground/20 pb-1">
+                          <h3 className="font-mono text-[11px] font-black uppercase tracking-[0.2em]">
+                            {ABILITY_SECTOR_LABELS[sec]} // {ABILITY_SECTOR_JP[sec]}
+                          </h3>
+                          <span className="font-mono text-[10px] font-bold text-muted-foreground tabular-nums">
+                            {list.length}
+                          </span>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {list.map((ab, idx) => {
+                            const def = abilityDef(ab);
+                            return (
+                              <motion.div
+                                key={ab}
+                                {...(isFantasyGenre && motionActive
+                                  ? { whileHover: { y: -3, scale: 1.01 } }
+                                  : {})}
+                                transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                                {...(isFantasyGenre && motionActive
+                                  ? { style: { animationDelay: `${(idx % 4) * 0.55}s` } }
+                                  : {})}
+                                onClick={() => {
+                                  const assigned = resolveAssignedAbilityRank(ab, abilityRankMap);
+                                  const effRank = assigned ?? tierToIntrinsicRank(def.tier);
+                                  abilityCtx?.selectAbility(def.key, {
+                                    rank: effRank,
+                                    entityId: e.id,
+                                    seriesId: activeSeason?.series_id ?? null,
+                                    seasonNumber,
+                                    triggerImpact: true,
+                                  });
+                                  triggerAnimeActionCut({
+                                    color: def.color,
+                                    label: def.label,
+                                    intensity:
+                                      def.tier === "Mythic" || effRank === 5 ? "heavy" : "normal",
+                                  });
+                                }}
+                                className={`relative cursor-pointer overflow-hidden p-3 ${
+                                  !themeCtx?.isMinimal ? "studio-bloom-border " : ""
+                                }${
+                                  isFantasyGenre
+                                    ? `${motionActive ? "card-idle-breath" : ""} rounded-lg border-2 border-[#c5a869]/85 bg-[#15221b] text-[#f5ebe6] shadow-[0_8px_22px_rgba(0,0,0,0.45),0_0_14px_rgba(92,225,184,0.16)] fantasy-mint-aura-hover hover:mint-emerald-aura focus-within:mint-emerald-aura`
+                                    : "border border-border bg-background/80"
+                                }`}
+                              >
+                                <GenreCardFrame theme={activeGenre} compact />
+                                {isFantasyGenre && <IvyDecoration variant="compact" />}
+                                <div className="relative flex items-center justify-between gap-2">
+                                  <AbilityBadge
+                                    name={ab}
+                                    level={resolveAssignedAbilityRank(ab, abilityRankMap)}
+                                  />
+                                  <span
+                                    className={`font-mono text-[9px] font-bold uppercase ${
+                                      isFantasyGenre ? "text-[#5ce1b8]" : "text-muted-foreground"
+                                    }`}
+                                  >
+                                    {def.tier}
+                                  </span>
+                                </div>
+                                {def.description && (
+                                  <p
+                                    className={`relative mt-2 rounded p-2 text-xs leading-relaxed ${
+                                      isFantasyGenre
+                                        ? "parchment-dot-grid border border-[#c5a869]/60 text-[#15221b]"
+                                        : "text-muted-foreground"
+                                    }`}
+                                  >
+                                    {def.description}
+                                  </p>
+                                )}
+                              </motion.div>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              );
+            })()
           )}
           {(e.sketches ?? []).length > 0 && (
             <div className="mt-4 border-t border-border/25 pt-3">

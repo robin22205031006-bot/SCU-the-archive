@@ -23,11 +23,13 @@ import {
   type StoryLinkTarget,
 } from "@/lib/story-dossier";
 import { MangaChapterBanner } from "@/components/manga-primitives";
+import { computeReaderSeal, readerShieldOption, useReaderShield } from "@/lib/reader-shield";
+import { abilityDef } from "@/lib/abilities";
 import {
-  computeReaderSeal,
-  readerShieldOption,
-  useReaderShield,
-} from "@/lib/reader-shield";
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
 import { applySealToCharacters } from "@/lib/spoiler-settings";
 
 type CompareSearch = { a?: string | undefined; b?: string | undefined };
@@ -363,7 +365,9 @@ function ComparePage() {
               : "rounded-xl border border-dashed border-border"
           }`}
         >
-          {left || right ? "Choose one more character to compare." : "Choose two characters to start."}
+          {left || right
+            ? "Choose one more character to compare."
+            : "Choose two characters to start."}
         </p>
       ) : (
         <div className="mt-8 grid gap-6" data-spoiler="char">
@@ -377,7 +381,9 @@ function ComparePage() {
                       src={person.image_url}
                       alt=""
                       className={`h-24 w-full object-cover object-top ${
-                        isManga ? "border-2 border-foreground" : "rounded-lg border border-border/60"
+                        isManga
+                          ? "border-2 border-foreground"
+                          : "rounded-lg border border-border/60"
                       }`}
                       loading="lazy"
                     />
@@ -426,40 +432,53 @@ function ComparePage() {
               <MobilePair label="Status" l={left.status} r={right.status} />
               <MobilePair label="Category" l={left.category} r={right.category} />
               <MobilePair label="Tier" l={left.character_tier} r={right.character_tier} />
-              {((left.abilities?.length ?? 0) > 0 || (right.abilities?.length ?? 0) > 0) && (
-                <div className="grid gap-2 py-3">
-                  <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                    <span>Abilities</span>
-                    {sharedAbilities.size > 0 && (
-                      <span className="font-semibold text-accent">
-                        {sharedAbilities.size} shared
-                      </span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {[left, right].map((person) => (
-                      <ul key={person.id} className="flex flex-wrap content-start gap-1">
-                        {(person.abilities ?? []).length ? (
-                          (person.abilities ?? []).map((ab) => (
-                            <li
-                              key={ab}
-                              className={`rounded-full border px-2 py-0.5 text-[11px] leading-tight ${
-                                sharedAbilities.has(ab)
-                                  ? "border-accent bg-accent/10 text-foreground"
-                                  : "border-border text-muted-foreground"
-                              }`}
-                            >
-                              {ab}
-                            </li>
-                          ))
-                        ) : (
-                          <li className="text-xs text-muted-foreground">—</li>
-                        )}
-                      </ul>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {((left.abilities?.length ?? 0) > 0 || (right.abilities?.length ?? 0) > 0) &&
+                (() => {
+                  const lGroup = partitionByAbilitySector(left.abilities ?? [], (ab) =>
+                    abilityDef(ab),
+                  );
+                  const rGroup = partitionByAbilitySector(right.abilities ?? [], (ab) =>
+                    abilityDef(ab),
+                  );
+                  return ABILITY_SECTOR_ORDER.map((sec) => {
+                    if (!lGroup[sec].length && !rGroup[sec].length) return null;
+                    const sharedCount = [...sharedAbilities].filter(
+                      (ab) => lGroup[sec].includes(ab) || rGroup[sec].includes(ab),
+                    ).length;
+                    return (
+                      <div key={sec} data-sector={sec} className="grid gap-2 py-3">
+                        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                          <span>{ABILITY_SECTOR_LABELS[sec]}</span>
+                          {sharedCount > 0 && (
+                            <span className="font-semibold text-accent">{sharedCount} shared</span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {[lGroup[sec], rGroup[sec]].map((list, idx) => (
+                            <ul key={idx} className="flex flex-wrap content-start gap-1">
+                              {list.length ? (
+                                list.map((ab) => (
+                                  <li
+                                    key={ab}
+                                    className={`rounded-full border px-2 py-0.5 text-[11px] leading-tight ${
+                                      sharedAbilities.has(ab)
+                                        ? "border-accent bg-accent/10 text-foreground"
+                                        : "border-border text-muted-foreground"
+                                    }`}
+                                  >
+                                    {abilityDef(ab).label}
+                                  </li>
+                                ))
+                              ) : (
+                                <li className="text-xs text-muted-foreground">—</li>
+                              )}
+                            </ul>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
               {(nexusComparison.length > 0
                 ? nexusComparison.map((row) => ({
                     key: row.key,
@@ -846,6 +865,8 @@ function Row({ label, l, r }: { label: string; l?: string | null; r?: string | n
 
 function AbilityRow({ l, r, shared }: { l: string[]; r: string[]; shared: Set<string> }) {
   if (!l.length && !r.length) return null;
+  const lGroup = partitionByAbilitySector(l, (ab) => abilityDef(ab));
+  const rGroup = partitionByAbilitySector(r, (ab) => abilityDef(ab));
   const list = (xs: string[]) =>
     xs.length ? (
       <ul className="flex flex-wrap gap-1.5">
@@ -858,7 +879,7 @@ function AbilityRow({ l, r, shared }: { l: string[]; r: string[]; shared: Set<st
                 : "border-border text-muted-foreground"
             }`}
           >
-            {x}
+            {abilityDef(x).label}
             {shared.has(x) && <span className="sr-only"> (shared)</span>}
           </li>
         ))}
@@ -867,18 +888,31 @@ function AbilityRow({ l, r, shared }: { l: string[]; r: string[]; shared: Set<st
       "—"
     );
   return (
-    <tr className="border-b border-border/60 last:border-0">
-      <th scope="row" className="p-3 text-left align-top text-xs font-medium text-muted-foreground">
-        Abilities
-        {shared.size > 0 && (
-          <span className="mt-1 block font-normal text-accent">
-            {shared.size} shared (outlined)
-          </span>
-        )}
-      </th>
-      <td className="p-3 align-top">{list(l)}</td>
-      <td className="p-3 align-top">{list(r)}</td>
-    </tr>
+    <>
+      {ABILITY_SECTOR_ORDER.map((sec) => {
+        if (!lGroup[sec].length && !rGroup[sec].length) return null;
+        const sharedCount = [...shared].filter(
+          (ab) => lGroup[sec].includes(ab) || rGroup[sec].includes(ab),
+        ).length;
+        return (
+          <tr key={sec} data-sector={sec} className="border-b border-border/60 last:border-0">
+            <th
+              scope="row"
+              className="p-3 text-left align-top text-xs font-medium text-muted-foreground"
+            >
+              {ABILITY_SECTOR_LABELS[sec]}
+              {sharedCount > 0 && (
+                <span className="mt-1 block font-normal text-accent">
+                  {sharedCount} shared (outlined)
+                </span>
+              )}
+            </th>
+            <td className="p-3 align-top">{list(lGroup[sec])}</td>
+            <td className="p-3 align-top">{list(rGroup[sec])}</td>
+          </tr>
+        );
+      })}
+    </>
   );
 }
 

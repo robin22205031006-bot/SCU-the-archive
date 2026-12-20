@@ -83,12 +83,12 @@ import {
   resolveAssignedAbilityRank,
   tierToIntrinsicRank,
 } from "@/lib/ability-rank";
+import { abilityDef, sortAbilities } from "@/lib/abilities";
 import {
-  ABILITY_GROUP_LABELS,
-  abilityDef,
-  sortAbilities,
-  type AbilityGroup,
-} from "@/lib/abilities";
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
 import { invalidateArchive } from "@/lib/archive-sync";
 import { useAbilityRegistryVersion } from "@/hooks/use-ability-registry";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -299,8 +299,7 @@ const CardBody = memo(function CardBody({
   const roleText = meta?.role || e.role;
   const genderText = meta?.gender;
   const codexCards = useCodexCards();
-  const mainAbility =
-    e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
+  const mainAbility = e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
   const emblemRoles =
     e.kind === "character"
       ? resolveEntityEmblemRoles(e, {
@@ -1039,13 +1038,37 @@ function DetailOverlay({
                   <p className="mb-2 text-xs text-muted-foreground">
                     {r.role_in_series ?? "Missing role / story"}
                   </p>
-                  {seasonAbilities.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {seasonAbilities.map((ca) => (
-                        <AbilityBadge key={ca.id} name={ca.ability_key} level={ca.level} showRank />
-                      ))}
-                    </div>
-                  )}
+                  {seasonAbilities.length > 0 &&
+                    (() => {
+                      const grouped = partitionByAbilitySector(seasonAbilities, (ca) =>
+                        abilityDef(ca.ability_key),
+                      );
+                      return (
+                        <div className="grid gap-2">
+                          {ABILITY_SECTOR_ORDER.map((sec) => {
+                            const list = grouped[sec];
+                            if (!list.length) return null;
+                            return (
+                              <div key={sec}>
+                                <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                                  {ABILITY_SECTOR_LABELS[sec]}
+                                </p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {list.map((ca) => (
+                                    <AbilityBadge
+                                      key={ca.id}
+                                      name={ca.ability_key}
+                                      level={ca.level}
+                                      showRank
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
                   {scopedNotes.length > 0 && (
                     <ul className="mt-2 grid gap-1 text-xs text-muted-foreground">
                       {scopedNotes.map((n) => (
@@ -1099,49 +1122,56 @@ function DetailOverlay({
               </div>
             </div>
           )}
-          {dossierTab === "powers" && (e.abilities?.length ?? 0) > 0 && (
-            <div
-              data-spoiler="char"
-              className="rounded-xl border border-white/10 bg-secondary/20 p-4"
-            >
-              <h4 className="mb-3 text-[11px] uppercase tracking-widest text-muted-foreground">
-                Abilities &amp; biological traits
-              </h4>
-              <div className="grid gap-3">
-                {(["power", "beast", "element", "role", "art"] as AbilityGroup[]).map((g) => {
-                  const items = sortAbilities(e.abilities ?? []).filter(
-                    (a) => abilityDef(a).group === g,
-                  );
-                  if (!items.length) return null;
-                  return (
-                    <div key={g}>
-                      <p className="mb-1 text-[10px] uppercase tracking-widest text-accent">
-                        {ABILITY_GROUP_LABELS[g]}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {items.map((a) => (
-                          <button
-                            key={a}
-                            onClick={() => {
-                              sfx.pop();
-                              setAbilityInfo(a);
-                            }}
-                            className="cursor-pointer"
-                            title="Ability details"
-                          >
-                            <AbilityBadge
-                              name={a}
-                              level={resolveAssignedAbilityRank(a, abilityRankMap)}
-                            />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          {dossierTab === "powers" &&
+            (e.abilities?.length ?? 0) > 0 &&
+            (() => {
+              const grouped = partitionByAbilitySector(sortAbilities(e.abilities ?? []), (a) =>
+                abilityDef(a),
+              );
+              return (
+                <div
+                  data-spoiler="char"
+                  className="rounded-xl border border-white/10 bg-secondary/20 p-4"
+                >
+                  <div className="grid gap-4">
+                    {ABILITY_SECTOR_ORDER.map((sec) => {
+                      const items = grouped[sec];
+                      if (!items.length) return null;
+                      return (
+                        <section key={sec} data-sector={sec} className="grid gap-2">
+                          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-1">
+                            <h4 className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                              {ABILITY_SECTOR_LABELS[sec]}
+                            </h4>
+                            <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                              {items.length}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {items.map((a) => (
+                              <button
+                                key={a}
+                                onClick={() => {
+                                  sfx.pop();
+                                  setAbilityInfo(a);
+                                }}
+                                className="cursor-pointer"
+                                title={`${ABILITY_SECTOR_LABELS[sec]} details`}
+                              >
+                                <AbilityBadge
+                                  name={a}
+                                  level={resolveAssignedAbilityRank(a, abilityRankMap)}
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           {dossierTab === "lore" && stats.length > 0 && (
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
               {stats.map(([k, v]) => (
@@ -1277,21 +1307,40 @@ function DetailOverlay({
                         const rowAbilities = (charAbilities ?? []).filter(
                           (ca) => !ca.series_id || ca.series_id === r.series_id,
                         );
-                        return rowAbilities.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {rowAbilities.map((ca) => (
-                              <AbilityBadge
-                                key={ca.id}
-                                name={ca.ability_key}
-                                level={ca.level}
-                                showRank
-                              />
-                            ))}
+                        if (!rowAbilities.length) {
+                          return (
+                            <p className="text-xs italic text-muted-foreground">
+                              No seasonal ability changes recorded.
+                            </p>
+                          );
+                        }
+                        const grouped = partitionByAbilitySector(rowAbilities, (ca) =>
+                          abilityDef(ca.ability_key),
+                        );
+                        return (
+                          <div className="grid gap-2">
+                            {ABILITY_SECTOR_ORDER.map((sec) => {
+                              const list = grouped[sec];
+                              if (!list.length) return null;
+                              return (
+                                <div key={sec}>
+                                  <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                                    {ABILITY_SECTOR_LABELS[sec]}
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {list.map((ca) => (
+                                      <AbilityBadge
+                                        key={ca.id}
+                                        name={ca.ability_key}
+                                        level={ca.level}
+                                        showRank
+                                      />
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
-                        ) : (
-                          <p className="text-xs italic text-muted-foreground">
-                            No seasonal ability changes recorded.
-                          </p>
                         );
                       })()}
                     </div>

@@ -737,11 +737,41 @@
       (function () {
         var sp = splitAbilities(s.abilities);
         if (!sp.show.length && !sp.hidden) return "";
+        var meta = window.__codexAbilityMeta || {};
+        var nz =
+          window.__codexNorm ||
+          function (x) {
+            return String(x || "").toLowerCase();
+          };
+        var bySec = { ability: [], skill: [], role: [] };
+        sp.show.forEach(function (nm) {
+          var m = meta[nz(nm)];
+          var sec = m && m.sector ? m.sector : "ability";
+          if (!bySec[sec]) sec = "ability";
+          bySec[sec].push(nm);
+        });
+        var defs = [
+          ["ability", "Abilities this season"],
+          ["skill", "Skills this season"],
+          ["role", "Roles this season"],
+        ];
+        var blocks = defs
+          .map(function (d0) {
+            var list = bySec[d0[0]];
+            if (!list.length) return "";
+            return (
+              '<div class="sec" data-sector="' +
+              d0[0] +
+              '"><h4>' +
+              d0[1] +
+              '</h4><div class="chips">' +
+              list.map(abilityChip).join("") +
+              "</div></div>"
+            );
+          })
+          .join("");
         return (
-          '<div class="sec"><h4>Abilities this season</h4>' +
-          (sp.show.length
-            ? '<div class="chips">' + sp.show.map(abilityChip).join("") + "</div>"
-            : '<p class="note">None recorded for this season.</p>') +
+          (blocks || '<div class="sec"><h4>Abilities this season</h4><p class="note">None recorded for this season.</p></div>') +
           (sp.hidden
             ? '<p class="note">' +
               sp.hidden +
@@ -750,8 +780,7 @@
               " left out: the Codex lists " +
               (sp.hidden === 1 ? "it" : "them") +
               " under other characters.</p>"
-            : "") +
-          "</div>"
+            : "")
         );
       })() +
       '<div class="cxd-facts">' +

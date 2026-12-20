@@ -29,6 +29,11 @@ import {
 } from "@/lib/entities";
 import { characterSeriesQuery, seriesQuery } from "@/lib/series";
 import { abilityDef, allAbilityDefs } from "@/lib/abilities";
+import {
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
 import { artifactsQuery } from "@/lib/artifacts";
 import {
   DOSSIER_GENDERS,
@@ -47,11 +52,7 @@ import { useNexusMotion } from "@/hooks/use-nexus-motion";
 import { useIsStaff } from "@/hooks/use-admin";
 import { useAbilityRegistryVersion } from "@/hooks/use-ability-registry";
 import { invalidateArchive } from "@/lib/archive-sync";
-import {
-  getMainAbilityForCharacter,
-  orderWithMainAbility,
-  useCodexCards,
-} from "@/lib/codex-cards";
+import { getMainAbilityForCharacter, orderWithMainAbility, useCodexCards } from "@/lib/codex-cards";
 import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -247,8 +248,7 @@ export function NexusDossier({
   }, [links, groups]);
 
   const codexCards = useCodexCards();
-  const mainAbility =
-    e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
+  const mainAbility = e.kind === "character" ? getMainAbilityForCharacter(codexCards, e) : null;
   const allowedAbilityKeys = sd.abilityKeys;
   // Season-scoped abilities: carried-over from earlier seasons + newly acquired this season; future/other seasons excluded.
   const abilities = useMemo(() => {
@@ -274,7 +274,15 @@ export function NexusDossier({
         origin: a.origin,
         def: abilityDef(a.abilityKey),
       }));
-  }, [charAbilities, season?.seriesId, season?.n, e.abilities, allowedAbilityKeys, abilityVersion, mainAbility]);
+  }, [
+    charAbilities,
+    season?.seriesId,
+    season?.n,
+    e.abilities,
+    allowedAbilityKeys,
+    abilityVersion,
+    mainAbility,
+  ]);
 
   const seriesTitleMap = useMemo(
     () => new Map((allSeries ?? []).map((x) => [x.id, x.title])),
@@ -956,25 +964,49 @@ export function NexusDossier({
                       : "—"}
                 </div>
               </div>
-              <div data-spoiler="char">
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Abilities
-                </p>
-                <ul className="mt-1 space-y-1 text-xs">
-                  {abilities.slice(0, 6).map((a) => (
-                    <li key={a.name} className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ background: a.def.color }}
-                        />
-                        <span className="truncate">{a.def.label}</span>
-                      </span>
-                      <AbilityRankPips rank={a.level} compact />
-                    </li>
-                  ))}
-                  {!abilities.length && <li className="text-muted-foreground">None this season</li>}
-                </ul>
+              <div data-spoiler="char" className="space-y-2.5">
+                {!abilities.length ? (
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                      Abilities
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">None this season</p>
+                  </div>
+                ) : (
+                  (() => {
+                    const grouped = partitionByAbilitySector(abilities, (a) => a.def);
+                    return ABILITY_SECTOR_ORDER.map((sec) => {
+                      const list = grouped[sec];
+                      if (!list.length) return null;
+                      return (
+                        <div key={sec} data-sector={sec}>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                              {ABILITY_SECTOR_LABELS[sec]}
+                            </p>
+                            <span className="font-mono text-[9px] text-muted-foreground tabular-nums">
+                              {list.length}
+                            </span>
+                          </div>
+                          <ul className="mt-1 space-y-1 text-xs">
+                            {list.slice(0, 6).map((a) => (
+                              <li key={a.name} className="flex items-center justify-between gap-2">
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <span
+                                    className="h-2 w-2 shrink-0 rounded-full"
+                                    style={{ background: a.def.color }}
+                                  />
+                                  <span className="truncate">{a.def.label}</span>
+                                </span>
+                                <AbilityRankPips rank={a.level} compact />
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    });
+                  })()
+                )}
               </div>
             </aside>
           </div>

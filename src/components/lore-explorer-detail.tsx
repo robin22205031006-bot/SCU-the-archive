@@ -23,6 +23,12 @@ import {
   resolveItemCategory,
   resolveItemTier,
 } from "@/components/LoreExplorer";
+import { abilityDef } from "@/lib/abilities";
+import {
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
 
 export interface LoreDetailOrigin {
   dx: number;
@@ -396,7 +402,13 @@ export function LoreExplorerDetail({
             <motion.div
               initial={{ opacity: 0, scale: 0.88, x: dx, y: dy }}
               animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, x: dx * 0.65, y: dy * 0.65, transition: SHEET_EXIT_SPRING }}
+              exit={{
+                opacity: 0,
+                scale: 0.92,
+                x: dx * 0.65,
+                y: dy * 0.65,
+                transition: SHEET_EXIT_SPRING,
+              }}
               transition={SHEET_SPRING}
               className="relative z-10 w-full max-w-2xl"
             >
@@ -495,23 +507,36 @@ function DetailInner({
         </div>
       )}
 
-      {item.abilities && item.abilities.length > 0 && (
-        <div>
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-gray-400">
-            Abilities
-          </h3>
-          <div className="flex flex-wrap gap-1.5">
-            {item.abilities.map((ab) => (
-              <span
-                key={ab}
-                className="rounded-full border border-red-500/35 bg-red-950/35 px-2.5 py-1 text-xs font-medium text-red-100"
-              >
-                {ab}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      {item.abilities &&
+        item.abilities.length > 0 &&
+        (() => {
+          const grouped = partitionByAbilitySector(item.abilities, (ab) => abilityDef(ab));
+          return (
+            <div className="grid gap-3">
+              {ABILITY_SECTOR_ORDER.map((sec) => {
+                const list = grouped[sec];
+                if (!list.length) return null;
+                return (
+                  <div key={sec} data-sector={sec}>
+                    <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-gray-400">
+                      {ABILITY_SECTOR_LABELS[sec]}
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {list.map((ab) => (
+                        <span
+                          key={ab}
+                          className="rounded-full border border-red-500/35 bg-red-950/35 px-2.5 py-1 text-xs font-medium text-red-100"
+                        >
+                          {ab}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
     </div>
   );
 

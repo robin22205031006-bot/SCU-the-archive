@@ -8,6 +8,11 @@ import {
 } from "react";
 import type { Entity } from "@/lib/entities";
 import { abilityDef } from "@/lib/abilities";
+import {
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
 import { canonCharacterFor } from "@/lib/story-dataset";
 import {
   getMainAbilityForCharacter,
@@ -248,15 +253,50 @@ const CastGrid = memo(function CastGrid({
                 </span>
               )}
             </div>
-            <p className="mcast-lbl flex items-center gap-1.5">
-              {mainIconKey && (
-                <NexusAbilitySymbol name={mainIconKey} className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span>Abilities</span>
-            </p>
-            <p data-spoiler="char">
-              <Highlight text={abilities} term={query} />
-            </p>
+            {orderedAbilities.length > 0 ? (
+              (() => {
+                const grouped = partitionByAbilitySector(orderedAbilities, (a) => abilityDef(a));
+                return (
+                  <div className="space-y-1.5" data-spoiler="char">
+                    {ABILITY_SECTOR_ORDER.map((sec) => {
+                      const list = grouped[sec];
+                      if (!list.length) return null;
+                      return (
+                        <div key={sec} data-sector={sec}>
+                          <p className="mcast-lbl flex items-center gap-1.5">
+                            {sec === "ability" && mainIconKey && (
+                              <NexusAbilitySymbol
+                                name={mainIconKey}
+                                className="h-3.5 w-3.5 shrink-0"
+                              />
+                            )}
+                            <span>{ABILITY_SECTOR_LABELS[sec]}</span>
+                          </p>
+                          <p>
+                            <Highlight
+                              text={list.map((a) => abilityDef(a).label).join(" · ")}
+                              term={query}
+                            />
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()
+            ) : (
+              <>
+                <p className="mcast-lbl flex items-center gap-1.5">
+                  {mainIconKey && (
+                    <NexusAbilitySymbol name={mainIconKey} className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>Abilities</span>
+                </p>
+                <p data-spoiler="char">
+                  <Highlight text={abilities} term={query} />
+                </p>
+              </>
+            )}
           </article>
         );
       })}

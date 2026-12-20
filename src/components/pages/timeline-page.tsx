@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Flame, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PanelSkeleton } from "@/components/route-skeleton";
+import { TimelineSkeleton } from "@/components/archive-skeleton";
 import { IMPACT_TIERS, impactTier } from "@/components/timeline-impact-chart";
 
 const TimelineImpactChart = lazy(() =>
@@ -730,7 +731,7 @@ export function Timeline() {
           )}
         />
       ) : isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <TimelineSkeleton manga={isManga} />
       ) : !events.length ? (
         isManga ? (
           <MangaThoughtBox label="EMPTY CHRONICLE">

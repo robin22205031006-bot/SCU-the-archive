@@ -4,6 +4,11 @@ import { motion } from "framer-motion";
 import type { GenreThemeId } from "@/lib/genre-themes";
 import { MANGA_SCALE } from "@/lib/manga-scale";
 import { abilityDef } from "@/lib/abilities";
+import {
+  ABILITY_SECTOR_LABELS,
+  ABILITY_SECTOR_ORDER,
+  partitionByAbilitySector,
+} from "@/lib/ability-branch";
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { useOptionalThemeContext } from "@/context/ThemeContext";
 import { useIsManga } from "@/hooks/use-ui-mode";
@@ -169,22 +174,49 @@ export function FantasyFullDossier({
           </span>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-start justify-center gap-3">
-          {abilities.slice(0, 6).map((ab) => {
+        {(() => {
+          const grouped = partitionByAbilitySector(abilities, (ab) => {
             const def = abilityDef(ab.name);
-            return (
-              <AlchemicalAbilityOrb
-                key={ab.name}
-                label={ab.label || def.label}
-                tier={ab.tier || def.tier}
-                icon={ab.name}
-                rank={ab.rank}
-                selected={activeAbilityNode?.name === ab.name}
-                onClick={() => setSelectedAbilityKey(ab.name)}
-              />
-            );
-          })}
-        </div>
+            return {
+              key: def.key,
+              label: ab.label || def.label,
+              tier: ab.tier || def.tier,
+              group: def.group,
+              description: def.description,
+            };
+          });
+          return (
+            <div className="mt-3 space-y-3">
+              {ABILITY_SECTOR_ORDER.map((sec) => {
+                const list = grouped[sec];
+                if (!list.length) return null;
+                return (
+                  <div key={sec} data-sector={sec}>
+                    <p className="mb-2 border-b border-[#c5a869]/25 pb-0.5 text-center font-mono text-[8px] font-bold uppercase tracking-[0.26em] text-[#c5a869]">
+                      {ABILITY_SECTOR_LABELS[sec]} · {list.length}
+                    </p>
+                    <div className="flex flex-wrap items-start justify-center gap-3">
+                      {list.slice(0, 6).map((ab) => {
+                        const def = abilityDef(ab.name);
+                        return (
+                          <AlchemicalAbilityOrb
+                            key={ab.name}
+                            label={ab.label || def.label}
+                            tier={ab.tier || def.tier}
+                            icon={ab.name}
+                            rank={ab.rank}
+                            selected={activeAbilityNode?.name === ab.name}
+                            onClick={() => setSelectedAbilityKey(ab.name)}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {activeAbilityNode && activeAbilityMeta && (
           <motion.div
