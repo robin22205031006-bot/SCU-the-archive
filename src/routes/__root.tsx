@@ -11,6 +11,7 @@ import {
   useRouterState,
   HeadContent,
   Scripts,
+  redirect,
 } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { WifiOff } from "lucide-react";
@@ -94,6 +95,11 @@ const AppVersionChecker = lazy(() =>
 );
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: ({ location }) => {
+    if (location.pathname === "/index") {
+      throw redirect({ to: "/" });
+    }
+  },
   // SPA mode: the app is fully client-rendered. SSR 500s on TanStack Start
   // are eliminated because no route renders on the server; server functions
   // (auth-gated ingest/AI/roles) still work over fetch.
