@@ -1,5 +1,6 @@
 import type { AbilityCustomEmblemKind } from "@/lib/ability-emblem-resolver";
 import { parseAbilityRank } from "@/lib/ability-rank";
+import { EmblemGlyphExtra } from "@/components/emblem-glyphs-extra";
 
 /**
  * Crisp geometric vector crests for abilities and features resolved by name/description.
@@ -384,6 +385,7 @@ export function AbilityCustomEmblem({
           <circle cx="16" cy="21.5" r="1.5" />
         </>
       )}
+      <EmblemGlyphExtra kind={kind} />
     </svg>
   );
 }

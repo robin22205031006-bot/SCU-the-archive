@@ -1,9 +1,7 @@
-/* Codex bridge: staff archive assignment from the Power page's ability sheet.
- * The Codex's own "+ Assign characters" stays device-local (S.A). Next to it, staff (real
- * roles, hidden in reader view: host.staff) get "Assign in archive", which opens the app's
- * shared ability-assignment dialog through host.assignAbility (series, season, rank, sub-ability
- * carry-over, upgrade suggestions). The dialog writes checked archive rows; the Codex then
- * refreshes from the feed like every other archive change. */
+/* Codex bridge: instant direct live sync for staff ability/skill/role assignments.
+ * There is NO separate "Assign in archive" push button: every staff tap (+ canon holder,
+ * × remove chip, Add canon holders) writes straight to the shared archive and broadcasts
+ * live across all 5 UIs. Non-staff readers remain read-only. */
 (function () {
   "use strict";
   function host() {
@@ -66,72 +64,106 @@
     var title = sheet.querySelector(".sh-top h3");
     return title ? String(title.textContent || "").trim() : "";
   }
+  function showSyncNote(sheet, text, ok) {
+    if (!sheet) return;
+    var el = sheet.querySelector("#cxSyncStatus");
+    if (!el) {
+      el = document.createElement("p");
+      el.id = "cxSyncStatus";
+      el.className = "note";
+      el.setAttribute("role", "status");
+      var top = sheet.querySelector(".sh-top");
+      if (top) top.insertAdjacentElement("afterend", el);
+      else sheet.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.color = ok === false ? "#f87171" : "";
+  }
   function decorate(sheet) {
     var add = sheet.querySelector("#bAdd");
-    if (!add || sheet.querySelector("#cxAssign")) return;
+    if (!add) return;
     var name0 = abilityNameOf(sheet);
     var sec = add.closest ? add.closest(".sec") : null;
     if (name0 && sec && !sheet.querySelector("#cxTies")) {
       var html = tiesHTML(name0);
       if (html) sec.insertAdjacentHTML("beforebegin", html);
     }
-    var h = host();
-    if (!h || !h.staff || typeof h.assignAbility !== "function") return;
-    var name = abilityNameOf(sheet);
-    if (!name) return;
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "btn ghost";
-    b.id = "cxAssign";
-    b.textContent = "Assign in archive";
-    b.title = "Series, season, tier and level for every style";
-    b.setAttribute("data-ability", name);
-    b.addEventListener("click", function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      var hh = host();
-      try {
-        if (hh && hh.assignAbility) hh.assignAbility(b.getAttribute("data-ability") || name);
-      } catch (e) {}
-    });
-    add.insertAdjacentElement("afterend", b);
+    // Remove any legacy push button if present
+    var oldPush = sheet.querySelector("#cxAssign");
+    if (oldPush) oldPush.remove();
   }
   function interceptStaffClicks(sheet) {
     sheet.addEventListener(
       "click",
       function (ev) {
         var h = host();
-        if (!h || !h.staff || typeof h.assignAbility !== "function") return;
+        if (!h || !h.staff) return;
         var t = ev.target;
         if (!t || !t.closest) return;
         var name = abilityNameOf(sheet);
         if (!name) return;
-        // Canon holder "+" button -> open shared popup preselecting that canon holder
+
+        // Instant direct add of a canon holder (no popup, no push step)
         var addCanon = t.closest("[data-add]");
         if (addCanon && sheet.contains(addCanon)) {
           var holder = addCanon.getAttribute("data-add");
-          if (holder) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            try {
-              h.assignAbility(name, { characterNames: [holder] });
-            } catch (e) {}
-            return;
+          if (holder && typeof h.toggleCharacterAbility === "function") {
+            showSyncNote(sheet, "Syncing " + holder + " across every UI…", true);
+            h.toggleCharacterAbility(name, holder, true)
+              .then(function (res) {
+                if (res && res.ok) showSyncNote(sheet, res.message || "Synced live.", true);
+                else showSyncNote(sheet, (res && res.message) || "Could not sync.", false);
+              })
+              .catch(function () {
+                showSyncNote(sheet, "Could not sync change.", false);
+              });
           }
-        }
-        // "Add canon holders" -> open shared popup preselecting all missing Codex canon holders
-        var bCanon = t.closest("#bCanon");
-        if (bCanon && sheet.contains(bCanon)) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          try {
-            h.assignAbility(name, { selectCanon: true });
-          } catch (e) {}
           return;
         }
-        // "+ Assign characters" -> open shared popup for staff so every style shares the edit
+
+        // Instant direct remove of an assigned character chip (no popup, no push step)
+        var rmBtn = t.closest("[data-rm]");
+        if (rmBtn && sheet.contains(rmBtn)) {
+          var rmHolder = rmBtn.getAttribute("data-rm");
+          if (rmHolder && typeof h.toggleCharacterAbility === "function") {
+            showSyncNote(sheet, "Removing " + rmHolder + " across every UI…", true);
+            h.toggleCharacterAbility(name, rmHolder, false)
+              .then(function (res) {
+                if (res && res.ok) showSyncNote(sheet, res.message || "Removed live.", true);
+                else showSyncNote(sheet, (res && res.message) || "Could not remove.", false);
+              })
+              .catch(function () {
+                showSyncNote(sheet, "Could not remove change.", false);
+              });
+          }
+          return;
+        }
+
+        // Instant direct fill of all canon holders (no push step)
+        var bCanon = t.closest("#bCanon");
+        if (bCanon && sheet.contains(bCanon) && typeof h.syncCanonHolders === "function") {
+          var names = [];
+          sheet.querySelectorAll("[data-add]").forEach(function (el) {
+            var n = el.getAttribute("data-add");
+            if (n && names.indexOf(n) < 0) names.push(n);
+          });
+          if (names.length) {
+            showSyncNote(sheet, "Syncing canon holders across every UI…", true);
+            h.syncCanonHolders(name, names)
+              .then(function (res) {
+                if (res && res.ok) showSyncNote(sheet, res.message || "Synced live.", true);
+                else showSyncNote(sheet, (res && res.message) || "Could not sync.", false);
+              })
+              .catch(function () {
+                showSyncNote(sheet, "Could not sync canon holders.", false);
+              });
+          }
+          return;
+        }
+
+        // "+ Assign characters" opens the shared picker (optional series/season/rank) whose save writes live directly
         var bAdd = t.closest("#bAdd");
-        if (bAdd && sheet.contains(bAdd)) {
+        if (bAdd && sheet.contains(bAdd) && typeof h.assignAbility === "function") {
           ev.preventDefault();
           ev.stopPropagation();
           try {
@@ -151,9 +183,9 @@
       var sub = mCanon.querySelector("i");
       if (sub)
         sub.textContent =
-          "Staff: open any ability sheet and press Add canon holders to pick series, season, tier and level for every UI.";
+          "Every staff edit syncs straight to all 5 UIs immediately — no push button needed.";
       var bold = mCanon.querySelector("b");
-      if (bold) bold.textContent = "Fill canon holders (shared archive)";
+      if (bold) bold.textContent = "Fill canon holders (live sync)";
     }
     var mClear = modal.querySelector("#mClear");
     if (mClear && !mClear.getAttribute("data-cx-bound")) {
@@ -163,16 +195,16 @@
       if (cb) cb.textContent = "Clear device-local draft";
       if (ci)
         ci.textContent =
-          "Clears local browser draft only — does not delete shared archive assignments.";
+          "Clears local browser cache only — does not delete shared archive assignments.";
     }
     var mExp = modal.querySelector("#mExp");
     if (mExp && !mExp.getAttribute("data-cx-bound")) {
       mExp.setAttribute("data-cx-bound", "1");
       var eb = mExp.querySelector("b");
       var ei = mExp.querySelector("i");
-      if (eb) eb.textContent = "Export or import device-local draft";
+      if (eb) eb.textContent = "Export or import device-local backup";
       if (ei)
-        ei.textContent = "Backup or restore local browser draft only (not the shared archive).";
+        ei.textContent = "Backup or restore local browser cache only (not the shared archive).";
     }
   }
   function interceptMenuClicks(modal, sheet) {
@@ -180,7 +212,7 @@
       "click",
       function (ev) {
         var h = host();
-        if (!h || !h.staff || typeof h.assignAbility !== "function") return;
+        if (!h || !h.staff) return;
         var t = ev.target;
         if (!t || !t.closest) return;
         var mCanon = t.closest("#mCanon");
@@ -189,15 +221,20 @@
         ev.preventDefault();
         ev.stopPropagation();
         modal.hidden = true;
-        if (currentName) {
-          try {
-            h.assignAbility(currentName, { selectCanon: true });
-          } catch (e) {}
+        if (currentName && typeof h.syncCanonHolders === "function") {
+          var names = [];
+          sheet.querySelectorAll("[data-add]").forEach(function (el) {
+            var n = el.getAttribute("data-add");
+            if (n && names.indexOf(n) < 0) names.push(n);
+          });
+          if (names.length) {
+            void h.syncCanonHolders(currentName, names);
+          }
         } else if (typeof window.__cdxConfirm === "function") {
           window.__cdxConfirm({
             verb: "OK",
-            noun: "shared canon assignment",
-            body: "Open any ability in the tree and tap Add canon holders to assign its canon holders with series, season, tier and level across every UI.",
+            noun: "live sync",
+            body: "Every staff change on any ability, skill, or role now saves directly and updates all 5 UIs immediately.",
             onYes: function () {},
           });
         }

@@ -229,7 +229,12 @@ export function useAllHubAbilities(): AbilityDef[] {
       addIfMissing(row.ability_key);
     }
 
-    return merged;
+    return merged.filter((d) => {
+      const nk = normalizeAbilityKey(d.key);
+      const ck = canonicalAbilityIndexKey(d.key);
+      const ov = overrides[d.key] ?? overrides[nk] ?? overrides[ck];
+      return !ov?.hidden;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entities, charAbilityRows, registryVersion]);
 }

@@ -196,22 +196,32 @@
   window.__codexAdded = { cast: [], abilities: [] };
   /** Codex cast name -> portrait URL (already validated by the app). */
   window.__codexPortrait = {};
-  /** Shared ability metadata (normalized name -> { key, name, tier, color, group, desc }). */
+  /** Shared ability metadata (normalized name -> { key, name, tier, color, group, desc, emblem, emblemMot }). */
   window.__codexAbilityMeta = {};
+  window.__codexEmblemOv = {};
   window.__codexIndexAbilityMeta = function (f) {
     var map = {};
+    var eov = {};
     var list = (f && f.abilities) || [];
     for (var i = 0; i < list.length; i++) {
       var a = list[i];
       if (!a || !a.name) continue;
       var k = norm(a.name);
-      if (k) map[k] = a;
+      if (k) {
+        map[k] = a;
+        if (a.emblemMot) eov[k] = a.emblemMot;
+      }
       if (a.key) {
         var k2 = norm(a.key);
         if (k2 && !map[k2]) map[k2] = a;
+        if (k2 && a.emblemMot) eov[k2] = a.emblemMot;
       }
     }
     window.__codexAbilityMeta = map;
+    window.__codexEmblemOv = eov;
+    try {
+      if (typeof window.__codexClearEmblemCache === "function") window.__codexClearEmblemCache();
+    } catch (e) {}
     return map;
   };
   window.__codexIndexAbilityMeta(feed);
@@ -320,15 +330,17 @@
      to; as a technique under the holder's ability family when the holders already own a family
      in that branch, otherwise as a new ability in the branch. */
   var BRANCH_RULES = [
+    ["reality", /reality bend|reality warp/],
+    ["domain", /domain expansion/],
     ["aether", /aether|soul layer|void eras/],
-    ["time", /\btime\b|chrono|temporal/],
-    ["space", /portal|teleport|dimension|\brift|\bwarp|spatial/],
+    ["time", /\btime\b|chrono|temporal|omen sight/],
+    ["space", /portal|teleport|dimension|\brift|\bwarp|spatial|gladiokinesis/],
     ["mind", /mind|telepath|dream|nightmare|fear|illusion|memory|psych|hypno|empath/],
-    ["curse", /curse|\bhex\b|malediction/],
-    ["chaos", /chaos|entropy/],
+    ["curse", /curse|\bhex\b|malediction|\bdemonic\b/],
+    ["chaos", /chaos|entropy|destructive/],
     ["order", /command|authority|\border\b|decree/],
     ["judgement", /judg|verdict/],
-    ["blood", /blood|hemo|sanguin/],
+    ["blood", /blood|hemo|sanguin|vampir/],
     ["lightning", /lightning|electr|thunder|astrapo|volt|storm/],
     ["fire", /fire|flame|pyro|burn|blaze|inferno|ember|lava|magma|heat/],
     ["water", /water|hydro|ice\b|cryo|frost|snow|mist|tide|ocean|wave/],
@@ -337,17 +349,24 @@
     ["light", /\blight\b|radian|holy|solar|lumin|photon/],
     ["shadow", /shadow|dark|umbra|night|gloom/],
     ["life", /heal|regenerat|nature|plant|flora|life|restor|vital|cure/],
-    ["beast", /beast|dragon|wolf|animal|shape.?shift|feral|claw|serpent|bird|tiger/],
+    ["beast", /beast|dragon|wolf|animal|shape.?shift|feral|claw|serpent|bird|tiger|lion|hyena|snake/],
     ["venom", /venom|poison|toxic|acid/],
     ["resonance", /sound|sonic|resonan|voice|song|echo/],
-    ["energy", /energy|\bki\b|chakra|aura|power surge|blast/],
-    ["arcane", /magic|arcane|spell|rune|sorcer|witch|mana|pact|enchant|summon/],
+    ["energy", /energy|\bki\b|chakra|aura|power surge|blast|omni.?ergon|omni.?argon/],
+    ["arcane", /magic|arcane|spell|rune|sorcer|witch|mana|pact|enchant|summon|card magic|ancient art/],
     ["seal", /seal|talisman|binding|\bward\b|barrier|shield|force field/],
-    ["tech", /tech|suit|cyber|serum|gadget|chip|robot|armou?r|drone|gun/],
+    ["tech", /tech|suit|cyber|serum|gadget|chip|robot|armou?r|drone|gun|errorcore|super soldier|vanguard.?x|sentinel frame/],
     ["blade", /sword|blade|katana|spear|bow|arrow|weapon|dagger|axe|scythe|whip/],
-    ["assassin", /stealth|assassin|silent|infiltrat|poison dart|shadow step/],
+    ["assassin", /stealth|assassin|silent|infiltrat|poison dart|shadow step|overwatch|long.?range/],
     ["soldier", /soldier|combat|martial|strength|speed|agility|tactic|strateg|fight|marksman|leader|endurance|reflex|hand.to.hand|peak human/],
   ];
+  var SUB_COLORS = {
+    Fire: ["#FF7A1A", "#FFD45C"],
+    Flame: ["#FF3B1F", "#FFB347"],
+    "Blue flame": ["#4FA8FF", "#D6EDFF"],
+    "Blood Curse": ["#E0263A", "#FF9AA6"],
+    Demonic: ["#B03CFF", "#EBC4FF"],
+  };
   function branchFor(BR, ab) {
     var text = (ab.name + " " + (ab.desc || "")).toLowerCase();
     var nameOnly = ab.name.toLowerCase();
@@ -355,6 +374,11 @@
       for (var i = 0; i < BR.length; i++) if (BR[i].id === id) return i;
       return -1;
     };
+    // Exact universal branch decided by the shared ability-branch map first
+    if (ab.branch) {
+      var exact = idOf(ab.branch);
+      if (exact >= 0) return exact;
+    }
     if (ab.sector === "role" || (!ab.sector && (ab.tier === "Role" || ab.group === "role"))) {
       if (/\b(captain|leader|director|founder|support)\b/.test(text)) {
         var rc = idOf("role_command");
@@ -383,14 +407,123 @@
     if (ab.group === "art") return idOf("blade");
     return -1;
   }
+  window.__codexBranchOf = function (name) {
+    var BR = window.__codexBRRef;
+    if (!BR || !name) return null;
+    var want = norm(String(name).replace(/\*$/, ""));
+    if (!want) return null;
+    for (var i = 0; i < BR.length; i++) {
+      var br = BR[i];
+      if (!br || !Array.isArray(br.g)) continue;
+      for (var j = 0; j < br.g.length; j++) {
+        var gr = br.g[j];
+        if (!gr) continue;
+        if (norm(String(gr.n).replace(/\*$/, "")) === want) {
+          return { id: br.id, nm: br.nm, tier: br.tier, sub: gr.sub || "" };
+        }
+      }
+    }
+    return null;
+  };
   function mergeAbilities(ctx) {
     var list = (feed && feed.abilities) || [];
-    if (!list.length) return;
+    var hiddenList = (feed && feed.hiddenAbilities) || [];
     var BR = ctx.BR;
+    window.__codexBRRef = BR;
+    if (ctx.MOT) window.__codexMOT = ctx.MOT;
+    if (!list.length && !hiddenList.length) return;
+    list.forEach(function (ab) {
+      if (!ab || !ab.emblemMot) return;
+      var k = norm(ab.name);
+      if (k) window.__codexEmblemOv[k] = ab.emblemMot;
+      if (ab.key) {
+        var k2 = norm(ab.key);
+        if (k2) window.__codexEmblemOv[k2] = ab.emblemMot;
+      }
+    });
+    var idOf = function (id) {
+      for (var i = 0; i < BR.length; i++) if (BR[i].id === id) return i;
+      return -1;
+    };
+    // 1. Remove admin-deleted abilities across all branches (keep empty branches so BR indices never shift).
+    if (hiddenList.length) {
+      var hiddenSet = new Set();
+      hiddenList.forEach(function (hk) {
+        var nh = norm(String(hk || "").replace(/\*$/, ""));
+        if (nh) hiddenSet.add(nh);
+      });
+      if (hiddenSet.size) {
+        BR.forEach(function (br) {
+          if (!Array.isArray(br.g)) return;
+          for (var gi = br.g.length - 1; gi >= 0; gi--) {
+            var gr = br.g[gi];
+            var gn = norm(String(gr && gr.n).replace(/\*$/, ""));
+            if (hiddenSet.has(gn)) {
+              br.g.splice(gi, 1);
+              continue;
+            }
+            if (gr && Array.isArray(gr.k)) {
+              gr.k = gr.k.filter(function (lf) {
+                return !hiddenSet.has(norm(String(lf && lf.n).replace(/\*$/, "")));
+              });
+            }
+          }
+        });
+      }
+    }
+    if (!list.length) return;
+    // 2. Apply explicit admin branch/sub sorting to existing Codex entries before indexing.
+    list.forEach(function (ab) {
+      if (!ab || !ab.sorted || !ab.branch) return;
+      var k = norm(ab.name);
+      if (!k) return;
+      var tb = idOf(ab.branch);
+      if (tb < 0) return;
+      var moved = null;
+      for (var bi = 0; bi < BR.length; bi++) {
+        var br = BR[bi];
+        if (!Array.isArray(br.g)) continue;
+        for (var gi = br.g.length - 1; gi >= 0; gi--) {
+          var gr = br.g[gi];
+          if (norm(String(gr && gr.n).replace(/\*$/, "")) === k) {
+            if (!moved) {
+              moved = gr;
+              if (bi !== tb) br.g.splice(gi, 1);
+            } else if (bi !== tb) {
+              // Merge holders from duplicate copies and drop the stale copy
+              moved.h = moved.h || [];
+              (gr.h || []).forEach(function (h) {
+                if (moved.h.indexOf(h) < 0) moved.h.push(h);
+              });
+              br.g.splice(gi, 1);
+            }
+          }
+        }
+      }
+      if (moved) {
+        if (ab.sub !== undefined) {
+          if (ab.sub) {
+            moved.sub = ab.sub;
+            if (SUB_COLORS[ab.sub]) moved.gc = SUB_COLORS[ab.sub];
+          } else {
+            delete moved.sub;
+            delete moved.gc;
+          }
+        }
+        if (ab.desc) moved.d = ab.desc;
+        var existsInTarget = BR[tb].g.some(function (g) {
+          return norm(String(g && g.n).replace(/\*$/, "")) === k;
+        });
+        if (!existsInTarget) BR[tb].g.push(moved);
+      }
+    });
+    var byGroupName = {};
     var have = new Set();
     BR.forEach(function (br) {
       br.g.forEach(function (gr) {
-        have.add(norm(String(gr.n).replace(/\*$/, "")));
+        var gn = norm(String(gr.n).replace(/\*$/, ""));
+        have.add(gn);
+        if (gn && !byGroupName[gn]) byGroupName[gn] = gr;
         (gr.k || []).forEach(function (lf) {
           have.add(norm(String(lf.n).replace(/\*$/, "")));
         });
@@ -441,16 +574,6 @@
     sorted.forEach(function (ab) {
       var k = norm(ab.name);
       if (!k) return;
-      if (byNormRole[k] && (ab.holders || []).length) {
-        var rh = byNormRole[k];
-        rh.h = rh.h || [];
-        (ab.holders || []).forEach(function (h) {
-          var cx = nameMap[h] || null;
-          if (cx && rh.h.indexOf(cx) < 0) rh.h.push(cx);
-        });
-      }
-      if (have.has(k)) return;
-      have.add(k);
       var holders = (ab.holders || [])
         .map(function (h) {
           return nameMap[h] || null;
@@ -459,29 +582,63 @@
       holders = holders.filter(function (h, i) {
         return holders.indexOf(h) === i;
       });
-      var desc = ab.desc || "Recorded in the archive.";
-      var b = branchFor(BR, ab);
-      window.__codexAdded.abilities.push(ab.name);
-      if (b < 0) {
-        leftover.push(ctx.G(ab.name, desc, holders, null, { src: "archive" }));
-        return;
-      }
-      // technique: every holder already owns an ability family in this branch
-      if (holders.length) {
-        var fam = BR[b].g.find(function (gr) {
-          return !gr.p && holders.every(function (h) {
-            return (gr.h || []).indexOf(h) >= 0;
+      // Fold aliases directly into their canonical Codex group (e.g. Omni Argon -> Omni-Ergon)
+      if (ab.canonicalName && !ab.sorted) {
+        var target = byGroupName[norm(ab.canonicalName)];
+        if (target) {
+          target.h = target.h || [];
+          holders.forEach(function (h) {
+            if (target.h.indexOf(h) < 0) target.h.push(h);
           });
-        });
-        if (fam) {
-          fam.k = fam.k || [];
-          fam.k.push({ n: ab.name, d: desc, src: "archive" });
-          window.__codexAdded.placed = (window.__codexAdded.placed || 0) + 1;
           return;
         }
       }
-      BR[b].g.push(ctx.G(ab.name, desc, holders, null, { src: "archive" }));
+      if (byNormRole[k] && holders.length) {
+        var rh = byNormRole[k];
+        rh.h = rh.h || [];
+        holders.forEach(function (cx) {
+          if (rh.h.indexOf(cx) < 0) rh.h.push(cx);
+        });
+      }
+      if (have.has(k)) return;
+      have.add(k);
+      var desc = ab.desc || "Recorded in the archive.";
+      var b = branchFor(BR, ab);
+      var extraOpts = { src: "archive" };
+      if (ab.sub) {
+        extraOpts.sub = ab.sub;
+        if (SUB_COLORS[ab.sub]) extraOpts.gc = SUB_COLORS[ab.sub];
+      }
+      window.__codexAdded.abilities.push(ab.name);
+      if (b < 0) {
+        leftover.push(ctx.G(ab.name, desc, holders, null, extraOpts));
+        return;
+      }
+      BR[b].g.push(ctx.G(ab.name, desc, holders, null, extraOpts));
       window.__codexAdded.placed = (window.__codexAdded.placed || 0) + 1;
+      // Cross-list multi-branch entries (e.g. Ethereal Splicing -> Aether & Space, Long-Range Overwatch -> Soldier Arts)
+      if (!ab.sorted && Array.isArray(ab.secondaryBranches) && ab.secondaryBranches.length) {
+        ab.secondaryBranches.forEach(function (secId) {
+          var sb = idOf(secId);
+          if (sb < 0 || sb === b) return;
+          var dup = BR[sb].g.some(function (gr) {
+            return norm(String(gr.n).replace(/\*$/, "")) === k;
+          });
+          if (dup) return;
+          var note =
+            ab.name === "Manipulation" && secId === "soldier"
+              ? "Skill variant: trained human psychology and mind games (cross-listed with Mind and Dream magic)."
+              : secId === "soldier" && /overwatch|long.?range/i.test(ab.name)
+                ? "Soldier Arts counterpart: long-range tactical overwatch techniques (cross-listed with Assassin Arts)."
+                : desc + " (Also classified under " + BR[b].nm + ".)";
+          BR[sb].g.push(
+            ctx.G(ab.name, note, holders, null, {
+              src: "archive",
+              sub: "Cross-listed · " + BR[b].nm,
+            }),
+          );
+        });
+      }
     });
     if (!leftover.length) return;
     try {
@@ -531,15 +688,31 @@
       window.__codexAdded.series = (window.__codexAdded.series || []).concat(sr.title);
     });
   }
-  /* Archive members of a series (series_characters), as Codex cast names, by series title. */
-  window.__codexSeriesMembers = function (seriesName) {
+  /* Archive members of a series or season (series_characters + dossier roster), as Codex cast names. */
+  window.__codexSeriesMembers = function (seriesName, seasonNum) {
     var list = (feed && feed.series) || [];
     var want = norm(seriesName).replace(/^the /, "");
     var sr = list.find(function (x) {
       return x && x.title && norm(x.title).replace(/^the /, "") === want;
     });
-    if (!sr || !sr.members) return [];
-    return sr.members.map(function (n) {
+    if (!sr) return [];
+    var raw =
+      seasonNum === undefined || seasonNum === null
+        ? sr.members || []
+        : (sr.seasonMembers && sr.seasonMembers[String(seasonNum)]) || [];
+    return raw.map(function (n) {
+      return nameMap[n] || n;
+    });
+  };
+  window.__codexSeasonExcluded = function (seriesName, seasonNum) {
+    if (seasonNum === undefined || seasonNum === null) return [];
+    var list = (feed && feed.series) || [];
+    var want = norm(seriesName).replace(/^the /, "");
+    var sr = list.find(function (x) {
+      return x && x.title && norm(x.title).replace(/^the /, "") === want;
+    });
+    var raw = (sr && sr.seasonExcluded && sr.seasonExcluded[String(seasonNum)]) || [];
+    return raw.map(function (n) {
       return nameMap[n] || n;
     });
   };

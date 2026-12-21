@@ -12,11 +12,120 @@ import { NEXUS_ABILITY_ART, nexusAbilityArt } from "@/lib/nexus-ability-art";
 import { NexusSign } from "@/components/nexus-sign";
 import { useNexusSymbolSettings } from "@/hooks/use-nexus-symbol-settings";
 import { resolveSymbolStyle, tintMatrix } from "@/lib/nexus-symbol-settings";
-import { abilityDef } from "@/lib/abilities";
+import { abilityDef, getAbilityOverrides } from "@/lib/abilities";
 import { useAbilityRegistryVersion } from "@/hooks/use-ability-registry";
 import { ABILITY_RANKS, abilityRankMeta, parseAbilityRank } from "@/lib/ability-rank";
 import { RoleEmblemGlyph } from "@/components/role-emblem";
 import { roleEmblemDef } from "@/lib/role-emblems";
+import { resolveCustomAbilityEmblem } from "@/lib/ability-emblem-resolver";
+import { emblemCatalogEntry } from "@/lib/emblem-catalog";
+import { AbilityCustomEmblem } from "@/components/ability-custom-emblem";
+
+/** Bespoke crests that deserve their own glowing Nexus vector emblem instead of sharing a generic atlas tile. */
+const NEXUS_BESPOKE_VECTOR_EMBLEMS = new Set<string>([
+  "bestia-crown",
+  "wolf-howl",
+  "panther-stalk",
+  "bear-roar",
+  "fox-kitsune",
+  "draconic-flame",
+  "phoenix-wing",
+  "griffin-crest",
+  "hydra-crest",
+  "leviathan-fin",
+  "cobra-hood",
+  "viper-strike",
+  "neurotoxin",
+  "cytotoxin",
+  "hemotoxin",
+  "viper-sense",
+  "acid-drop",
+  "plague-mist",
+  "venom-coil",
+  "spider-web",
+  "scorpion-tail",
+  "dog-crest",
+  "hound-track",
+  "mastiff-guard",
+  "jackal-crest",
+  "eagle-wing",
+  "owl-gaze",
+  "raven-crest",
+  "bat-wing",
+  "shark-fin",
+  "whale-tide",
+  "stag-antler",
+  "boar-tusk",
+  "ape-crest",
+  "mantis-scythe",
+  "horse-crest",
+  "vampire-hybrid",
+  "vampiric-shift",
+  "blood-resonance",
+  "paleborne-crown",
+  "azure-revenant",
+  "mind-puppet",
+  "dream-spiral",
+  "atom-ring",
+  "curse-bind",
+  "spirit-flame",
+  "purify-halo",
+  "prism-shift",
+  "hyper-eye",
+  "reality-fracture",
+  "role-captain",
+  "role-director",
+  "role-founder",
+  "role-lead",
+  "role-antagonist",
+  "role-antivillain",
+  "sun-sigil",
+  "moon-sigil",
+  "gravity-well",
+  "star-forge",
+  "crystal-shard",
+  "athletic-sprint",
+  "valor-brave",
+  "science-genius",
+  "brutal-impact",
+  "strategist-chess",
+  "charisma-crest",
+  "cunning-mask",
+  "medic-cross",
+  "hacker-node",
+  "marksman-scope",
+  "martial-yin",
+  "survivor-pulse",
+  "calm-lotus",
+  "engineer-wrench",
+  "role-leader",
+  "role-assassin",
+  "role-spy",
+  "role-combat",
+  "role-tactician",
+  "role-support",
+  "energy-absorb",
+  "energy-store",
+  "energy-convert",
+  "energy-release",
+  "energy-transfer",
+  "energy-recycle",
+  "softcore-plate",
+  "null-core",
+  "scarlet-orb",
+  "mind-enhance",
+  "conduit-pylon",
+  "red-tempest",
+  "smoke-shade",
+  "warden-mote",
+  "beast-communion",
+  "beast-conquest",
+  "spirit-kinship",
+  "corrosive-mist",
+  "blight-spore",
+  "toxin-blood",
+  "sword-master",
+]);
 
 /** Nexus-only illustrated artwork; renders bespoke crests and elemental/skill atlas emblems with optional Rank 1-5 constellation ring. */
 export function NexusAbilitySymbol({
@@ -71,14 +180,28 @@ export function NexusAbilitySymbol({
   }
   const def = abilityDef(name);
   const effectiveDescription = description ?? def.description ?? "";
+  const adminEmblem = getAbilityOverrides()[def.key]?.emblem;
+  const resolvedCustom = resolveCustomAbilityEmblem(
+    `${def.key} ${def.label}`,
+    effectiveDescription,
+    adminEmblem,
+  );
+  const useBespokeVector =
+    Boolean(adminEmblem && resolvedCustom) ||
+    Boolean(resolvedCustom && NEXUS_BESPOKE_VECTOR_EMBLEMS.has(resolvedCustom));
   const art = nexusAbilityArt(name, iconName, effectiveDescription);
   const distinct = nexusDistinctTile(art);
+  const catalogDefaultColor = resolvedCustom
+    ? emblemCatalogEntry(resolvedCustom)?.defaultColor
+    : undefined;
   const color =
     previewColor ??
     appearance.color ??
     (art === "lightning" || /(?:red|blue|white|purple)[_ -](?:flame|fire)/i.test(name)
       ? def.color
-      : undefined);
+      : useBespokeVector
+        ? def.color || catalogDefaultColor
+        : undefined);
   const index = NEXUS_ABILITY_ART.indexOf(art);
   const tile = distinct?.tile ?? index % 16;
   const x = (tile % 4) * 384,
@@ -173,11 +296,44 @@ export function NexusAbilitySymbol({
         )}
         <circle className="nexus-emblem-halo" cx="50" cy="50" r="50" fill={`url(#${id}-halo)`} />
         <g
-          filter={color ? `url(#${id}-tint)` : undefined}
+          filter={!useBespokeVector && color ? `url(#${id}-tint)` : undefined}
           clipPath={turningArt ? `url(#${id}-turn)` : undefined}
         >
           <g clipPath={`url(#${id}-tile)`} className="nexus-emblem-art">
-            {special ? (
+            {useBespokeVector && resolvedCustom ? (
+              <>
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  fill={color || catalogDefaultColor || "#93B6FF"}
+                  fillOpacity="0.16"
+                  stroke={color || catalogDefaultColor || "#93B6FF"}
+                  strokeOpacity="0.55"
+                  strokeWidth="1.6"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="33"
+                  fill="none"
+                  stroke={color || catalogDefaultColor || "#93B6FF"}
+                  strokeOpacity="0.28"
+                  strokeWidth="0.9"
+                  strokeDasharray="3 3"
+                />
+                <svg
+                  x="17"
+                  y="17"
+                  width="66"
+                  height="66"
+                  viewBox="0 0 32 32"
+                  style={{ color: color || catalogDefaultColor || "#E2E8F0" }}
+                >
+                  <AbilityCustomEmblem kind={resolvedCustom} className="h-full w-full" />
+                </svg>
+              </>
+            ) : special ? (
               <image href={special} x="6" y="6" width="88" height="88" />
             ) : (
               <image

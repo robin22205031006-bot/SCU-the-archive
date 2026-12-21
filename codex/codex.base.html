@@ -640,10 +640,259 @@ note:`<path class="gs" d="M32 30 A26 26 0 0 0 32 70"/><path class="gs" d="M68 30
 Object.assign(MOT,{
 fire:`<path class="ga" d="M50 6 C60 26 74 36 74 56 C74 72 64 84 50 90 C36 84 26 72 26 56 C26 44 34 38 38 26 C44 34 46 30 50 6Z"/><path class="ga" opacity=".85" d="M24 62 C16 54 18 44 22 36 C26 46 32 50 34 58Z M76 62 C84 54 82 44 78 36 C74 46 68 50 66 58Z"/><path class="gb" d="M50 44 C58 54 62 60 62 68 C62 76 56 82 50 84 C44 82 38 76 38 68 C38 60 44 54 50 44Z"/><circle class="gw" cx="42" cy="58" r="3"/>`,
 lava:`<path class="ga" d="M50 4 L58 24 L70 16 L66 40 L84 36 L74 58 L84 74 L62 70 L58 92 L48 76 L34 90 L36 66 L16 70 L28 52 L14 34 L36 38 L32 14 L44 26Z"/><path class="gk" opacity=".5" d="M46 40 L52 52 L44 62 L52 74 L48 74 L40 62 L48 52Z"/><path class="gb" d="M50 34 L56 50 L50 66 L44 50Z"/><path class="gb" d="M30 94 q0 -6 4 0 q0 6 -4 0 M66 94 q0 -6 4 0 q0 6 -4 0"/>`,
-spirit:`<path class="ga" d="M50 4 C58 24 70 34 66 54 C64 70 58 82 50 92 C42 82 36 70 34 54 C30 34 42 24 50 4Z"/><path class="gb" d="M50 30 C55 42 60 50 58 60 C57 68 54 74 50 78 C46 74 43 68 42 60 C40 50 45 42 50 30Z"/><circle class="gk" cx="50" cy="60" r="5"/><circle class="gw" cx="24" cy="30" r="2.5"/><circle class="gw" cx="78" cy="42" r="2"/><circle class="gw" cx="20" cy="62" r="2"/><circle class="gw" cx="80" cy="70" r="2.5"/>`
+spirit:`<path class="ga" d="M50 4 C58 24 70 34 66 54 C64 70 58 82 50 92 C42 82 36 70 34 54 C30 34 42 24 50 4Z"/><path class="gb" d="M50 30 C55 42 60 50 58 60 C57 68 54 74 50 78 C46 74 43 68 42 60 C40 50 45 42 50 30Z"/><circle class="gk" cx="50" cy="60" r="5"/><circle class="gw" cx="24" cy="30" r="2.5"/><circle class="gw" cx="78" cy="42" r="2"/><circle class="gw" cx="20" cy="62" r="2"/><circle class="gw" cx="80" cy="70" r="2.5"/>`,
+/* --- Beasts · Predators --- */
+bestia:`<path class="ga" d="M10 74 L18 28 L34 50 L50 14 L66 50 L82 28 L90 74 Z"/><path class="gb" d="M14 78 H86 V88 H14 Z"/><path class="gk" d="M50 38 L62 60 L50 70 L38 60 Z"/><circle class="gb" cx="50" cy="56" r="5"/>`,
+wolf:`<path class="ga" d="M18 14 L38 30 H62 L82 14 L86 48 L70 76 L50 92 L30 76 L14 48 Z"/><path class="gb" d="M50 38 L72 52 L50 82 L28 52 Z"/><path class="gk" d="M32 48 L42 54 L36 58 Z M68 48 L58 54 L64 58 Z"/><path class="gk" d="M44 68 H56 L50 76 Z"/>`,
+tiger:`<path class="ga" d="M14 26 L28 14 L42 24 H58 L72 14 L86 26 L88 58 L72 82 L50 92 L28 82 L12 58 Z"/><path class="gk" d="M16 40 L34 46 L20 52 Z M84 40 L66 46 L80 52 Z M50 18 L44 38 H56 Z"/><path class="gb" d="M30 56 L42 60 L34 66 Z M70 56 L58 60 L66 66 Z"/><path class="gk" d="M43 70 H57 L50 79 Z"/>`,
+lion:`<path class="ga" d="M50 6 L64 16 L80 12 L84 28 L96 42 L86 58 L88 76 L70 84 L50 96 L30 84 L12 76 L14 58 L4 42 L16 28 L20 12 L36 16 Z"/><path class="gb" d="M28 40 C28 24 72 24 72 40 L68 68 L50 82 L32 68 Z"/><path class="gk" d="M38 46 H46 V52 H38 Z M54 46 H62 V52 H54 Z M44 60 H56 L50 68 Z"/>`,
+hyena:`<path class="ga" d="M18 34 C14 14 34 8 42 26 H58 C66 8 86 14 82 34 L86 56 L68 80 L50 92 L32 80 L14 56 Z"/><path class="gb" d="M34 44 C30 60 36 74 50 82 C64 74 70 60 66 44 Z"/><circle class="gk" cx="38" cy="48" r="4"/><circle class="gk" cx="62" cy="48" r="4"/><path class="gk" d="M34 68 L42 74 L50 68 L58 74 L66 68 L50 82 Z"/>`,
+panther:`<path class="ga" d="M16 24 C24 10 38 14 42 26 H58 C62 14 76 10 84 24 L88 52 L70 78 L50 90 L30 78 L12 52 Z"/><path class="gb" d="M24 46 L44 50 L36 58 Z M76 46 L56 50 L64 58 Z"/><path class="gk" d="M44 66 H56 L50 75 Z"/>`,
+bear:`<circle class="ga" cx="24" cy="24" r="14"/><circle class="ga" cx="76" cy="24" r="14"/><path class="ga" d="M14 48 C14 26 86 26 86 48 C86 76 68 92 50 92 C32 92 14 76 14 48 Z"/><path class="gb" d="M36 58 C36 48 64 48 64 58 C64 72 56 80 50 80 C44 80 36 72 36 58 Z"/><path class="gk" d="M42 58 H58 L50 68 Z"/><circle class="gk" cx="34" cy="44" r="4"/><circle class="gk" cx="66" cy="44" r="4"/>`,
+fox:`<path class="ga" d="M10 12 L42 36 H58 L90 12 L84 54 L50 92 L16 54 Z"/><path class="gb" d="M18 52 L50 90 L82 52 L60 58 L50 70 L40 58 Z"/><path class="gk" d="M30 46 L42 50 L36 54 Z M70 46 L58 50 L64 54 Z"/><circle class="gk" cx="50" cy="84" r="5"/>`,
+/* --- Beasts · Dragons & Mythic --- */
+dragon:`<path class="ga" d="M14 10 L36 28 L50 18 L64 28 L86 10 L82 40 L94 46 L76 62 L58 92 L50 80 L42 92 L24 62 L6 46 L18 40 Z"/><path class="gb" d="M50 30 L70 48 L50 76 L30 48 Z"/><path class="gk" d="M34 44 L44 50 L36 54 Z M66 44 L56 50 L64 54 Z"/>`,
+dracflame:`<path class="ga" d="M50 4 C64 24 88 34 86 60 C84 82 68 94 50 94 C32 94 16 82 14 60 C12 34 36 24 50 4 Z"/><path class="gk" d="M50 28 C40 44 26 52 28 70 C30 82 40 88 50 88 C60 88 70 82 72 70 C74 52 60 44 50 28 Z"/><path class="gb" d="M50 38 L66 64 L50 82 L34 64 Z"/><path class="gw" d="M22 24 L38 36 L26 42 Z M78 24 L62 36 L74 42 Z"/>`,
+phoenix:`<path class="ga" d="M50 8 C60 28 78 14 96 26 C82 40 84 62 66 70 L58 94 L50 78 L42 94 L34 70 C16 62 18 40 4 26 C22 14 40 28 50 8 Z"/><path class="gb" d="M50 24 L62 50 L50 72 L38 50 Z"/><circle class="gw" cx="50" cy="44" r="5"/>`,
+griffin:`<path class="ga" d="M8 22 C28 18 42 28 50 42 C58 28 72 18 92 22 C84 42 72 52 58 58 L64 90 L50 78 L36 90 L42 58 C28 52 16 42 8 22 Z"/><path class="gb" d="M50 10 L62 30 L50 44 L38 30 Z"/><path class="gk" d="M44 26 L56 26 L50 38 Z"/>`,
+hydra:`<path class="ga" d="M50 92 V42 L34 26 L22 30 L18 14 L38 14 L50 30 L62 14 L82 14 L78 30 L66 26 L50 42 Z"/><path class="gb" d="M50 8 L60 26 L50 40 L40 26 Z"/><path class="ga" d="M12 64 C24 52 38 62 50 76 C62 62 76 52 88 64 L78 78 C66 74 58 84 50 92 C42 84 34 74 22 78 Z"/>`,
+leviathan:`<path class="ga" d="M14 58 C14 26 44 10 74 22 C88 28 90 48 76 58 C60 68 42 52 36 38 C28 48 32 68 50 76 C68 82 82 74 90 66 C86 88 64 96 42 90 C22 84 14 72 14 58 Z"/><path class="gb" d="M68 24 L84 12 L78 32 Z"/><circle class="gw" cx="62" cy="36" r="3.5"/>`,
+/* --- Beasts · Snakes & Venoms --- */
+serpent:`<path class="gs" d="M72 18 C30 10 18 38 50 46 C82 54 70 84 28 84"/><path class="ga" d="M64 6 L92 18 L68 32 L58 20 Z"/><circle class="gb" cx="28" cy="84" r="7"/><circle class="gk" cx="76" cy="17" r="3"/>`,
+cobra:`<path class="ga" d="M50 8 C78 8 92 32 82 56 C76 70 64 74 58 92 H42 C36 74 24 70 18 56 C8 32 22 8 50 8 Z"/><path class="gb" d="M50 18 C64 18 70 30 66 44 L50 56 L34 44 C30 30 36 18 50 18 Z"/><path class="gk" d="M32 46 Q26 56 36 62 M68 46 Q74 56 64 62"/><circle class="gk" cx="42" cy="34" r="3.5"/><circle class="gk" cx="58" cy="34" r="3.5"/>`,
+viper:`<path class="ga" d="M50 12 L88 38 L66 64 L50 92 L34 64 L12 38 Z"/><path class="gb" d="M28 52 H44 L36 82 Z M56 52 H72 L64 82 Z"/><path class="gk" d="M34 32 L46 40 L36 44 Z M66 32 L54 40 L64 44 Z"/>`,
+neurotox:`<circle class="ga" cx="50" cy="50" r="18"/><circle class="gk" cx="50" cy="50" r="8"/><path class="gs" d="M50 32 V10 M50 68 V90 M32 50 H10 M68 50 H90 M37 37 L20 20 M63 37 L80 20 M37 63 L20 80 M63 63 L80 80"/><circle class="gb" cx="50" cy="10" r="6"/><circle class="gb" cx="80" cy="20" r="5"/><circle class="gb" cx="20" cy="80" r="5"/><circle class="gb" cx="90" cy="50" r="5"/>`,
+cytotox:`<path class="ga" d="M50 8 L66 20 L84 22 L82 42 L94 58 L78 72 L72 90 L50 84 L28 90 L22 72 L6 58 L18 42 L16 22 L34 20 Z"/><circle class="gk" cx="50" cy="50" r="18"/><path class="gb" d="M40 42 L58 58 M60 42 L42 58" style="stroke:var(--c2);stroke-width:6;stroke-linecap:round"/>`,
+hemotox:`<path class="ga" d="M50 4 C72 34 86 48 86 64 A36 36 0 0 1 14 64 C14 48 28 34 50 4 Z"/><path class="gk" d="M24 62 H40 L48 44 L56 76 L64 56 H78" style="fill:none;stroke:#0A0C12;stroke-width:6;stroke-linejoin:round"/><path class="gb" d="M24 62 H40 L48 44 L56 76 L64 56 H78" style="fill:none;stroke:var(--c2);stroke-width:2.5;stroke-linejoin:round"/>`,
+vipersense:`<path class="ga" d="M6 50 Q50 10 94 50 Q50 90 6 50 Z"/><path class="gk" d="M50 22 L62 50 L50 78 L38 50 Z"/><path class="gb" d="M50 30 L56 50 L50 70 L44 50 Z"/><circle class="gw" cx="22" cy="50" r="3"/><circle class="gw" cx="78" cy="50" r="3"/>`,
+acid:`<path class="ga" d="M50 6 C68 34 80 48 80 62 A30 30 0 0 1 20 62 C20 48 32 34 50 6 Z"/><circle class="gb" cx="38" cy="60" r="7"/><circle class="gb" cx="62" cy="70" r="5"/><circle class="gk" cx="56" cy="50" r="4"/><path class="gt" d="M22 86 H78"/>`,
+plague:`<path class="ga" d="M20 64 A16 16 0 0 1 26 34 A22 22 0 0 1 68 28 A18 18 0 0 1 82 58 A12 12 0 0 1 78 68 Z"/><circle class="gk" cx="38" cy="48" r="6"/><circle class="gk" cx="60" cy="48" r="6"/><path class="gb" d="M36 74 L36 92 M50 70 L50 94 M64 74 L64 92" style="stroke:var(--c2);stroke-width:5;stroke-linecap:round"/>`,
+vcoil:`<path class="gs" d="M50 50 m0 -6 a6 6 0 1 1 -6 6 a16 16 0 1 1 16 16 a28 28 0 1 1 -28 -28 a38 38 0 1 1 38 38"/><path class="ga" d="M74 14 L92 22 L76 34 Z"/><circle class="gb" cx="50" cy="50" r="7"/>`,
+spider:`<ellipse class="ga" cx="50" cy="56" rx="16" ry="20"/><circle class="ga" cx="50" cy="30" r="10"/><path class="gb" d="M50 48 L56 56 L50 64 L44 56 Z"/><path class="gs" d="M36 36 L14 18 M34 46 L10 42 M34 58 L10 64 M38 68 L18 88 M64 36 L86 18 M66 46 L90 42 M66 58 L90 64 M62 68 L82 88" style="stroke-width:4.5"/>`,
+scorpion:`<path class="ga" d="M46 28 C18 28 14 58 28 74 C40 88 64 88 74 72 L64 64 C56 76 42 74 36 64 C28 52 34 40 48 40 Z"/><path class="gb" d="M46 18 L66 10 L62 34 Z"/><path class="ga" d="M64 46 L86 30 L92 44 L76 58 Z M66 60 L90 64 L86 76 L68 72 Z"/>`,
+/* --- Beasts · Canines & Extra Animals --- */
+dog:`<path class="ga" d="M16 18 L36 30 H64 L84 18 L90 46 L72 78 L50 92 L28 78 L10 46 Z"/><path class="gb" d="M22 26 L36 36 L26 52 L14 42 Z M78 26 L64 36 L74 52 L86 42 Z"/><path class="gk" d="M42 64 H58 L50 74 Z"/><circle class="gk" cx="38" cy="48" r="4"/><circle class="gk" cx="62" cy="48" r="4"/>`,
+hound:`<path class="ga" d="M10 34 L34 22 L76 26 L94 42 L82 54 L66 50 L54 88 L40 88 L42 60 L20 68 Z"/><path class="gb" d="M34 22 L20 50 L40 44 Z"/><circle class="gk" cx="68" cy="36" r="4"/>`,
+mastiff:`<path class="ga" d="M16 18 H84 L92 50 L74 84 L50 94 L26 84 L8 50 Z"/><path class="gb" d="M26 52 C26 38 74 38 74 52 L66 80 H34 Z"/><path class="gk" d="M42 58 H58 L50 68 Z M34 38 L44 42 M66 38 L56 42"/>`,
+jackal:`<path class="ga" d="M20 8 L40 34 H60 L80 8 L86 44 L50 94 L14 44 Z"/><path class="gb" d="M50 38 L66 52 L50 84 L34 52 Z"/><path class="gk" d="M32 46 H42 L38 52 Z M68 46 H58 L62 52 Z"/>`,
+eagle:`<path class="ga" d="M6 20 C24 18 42 30 50 48 C58 30 76 18 94 20 C88 44 74 58 58 64 L50 90 L42 64 C26 58 12 44 6 20 Z"/><path class="gb" d="M42 18 L58 18 L50 42 Z"/>`,
+owl:`<path class="ga" d="M18 16 L36 28 H64 L82 16 L84 54 C84 78 68 92 50 92 C32 92 16 78 16 54 Z"/><circle class="gb" cx="35" cy="48" r="12"/><circle class="gb" cx="65" cy="48" r="12"/><circle class="gk" cx="35" cy="48" r="6"/><circle class="gk" cx="65" cy="48" r="6"/><path class="gb" d="M44 62 H56 L50 74 Z"/>`,
+raven:`<path class="ga" d="M22 22 C40 10 64 16 74 36 L94 42 L72 52 C70 72 54 88 30 92 L18 76 L34 62 C22 50 18 36 22 22 Z"/><circle class="gb" cx="60" cy="36" r="4"/>`,
+bat:`<path class="ga" d="M50 38 L42 20 L46 32 H54 L58 20 L50 38 Z"/><path class="ga" d="M44 38 C28 24 12 28 4 44 C14 44 20 50 22 60 C30 54 38 56 44 66 L50 80 L56 66 C62 56 70 54 78 60 C80 50 86 44 96 44 C88 28 72 24 56 38 Z"/><circle class="gb" cx="46" cy="44" r="2.5"/><circle class="gb" cx="54" cy="44" r="2.5"/>`,
+shark:`<path class="ga" d="M16 78 C24 44 40 20 74 10 C64 34 66 56 80 78 Z"/><path class="gs" d="M8 84 Q30 74 50 84 T92 84"/><path class="gb" d="M48 34 C46 48 48 62 58 72 L42 72 Z"/>`,
+whale:`<path class="ga" d="M12 52 C12 28 44 18 74 32 C84 36 90 48 86 60 C74 72 48 76 26 66 L10 78 L16 62 Z"/><path class="gb" d="M24 60 C42 66 64 64 78 54"/><path class="gs" d="M12 86 Q32 76 52 86 T92 86"/>`,
+stag:`<path class="ga" d="M44 50 L56 50 L58 82 L50 94 L42 82 Z"/><path class="gs" d="M44 50 L30 34 L22 14 M30 34 L14 28 M36 42 L26 42 M56 50 L70 34 L78 14 M70 34 L86 28 M64 42 L74 42" style="stroke-width:5"/><circle class="gb" cx="50" cy="64" r="5"/>`,
+boar:`<path class="ga" d="M20 26 H80 L88 54 L72 80 L50 90 L28 80 L12 54 Z"/><path class="gb" d="M26 70 C10 66 6 44 18 32 C16 46 22 56 32 60 Z M74 70 C90 66 94 44 82 32 C84 46 78 56 68 60 Z"/><rect class="gk" x="38" y="62" width="24" height="14" rx="7"/>`,
+ape:`<path class="ga" d="M18 36 C18 16 82 16 82 36 L86 66 C86 84 68 92 50 92 C32 92 14 84 14 66 Z"/><path class="gb" d="M30 50 H70 L66 78 C58 84 42 84 34 78 Z"/><path class="gk" d="M34 44 H44 V50 H34 Z M56 44 H66 V50 H56 Z M42 66 H58"/>`,
+mantis:`<path class="ga" d="M44 48 L56 48 L58 92 L42 92 Z"/><path class="ga" d="M36 22 L50 10 L64 22 L56 44 H44 Z"/><path class="gs" d="M44 48 L22 32 L12 58 M56 48 L78 32 L88 58" style="stroke-width:6"/>`,
+horse:`<path class="ga" d="M62 12 L78 24 L86 48 L72 58 L62 88 H32 L38 60 C24 52 18 36 28 20 L48 16 Z"/><path class="gb" d="M28 22 C18 34 18 52 28 62 C30 46 34 34 44 26 Z"/><circle class="gk" cx="62" cy="30" r="3.5"/>`,
+/* --- Vampire & Blood Curse --- */
+vamp:`<path class="ga" d="M16 14 Q50 0 84 14 L84 26 Q50 14 16 26 Z"/><path class="gb" d="M24 24 H44 L36 62 L30 88 L26 60 Z M56 24 H76 L74 60 L70 88 L64 62 Z"/><path class="ga" d="M50 48 C58 60 62 66 62 72 A12 12 0 0 1 38 72 C38 66 42 60 50 48 Z"/>`,
+vamphyb:`<path class="ga" d="M50 6 L84 22 L90 56 L50 94 L10 56 L16 22 Z"/><path class="gk" d="M50 18 L74 30 L78 52 L50 82 L22 52 L26 30 Z"/><path class="gb" d="M30 28 H44 L38 62 Z M56 28 H70 L62 62 Z"/><path class="ga" d="M50 42 C56 54 60 60 60 66 A10 10 0 0 1 40 66 C40 60 44 54 50 42 Z"/>`,
+vampshift:`<path class="ga" d="M48 36 C28 18 12 24 6 44 C18 46 24 54 24 66 C34 56 42 58 48 68 Z"/><path class="gb" d="M52 36 C72 18 88 24 94 44 C82 46 76 54 76 66 C66 56 58 58 52 68 Z"/><path class="ga" d="M50 56 C58 68 62 76 62 82 A12 12 0 0 1 38 82 C38 76 42 68 50 56 Z"/>`,
+bloodres:`<path class="ga" d="M50 14 C64 36 72 48 72 60 A22 22 0 0 1 28 60 C28 48 36 36 50 14 Z"/><path class="gs" d="M18 32 A38 38 0 0 0 18 76 M82 32 A38 38 0 0 1 82 76"/><circle class="gb" cx="50" cy="60" r="8"/>`,
+sangshift:`<path class="ga" d="M50 6 C68 30 80 44 80 58 A30 30 0 0 1 20 58 C20 44 32 30 50 6 Z"/><path class="gb" d="M18 76 C28 54 44 62 56 40 C66 24 78 30 84 44" style="fill:none;stroke:var(--c2);stroke-width:6;stroke-linecap:round"/><circle class="gk" cx="50" cy="58" r="9"/>`,
+demhemo:`<path class="ga" d="M50 92 L28 58 L6 16 L34 32 L50 8 L66 32 L94 16 L72 58 Z"/><path class="gb" d="M50 28 C64 48 70 58 70 68 A20 20 0 0 1 30 68 C30 58 36 48 50 28 Z"/><circle class="gk" cx="50" cy="68" r="6"/>`,
+paleborne:`<path class="ga" d="M10 74 L18 28 L34 50 L50 10 L66 50 L82 28 L90 74 Z"/><path class="gb" d="M16 78 H84 V88 H16 Z"/><path class="gk" d="M22 50 Q50 32 78 50 Q50 68 22 50 Z"/><circle class="gb" cx="50" cy="50" r="8"/><circle class="gk" cx="50" cy="50" r="3"/>`,
+revenant:`<path class="ga" d="M50 6 C72 6 88 26 86 50 C84 68 72 80 62 90 H38 C28 80 16 68 14 50 C12 26 28 6 50 6 Z"/><path class="gb" d="M50 16 L60 32 L50 48 L40 32 Z"/><circle class="gk" cx="34" cy="54" r="9"/><circle class="gk" cx="66" cy="54" r="9"/><circle class="gb" cx="34" cy="54" r="4"/><circle class="gb" cx="66" cy="54" r="4"/>`,
+/* --- Story Powers & Skills --- */
+puppet:`<path class="ga" d="M14 20 H86 V28 H14 Z"/><path class="gt" d="M26 28 V62 M50 28 V52 M74 28 V62"/><path class="gb" d="M50 44 L76 68 L50 92 L24 68 Z"/><circle class="gk" cx="50" cy="68" r="9"/><circle class="gb" cx="50" cy="68" r="4"/>`,
+atom:`<ellipse class="gs" cx="50" cy="50" rx="42" ry="16" transform="rotate(0 50 50)"/><ellipse class="gs" cx="50" cy="50" rx="42" ry="16" transform="rotate(60 50 50)"/><ellipse class="gs" cx="50" cy="50" rx="42" ry="16" transform="rotate(-60 50 50)"/><circle class="gb" cx="50" cy="50" r="10"/><circle class="ga" cx="84" cy="36" r="5"/>`,
+cursebind:`<circle class="gs" cx="50" cy="50" r="36" style="stroke-dasharray:8 5"/><rect class="ga" x="28" y="28" width="44" height="44" transform="rotate(45 50 50)"/><path class="gk" d="M36 36 L64 64 M64 36 L36 64" style="stroke:#0A0C12;stroke-width:6"/>`,
+purify:`<circle class="gt" cx="50" cy="50" r="38" style="stroke-width:4"/><path class="ga" d="M50 6 L60 40 L94 50 L60 60 L50 94 L40 60 L6 50 L40 40 Z"/><circle class="gb" cx="50" cy="50" r="12"/><circle class="gw" cx="50" cy="50" r="5"/>`,
+prism:`<path class="ga" d="M50 6 L92 84 H8 Z"/><path class="gb" d="M50 6 L72 84 H28 Z"/><path class="gs" d="M8 44 L44 52 M56 46 L94 34 M56 54 L94 54 M56 62 L94 74"/>`,
+hypereye:`<path class="ga" d="M4 50 Q50 4 96 50 Q50 96 4 50 Z"/><path class="gk" d="M50 18 L66 50 L50 82 L34 50 Z"/><path class="gb" d="M50 26 L56 50 L50 74 L44 50 Z"/><path class="gt" d="M50 2 V14 M50 86 V98 M2 50 H14 M86 50 H98"/>`,
+dna:`<path class="gs" d="M26 10 C74 28 26 52 74 70 C54 80 38 86 26 92"/><path class="gs" d="M74 10 C26 28 74 52 26 70 C46 80 62 86 74 92"/><path class="gt" d="M36 22 H64 M34 40 H66 M34 60 H66 M36 78 H64"/><circle class="gb" cx="50" cy="50" r="6"/>`,
+sdagger:`<path class="ga" d="M50 4 L64 46 L50 38 L36 46 Z"/><path class="gb" d="M18 20 L34 58 L22 54 L14 64 Z M82 20 L66 58 L78 54 L86 64 Z"/><path class="ga" d="M44 46 H56 V92 L50 82 L44 92 Z"/>`,
+/* --- Roles --- */
+rcaptain:`<path class="ga" d="M14 34 L50 10 L86 34 L86 48 L50 24 L14 48 Z"/><path class="gb" d="M14 54 L50 30 L86 54 L86 68 L50 44 L14 68 Z"/><path class="ga" d="M50 60 L58 76 L76 78 L62 88 L66 100 L50 92 L34 100 L38 88 L24 78 L42 76 Z"/>`,
+rdirector:`<path class="ga" d="M50 6 L88 26 V74 L50 94 L12 74 V26 Z"/><path class="gk" d="M50 22 L72 34 V66 L50 78 L28 66 V34 Z"/><path class="gb" d="M50 30 L64 50 L50 70 L36 50 Z"/>`,
+rfounder:`<rect class="ga" x="18" y="82" width="64" height="10" rx="3"/><path class="gb" d="M28 82 L34 32 H66 L72 82 Z"/><path class="ga" d="M24 32 H76 L50 8 Z"/><circle class="gk" cx="50" cy="54" r="8"/><circle class="gb" cx="50" cy="54" r="4"/>`,
+rlead:`<path class="ga" d="M50 4 L62 36 L96 38 L68 58 L78 92 L50 72 L22 92 L32 58 L4 38 L38 36 Z"/><circle class="gb" cx="50" cy="50" r="14"/><circle class="gk" cx="50" cy="50" r="6"/>`,
+rantag:`<path class="ga" d="M18 14 L82 14 L70 50 L82 86 L18 86 L30 50 Z"/><path class="gb" d="M50 18 L66 50 L50 82 L34 50 Z"/><circle class="gk" cx="50" cy="50" r="8"/>`,
+rantiv:`<path class="ga" d="M50 8 L86 24 V54 C86 76 68 88 50 96 Z"/><path class="gb" d="M50 8 L14 24 V54 C14 76 32 88 50 96 Z"/><path class="gk" d="M50 24 L64 50 L50 76 L36 50 Z"/>`,
+/* --- Arcane, Tech & Combat --- */
+card:`<rect class="ga" x="20" y="10" width="60" height="80" rx="8"/><rect class="gk" x="28" y="18" width="44" height="64" rx="4"/><path class="gb" d="M50 30 L64 50 L50 70 L36 50 Z"/><circle class="gw" cx="35" cy="26" r="3"/><circle class="gw" cx="65" cy="74" r="3"/>`,
+glitch:`<rect class="ga" x="14" y="18" width="54" height="18" rx="2"/><rect class="gb" x="32" y="42" width="54" height="18" rx="2"/><rect class="ga" x="18" y="66" width="50" height="16" rx="2"/><path class="gk" d="M40 10 L50 92"/>`,
+flask:`<path class="ga" d="M36 10 H64 V18 H58 V38 L82 78 C86 86 80 94 70 94 H30 C20 94 14 86 18 78 L42 38 V18 H36 Z"/><path class="gb" d="M26 78 L38 56 H62 L74 78 C76 82 74 86 68 86 H32 C26 86 24 82 26 78 Z"/><circle class="gk" cx="44" cy="72" r="5"/><circle class="gw" cx="58" cy="76" r="3.5"/>`,
+/* --- Extra Future Emblems --- */
+gravity:`<circle class="ga" cx="50" cy="50" r="14"/><circle class="gs" cx="50" cy="50" r="28" style="stroke-dasharray:10 6"/><circle class="gt" cx="50" cy="50" r="42"/><path class="gb" d="M12 50 L28 44 V56 Z M88 50 L72 44 V56 Z M50 12 L44 28 H56 Z M50 88 L44 72 H56 Z"/>`,
+starforge:`<path class="ga" d="M50 4 L58 38 L92 50 L58 62 L50 96 L42 62 L8 50 L42 38 Z"/><path class="gb" d="M20 20 L34 26 L28 40 L22 26 Z M80 80 L66 74 L72 60 L78 74 Z"/><circle class="gw" cx="50" cy="50" r="10"/>`,
+/* --- Traits, Skills, Archive & Canon Context Emblems --- */
+athletic:`<path class="ga" d="M18 72 L42 54 L36 38 L58 24 L68 38 L52 50 L60 66 L86 58 L82 70 L50 82 L44 64 L26 82 Z"/><circle class="gb" cx="68" cy="18" r="9"/><path class="gt" d="M12 42 H32 M8 56 H26"/>`,
+brave:`<path class="ga" d="M50 6 L88 18 V50 C88 74 70 88 50 96 C30 88 12 74 12 50 V18 Z"/><path class="gb" d="M50 22 L62 46 L86 48 L66 64 L72 86 L50 72 L28 86 L34 64 L14 48 L38 46 Z" transform="translate(50 50) scale(.62) translate(-50 -50)"/><circle class="gk" cx="50" cy="50" r="5"/>`,
+scientist:`<path class="ga" d="M38 10 H62 V18 H56 V36 L80 78 C84 86 78 92 68 92 H32 C22 92 16 86 20 78 L44 36 V18 H38 Z"/><ellipse class="gs" cx="50" cy="68" rx="22" ry="8" transform="rotate(-24 50 68)"/><ellipse class="gs" cx="50" cy="68" rx="22" ry="8" transform="rotate(24 50 68)"/><circle class="gb" cx="50" cy="68" r="6"/>`,
+brutal:`<path class="ga" d="M50 6 L62 28 L86 18 L76 42 L96 54 L72 64 L78 90 L50 76 L22 90 L28 64 L4 54 L24 42 L14 18 L38 28 Z"/><path class="gk" d="M30 48 H70 V68 Q70 78 50 78 Q30 78 30 68 Z"/><path class="gb" d="M34 40 V54 M44 38 V54 M56 38 V54 M66 40 V54" style="stroke:var(--c2);stroke-width:5;stroke-linecap:round"/>`,
+strategist:`<path class="ga" d="M26 88 H74 V80 H26 Z M32 76 L38 56 L26 42 L34 22 L48 14 L60 22 L54 34 L68 42 L62 76 Z"/><circle class="gk" cx="44" cy="28" r="4"/><path class="gb" d="M34 52 H62"/>`,
+charisma:`<path class="ga" d="M50 10 L60 34 L86 34 L66 50 L74 76 L50 60 L26 76 L34 50 L14 34 L40 34 Z"/><path class="gs" d="M18 82 Q50 96 82 82"/><circle class="gb" cx="50" cy="46" r="8"/>`,
+cunning:`<path class="ga" d="M16 32 Q50 10 84 32 L78 62 L50 92 L22 62 Z"/><path class="gk" d="M28 48 Q40 38 48 52 Q36 56 28 48 Z M72 48 Q60 38 52 52 Q64 56 72 48 Z"/><path class="gb" d="M50 60 L60 72 L50 84 L40 72 Z"/>`,
+medic:`<rect class="ga" x="34" y="10" width="32" height="80" rx="6"/><rect class="ga" x="10" y="34" width="80" height="32" rx="6"/><circle class="gk" cx="50" cy="50" r="14"/><path class="gb" d="M50 40 V60 M40 50 H60" style="stroke:var(--c2);stroke-width:6;stroke-linecap:round"/>`,
+hacker:`<rect class="gs" x="12" y="16" width="76" height="68" rx="10" style="stroke-width:5"/><path class="gt" d="M28 38 L42 50 L28 62 M50 62 H70" style="stroke-width:5"/><circle class="gb" cx="72" cy="34" r="5"/>`,
+marksman:`<circle class="gs" cx="50" cy="50" r="32"/><circle class="gs" cx="50" cy="50" r="16" style="stroke-width:3"/><path class="gt" d="M50 4 V28 M50 72 V96 M4 50 H28 M72 50 H96"/><circle class="gb" cx="50" cy="50" r="6"/>`,
+martial:`<path class="ga" d="M50 10 A40 40 0 1 0 50 90 A40 40 0 1 0 50 10 Z"/><path class="gk" d="M50 10 A20 20 0 0 1 50 50 A20 20 0 0 0 50 90 A40 40 0 0 0 50 10 Z"/><circle class="gb" cx="50" cy="30" r="7"/><circle class="ga" cx="50" cy="70" r="7"/>`,
+survivor:`<path class="ga" d="M50 16 C36 2 14 14 16 38 C18 62 50 86 50 86 C50 86 82 62 84 38 C86 14 64 2 50 16 Z"/><path class="gk" d="M20 50 H36 L44 32 L54 66 L62 46 H80" style="fill:none;stroke:#0A0C12;stroke-width:6;stroke-linejoin:round"/><path class="gb" d="M20 50 H36 L44 32 L54 66 L62 46 H80" style="fill:none;stroke:var(--c2);stroke-width:3;stroke-linejoin:round"/>`,
+calm:`<path class="ga" d="M50 22 C60 36 64 52 50 68 C36 52 40 36 50 22 Z"/><path class="ga" d="M50 68 C26 68 16 54 14 38 C28 40 40 50 50 68 Z M50 68 C74 68 84 54 86 38 C72 40 60 50 50 68 Z"/><path class="gs" d="M18 80 Q50 90 82 80"/>`,
+engineer:`<path class="ga" d="M22 76 L62 36 A18 18 0 0 1 82 14 L70 26 L78 34 L90 22 A18 18 0 0 1 68 42 L28 82 A8 8 0 0 1 16 70 Z"/><path class="gb" d="M14 26 L28 12 L42 26 L28 40 Z"/><path class="gt" d="M56 64 L82 90"/>`,
+rleader:`<path class="ga" d="M18 12 H28 V90 H18 Z"/><path class="ga" d="M28 16 H84 L70 36 L84 56 H28 Z"/><path class="gb" d="M48 24 L52 33 L62 34 L54 40 L56 50 L48 44 L40 50 L42 40 L34 34 L44 33 Z"/>`,
+rassassin:`<path class="ga" d="M50 8 C28 8 14 32 14 62 L32 82 L50 68 L68 82 L86 62 C86 32 72 8 50 8 Z"/><path class="gk" d="M50 22 L70 50 L50 62 L30 50 Z"/><path class="gb" d="M36 46 L46 50 L38 54 Z M64 46 L54 50 L62 54 Z"/>`,
+rspy:`<path class="ga" d="M50 10 C32 10 20 24 20 40 C20 52 28 60 36 64 L28 90 H72 L64 64 C72 60 80 52 80 40 C80 24 68 10 50 10 Z"/><circle class="gk" cx="50" cy="38" r="10"/><path class="gk" d="M44 46 L40 72 H60 L56 46 Z"/><circle class="gb" cx="50" cy="38" r="4"/>`,
+rcombat:`<path class="ga" d="M50 6 L84 18 V50 C84 74 68 88 50 96 C32 88 16 74 16 50 V18 Z"/><path class="gk" d="M24 24 L76 76 M76 24 L24 76" style="stroke:#0A0C12;stroke-width:10;stroke-linecap:round"/><path class="gb" d="M24 24 L76 76 M76 24 L24 76" style="stroke:var(--c2);stroke-width:5;stroke-linecap:round"/>`,
+rtactician:`<circle class="gs" cx="50" cy="50" r="36"/><path class="ga" d="M50 14 L62 50 L50 86 L38 50 Z"/><path class="gb" d="M14 50 L50 38 L86 50 L50 62 Z"/><circle class="gk" cx="50" cy="50" r="6"/>`,
+rsupport:`<circle class="ga" cx="50" cy="50" r="24"/><path class="gs" d="M10 42 C20 20 34 12 50 12 C66 12 80 20 90 42 M18 68 C28 84 40 90 50 90 C60 90 72 84 82 68"/><path class="gb" d="M50 36 V64 M36 50 H64" style="stroke:var(--c2);stroke-width:6;stroke-linecap:round"/>`,
+omniergon:`<path class="ga" d="M50 4 L90 27 V73 L50 96 L10 73 V27 Z"/><path class="gk" d="M50 16 L80 33 V67 L50 84 L20 67 V33 Z"/><path class="gb" d="M50 22 L58 42 L78 50 L58 58 L50 78 L42 58 L22 50 L42 42 Z"/><circle class="gw" cx="50" cy="50" r="6"/>`,
+eabsorb:`<circle class="ga" cx="50" cy="50" r="16"/><path class="gs" d="M12 12 L34 34 M88 12 L66 34 M12 88 L34 66 M88 88 L66 66"/><path class="gb" d="M36 36 L34 22 L22 34 Z M64 36 L66 22 L78 34 Z M36 64 L34 78 L22 66 Z M64 64 L66 78 L78 66 Z"/>`,
+estore:`<path class="ga" d="M50 8 L84 26 V74 L50 92 L16 74 V26 Z"/><path class="gk" d="M50 20 L74 33 V67 L50 80 L26 67 V33 Z"/><rect class="gb" x="34" y="42" width="32" height="16" rx="4"/>`,
+econvert:`<path class="gs" d="M22 46 A28 28 0 0 1 76 34 M78 54 A28 28 0 0 1 24 66"/><path class="ga" d="M78 18 L82 40 L60 36 Z M22 82 L18 60 L40 64 Z"/><circle class="gb" cx="50" cy="50" r="10"/>`,
+erelease:`<circle class="ga" cx="50" cy="50" r="16"/><path class="gb" d="M50 4 L56 26 L44 26 Z M50 96 L44 74 L56 74 Z M4 50 L26 44 L26 56 Z M96 50 L74 56 L74 44 Z M16 16 L34 26 L26 34 Z M84 16 L74 34 L66 26 Z M16 84 L26 66 L34 74 Z M84 84 L66 74 L74 66 Z"/>`,
+etransfer:`<circle class="ga" cx="24" cy="50" r="16"/><circle class="ga" cx="76" cy="50" r="16"/><path class="gs" d="M40 44 H60 M40 56 H60"/><path class="gb" d="M54 36 L66 44 L54 52 Z M46 48 L34 56 L46 64 Z"/>`,
+erecycle:`<path class="gs" d="M50 14 A36 36 0 0 1 84 62 M82 70 A36 36 0 0 1 20 68 M18 58 A36 36 0 0 1 42 16"/><path class="gb" d="M50 28 L66 56 H34 Z"/><circle class="gk" cx="50" cy="48" r="6"/>`,
+softcore:`<path class="ga" d="M22 30 L50 14 L78 30 V66 L50 88 L22 66 Z"/><path class="gk" d="M32 36 L50 26 L68 36 V60 L50 74 L32 60 Z"/><path class="gb" d="M38 44 H62 V54 H38 Z"/>`,
+nullcore:`<circle class="gs" cx="50" cy="50" r="34" style="stroke-width:6"/><circle class="gk" cx="50" cy="50" r="22"/><path class="gb" d="M18 82 L82 18" style="stroke:var(--c2);stroke-width:8;stroke-linecap:round"/>`,
+scarletorb:`<circle class="ga" cx="50" cy="50" r="32"/><ellipse class="gs" cx="50" cy="50" rx="44" ry="14" transform="rotate(-22 50 50)"/><circle class="gb" cx="42" cy="40" r="10"/><circle class="gk" cx="54" cy="56" r="8"/>`,
+mindenhance:`<circle class="gs" cx="50" cy="56" r="24"/><path class="gb" d="M50 8 L58 26 L42 26 Z M20 24 L34 36 L26 42 Z M80 24 L74 42 L66 36 Z"/><path class="ga" d="M36 56 C36 42 64 42 64 56 C64 68 50 76 50 76 C50 76 36 68 36 56 Z"/>`,
+conduit:`<path class="ga" d="M22 14 H36 V86 H22 Z M64 14 H78 V86 H64 Z"/><path class="gs" d="M36 32 L50 24 L50 48 L64 40 M36 64 L50 56 L50 76 L64 68"/><circle class="gb" cx="50" cy="50" r="6"/>`,
+redtempest:`<path class="gs" d="M50 10 C82 10 92 38 74 58 C58 76 30 74 22 54 C14 34 34 22 50 32 C62 40 58 58 44 56"/><path class="gb" d="M58 26 L44 52 H56 L46 78 L66 48 H54 Z"/>`,
+smokeshade:`<path class="ga" d="M34 90 C16 74 18 46 38 30 C44 16 62 12 68 24 C74 36 64 48 68 60 C76 70 72 86 58 92 Z"/><circle class="gk" cx="44" cy="48" r="5"/><circle class="gk" cx="58" cy="48" r="5"/><path class="gb" d="M26 78 Q50 64 74 78"/>`,
+wardenmote:`<circle class="ga" cx="50" cy="24" r="14"/><circle class="gb" cx="24" cy="64" r="14"/><circle class="ga" cx="76" cy="64" r="14"/><circle class="gw" cx="50" cy="24" r="5"/><circle class="gw" cx="24" cy="64" r="5"/><circle class="gw" cx="76" cy="64" r="5"/>`,
+beastbond:`<path class="ga" d="M50 54 C36 54 26 66 30 78 C34 88 44 86 50 82 C56 86 66 88 70 78 C74 66 64 54 50 54 Z"/><circle class="gs" cx="50" cy="30" r="18"/><circle class="gb" cx="50" cy="30" r="6"/>`,
+beastcrown:`<path class="ga" d="M12 72 L16 24 L36 46 L50 12 L64 46 L84 24 L88 72 Z"/><path class="gb" d="M26 72 L34 90 L42 72 Z M58 72 L66 90 L74 72 Z"/><circle class="gk" cx="50" cy="54" r="7"/>`,
+spiritkin:`<path class="ga" d="M50 88 C50 88 18 68 18 44 C18 28 34 22 44 34 L50 42 L56 34 C66 22 82 28 82 44 C82 68 50 88 50 88 Z"/><path class="gs" d="M30 28 L20 10 M70 28 L80 10"/><circle class="gb" cx="50" cy="52" r="8"/>`,
+corrmist:`<path class="ga" d="M18 60 A16 16 0 0 1 24 30 A24 24 0 0 1 68 24 A18 18 0 0 1 84 54 A12 12 0 0 1 78 66 Z"/><circle class="gb" cx="34" cy="46" r="6"/><circle class="gb" cx="62" cy="44" r="8"/><circle class="gk" cx="48" cy="34" r="4"/><path class="gt" d="M24 80 H76 M36 90 H64"/>`,
+blight:`<circle class="ga" cx="50" cy="50" r="24"/><path class="gb" d="M50 10 L56 26 H44 Z M50 90 L44 74 H56 Z M10 50 L26 44 V56 Z M90 50 L74 56 V44 Z M22 22 L36 30 L30 36 Z M78 78 L64 70 L70 64 Z"/><circle class="gk" cx="42" cy="46" r="5"/><circle class="gk" cx="58" cy="46" r="5"/>`,
+toxblood:`<path class="ga" d="M50 6 C70 34 82 48 82 64 A32 32 0 0 1 18 64 C18 48 30 34 50 6 Z"/><path class="gk" d="M36 52 H48 L42 78 Z M52 52 H64 L58 78 Z"/><circle class="gb" cx="50" cy="40" r="6"/>`,
+swordmaster:`<path class="ga" d="M50 4 L60 44 L50 56 L40 44 Z"/><path class="gb" d="M12 42 C24 30 34 38 42 52 L16 56 Z M88 42 C76 30 66 38 58 52 L84 56 Z"/><rect class="ga" x="45" y="54" width="10" height="36" rx="3"/><circle class="gb" cx="50" cy="92" r="5"/>`
 });
-const FLIPOK=new Set(["blade","bow","ribbon","coil","feather","leaf","chevrons","claw","bolt","fist","gust","wave","spear","hand"]);
+const FLIPOK=new Set(["blade","bow","ribbon","coil","feather","leaf","chevrons","claw","bolt","fist","gust","wave","spear","hand","hound","raven","shark","whale","horse","scorpion","athletic"]);
 const RULES=[
+/* Specific Beasts · Dragons & Mythic (before generic rules) */
+[/draconic flame|dragon fire|dragon flame|wyrm fire/,"dracflame"],
+[/\bdragon\b|\bdraconic\b|\bwyrm\b|\bwyvern\b/,"dragon"],
+[/\bphoenix\b/,"phoenix"],
+[/\bgriffin\b|\bgryphon\b|\bchimera\b/,"griffin"],
+[/\bhydra\b/,"hydra"],
+[/\bleviathan\b|sea serpent/,"leviathan"],
+/* Specific Beasts · Snakes & Venoms */
+[/corrosive mist|controlled acidity/,"corrmist"],
+[/creeping blight|venenum|venom hollow/,"blight"],
+[/toxin blood|venom blood/,"toxblood"],
+[/neurotox|paralys|paralyz/,"neurotox"],
+[/cytotox|necrosis|necrotic venom/,"cytotox"],
+[/hemotox|blood venom|blood toxin/,"hemotox"],
+[/viper sense|heat sight|thermal sight/,"vipersense"],
+[/acidic poison|acid bane|\bacid\b/,"acid"],
+[/plague haze|plague mist|dead fog|toxic vapor|miasma/,"plague"],
+[/venom coil|venom tendril/,"vcoil"],
+[/\bcobra\b/,"cobra"],
+[/\bviper\b/,"viper"],
+[/\bsnake\b|\bserpent\b/,"serpent"],
+[/\bspider\b|\barachnid\b/,"spider"],
+[/\bscorpion\b/,"scorpion"],
+/* Specific Beasts · Predators & Kinship */
+[/beast communion/,"beastbond"],
+[/conquest form/,"beastcrown"],
+[/spirit kinship/,"spiritkin"],
+[/bestiakinesis/,"bestia"],
+[/\bwolf\b|\blupin\b|\bwerewolf\b/,"wolf"],
+[/\btiger\b/,"tiger"],
+[/\blion\b/,"lion"],
+[/\bhyena\b/,"hyena"],
+[/\bpanther\b|\bleopard\b|\bjaguar\b|\bcougar\b/,"panther"],
+[/\bbear\b|\bursine\b/,"bear"],
+[/\bfox\b|\bkitsune\b/,"fox"],
+[/mimic form/,"mirror"],
+/* Specific Beasts · Canines & Extra Animals */
+[/\bhound\b|tracker dog|bloodhound/,"hound"],
+[/\bmastiff\b|guard dog/,"mastiff"],
+[/\bjackal\b|wild dog/,"jackal"],
+[/\bdog\b|\bcanine\b/,"dog"],
+[/\beagle\b|\bfalcon\b|\bhawk\b/,"eagle"],
+[/\bowl\b/,"owl"],
+[/\braven\b|\bcrow\b/,"raven"],
+[/\bbat\b/,"bat"],
+[/\bshark\b/,"shark"],
+[/\bwhale\b/,"whale"],
+[/\bstag\b|\bdeer\b/,"stag"],
+[/\bboar\b/,"boar"],
+[/\bape\b|\bgorilla\b/,"ape"],
+[/\bmantis\b/,"mantis"],
+[/\bhorse\b|\bsteed\b/,"horse"],
+/* Vampire & Blood Curse */
+[/vampire hybrid/,"vamphyb"],
+[/vampiric shapeshift/,"vampshift"],
+[/\bvampir|\bvampire\b/,"vamp"],
+[/blood resonance/,"bloodres"],
+[/sanguine shift/,"sangshift"],
+[/demonic hemokinesis|demonic blood/,"demhemo"],
+[/paleborne/,"paleborne"],
+[/azure revenant/,"revenant"],
+[/scarlet orb/,"scarletorb"],
+/* Story Powers & Skills + Canon Generic Fixes */
+[/corruption separation/,"purify"],
+[/kara curse.?bind|curse.?bind/,"cursebind"],
+[/atomokinesis/,"atom"],
+[/oneirokinesis/,"spiral"],
+[/\bmanipulation\b|mind game/,"puppet"],
+[/prismorph/,"prism"],
+[/hyperkinesis|predator sense/,"hypereye"],
+[/ethereal splic/,"dna"],
+[/spatial dagger|psychokinetic spatial/,"sdagger"],
+[/card magic|\bjester\b/,"card"],
+[/error.?core|\bglitch\b/,"glitch"],
+[/alchemy|\bserum\b/,"flask"],
+[/\bgravity\b|singularity/,"gravity"],
+[/star.?forge/,"starforge"],
+[/omni.?ergon|omni.?argon/,"omniergon"],
+[/energy recycling/,"erecycle"],
+[/energy transfer/,"etransfer"],
+[/static absorption|\babsorb\b/,"eabsorb"],
+[/^\s*store\s*$/,"estore"],
+[/^\s*convert\s*$/,"econvert"],
+[/^\s*release\s*$/,"erelease"],
+[/softcore armament/,"softcore"],
+[/null core/,"nullcore"],
+[/cube guardian|architect cube/,"pillar"],
+[/mental enhancement/,"mindenhance"],
+[/living conduit|\bconduit\b/,"conduit"],
+[/red tempest/,"redtempest"],
+[/vorrathi/,"bolt"],
+[/smoke shade/,"smokeshade"],
+[/warden motes/,"wardenmote"],
+[/sword master|blade master/,"swordmaster"],
+[/shish[oō]jutsu|ofuda/,"talisman"],
+[/\bdestructive\b/,"burst"],
+/* Roles */
+[/main antagonist|\bantagonist\b/,"rantag"],
+[/anti[- ]?villain|anti[- ]?hero/,"rantiv"],
+[/main lead/,"rlead"],
+[/\bcaptain\b/,"rcaptain"],
+[/\bdirector\b/,"rdirector"],
+[/\bfounder\b/,"rfounder"],
+[/\bleader\b|\bcommander\b/,"rleader"],
+[/\bassassin\b/,"rassassin"],
+[/\bspy\b|espionage|undercover/,"rspy"],
+[/combat specialist/,"rcombat"],
+[/\btactician\b|\bstrategist\b|\bmastermind\b/,"rtactician"],
+[/\bsupport\b|\bmedic\b|\bdoctor\b|\bsurgeon\b|first aid|\bnurse\b/,"rsupport"],
+/* Common Archive Abilities, Skills & Traits (fixes Aqua Form, Athletic, Brave, Brilliant Scientist, Brutal, etc.) */
+[/\baqua\b|\baquatic\b|\bhydro\b/,"wave"],
+[/\bathlet|\bagil|\bacrobat|\bparkour|\bsprint|\breflex|\bflexib/,"athletic"],
+[/\bbrave|\bcourage|\bfearless|\bvaliant|\bheroic|\bbold\b/,"brave"],
+[/brilliant|scientist|genius|scholar|research|chemist|biologist|physicist|inventor|intellect/,"scientist"],
+[/\bbrutal|\bruthless|\bsavage|\bmerciless|\bferocious|\bfierce|\bbrawler|\bberserk/,"brutal"],
+[/charism|persuasi|diplomat|negotiator|eloquent/,"charisma"],
+[/cunning|deceiv|schem|trickster|manipulat|sly\b|bluff/,"cunning"],
+[/\bmedic\b|\bdoctor\b|\bsurgeon\b|\bnurse\b|first aid/,"medic"],
+[/\bhack|cyber|coding|program|computer|digital/,"hacker"],
+[/marksman|sniper|shooter|sharpshooter|gunman|rifle|pistol|firearm/,"marksman"],
+[/martial|hand.to.hand|boxing|wrestl|grappling|karate|kung fu|brawl/,"martial"],
+[/survivor|endur|stamina|resilien|durabil|willpower|pain toler|grit\b/,"survivor"],
+[/\bcalm\b|\bstoic\b|composed|disciplin|patient|focused|zen\b/,"calm"],
+[/engineer|mechanic|builder|blacksmith|smith\b|technician|inventor/,"engineer"],
+[/detective|investigat|forensic|tracker|scout|observant|vigilant/,"eye"],
+[/\bloyal\b|devoted|faithful|protector/,"shield"],
+[/\bstrong\b|\bmight\b|super strength|brute force|heavy/,"fist"],
+[/\bstealth\b|infiltrat|sneak|ninja/,"mask"],
+/* Original Codex Rules */
 [/sovereign|zenith|ascension|colossus|kingdom|realm|cathedral|hall of masks|cataclysm|final inferno|ruin quake|endless fount|eternal venom|overgrowth|prime state|\bstate\b/,"crown"],
 [/bolt|thunder|lightning|volt|keraunos|astrapo|static|ion step|conduit|tempest drive|charge/,"bolt"],
 [/portal|rift|gate|void|dimension|anchor|teleport|blink|world scar|spatial|threading|hydroport/,"portal"],
@@ -692,7 +941,7 @@ const RULES=[
 [/\bhand\b|touch|grip|grab|palm/,"hand"],
 [/\btie\b|ribbon|scarf/,"ribbon"],
 [/gear|suit|nano|exo|repulsor|\bhud\b|overclock|systems|serum|ichor|a-iv|drone|architect|fallback|protocol|chip|recycling|nodes|command override/,"cog"],
-[/beast|alpha|conquest|communion|kinship|\bkin\b|companion|wildshape|dragon|hyperkinesis/,"paw"],
+[/partial beast|beast transformation/,"claw"],[/beast|alpha|conquest|communion|kinship|\bkin\b|companion|wildshape|dragon|hyperkinesis/,"paw"],
 [/fist|knuckle|maul|strike|smash|impact|reversal|vanguard break/,"fist"],
 [/balance|host/,"mirror"],
 [/gem|crystal|prism/,"gem"],
@@ -709,8 +958,10 @@ const DEF={aether:["portal","orb","star4"],judgement:["scales","eye","sunburst"]
 let UID=0;const EC={};
 const hashS=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const prng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-const OVR={"Duskmoor Flame":"spirit","Blue Silence":"spirit","Duskmoor Edge":"spirit","Last Chain of Duskmoor":"spirit","Corruption Separation":"spirit","Rowan’s Flame":"lava","Red Flame Magic":"lava","Crimson Wrath":"lava","Flame Fist":"lava","Ignis Knuckle":"lava","Cinder Rush":"fire","Ember Shot":"fire","Scorch Grab":"fire","Pyrokinesis":"fire","Molten Flame":"lava","Ravage Arc":"lava","Infernal Howl":"lava","Pyrochain Lash":"lava","Scorch Bind":"lava","Cinder Snare":"lava","Agharri Kit":"fire","Pyre Zenith":"fire","Ember Suture":"fire","Basalt Flow":"lava","Inextinguishable Flame":"fire","Ignis Spells":"fire","Earthfire Convergence":"lava"};
+const OVR={"Aldercrest Core Magic":"rune","Duskmoor Flame":"spirit","Blue Silence":"spirit","Duskmoor Edge":"spirit","Last Chain of Duskmoor":"spirit","Corruption Separation":"purify","Rowan’s Flame":"lava","Red Flame Magic":"lava","Crimson Wrath":"lava","Flame Fist":"lava","Ignis Knuckle":"lava","Cinder Rush":"fire","Ember Shot":"fire","Scorch Grab":"fire","Pyrokinesis":"fire","Molten Flame":"lava","Ravage Arc":"lava","Infernal Howl":"lava","Pyrochain Lash":"lava","Scorch Bind":"lava","Cinder Snare":"lava","Agharri Kit":"fire","Pyre Zenith":"fire","Ember Suture":"fire","Basalt Flow":"lava","Inextinguishable Flame":"fire","Ignis Spells":"fire","Earthfire Convergence":"lava"};
 function pickMotif(name,desc,bid,rng){
+  const eov=window.__codexEmblemOv&&window.__codexEmblemOv[String(name||"").replace(/\*$/,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()];
+  if(eov&&MOT[eov])return eov;
   const ov=OVR[name.replace(/\*$/,"")];if(ov)return ov;
   const n=name.toLowerCase();
   for(const [re,m] of RULES) if(re.test(n)) return m;
@@ -901,7 +1152,7 @@ G("Bestiakinesis","Communicate with animals, control their instincts and transfo
 G("Hyperkinesis","Always-on heightened senses and awareness.",["Aariz Maddox"],"Predator Sense|Detects movement, heartbeats and intent."),
 G("Dragon Physiology","A pure dragon body: monstrous strength, scale durability and fast regeneration.",["Arthur","Freya","Gabriel"],"Dragon Blood Energy|Reinforces strikes and creates shockwave impacts.;;Dragonskin Armor|Adaptive armor that reacts to attacks.;;Predatory Phase|Minimal-energy, brutal hand-to-hand combat.;;Wrath Surge|Dragon force mixed with volatile red lightning.;;Draconic Cataclysm Form|True dragon ascension with extinction-level force.",{x:["lightning"]}),
 G("Prismorph","Real-time adaptive shapeshifting from demon and dragon blood. Speed over force.",["Pristine"],"Razor Waltz|Near-invisible cuts at joints, arteries and spell anchors.;;Bloodstep Mirage|False after-images that confuse targeting and magic locks.;;Drakeshred|Dragon-muscle claw strikes that tear through enchanted armor.;;Infernal Veil|Hides her presence from divine and arcane detection.;;Cataclysm Pirouette|Twin Ascension: an airborne execution spiral.;;Sovereign’s Howl|Twin Ascension: a dragon-demonic roar that shatters morale."),
-G("Vampiric Shapeshifting","Partial transformations of hands, eyes and fangs. Eye color shows his state.",["Norman"]),
+G("Vampiric Shapeshifting","Partial transformations of hands, eyes and fangs. Eye color shows his state.",["Norman"],"",{sub:"Blood Curse",gc:["#E0263A","#FF9AA6"]}),
 G("Partial Beast Manifestation","An early awakening side effect, before the suit stabilized his power.",["Weston Hale"]),
 G("Spirit Kinship","Bond with a divine beast that grows into a sovereign kin.",[],"Sovereign Kin|The bonded beast grows into a spirit that can fight.;;Wild Summons|Call allied beasts and nature spirits.",{p:1,sg:"Orion, who was recruited from a circus."})]},
 {id:"venom",nm:"Venom",tier:"Primary",c1:"#A8E040",c2:"#E5FFA0",bl:"Poison, acid and venom. A branch of Life.",x:["life"],g:[
@@ -916,7 +1167,7 @@ G("Abyssal Blood Dominion","Living, hungry blood that corrupts everything it tou
 G("Blood Magic","Blood fuels spells and boosts output, and can bind and extend life. Only partly revealed; the user refuses to use it.",["Nur"]),
 G("Blood Resonance Assimilation","Her vampirism keeps echoes of the gifts of people she bonds with, and preserves memory instead of eroding it.",["Arzuna"],"Azure Impact|A condensed blue-black burst that sends enemies flying.;;Bloodbound Resolve|An overclock when protecting someone she is anchored to.;;Lament Bite|A controlled bite that ends instead of infecting.;;Azure Revenant State|Her prime: cold blue eyes, control instead of hunger."),
 G("Blood Regeneration","Regeneration through blood and revival through science.",["Zaan al-Murad"]),
-G("Vampirism","The Paleborne curse: strength, speed, regeneration and predator senses.",["Norman"],"Crimson Marionette|Bitten victims obey instinctively with no free will.;;Eternal Hunger|Emergency feral-calm regeneration, with severe mental cost."),
+G("Vampirism","The Paleborne curse: strength, speed, regeneration and predator senses.",["Norman"],"Crimson Marionette|Bitten victims obey instinctively with no free will.;;Eternal Hunger|Emergency feral-calm regeneration, with severe mental cost.",{sub:"Blood Curse",gc:["#E0263A","#FF9AA6"]}),
 G("Sanguinis Spells","A 13-spell blood school adapted from the charts.",[],"Scarlet Orb|A blood orb that pierces, explodes or drains.;;Blood Vow|A binding pact sealed in blood.;;Red Shackles|Living blood chains that drain.;;Blood Ward|Preserves blood and delays death.;;Clot Seal|Seals or reopens wounds.;;Bloodmoon Scythe|A blood sickle that cuts and drains.;;Clot Wall|A barrier of coagulated blood that reflects damage.;;Vein Drain|Steals vitality, strength and memories.;;Blood Gift|Transfers blood or life force.;;Blood Servants|Blood shaped into temporary constructs. Renamed so it never clashes with Elizah’s Blood Constructs.;;Vein Command|Controls another person’s blood and actions.;;Vein Surge|Boosts strength and endurance through the veins.;;Crimson Cathedral|Domain: a realm of living blood. Old Order or Khalid only.",{p:1,sg:"Elizah, Khalid, Nur and Zaan. Crimson Cathedral for the Old Order."})]},
 {id:"arcane",nm:"Arcane",tier:"Primary",c1:"#4FA8FF",c2:"#C5DEFF",bl:"Learned magic, pacts and black magic. Black magic is not the same as darkness.",x:["fire","time","space","air","shadow"],g:[
 G("Aldercrest Core Magic","The learned foundation: four magics that come instinctively.",["Damian Brown","Eldrich Aldercrest"],"Elemental Magic|Controlled and efficient, never flashy.;;Manipulation Magic|Force redirection and object control.;;Illusion Magic|Tactical misdirection, not deception for vanity.;;Dark Magic Controlled|A tool, never indulged."),
@@ -977,6 +1228,8 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills","Roles"];
  /* guardians and canon text */
  const bt=id=>BR.find(b=>b.id===id);
  const addg=(id,o)=>{const b=bt(id);if(b&&!b.g.some(g=>g.n===o.n))b.g.push(Object.assign({k:[],h:[]},o));};
+ addg("blood",{n:"Vampiric Shapeshifting",d:"Partial vampiric transformations of hands, eyes and fangs. Eye color shows his state. Cross-listed from Beast.",h:["Norman"],sub:"Blood Curse",gc:["#E0263A","#FF9AA6"],x:["beast"],k:[]});
+ addg("beast",{n:"Beast Transformation",d:"Full or partial shift unleashing primal anatomy, claws, and predatory instincts.",h:[],k:[]});
  set("air","Wind Guardian Mode",{sub:"Element guardian",d:"Ethan holds the Wind Guardian title and its abilities from the moment he beats the Wind Guardian at Yasnaya in Season 5. He never ruled as one. He returns from Redline already holding them, which is why it is called Wind Guardian mode."});
  set("water","Cryokinesis",{sub:"Element guardian"});set("water","Nezha Upgrades",{sub:"Element guardian"});
  set("life","Nature Guardian Kit",{sub:"Upper guardian"});set("life","Nature Dominion",{sub:"Upper guardian"});
@@ -1024,9 +1277,12 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills","Roles"];
    {n:"Tactician",d:"Battlefield strategist orchestrating positioning, counters, and squad synergy.",h:[],sub:"Combat role",k:[]},
    {n:"Swordsman",d:"Trained blade duelist relying on clean footwork and disciplined parries.",h:[],sub:"Combat role",k:[]},
    {n:"Sword Master",d:"Peak blade virtuoso executing multi-angle slashes faster than the eye can track.",h:[],sub:"Combat role",k:[]},
-   {n:"Jester",d:"Unpredictable trickster fighting role pairing misdirection with lethal timing.",h:[],sub:"Combat role",k:[]},
-   {n:"Beast Transformation",d:"Full or partial shift unleashing primal anatomy, claws, and predatory instincts.",h:[],sub:"Combat role",k:[]}
+   {n:"Jester",d:"Unpredictable trickster fighting role pairing misdirection with lethal timing.",h:[],sub:"Combat role",k:[]}
   ]}
+ );
+ if(!bt("reality"))BR.push(
+  {id:"reality",nm:"Reality Bend",tier:"Laws",c1:"#DC2626",c2:"#FCA5A5",bl:"Abilities that rewrite, distort, or bend physical and causal laws directly.",x:["chaos","space","time"],g:[]},
+  {id:"domain",nm:"Domain Expansion",tier:"Laws",c1:"#F59E0B",c2:"#FDE68A",bl:"Innate territories and deployed domains that enforce the caster’s rules across an enclosed space.",x:["order","space","arcane"],g:[]}
  );
  /* emblems redrawn so each reads as what it is */
  try{Object.assign(GLY,{
@@ -1041,14 +1297,16 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills","Roles"];
   role_command:MOT.crown||MOT.shield,
   role_story:MOT.star4||MOT.eye,
   role_align:MOT.scales||MOT.mirror,
-  role_combat:MOT.crosshair||MOT.blade
+  role_combat:MOT.crosshair||MOT.blade,
+  reality:MOT.crack,
+  domain:MOT.dome
  });}catch(e){}
  /* lightning: each ability gets its own shape, and colours match what their names say */
  try{Object.assign(MOT,{
   forkbolt:`<path class="ga" d="M62 3 L26 54 H46 L36 96 L76 44 H56 L70 3Z"/><path class="gt" style="stroke-width:3.2" d="M44 54 L20 66 L30 70 L12 86 M58 44 L84 36 L76 30 L92 18"/>`,
   speedbolt:`<path class="ga" d="M72 4 L36 54 H54 L44 94 L84 40 H64Z"/><path class="gt" style="stroke-width:4" d="M8 32 H30 M2 50 H24 M10 68 H30"/>`,
   shockwave:`<circle class="ga" cx="50" cy="50" r="10"/><path class="gt" style="stroke-width:5" d="M32 32 A26 26 0 0 0 32 68 M68 32 A26 26 0 0 1 68 68 M18 18 A44 44 0 0 0 18 82 M82 18 A44 44 0 0 1 82 82"/>`});
-  Object.assign(OVR,{"Astrapo-Electrokinesis":"bolt","Volt Bind":"chain","Astrapo Bolt":"crosshair","Thunderclap Drive":"shockwave","Ion Step":"chevrons","Static Absorption":"ring3","Activation and Deactivation":"cog","Red Lightning":"forkbolt","Crimson Astrapo":"burst","Crimson Strike":"spear","Red Tempest":"cloud","White Lightning Drive":"speedbolt","Flashstep":"gust","Velocity Strike":"fist","Overdrive Burst":"pulse","Kinetic Absorption":"coil","Vorrathi Kit":"cloud","Keraunos Bolt":"forkbolt","Storm Sigil":"rune","Charge Tether":"web","Living Conduit":"figure","Thunderhead State":"crown"});
+  Object.assign(OVR,{"Astrapo-Electrokinesis":"bolt","Volt Bind":"chain","Astrapo Bolt":"crosshair","Thunderclap Drive":"shockwave","Ion Step":"chevrons","Static Absorption":"eabsorb","Activation and Deactivation":"cog","Red Lightning":"forkbolt","Crimson Astrapo":"burst","Crimson Strike":"spear","Red Tempest":"redtempest","White Lightning Drive":"speedbolt","Flashstep":"gust","Velocity Strike":"fist","Overdrive Burst":"pulse","Kinetic Absorption":"coil","Vorrathi Kit":"bolt","Keraunos Bolt":"forkbolt","Storm Sigil":"rune","Charge Tether":"web","Living Conduit":"conduit","Thunderhead State":"crown"});
  }catch(e){}
  set("lightning","Red Lightning",{gc:["#E5352B","#FF9A8C"]});set("lightning","Crimson Astrapo",{gc:["#B3122A","#FF6B7A"]});set("lightning","White Lightning Drive",{gc:["#DDE7FF","#8FB4FF"]});set("lightning","Vorrathi Kit",{gc:["#7FA8FF","#DCE8FF"]});
  const setLeaf=(b,g,l,o)=>{const gr=grp(b,g);const lf=gr&&gr.k.find(x=>x.n.replace(/\*$/,"")===l);if(lf)Object.assign(lf,o);};
@@ -1497,10 +1755,11 @@ const layAll=()=>HD.rings.forEach(layRing);
 const deco=(radii,spokes)=>{const{W,H,cx,cy}=HD;let s=`<svg class="hdeco" width="${W}" height="${H}" aria-hidden="true">`;const R=Math.max(...radii)+34;for(let k=0;k<spokes;k++){const a=k*TAU/spokes;s+=`<line x1="${cx+60*Math.cos(a)}" y1="${cy+60*Math.sin(a)}" x2="${cx+R*Math.cos(a)}" y2="${cy+R*Math.sin(a)}" stroke="var(--c1)" stroke-opacity=".16" stroke-width="1"/>`;}
  radii.forEach((r,i)=>{s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--c1)" stroke-opacity="${i%2?".32":".42"}" stroke-width="${i%2?1:1.4}"${i%2?' stroke-dasharray="2 7"':""}/><path d="M${cx-5} ${cy-r-13} L${cx+5} ${cy-r-13} L${cx} ${cy-r-6}Z" fill="var(--c2)" opacity=".85"/>`;});return s+"</svg>";};
 const coreHTML=br=>`<div class="orb"><div class="glow"></div><svg class="rings" viewBox="0 0 196 196" aria-hidden="true"><g class="r1"><circle cx="98" cy="98" r="92" fill="none" stroke="${br.c1}" stroke-width="1.5" stroke-dasharray="3 9" opacity=".7"/><path d="M98 2 L104 14 L92 14Z M98 194 L104 182 L92 182Z M2 98 L14 92 L14 104Z M194 98 L182 92 L182 104Z" fill="${br.c1}"/></g><g class="r2"><circle cx="98" cy="98" r="80" fill="none" stroke="${br.c2}" stroke-width="1" opacity=".55"/></g></svg><div class="core">${em(br.id,86)}</div></div><div class="hcn">${esc(br.nm)}</div>`;
-/* ----- hub: every branch on three rings ----- */
-function hubBuild(){const L=$("hubL");const{cx,cy,f}=HD;const defs=[[["Godly","Exceptional"],100],[["Laws"],176],[["Primary","Skills","Roles"],258]];
- L.innerHTML=deco(defs.map(d=>d[1]*f),24)+`<div class="hcore" style="left:${cx}px;top:${cy}px"><div class="hhub"><span>SCU</span><b>Abilities</b><i>${BR.length} branches</i></div></div>`;
- HD.hub=defs.map(([tiers,R],ri)=>{const items=BR.map((b,i)=>({b,i})).filter(o=>tiers.includes(o.b.tier));const nodes=items.map((o,j)=>{const n=mkNode(em(o.b.id,Math.round(30*f)),o.b.nm,cv(o.b),Math.round(46*f),"br");n.dataset.bi=o.i;L.appendChild(n);return{el:n,bi:o.i,base:TOP+(j+[0,.5,.25][ri])*TAU/items.length};});return{nodes,R:R*f,rot:HD.hrot[ri]||0,kind:"b"};});
+/* ----- hub: Abilities sector ONLY on three rings (Skills & Roles get their own HUD carousels) ----- */
+function hubBuild(){const L=$("hubL");const{cx,cy,f}=HD;const defs=[[["Godly","Exceptional"],100],[["Laws"],176],[["Primary"],258]];
+ const abCnt=BR.filter(b=>brSector(b)==="ability").length;
+ L.innerHTML=deco(defs.map(d=>d[1]*f),24)+`<div class="hcore" style="left:${cx}px;top:${cy}px"><div class="hhub"><span>SCU</span><b>Abilities</b><i>${abCnt} branches</i></div></div>`;
+ HD.hub=defs.map(([tiers,R],ri)=>{const items=BR.map((b,i)=>({b,i})).filter(o=>brSector(o.b)==="ability"&&tiers.includes(o.b.tier));const nodes=items.map((o,j)=>{const n=mkNode(em(o.b.id,Math.round(30*f)),o.b.nm,cv(o.b),Math.round(46*f),"br");n.dataset.bi=o.i;L.appendChild(n);return{el:n,bi:o.i,base:TOP+(j+[0,.5,.25][ri])*TAU/items.length};});return{nodes,R:R*f,rot:HD.hrot[ri]||0,kind:"b"};});
  HD.rings=HD.hub;layAll();}
 /* ----- sector: one branch, its groups, and the abilities inside one group ----- */
 function secBuild(bi,gsel){const br=BR[bi];const L=$("secL");const{cx,cy,f}=HD;const R1=130*f,R2=218*f;L.setAttribute("style",cv(br));
@@ -1517,7 +1776,7 @@ function leavesBuild(gi,anim){const L=$("secL");const{cx,cy,f}=HD;const bi=HD.b,
  if(anim){requestAnimationFrame(()=>requestAnimationFrame(go));}else{nodes.forEach(n=>n.el.style.transitionDelay="");layRing(ring);}}
 function markOn(){document.querySelectorAll("#secL .hn").forEach(el=>{const g=el.classList.contains("g");el.classList.toggle("on",g?el.dataset.k===kG(HD.b,HD.g):el.dataset.k===HD.k);});}
 function updateInfo(){const box=$("hinfo");if(!box||!HD)return;
- if(HD.mode==="hub"){box.setAttribute("style","");box.innerHTML=`<span class="hnote"><b>Spin the rings.</b> Tap a bubble to enter its sector.</span>`;return;}
+ if(HD.mode==="hub"){box.setAttribute("style","");box.innerHTML=`<span class="hnote"><b>Spin the Abilities wheel.</b> Tap a bubble to enter its branch.</span>`;return;}
  const k=HD.k;const i=info(k);box.setAttribute("style",cvi(i));const inside=!i.leaf&&i.gr.k.length?`${i.gr.k.length} abilities inside`:i.leaf?"Technique":"Core ability";
  box.innerHTML=`<span class="tile ch">${emA(k,36)}</span><span class="hit"><b>${esc(i.name)}</b><i>${esc(i.br.nm)}${i.leaf?" › "+esc(clean(i.gr.n)):""} · ${inside}</i><span class="hd">${esc(i.desc||"")}</span></span><button class="btn" data-hdet="${k}">Details</button>`;}
 /* ----- animation helpers ----- */
@@ -1534,7 +1793,7 @@ function enterBranch(bi,nodeObj){HD.busy=true;const hubL=$("hubL"),secL=$("secL"
 function hudBack(){if(HD.busy)return;HD.busy=true;const hubL=$("hubL"),secL=$("secL");S.hudb=-1;save();HD.mode="hub";$("hback").hidden=true;$("harL").hidden=true;$("harR").hidden=true;
  const nd=HD.hub.flatMap(r=>r.nodes).find(n=>n.bi===HD.b);if(nd)hubL.style.transformOrigin=`${nd.pos.x}px ${nd.pos.y}px`;
  hubL.classList.remove("hide");void hubL.offsetWidth;hubL.classList.remove("out");secL.classList.add("pre");HD.rings=HD.hub;layAll();updateInfo();setTimeout(()=>{secL.innerHTML="";HD.busy=false;},680);}
-function hudStep(d){if(HD.busy)return;HD.busy=true;const n=BR.length,bi=(HD.b+d+n)%n,secL=$("secL");secL.classList.add("pre");
+function hudStep(d){if(HD.busy)return;HD.busy=true;const abIdx=BR.map((b,i)=>brSector(b)==="ability"?i:-1).filter(i=>i>=0);const pos=Math.max(0,abIdx.indexOf(HD.b));const bi=abIdx.length?abIdx[(pos+d+abIdx.length)%abIdx.length]:HD.b;const secL=$("secL");secL.classList.add("pre");
  setTimeout(()=>{const g0=firstLeafG(bi);S.hudb=bi;S.hudg=g0;S.last=bi;setTheme();secBuild(bi,g0);secL.classList.add("pre");void secL.offsetWidth;secL.classList.remove("pre");HD.busy=false;save();},320);}
 function tapNode(el){const hit=findNode(el);if(!hit||HD.busy)return;const{ring,node}=hit;
  if(HD.mode==="hub"){enterBranch(node.bi,node);return;}
@@ -1550,7 +1809,7 @@ function bindHud(){const el=$("hud");let st=null;
  $("hback").onclick=hudBack;$("harL").onclick=()=>hudStep(-1);$("harR").onclick=()=>hudStep(1);}
 function initHud(){const el=$("hud");if(!el)return;const W=el.clientWidth,H=el.clientHeight;const f=Math.max(.72,Math.min(1.5,H/560));el.style.setProperty("--hf",f);
  HD={W,H,f,cx:W/2,cy:H*.44,mode:"hub",b:-1,g:0,k:null,rings:[],hrot:[0,0,0],busy:false,raf:0,leafNodes:[]};hubBuild();bindHud();
- if(S.hudb>=0&&S.hudb<BR.length){HD.mode="sector";$("hubL").classList.add("out","hide");$("secL").classList.remove("pre");S.last=S.hudb;setTheme();secBuild(S.hudb,S.hudg);$("hback").hidden=false;$("harL").hidden=false;$("harR").hidden=false;}else updateInfo();}
+ if(S.hudb>=0&&S.hudb<BR.length&&brSector(BR[S.hudb])==="ability"){HD.mode="sector";$("hubL").classList.add("out","hide");$("secL").classList.remove("pre");S.last=S.hudb;setTheme();secBuild(S.hudb,S.hudg);$("hback").hidden=false;$("harL").hidden=false;$("harR").hidden=false;}else updateInfo();}
 window.addEventListener("resize",()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{if(tab==="blood")drawBlood();else if(tab==="graph")drawGraphs();},250);});
 window.addEventListener("resize",()=>{if(tab==="trees"&&S.hud&&$("hud")){clearTimeout(window.__hrt);window.__hrt=setTimeout(initHud,220);}});
 const _goOld=go;go=function(k){const p=k.split("|").map(Number);S.hudb=p[0];S.hudg=p[1];_goOld(k);};
@@ -1862,8 +2121,9 @@ const defSer=e=>{if(e.e==="sentinels"){const m=/Season (\d)/.exec(e.y);return{s:
 const serOf=e=>{const o=S.ed.evSer&&S.ed.evSer[e._k];const r=o?{s:o.s||"",n:o.n==null?null:o.n}:defSer(e);if(!SERS().some(x=>x.id===r.s))return{s:"",n:null};return r;};
 const evIn=(sid,n)=>EV.map((e,i)=>i).filter(i=>{const o=serOf(EV[i]);return o.s===sid&&(n===undefined||o.n===n);});
 function derivedRoster(sid,n){const set=new Set();evIn(sid,n).forEach(i=>EV[i].w.forEach(w=>{const c=castOf(w);if(c)set.add(c);}));
- /* archive members of the matching series (series_characters, from the host feed) belong to the whole series */
- if(n===undefined&&window.__codexSeriesMembers){const s=SERS().find(x=>x.id===sid);if(s)try{window.__codexSeriesMembers(s.name).forEach(c=>{const k=castOf(c)||c;if(k)set.add(k);});}catch(e){}}return set;}
+ /* archive members of the matching series/season (series_characters & dossier roster) */
+ if(window.__codexSeriesMembers){const s=SERS().find(x=>x.id===sid);if(s)try{window.__codexSeriesMembers(s.name,n).forEach(c=>{const k=castOf(c)||c;if(k)set.add(k);});}catch(e){}}
+ if(n!==undefined&&window.__codexSeasonExcluded){const s=SERS().find(x=>x.id===sid);if(s)try{window.__codexSeasonExcluded(s.name,n).forEach(c=>{const k=castOf(c)||c;if(k)set.delete(k);});}catch(e){}}return set;}
 function rosterOf(sid,n){const set=derivedRoster(sid,n),ro=(S.ed.roster||{})[sid+"|"+(n===undefined?"all":n)];if(ro){(ro.add||[]).forEach(x=>set.add(x));(ro.rm||[]).forEach(x=>set.delete(x));}return[...set].filter(x=>CASTN.includes(x));}
 
 // ----- rebuild every derived structure from the base data plus the admin's edits

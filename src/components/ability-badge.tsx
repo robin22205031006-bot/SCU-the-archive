@@ -1,4 +1,4 @@
-import { abilityDef, type AbilityTier } from "@/lib/abilities";
+import { abilityDef, getAbilityOverrides, type AbilityTier } from "@/lib/abilities";
 import { useUiStyle } from "@/lib/ui-style";
 import { useActiveGenre, useIsManga, useIsMinimal } from "@/hooks/use-ui-mode";
 import { GenreAbilityEmblem } from "@/components/genre-decorations";
@@ -74,7 +74,12 @@ export function AbilityBadge({
   const resolvedRank =
     parseAbilityRank(level) ?? (showRank ? tierToIntrinsicRank(def.tier) : undefined);
   const rankMeta = resolvedRank ? abilityRankMeta(resolvedRank) : null;
-  const customEmblem = resolveCustomAbilityEmblem(`${def.key} ${def.label}`, def.description);
+  const adminEmblem = getAbilityOverrides()[def.key]?.emblem;
+  const customEmblem = resolveCustomAbilityEmblem(
+    `${def.key} ${def.label}`,
+    def.description,
+    adminEmblem,
+  );
   const impactOnSelf = Boolean(
     abilityCtx?.abilityImpact?.active && abilityCtx.abilityImpact.abilityKey === def.key,
   );

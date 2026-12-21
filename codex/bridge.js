@@ -2583,6 +2583,16 @@
       clearTimeout(t);
       t = setTimeout(flush, 250);
     };
+    window.addEventListener("pagehide", function () {
+      clearTimeout(t);
+      flush();
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") {
+        clearTimeout(t);
+        flush();
+      }
+    });
     // Edits made on this device before they were shared: publish them once.
     (function adopt() {
       var f = feed();
@@ -2636,8 +2646,8 @@
           else jobs.push(H.saveSeasonTitles(sr.name, sr.seasons || []));
         });
       }
-      // series members: people added to any roster of a series join the archive series; people
-      // taken off the whole-series roster leave it (series_characters, checked writes)
+      // series & season members: sync every add, un-remove, remove and un-add straight to
+      // archive series_characters + entities.stats.dossier["<seriesId>:<season>"].roster
       if (H.setSeriesMember && !same(next.roster, before.roster)) {
         var r0 = before.roster || {},
           r1 = next.roster || {};
@@ -2652,21 +2662,29 @@
           var a = r0[k] || {},
             b = r1[k] || {};
           if (same(a, b)) return;
-          var sid = k.split("|")[0],
-            whole = k.split("|")[1] === "all";
+          var parts = k.split("|");
+          var sid = parts[0],
+            seasonPart = parts[1];
+          var seasonNum =
+            seasonPart === "all" || seasonPart === undefined || seasonPart === ""
+              ? null
+              : parseInt(seasonPart, 10);
+          if (seasonNum !== null && !(seasonNum > 0)) seasonNum = null;
           var sr = listNow().find(function (x) {
             return x.id === sid;
           });
           if (!sr) return;
           arr(b.add).forEach(function (n) {
-            if (arr(a.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, true));
+            if (arr(a.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, true, seasonNum));
           });
-          if (!whole) return;
+          arr(a.rm).forEach(function (n) {
+            if (arr(b.rm).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, true, seasonNum));
+          });
           arr(b.rm).forEach(function (n) {
-            if (arr(a.rm).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false));
+            if (arr(a.rm).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false, seasonNum));
           });
           arr(a.add).forEach(function (n) {
-            if (arr(b.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false));
+            if (arr(b.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false, seasonNum));
           });
         });
       }
@@ -3044,6 +3062,40 @@ try {
     var lastGridHTML = "";
     var isMounting = false;
     var tierQuery = "";
+    var barOpen = false;
+    function syncBarOpen() {
+      var wrap = document.getElementById("cxTierBar");
+      var btn = document.getElementById("cxTierToggle");
+      var drw = document.getElementById("cxTierDrawer");
+      if (wrap) wrap.classList.toggle("open", barOpen);
+      if (btn) btn.setAttribute("aria-expanded", barOpen ? "true" : "false");
+      if (drw) drw.setAttribute("aria-hidden", barOpen ? "false" : "true");
+      if (barOpen) requestAnimationFrame(syncHints);
+    }
+    function syncActiveBadge() {
+      var badge = document.getElementById("cxTierBadge");
+      if (!badge) return;
+      var parts = [];
+      if (activeTier && activeTier !== "All") parts.push(activeTier);
+      if (tierQuery && tierQuery.trim()) parts.push('"' + tierQuery.trim() + '"');
+      if (parts.length) {
+        badge.textContent = parts.join(" · ");
+        badge.hidden = false;
+      } else {
+        badge.textContent = "";
+        badge.hidden = true;
+      }
+    }
+    function setBarOpen(next, focusSearch) {
+      barOpen = !!next;
+      syncBarOpen();
+      if (barOpen && focusSearch) {
+        var inp = document.getElementById("cxTierSearch");
+        if (inp && (!window.matchMedia || !window.matchMedia("(pointer: coarse)").matches)) {
+          try { inp.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }
+    }
     function isOwnNode(node) {
       return !!(node && node.nodeType === 1 && (node.id === "cxTierBar" || node.id === "cxTierGrid"));
     }
@@ -3082,6 +3134,7 @@ try {
       if (sel && sel.value !== activeTier) sel.value = activeTier;
       var clr = document.getElementById("cxTierClear");
       if (clr) clr.hidden = !tierQuery;
+      syncActiveBadge();
       requestAnimationFrame(syncHints);
     }
     function mount() {
@@ -3110,7 +3163,17 @@ try {
         var availTiers = TIERS.filter(function (t) {
           return t === "All" || (counts[t] || 0) > 0;
         });
-        var countsSig = availTiers.map(function (t) { return t + ":" + (counts[t] || 0); }).join("|");
+        var barHost = null;
+        try {
+          barHost = (window.parent !== window && window.parent.__SCU_CODEX_HOST__) || window.__codexHost || null;
+        } catch (e) {
+          barHost = window.__codexHost || null;
+        }
+        var canCreateAb = !!(barHost && barHost.admin && barHost.createAbility);
+        var undoStack = (barHost && Array.isArray(barHost.abUndoStack) ? barHost.abUndoStack : window.__codexAbUndoStack) || [];
+        var lastUndo = canCreateAb && undoStack.length ? undoStack[undoStack.length - 1] : null;
+        var undoSig = lastUndo ? lastUndo.kind + ":" + lastUndo.key + ":" + undoStack.length : "";
+        var countsSig = availTiers.map(function (t) { return t + ":" + (counts[t] || 0); }).join("|") + "|c:" + (canCreateAb ? 1 : 0) + "|u:" + undoSig;
         if (!oldBar || countsSig !== lastCountsSig) {
           var prevList = document.getElementById("cxTierList");
           var prevScroll = prevList ? prevList.scrollLeft : 0;
@@ -3150,8 +3213,19 @@ try {
               );
             })
             .join("");
+          var activeBadgeText = [];
+          if (activeTier && activeTier !== "All") activeBadgeText.push(activeTier);
+          if (tierQuery && tierQuery.trim()) activeBadgeText.push('"' + tierQuery.trim() + '"');
           var barHTML =
-            '<div class="cx-tbar-wrap" id="cxTierBar">' +
+            '<div class="cx-tbar-wrap' + (barOpen ? " open" : "") + '" id="cxTierBar">' +
+            '<button type="button" id="cxTierToggle" class="cx-tbar-handle" aria-expanded="' + (barOpen ? "true" : "false") + '" aria-controls="cxTierDrawer">' +
+            '<span class="cx-tbar-grab" aria-hidden="true"></span>' +
+            '<span class="cx-tbar-htxt">Filters &amp; tiers' + (lastUndo ? ' · Undo ready' : '') + '</span>' +
+            '<span class="cx-tbar-badge" id="cxTierBadge"' + (activeBadgeText.length ? "" : " hidden") + ">" + esc(activeBadgeText.join(" · ")) + "</span>" +
+            '<svg class="cx-tbar-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+            "</button>" +
+            '<div class="cx-tbar-drawer" id="cxTierDrawer" aria-hidden="' + (barOpen ? "false" : "true") + '">' +
+            '<div class="cx-tbar-inner">' +
             '<div class="cx-tbar-tools">' +
             '<div class="cx-tbar-search">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
@@ -3168,6 +3242,15 @@ try {
             "</select>" +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
             "</label>" +
+            (canCreateAb
+              ? '<button type="button" id="cxCreateAb" class="cx-ab-create">+ Create</button>'
+              : "") +
+            (lastUndo
+              ? '<button type="button" id="cxUndoAb" class="cx-ab-undo" title="Undo ' +
+                esc(lastUndo.kind === "delete" ? "delete " : "create ") +
+                esc(lastUndo.label) +
+                '">Undo</button>'
+              : "") +
             "</div>" +
             '<div class="cx-tbar-row" id="cxTierRow">' +
             '<button type="button" class="cx-tbar-hint l" data-cxtscroll="-1" aria-label="Scroll tiers left" disabled>' +
@@ -3181,6 +3264,8 @@ try {
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' +
             "</button>" +
             "</div>" +
+            "</div>" +
+            "</div>" +
             "</div>";
           if (!oldBar) view.insertAdjacentHTML("afterbegin", barHTML);
           else oldBar.outerHTML = barHTML;
@@ -3191,8 +3276,10 @@ try {
             nextList.addEventListener("scroll", syncHints, { passive: true });
           }
           applyTierFilterInPlace();
+          syncBarOpen();
         } else {
           applyTierFilterInPlace();
+          syncBarOpen();
         }
         var host = window.__codexHost || null;
         var canAdmin = !!(host && host.admin && host.saveAbilityMeta);
@@ -3292,6 +3379,10 @@ try {
       }
     });
     document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#cxTierToggle")) {
+        setBarOpen(!barOpen, true);
+        return;
+      }
       var sc = e.target && e.target.closest ? e.target.closest("[data-cxtscroll]") : null;
       if (sc) {
         var listEl = document.getElementById("cxTierList");
@@ -3317,6 +3408,14 @@ try {
         selectTier(tb.getAttribute("data-cxtier") || "All");
         return;
       }
+      if (e.target && e.target.closest && e.target.closest("#cxCreateAb")) {
+        if (window.__codexCreateAbility) window.__codexCreateAbility();
+        return;
+      }
+      if (e.target && e.target.closest && e.target.closest("#cxUndoAb")) {
+        if (window.__codexRunLastAbUndo) window.__codexRunLastAbUndo();
+        return;
+      }
       var ed = e.target && e.target.closest ? e.target.closest("[data-cxte]") : null;
       if (ed) {
         e.stopPropagation();
@@ -3330,6 +3429,38 @@ try {
         if (k) openSheet(k);
       }
     });
+    // Touch pull-down to open / pull-up to close the filter drawer
+    var pullStartY = null;
+    var pullOnHandle = false;
+    var pullStartedAtTop = false;
+    document.addEventListener("touchstart", function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      var tgt = e.target;
+      if (!tgt || !document.getElementById("cxTierBar")) { pullStartY = null; return; }
+      pullOnHandle = !!(tgt.closest && tgt.closest("#cxTierToggle"));
+      var insideHud = !!(tgt.closest && tgt.closest(".hud"));
+      var inView = !!(tgt.closest && tgt.closest("#view"));
+      var scY = window.scrollY || document.documentElement.scrollTop || 0;
+      pullStartedAtTop = inView && !insideHud && scY <= 2;
+      pullStartY = (pullOnHandle || pullStartedAtTop) ? e.touches[0].clientY : null;
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (pullStartY === null || !e.touches || e.touches.length !== 1) return;
+      var dy = e.touches[0].clientY - pullStartY;
+      if (!barOpen && dy > 28 && (pullOnHandle || pullStartedAtTop)) {
+        setBarOpen(true, false);
+        pullStartY = null;
+      } else if (barOpen && dy < -28 && pullOnHandle) {
+        setBarOpen(false, false);
+        pullStartY = null;
+      }
+    }, { passive: true });
+    document.addEventListener("touchend", function () { pullStartY = null; }, { passive: true });
+    window.__codexOnAbUndoChange = function () {
+      try {
+        mount();
+      } catch (e) {}
+    };
     var viewEl = document.getElementById("view");
     if (viewEl) {
       var queued = false;

@@ -743,22 +743,32 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
   window.__codexAdded = { cast: [], abilities: [] };
   /** Codex cast name -> portrait URL (already validated by the app). */
   window.__codexPortrait = {};
-  /** Shared ability metadata (normalized name -> { key, name, tier, color, group, desc }). */
+  /** Shared ability metadata (normalized name -> { key, name, tier, color, group, desc, emblem, emblemMot }). */
   window.__codexAbilityMeta = {};
+  window.__codexEmblemOv = {};
   window.__codexIndexAbilityMeta = function (f) {
     var map = {};
+    var eov = {};
     var list = (f && f.abilities) || [];
     for (var i = 0; i < list.length; i++) {
       var a = list[i];
       if (!a || !a.name) continue;
       var k = norm(a.name);
-      if (k) map[k] = a;
+      if (k) {
+        map[k] = a;
+        if (a.emblemMot) eov[k] = a.emblemMot;
+      }
       if (a.key) {
         var k2 = norm(a.key);
         if (k2 && !map[k2]) map[k2] = a;
+        if (k2 && a.emblemMot) eov[k2] = a.emblemMot;
       }
     }
     window.__codexAbilityMeta = map;
+    window.__codexEmblemOv = eov;
+    try {
+      if (typeof window.__codexClearEmblemCache === "function") window.__codexClearEmblemCache();
+    } catch (e) {}
     return map;
   };
   window.__codexIndexAbilityMeta(feed);
@@ -867,15 +877,17 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
      to; as a technique under the holder's ability family when the holders already own a family
      in that branch, otherwise as a new ability in the branch. */
   var BRANCH_RULES = [
+    ["reality", /reality bend|reality warp/],
+    ["domain", /domain expansion/],
     ["aether", /aether|soul layer|void eras/],
-    ["time", /\btime\b|chrono|temporal/],
-    ["space", /portal|teleport|dimension|\brift|\bwarp|spatial/],
+    ["time", /\btime\b|chrono|temporal|omen sight/],
+    ["space", /portal|teleport|dimension|\brift|\bwarp|spatial|gladiokinesis/],
     ["mind", /mind|telepath|dream|nightmare|fear|illusion|memory|psych|hypno|empath/],
-    ["curse", /curse|\bhex\b|malediction/],
-    ["chaos", /chaos|entropy/],
+    ["curse", /curse|\bhex\b|malediction|\bdemonic\b/],
+    ["chaos", /chaos|entropy|destructive/],
     ["order", /command|authority|\border\b|decree/],
     ["judgement", /judg|verdict/],
-    ["blood", /blood|hemo|sanguin/],
+    ["blood", /blood|hemo|sanguin|vampir/],
     ["lightning", /lightning|electr|thunder|astrapo|volt|storm/],
     ["fire", /fire|flame|pyro|burn|blaze|inferno|ember|lava|magma|heat/],
     ["water", /water|hydro|ice\b|cryo|frost|snow|mist|tide|ocean|wave/],
@@ -884,17 +896,24 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
     ["light", /\blight\b|radian|holy|solar|lumin|photon/],
     ["shadow", /shadow|dark|umbra|night|gloom/],
     ["life", /heal|regenerat|nature|plant|flora|life|restor|vital|cure/],
-    ["beast", /beast|dragon|wolf|animal|shape.?shift|feral|claw|serpent|bird|tiger/],
+    ["beast", /beast|dragon|wolf|animal|shape.?shift|feral|claw|serpent|bird|tiger|lion|hyena|snake/],
     ["venom", /venom|poison|toxic|acid/],
     ["resonance", /sound|sonic|resonan|voice|song|echo/],
-    ["energy", /energy|\bki\b|chakra|aura|power surge|blast/],
-    ["arcane", /magic|arcane|spell|rune|sorcer|witch|mana|pact|enchant|summon/],
+    ["energy", /energy|\bki\b|chakra|aura|power surge|blast|omni.?ergon|omni.?argon/],
+    ["arcane", /magic|arcane|spell|rune|sorcer|witch|mana|pact|enchant|summon|card magic|ancient art/],
     ["seal", /seal|talisman|binding|\bward\b|barrier|shield|force field/],
-    ["tech", /tech|suit|cyber|serum|gadget|chip|robot|armou?r|drone|gun/],
+    ["tech", /tech|suit|cyber|serum|gadget|chip|robot|armou?r|drone|gun|errorcore|super soldier|vanguard.?x|sentinel frame/],
     ["blade", /sword|blade|katana|spear|bow|arrow|weapon|dagger|axe|scythe|whip/],
-    ["assassin", /stealth|assassin|silent|infiltrat|poison dart|shadow step/],
+    ["assassin", /stealth|assassin|silent|infiltrat|poison dart|shadow step|overwatch|long.?range/],
     ["soldier", /soldier|combat|martial|strength|speed|agility|tactic|strateg|fight|marksman|leader|endurance|reflex|hand.to.hand|peak human/],
   ];
+  var SUB_COLORS = {
+    Fire: ["#FF7A1A", "#FFD45C"],
+    Flame: ["#FF3B1F", "#FFB347"],
+    "Blue flame": ["#4FA8FF", "#D6EDFF"],
+    "Blood Curse": ["#E0263A", "#FF9AA6"],
+    Demonic: ["#B03CFF", "#EBC4FF"],
+  };
   function branchFor(BR, ab) {
     var text = (ab.name + " " + (ab.desc || "")).toLowerCase();
     var nameOnly = ab.name.toLowerCase();
@@ -902,6 +921,11 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
       for (var i = 0; i < BR.length; i++) if (BR[i].id === id) return i;
       return -1;
     };
+    // Exact universal branch decided by the shared ability-branch map first
+    if (ab.branch) {
+      var exact = idOf(ab.branch);
+      if (exact >= 0) return exact;
+    }
     if (ab.sector === "role" || (!ab.sector && (ab.tier === "Role" || ab.group === "role"))) {
       if (/\b(captain|leader|director|founder|support)\b/.test(text)) {
         var rc = idOf("role_command");
@@ -930,14 +954,123 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
     if (ab.group === "art") return idOf("blade");
     return -1;
   }
+  window.__codexBranchOf = function (name) {
+    var BR = window.__codexBRRef;
+    if (!BR || !name) return null;
+    var want = norm(String(name).replace(/\*$/, ""));
+    if (!want) return null;
+    for (var i = 0; i < BR.length; i++) {
+      var br = BR[i];
+      if (!br || !Array.isArray(br.g)) continue;
+      for (var j = 0; j < br.g.length; j++) {
+        var gr = br.g[j];
+        if (!gr) continue;
+        if (norm(String(gr.n).replace(/\*$/, "")) === want) {
+          return { id: br.id, nm: br.nm, tier: br.tier, sub: gr.sub || "" };
+        }
+      }
+    }
+    return null;
+  };
   function mergeAbilities(ctx) {
     var list = (feed && feed.abilities) || [];
-    if (!list.length) return;
+    var hiddenList = (feed && feed.hiddenAbilities) || [];
     var BR = ctx.BR;
+    window.__codexBRRef = BR;
+    if (ctx.MOT) window.__codexMOT = ctx.MOT;
+    if (!list.length && !hiddenList.length) return;
+    list.forEach(function (ab) {
+      if (!ab || !ab.emblemMot) return;
+      var k = norm(ab.name);
+      if (k) window.__codexEmblemOv[k] = ab.emblemMot;
+      if (ab.key) {
+        var k2 = norm(ab.key);
+        if (k2) window.__codexEmblemOv[k2] = ab.emblemMot;
+      }
+    });
+    var idOf = function (id) {
+      for (var i = 0; i < BR.length; i++) if (BR[i].id === id) return i;
+      return -1;
+    };
+    // 1. Remove admin-deleted abilities across all branches (keep empty branches so BR indices never shift).
+    if (hiddenList.length) {
+      var hiddenSet = new Set();
+      hiddenList.forEach(function (hk) {
+        var nh = norm(String(hk || "").replace(/\*$/, ""));
+        if (nh) hiddenSet.add(nh);
+      });
+      if (hiddenSet.size) {
+        BR.forEach(function (br) {
+          if (!Array.isArray(br.g)) return;
+          for (var gi = br.g.length - 1; gi >= 0; gi--) {
+            var gr = br.g[gi];
+            var gn = norm(String(gr && gr.n).replace(/\*$/, ""));
+            if (hiddenSet.has(gn)) {
+              br.g.splice(gi, 1);
+              continue;
+            }
+            if (gr && Array.isArray(gr.k)) {
+              gr.k = gr.k.filter(function (lf) {
+                return !hiddenSet.has(norm(String(lf && lf.n).replace(/\*$/, "")));
+              });
+            }
+          }
+        });
+      }
+    }
+    if (!list.length) return;
+    // 2. Apply explicit admin branch/sub sorting to existing Codex entries before indexing.
+    list.forEach(function (ab) {
+      if (!ab || !ab.sorted || !ab.branch) return;
+      var k = norm(ab.name);
+      if (!k) return;
+      var tb = idOf(ab.branch);
+      if (tb < 0) return;
+      var moved = null;
+      for (var bi = 0; bi < BR.length; bi++) {
+        var br = BR[bi];
+        if (!Array.isArray(br.g)) continue;
+        for (var gi = br.g.length - 1; gi >= 0; gi--) {
+          var gr = br.g[gi];
+          if (norm(String(gr && gr.n).replace(/\*$/, "")) === k) {
+            if (!moved) {
+              moved = gr;
+              if (bi !== tb) br.g.splice(gi, 1);
+            } else if (bi !== tb) {
+              // Merge holders from duplicate copies and drop the stale copy
+              moved.h = moved.h || [];
+              (gr.h || []).forEach(function (h) {
+                if (moved.h.indexOf(h) < 0) moved.h.push(h);
+              });
+              br.g.splice(gi, 1);
+            }
+          }
+        }
+      }
+      if (moved) {
+        if (ab.sub !== undefined) {
+          if (ab.sub) {
+            moved.sub = ab.sub;
+            if (SUB_COLORS[ab.sub]) moved.gc = SUB_COLORS[ab.sub];
+          } else {
+            delete moved.sub;
+            delete moved.gc;
+          }
+        }
+        if (ab.desc) moved.d = ab.desc;
+        var existsInTarget = BR[tb].g.some(function (g) {
+          return norm(String(g && g.n).replace(/\*$/, "")) === k;
+        });
+        if (!existsInTarget) BR[tb].g.push(moved);
+      }
+    });
+    var byGroupName = {};
     var have = new Set();
     BR.forEach(function (br) {
       br.g.forEach(function (gr) {
-        have.add(norm(String(gr.n).replace(/\*$/, "")));
+        var gn = norm(String(gr.n).replace(/\*$/, ""));
+        have.add(gn);
+        if (gn && !byGroupName[gn]) byGroupName[gn] = gr;
         (gr.k || []).forEach(function (lf) {
           have.add(norm(String(lf.n).replace(/\*$/, "")));
         });
@@ -988,16 +1121,6 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
     sorted.forEach(function (ab) {
       var k = norm(ab.name);
       if (!k) return;
-      if (byNormRole[k] && (ab.holders || []).length) {
-        var rh = byNormRole[k];
-        rh.h = rh.h || [];
-        (ab.holders || []).forEach(function (h) {
-          var cx = nameMap[h] || null;
-          if (cx && rh.h.indexOf(cx) < 0) rh.h.push(cx);
-        });
-      }
-      if (have.has(k)) return;
-      have.add(k);
       var holders = (ab.holders || [])
         .map(function (h) {
           return nameMap[h] || null;
@@ -1006,29 +1129,63 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
       holders = holders.filter(function (h, i) {
         return holders.indexOf(h) === i;
       });
-      var desc = ab.desc || "Recorded in the archive.";
-      var b = branchFor(BR, ab);
-      window.__codexAdded.abilities.push(ab.name);
-      if (b < 0) {
-        leftover.push(ctx.G(ab.name, desc, holders, null, { src: "archive" }));
-        return;
-      }
-      // technique: every holder already owns an ability family in this branch
-      if (holders.length) {
-        var fam = BR[b].g.find(function (gr) {
-          return !gr.p && holders.every(function (h) {
-            return (gr.h || []).indexOf(h) >= 0;
+      // Fold aliases directly into their canonical Codex group (e.g. Omni Argon -> Omni-Ergon)
+      if (ab.canonicalName && !ab.sorted) {
+        var target = byGroupName[norm(ab.canonicalName)];
+        if (target) {
+          target.h = target.h || [];
+          holders.forEach(function (h) {
+            if (target.h.indexOf(h) < 0) target.h.push(h);
           });
-        });
-        if (fam) {
-          fam.k = fam.k || [];
-          fam.k.push({ n: ab.name, d: desc, src: "archive" });
-          window.__codexAdded.placed = (window.__codexAdded.placed || 0) + 1;
           return;
         }
       }
-      BR[b].g.push(ctx.G(ab.name, desc, holders, null, { src: "archive" }));
+      if (byNormRole[k] && holders.length) {
+        var rh = byNormRole[k];
+        rh.h = rh.h || [];
+        holders.forEach(function (cx) {
+          if (rh.h.indexOf(cx) < 0) rh.h.push(cx);
+        });
+      }
+      if (have.has(k)) return;
+      have.add(k);
+      var desc = ab.desc || "Recorded in the archive.";
+      var b = branchFor(BR, ab);
+      var extraOpts = { src: "archive" };
+      if (ab.sub) {
+        extraOpts.sub = ab.sub;
+        if (SUB_COLORS[ab.sub]) extraOpts.gc = SUB_COLORS[ab.sub];
+      }
+      window.__codexAdded.abilities.push(ab.name);
+      if (b < 0) {
+        leftover.push(ctx.G(ab.name, desc, holders, null, extraOpts));
+        return;
+      }
+      BR[b].g.push(ctx.G(ab.name, desc, holders, null, extraOpts));
       window.__codexAdded.placed = (window.__codexAdded.placed || 0) + 1;
+      // Cross-list multi-branch entries (e.g. Ethereal Splicing -> Aether & Space, Long-Range Overwatch -> Soldier Arts)
+      if (!ab.sorted && Array.isArray(ab.secondaryBranches) && ab.secondaryBranches.length) {
+        ab.secondaryBranches.forEach(function (secId) {
+          var sb = idOf(secId);
+          if (sb < 0 || sb === b) return;
+          var dup = BR[sb].g.some(function (gr) {
+            return norm(String(gr.n).replace(/\*$/, "")) === k;
+          });
+          if (dup) return;
+          var note =
+            ab.name === "Manipulation" && secId === "soldier"
+              ? "Skill variant: trained human psychology and mind games (cross-listed with Mind and Dream magic)."
+              : secId === "soldier" && /overwatch|long.?range/i.test(ab.name)
+                ? "Soldier Arts counterpart: long-range tactical overwatch techniques (cross-listed with Assassin Arts)."
+                : desc + " (Also classified under " + BR[b].nm + ".)";
+          BR[sb].g.push(
+            ctx.G(ab.name, note, holders, null, {
+              src: "archive",
+              sub: "Cross-listed · " + BR[b].nm,
+            }),
+          );
+        });
+      }
     });
     if (!leftover.length) return;
     try {
@@ -1078,15 +1235,31 @@ button.lrow:focus-visible,.btn:focus-visible,.xseg button:focus-visible{outline:
       window.__codexAdded.series = (window.__codexAdded.series || []).concat(sr.title);
     });
   }
-  /* Archive members of a series (series_characters), as Codex cast names, by series title. */
-  window.__codexSeriesMembers = function (seriesName) {
+  /* Archive members of a series or season (series_characters + dossier roster), as Codex cast names. */
+  window.__codexSeriesMembers = function (seriesName, seasonNum) {
     var list = (feed && feed.series) || [];
     var want = norm(seriesName).replace(/^the /, "");
     var sr = list.find(function (x) {
       return x && x.title && norm(x.title).replace(/^the /, "") === want;
     });
-    if (!sr || !sr.members) return [];
-    return sr.members.map(function (n) {
+    if (!sr) return [];
+    var raw =
+      seasonNum === undefined || seasonNum === null
+        ? sr.members || []
+        : (sr.seasonMembers && sr.seasonMembers[String(seasonNum)]) || [];
+    return raw.map(function (n) {
+      return nameMap[n] || n;
+    });
+  };
+  window.__codexSeasonExcluded = function (seriesName, seasonNum) {
+    if (seasonNum === undefined || seasonNum === null) return [];
+    var list = (feed && feed.series) || [];
+    var want = norm(seriesName).replace(/^the /, "");
+    var sr = list.find(function (x) {
+      return x && x.title && norm(x.title).replace(/^the /, "") === want;
+    });
+    var raw = (sr && sr.seasonExcluded && sr.seasonExcluded[String(seasonNum)]) || [];
+    return raw.map(function (n) {
       return nameMap[n] || n;
     });
   };
@@ -1310,10 +1483,259 @@ note:`<path class="gs" d="M32 30 A26 26 0 0 0 32 70"/><path class="gs" d="M68 30
 Object.assign(MOT,{
 fire:`<path class="ga" d="M50 6 C60 26 74 36 74 56 C74 72 64 84 50 90 C36 84 26 72 26 56 C26 44 34 38 38 26 C44 34 46 30 50 6Z"/><path class="ga" opacity=".85" d="M24 62 C16 54 18 44 22 36 C26 46 32 50 34 58Z M76 62 C84 54 82 44 78 36 C74 46 68 50 66 58Z"/><path class="gb" d="M50 44 C58 54 62 60 62 68 C62 76 56 82 50 84 C44 82 38 76 38 68 C38 60 44 54 50 44Z"/><circle class="gw" cx="42" cy="58" r="3"/>`,
 lava:`<path class="ga" d="M50 4 L58 24 L70 16 L66 40 L84 36 L74 58 L84 74 L62 70 L58 92 L48 76 L34 90 L36 66 L16 70 L28 52 L14 34 L36 38 L32 14 L44 26Z"/><path class="gk" opacity=".5" d="M46 40 L52 52 L44 62 L52 74 L48 74 L40 62 L48 52Z"/><path class="gb" d="M50 34 L56 50 L50 66 L44 50Z"/><path class="gb" d="M30 94 q0 -6 4 0 q0 6 -4 0 M66 94 q0 -6 4 0 q0 6 -4 0"/>`,
-spirit:`<path class="ga" d="M50 4 C58 24 70 34 66 54 C64 70 58 82 50 92 C42 82 36 70 34 54 C30 34 42 24 50 4Z"/><path class="gb" d="M50 30 C55 42 60 50 58 60 C57 68 54 74 50 78 C46 74 43 68 42 60 C40 50 45 42 50 30Z"/><circle class="gk" cx="50" cy="60" r="5"/><circle class="gw" cx="24" cy="30" r="2.5"/><circle class="gw" cx="78" cy="42" r="2"/><circle class="gw" cx="20" cy="62" r="2"/><circle class="gw" cx="80" cy="70" r="2.5"/>`
+spirit:`<path class="ga" d="M50 4 C58 24 70 34 66 54 C64 70 58 82 50 92 C42 82 36 70 34 54 C30 34 42 24 50 4Z"/><path class="gb" d="M50 30 C55 42 60 50 58 60 C57 68 54 74 50 78 C46 74 43 68 42 60 C40 50 45 42 50 30Z"/><circle class="gk" cx="50" cy="60" r="5"/><circle class="gw" cx="24" cy="30" r="2.5"/><circle class="gw" cx="78" cy="42" r="2"/><circle class="gw" cx="20" cy="62" r="2"/><circle class="gw" cx="80" cy="70" r="2.5"/>`,
+/* --- Beasts · Predators --- */
+bestia:`<path class="ga" d="M10 74 L18 28 L34 50 L50 14 L66 50 L82 28 L90 74 Z"/><path class="gb" d="M14 78 H86 V88 H14 Z"/><path class="gk" d="M50 38 L62 60 L50 70 L38 60 Z"/><circle class="gb" cx="50" cy="56" r="5"/>`,
+wolf:`<path class="ga" d="M18 14 L38 30 H62 L82 14 L86 48 L70 76 L50 92 L30 76 L14 48 Z"/><path class="gb" d="M50 38 L72 52 L50 82 L28 52 Z"/><path class="gk" d="M32 48 L42 54 L36 58 Z M68 48 L58 54 L64 58 Z"/><path class="gk" d="M44 68 H56 L50 76 Z"/>`,
+tiger:`<path class="ga" d="M14 26 L28 14 L42 24 H58 L72 14 L86 26 L88 58 L72 82 L50 92 L28 82 L12 58 Z"/><path class="gk" d="M16 40 L34 46 L20 52 Z M84 40 L66 46 L80 52 Z M50 18 L44 38 H56 Z"/><path class="gb" d="M30 56 L42 60 L34 66 Z M70 56 L58 60 L66 66 Z"/><path class="gk" d="M43 70 H57 L50 79 Z"/>`,
+lion:`<path class="ga" d="M50 6 L64 16 L80 12 L84 28 L96 42 L86 58 L88 76 L70 84 L50 96 L30 84 L12 76 L14 58 L4 42 L16 28 L20 12 L36 16 Z"/><path class="gb" d="M28 40 C28 24 72 24 72 40 L68 68 L50 82 L32 68 Z"/><path class="gk" d="M38 46 H46 V52 H38 Z M54 46 H62 V52 H54 Z M44 60 H56 L50 68 Z"/>`,
+hyena:`<path class="ga" d="M18 34 C14 14 34 8 42 26 H58 C66 8 86 14 82 34 L86 56 L68 80 L50 92 L32 80 L14 56 Z"/><path class="gb" d="M34 44 C30 60 36 74 50 82 C64 74 70 60 66 44 Z"/><circle class="gk" cx="38" cy="48" r="4"/><circle class="gk" cx="62" cy="48" r="4"/><path class="gk" d="M34 68 L42 74 L50 68 L58 74 L66 68 L50 82 Z"/>`,
+panther:`<path class="ga" d="M16 24 C24 10 38 14 42 26 H58 C62 14 76 10 84 24 L88 52 L70 78 L50 90 L30 78 L12 52 Z"/><path class="gb" d="M24 46 L44 50 L36 58 Z M76 46 L56 50 L64 58 Z"/><path class="gk" d="M44 66 H56 L50 75 Z"/>`,
+bear:`<circle class="ga" cx="24" cy="24" r="14"/><circle class="ga" cx="76" cy="24" r="14"/><path class="ga" d="M14 48 C14 26 86 26 86 48 C86 76 68 92 50 92 C32 92 14 76 14 48 Z"/><path class="gb" d="M36 58 C36 48 64 48 64 58 C64 72 56 80 50 80 C44 80 36 72 36 58 Z"/><path class="gk" d="M42 58 H58 L50 68 Z"/><circle class="gk" cx="34" cy="44" r="4"/><circle class="gk" cx="66" cy="44" r="4"/>`,
+fox:`<path class="ga" d="M10 12 L42 36 H58 L90 12 L84 54 L50 92 L16 54 Z"/><path class="gb" d="M18 52 L50 90 L82 52 L60 58 L50 70 L40 58 Z"/><path class="gk" d="M30 46 L42 50 L36 54 Z M70 46 L58 50 L64 54 Z"/><circle class="gk" cx="50" cy="84" r="5"/>`,
+/* --- Beasts · Dragons & Mythic --- */
+dragon:`<path class="ga" d="M14 10 L36 28 L50 18 L64 28 L86 10 L82 40 L94 46 L76 62 L58 92 L50 80 L42 92 L24 62 L6 46 L18 40 Z"/><path class="gb" d="M50 30 L70 48 L50 76 L30 48 Z"/><path class="gk" d="M34 44 L44 50 L36 54 Z M66 44 L56 50 L64 54 Z"/>`,
+dracflame:`<path class="ga" d="M50 4 C64 24 88 34 86 60 C84 82 68 94 50 94 C32 94 16 82 14 60 C12 34 36 24 50 4 Z"/><path class="gk" d="M50 28 C40 44 26 52 28 70 C30 82 40 88 50 88 C60 88 70 82 72 70 C74 52 60 44 50 28 Z"/><path class="gb" d="M50 38 L66 64 L50 82 L34 64 Z"/><path class="gw" d="M22 24 L38 36 L26 42 Z M78 24 L62 36 L74 42 Z"/>`,
+phoenix:`<path class="ga" d="M50 8 C60 28 78 14 96 26 C82 40 84 62 66 70 L58 94 L50 78 L42 94 L34 70 C16 62 18 40 4 26 C22 14 40 28 50 8 Z"/><path class="gb" d="M50 24 L62 50 L50 72 L38 50 Z"/><circle class="gw" cx="50" cy="44" r="5"/>`,
+griffin:`<path class="ga" d="M8 22 C28 18 42 28 50 42 C58 28 72 18 92 22 C84 42 72 52 58 58 L64 90 L50 78 L36 90 L42 58 C28 52 16 42 8 22 Z"/><path class="gb" d="M50 10 L62 30 L50 44 L38 30 Z"/><path class="gk" d="M44 26 L56 26 L50 38 Z"/>`,
+hydra:`<path class="ga" d="M50 92 V42 L34 26 L22 30 L18 14 L38 14 L50 30 L62 14 L82 14 L78 30 L66 26 L50 42 Z"/><path class="gb" d="M50 8 L60 26 L50 40 L40 26 Z"/><path class="ga" d="M12 64 C24 52 38 62 50 76 C62 62 76 52 88 64 L78 78 C66 74 58 84 50 92 C42 84 34 74 22 78 Z"/>`,
+leviathan:`<path class="ga" d="M14 58 C14 26 44 10 74 22 C88 28 90 48 76 58 C60 68 42 52 36 38 C28 48 32 68 50 76 C68 82 82 74 90 66 C86 88 64 96 42 90 C22 84 14 72 14 58 Z"/><path class="gb" d="M68 24 L84 12 L78 32 Z"/><circle class="gw" cx="62" cy="36" r="3.5"/>`,
+/* --- Beasts · Snakes & Venoms --- */
+serpent:`<path class="gs" d="M72 18 C30 10 18 38 50 46 C82 54 70 84 28 84"/><path class="ga" d="M64 6 L92 18 L68 32 L58 20 Z"/><circle class="gb" cx="28" cy="84" r="7"/><circle class="gk" cx="76" cy="17" r="3"/>`,
+cobra:`<path class="ga" d="M50 8 C78 8 92 32 82 56 C76 70 64 74 58 92 H42 C36 74 24 70 18 56 C8 32 22 8 50 8 Z"/><path class="gb" d="M50 18 C64 18 70 30 66 44 L50 56 L34 44 C30 30 36 18 50 18 Z"/><path class="gk" d="M32 46 Q26 56 36 62 M68 46 Q74 56 64 62"/><circle class="gk" cx="42" cy="34" r="3.5"/><circle class="gk" cx="58" cy="34" r="3.5"/>`,
+viper:`<path class="ga" d="M50 12 L88 38 L66 64 L50 92 L34 64 L12 38 Z"/><path class="gb" d="M28 52 H44 L36 82 Z M56 52 H72 L64 82 Z"/><path class="gk" d="M34 32 L46 40 L36 44 Z M66 32 L54 40 L64 44 Z"/>`,
+neurotox:`<circle class="ga" cx="50" cy="50" r="18"/><circle class="gk" cx="50" cy="50" r="8"/><path class="gs" d="M50 32 V10 M50 68 V90 M32 50 H10 M68 50 H90 M37 37 L20 20 M63 37 L80 20 M37 63 L20 80 M63 63 L80 80"/><circle class="gb" cx="50" cy="10" r="6"/><circle class="gb" cx="80" cy="20" r="5"/><circle class="gb" cx="20" cy="80" r="5"/><circle class="gb" cx="90" cy="50" r="5"/>`,
+cytotox:`<path class="ga" d="M50 8 L66 20 L84 22 L82 42 L94 58 L78 72 L72 90 L50 84 L28 90 L22 72 L6 58 L18 42 L16 22 L34 20 Z"/><circle class="gk" cx="50" cy="50" r="18"/><path class="gb" d="M40 42 L58 58 M60 42 L42 58" style="stroke:var(--c2);stroke-width:6;stroke-linecap:round"/>`,
+hemotox:`<path class="ga" d="M50 4 C72 34 86 48 86 64 A36 36 0 0 1 14 64 C14 48 28 34 50 4 Z"/><path class="gk" d="M24 62 H40 L48 44 L56 76 L64 56 H78" style="fill:none;stroke:#0A0C12;stroke-width:6;stroke-linejoin:round"/><path class="gb" d="M24 62 H40 L48 44 L56 76 L64 56 H78" style="fill:none;stroke:var(--c2);stroke-width:2.5;stroke-linejoin:round"/>`,
+vipersense:`<path class="ga" d="M6 50 Q50 10 94 50 Q50 90 6 50 Z"/><path class="gk" d="M50 22 L62 50 L50 78 L38 50 Z"/><path class="gb" d="M50 30 L56 50 L50 70 L44 50 Z"/><circle class="gw" cx="22" cy="50" r="3"/><circle class="gw" cx="78" cy="50" r="3"/>`,
+acid:`<path class="ga" d="M50 6 C68 34 80 48 80 62 A30 30 0 0 1 20 62 C20 48 32 34 50 6 Z"/><circle class="gb" cx="38" cy="60" r="7"/><circle class="gb" cx="62" cy="70" r="5"/><circle class="gk" cx="56" cy="50" r="4"/><path class="gt" d="M22 86 H78"/>`,
+plague:`<path class="ga" d="M20 64 A16 16 0 0 1 26 34 A22 22 0 0 1 68 28 A18 18 0 0 1 82 58 A12 12 0 0 1 78 68 Z"/><circle class="gk" cx="38" cy="48" r="6"/><circle class="gk" cx="60" cy="48" r="6"/><path class="gb" d="M36 74 L36 92 M50 70 L50 94 M64 74 L64 92" style="stroke:var(--c2);stroke-width:5;stroke-linecap:round"/>`,
+vcoil:`<path class="gs" d="M50 50 m0 -6 a6 6 0 1 1 -6 6 a16 16 0 1 1 16 16 a28 28 0 1 1 -28 -28 a38 38 0 1 1 38 38"/><path class="ga" d="M74 14 L92 22 L76 34 Z"/><circle class="gb" cx="50" cy="50" r="7"/>`,
+spider:`<ellipse class="ga" cx="50" cy="56" rx="16" ry="20"/><circle class="ga" cx="50" cy="30" r="10"/><path class="gb" d="M50 48 L56 56 L50 64 L44 56 Z"/><path class="gs" d="M36 36 L14 18 M34 46 L10 42 M34 58 L10 64 M38 68 L18 88 M64 36 L86 18 M66 46 L90 42 M66 58 L90 64 M62 68 L82 88" style="stroke-width:4.5"/>`,
+scorpion:`<path class="ga" d="M46 28 C18 28 14 58 28 74 C40 88 64 88 74 72 L64 64 C56 76 42 74 36 64 C28 52 34 40 48 40 Z"/><path class="gb" d="M46 18 L66 10 L62 34 Z"/><path class="ga" d="M64 46 L86 30 L92 44 L76 58 Z M66 60 L90 64 L86 76 L68 72 Z"/>`,
+/* --- Beasts · Canines & Extra Animals --- */
+dog:`<path class="ga" d="M16 18 L36 30 H64 L84 18 L90 46 L72 78 L50 92 L28 78 L10 46 Z"/><path class="gb" d="M22 26 L36 36 L26 52 L14 42 Z M78 26 L64 36 L74 52 L86 42 Z"/><path class="gk" d="M42 64 H58 L50 74 Z"/><circle class="gk" cx="38" cy="48" r="4"/><circle class="gk" cx="62" cy="48" r="4"/>`,
+hound:`<path class="ga" d="M10 34 L34 22 L76 26 L94 42 L82 54 L66 50 L54 88 L40 88 L42 60 L20 68 Z"/><path class="gb" d="M34 22 L20 50 L40 44 Z"/><circle class="gk" cx="68" cy="36" r="4"/>`,
+mastiff:`<path class="ga" d="M16 18 H84 L92 50 L74 84 L50 94 L26 84 L8 50 Z"/><path class="gb" d="M26 52 C26 38 74 38 74 52 L66 80 H34 Z"/><path class="gk" d="M42 58 H58 L50 68 Z M34 38 L44 42 M66 38 L56 42"/>`,
+jackal:`<path class="ga" d="M20 8 L40 34 H60 L80 8 L86 44 L50 94 L14 44 Z"/><path class="gb" d="M50 38 L66 52 L50 84 L34 52 Z"/><path class="gk" d="M32 46 H42 L38 52 Z M68 46 H58 L62 52 Z"/>`,
+eagle:`<path class="ga" d="M6 20 C24 18 42 30 50 48 C58 30 76 18 94 20 C88 44 74 58 58 64 L50 90 L42 64 C26 58 12 44 6 20 Z"/><path class="gb" d="M42 18 L58 18 L50 42 Z"/>`,
+owl:`<path class="ga" d="M18 16 L36 28 H64 L82 16 L84 54 C84 78 68 92 50 92 C32 92 16 78 16 54 Z"/><circle class="gb" cx="35" cy="48" r="12"/><circle class="gb" cx="65" cy="48" r="12"/><circle class="gk" cx="35" cy="48" r="6"/><circle class="gk" cx="65" cy="48" r="6"/><path class="gb" d="M44 62 H56 L50 74 Z"/>`,
+raven:`<path class="ga" d="M22 22 C40 10 64 16 74 36 L94 42 L72 52 C70 72 54 88 30 92 L18 76 L34 62 C22 50 18 36 22 22 Z"/><circle class="gb" cx="60" cy="36" r="4"/>`,
+bat:`<path class="ga" d="M50 38 L42 20 L46 32 H54 L58 20 L50 38 Z"/><path class="ga" d="M44 38 C28 24 12 28 4 44 C14 44 20 50 22 60 C30 54 38 56 44 66 L50 80 L56 66 C62 56 70 54 78 60 C80 50 86 44 96 44 C88 28 72 24 56 38 Z"/><circle class="gb" cx="46" cy="44" r="2.5"/><circle class="gb" cx="54" cy="44" r="2.5"/>`,
+shark:`<path class="ga" d="M16 78 C24 44 40 20 74 10 C64 34 66 56 80 78 Z"/><path class="gs" d="M8 84 Q30 74 50 84 T92 84"/><path class="gb" d="M48 34 C46 48 48 62 58 72 L42 72 Z"/>`,
+whale:`<path class="ga" d="M12 52 C12 28 44 18 74 32 C84 36 90 48 86 60 C74 72 48 76 26 66 L10 78 L16 62 Z"/><path class="gb" d="M24 60 C42 66 64 64 78 54"/><path class="gs" d="M12 86 Q32 76 52 86 T92 86"/>`,
+stag:`<path class="ga" d="M44 50 L56 50 L58 82 L50 94 L42 82 Z"/><path class="gs" d="M44 50 L30 34 L22 14 M30 34 L14 28 M36 42 L26 42 M56 50 L70 34 L78 14 M70 34 L86 28 M64 42 L74 42" style="stroke-width:5"/><circle class="gb" cx="50" cy="64" r="5"/>`,
+boar:`<path class="ga" d="M20 26 H80 L88 54 L72 80 L50 90 L28 80 L12 54 Z"/><path class="gb" d="M26 70 C10 66 6 44 18 32 C16 46 22 56 32 60 Z M74 70 C90 66 94 44 82 32 C84 46 78 56 68 60 Z"/><rect class="gk" x="38" y="62" width="24" height="14" rx="7"/>`,
+ape:`<path class="ga" d="M18 36 C18 16 82 16 82 36 L86 66 C86 84 68 92 50 92 C32 92 14 84 14 66 Z"/><path class="gb" d="M30 50 H70 L66 78 C58 84 42 84 34 78 Z"/><path class="gk" d="M34 44 H44 V50 H34 Z M56 44 H66 V50 H56 Z M42 66 H58"/>`,
+mantis:`<path class="ga" d="M44 48 L56 48 L58 92 L42 92 Z"/><path class="ga" d="M36 22 L50 10 L64 22 L56 44 H44 Z"/><path class="gs" d="M44 48 L22 32 L12 58 M56 48 L78 32 L88 58" style="stroke-width:6"/>`,
+horse:`<path class="ga" d="M62 12 L78 24 L86 48 L72 58 L62 88 H32 L38 60 C24 52 18 36 28 20 L48 16 Z"/><path class="gb" d="M28 22 C18 34 18 52 28 62 C30 46 34 34 44 26 Z"/><circle class="gk" cx="62" cy="30" r="3.5"/>`,
+/* --- Vampire & Blood Curse --- */
+vamp:`<path class="ga" d="M16 14 Q50 0 84 14 L84 26 Q50 14 16 26 Z"/><path class="gb" d="M24 24 H44 L36 62 L30 88 L26 60 Z M56 24 H76 L74 60 L70 88 L64 62 Z"/><path class="ga" d="M50 48 C58 60 62 66 62 72 A12 12 0 0 1 38 72 C38 66 42 60 50 48 Z"/>`,
+vamphyb:`<path class="ga" d="M50 6 L84 22 L90 56 L50 94 L10 56 L16 22 Z"/><path class="gk" d="M50 18 L74 30 L78 52 L50 82 L22 52 L26 30 Z"/><path class="gb" d="M30 28 H44 L38 62 Z M56 28 H70 L62 62 Z"/><path class="ga" d="M50 42 C56 54 60 60 60 66 A10 10 0 0 1 40 66 C40 60 44 54 50 42 Z"/>`,
+vampshift:`<path class="ga" d="M48 36 C28 18 12 24 6 44 C18 46 24 54 24 66 C34 56 42 58 48 68 Z"/><path class="gb" d="M52 36 C72 18 88 24 94 44 C82 46 76 54 76 66 C66 56 58 58 52 68 Z"/><path class="ga" d="M50 56 C58 68 62 76 62 82 A12 12 0 0 1 38 82 C38 76 42 68 50 56 Z"/>`,
+bloodres:`<path class="ga" d="M50 14 C64 36 72 48 72 60 A22 22 0 0 1 28 60 C28 48 36 36 50 14 Z"/><path class="gs" d="M18 32 A38 38 0 0 0 18 76 M82 32 A38 38 0 0 1 82 76"/><circle class="gb" cx="50" cy="60" r="8"/>`,
+sangshift:`<path class="ga" d="M50 6 C68 30 80 44 80 58 A30 30 0 0 1 20 58 C20 44 32 30 50 6 Z"/><path class="gb" d="M18 76 C28 54 44 62 56 40 C66 24 78 30 84 44" style="fill:none;stroke:var(--c2);stroke-width:6;stroke-linecap:round"/><circle class="gk" cx="50" cy="58" r="9"/>`,
+demhemo:`<path class="ga" d="M50 92 L28 58 L6 16 L34 32 L50 8 L66 32 L94 16 L72 58 Z"/><path class="gb" d="M50 28 C64 48 70 58 70 68 A20 20 0 0 1 30 68 C30 58 36 48 50 28 Z"/><circle class="gk" cx="50" cy="68" r="6"/>`,
+paleborne:`<path class="ga" d="M10 74 L18 28 L34 50 L50 10 L66 50 L82 28 L90 74 Z"/><path class="gb" d="M16 78 H84 V88 H16 Z"/><path class="gk" d="M22 50 Q50 32 78 50 Q50 68 22 50 Z"/><circle class="gb" cx="50" cy="50" r="8"/><circle class="gk" cx="50" cy="50" r="3"/>`,
+revenant:`<path class="ga" d="M50 6 C72 6 88 26 86 50 C84 68 72 80 62 90 H38 C28 80 16 68 14 50 C12 26 28 6 50 6 Z"/><path class="gb" d="M50 16 L60 32 L50 48 L40 32 Z"/><circle class="gk" cx="34" cy="54" r="9"/><circle class="gk" cx="66" cy="54" r="9"/><circle class="gb" cx="34" cy="54" r="4"/><circle class="gb" cx="66" cy="54" r="4"/>`,
+/* --- Story Powers & Skills --- */
+puppet:`<path class="ga" d="M14 20 H86 V28 H14 Z"/><path class="gt" d="M26 28 V62 M50 28 V52 M74 28 V62"/><path class="gb" d="M50 44 L76 68 L50 92 L24 68 Z"/><circle class="gk" cx="50" cy="68" r="9"/><circle class="gb" cx="50" cy="68" r="4"/>`,
+atom:`<ellipse class="gs" cx="50" cy="50" rx="42" ry="16" transform="rotate(0 50 50)"/><ellipse class="gs" cx="50" cy="50" rx="42" ry="16" transform="rotate(60 50 50)"/><ellipse class="gs" cx="50" cy="50" rx="42" ry="16" transform="rotate(-60 50 50)"/><circle class="gb" cx="50" cy="50" r="10"/><circle class="ga" cx="84" cy="36" r="5"/>`,
+cursebind:`<circle class="gs" cx="50" cy="50" r="36" style="stroke-dasharray:8 5"/><rect class="ga" x="28" y="28" width="44" height="44" transform="rotate(45 50 50)"/><path class="gk" d="M36 36 L64 64 M64 36 L36 64" style="stroke:#0A0C12;stroke-width:6"/>`,
+purify:`<circle class="gt" cx="50" cy="50" r="38" style="stroke-width:4"/><path class="ga" d="M50 6 L60 40 L94 50 L60 60 L50 94 L40 60 L6 50 L40 40 Z"/><circle class="gb" cx="50" cy="50" r="12"/><circle class="gw" cx="50" cy="50" r="5"/>`,
+prism:`<path class="ga" d="M50 6 L92 84 H8 Z"/><path class="gb" d="M50 6 L72 84 H28 Z"/><path class="gs" d="M8 44 L44 52 M56 46 L94 34 M56 54 L94 54 M56 62 L94 74"/>`,
+hypereye:`<path class="ga" d="M4 50 Q50 4 96 50 Q50 96 4 50 Z"/><path class="gk" d="M50 18 L66 50 L50 82 L34 50 Z"/><path class="gb" d="M50 26 L56 50 L50 74 L44 50 Z"/><path class="gt" d="M50 2 V14 M50 86 V98 M2 50 H14 M86 50 H98"/>`,
+dna:`<path class="gs" d="M26 10 C74 28 26 52 74 70 C54 80 38 86 26 92"/><path class="gs" d="M74 10 C26 28 74 52 26 70 C46 80 62 86 74 92"/><path class="gt" d="M36 22 H64 M34 40 H66 M34 60 H66 M36 78 H64"/><circle class="gb" cx="50" cy="50" r="6"/>`,
+sdagger:`<path class="ga" d="M50 4 L64 46 L50 38 L36 46 Z"/><path class="gb" d="M18 20 L34 58 L22 54 L14 64 Z M82 20 L66 58 L78 54 L86 64 Z"/><path class="ga" d="M44 46 H56 V92 L50 82 L44 92 Z"/>`,
+/* --- Roles --- */
+rcaptain:`<path class="ga" d="M14 34 L50 10 L86 34 L86 48 L50 24 L14 48 Z"/><path class="gb" d="M14 54 L50 30 L86 54 L86 68 L50 44 L14 68 Z"/><path class="ga" d="M50 60 L58 76 L76 78 L62 88 L66 100 L50 92 L34 100 L38 88 L24 78 L42 76 Z"/>`,
+rdirector:`<path class="ga" d="M50 6 L88 26 V74 L50 94 L12 74 V26 Z"/><path class="gk" d="M50 22 L72 34 V66 L50 78 L28 66 V34 Z"/><path class="gb" d="M50 30 L64 50 L50 70 L36 50 Z"/>`,
+rfounder:`<rect class="ga" x="18" y="82" width="64" height="10" rx="3"/><path class="gb" d="M28 82 L34 32 H66 L72 82 Z"/><path class="ga" d="M24 32 H76 L50 8 Z"/><circle class="gk" cx="50" cy="54" r="8"/><circle class="gb" cx="50" cy="54" r="4"/>`,
+rlead:`<path class="ga" d="M50 4 L62 36 L96 38 L68 58 L78 92 L50 72 L22 92 L32 58 L4 38 L38 36 Z"/><circle class="gb" cx="50" cy="50" r="14"/><circle class="gk" cx="50" cy="50" r="6"/>`,
+rantag:`<path class="ga" d="M18 14 L82 14 L70 50 L82 86 L18 86 L30 50 Z"/><path class="gb" d="M50 18 L66 50 L50 82 L34 50 Z"/><circle class="gk" cx="50" cy="50" r="8"/>`,
+rantiv:`<path class="ga" d="M50 8 L86 24 V54 C86 76 68 88 50 96 Z"/><path class="gb" d="M50 8 L14 24 V54 C14 76 32 88 50 96 Z"/><path class="gk" d="M50 24 L64 50 L50 76 L36 50 Z"/>`,
+/* --- Arcane, Tech & Combat --- */
+card:`<rect class="ga" x="20" y="10" width="60" height="80" rx="8"/><rect class="gk" x="28" y="18" width="44" height="64" rx="4"/><path class="gb" d="M50 30 L64 50 L50 70 L36 50 Z"/><circle class="gw" cx="35" cy="26" r="3"/><circle class="gw" cx="65" cy="74" r="3"/>`,
+glitch:`<rect class="ga" x="14" y="18" width="54" height="18" rx="2"/><rect class="gb" x="32" y="42" width="54" height="18" rx="2"/><rect class="ga" x="18" y="66" width="50" height="16" rx="2"/><path class="gk" d="M40 10 L50 92"/>`,
+flask:`<path class="ga" d="M36 10 H64 V18 H58 V38 L82 78 C86 86 80 94 70 94 H30 C20 94 14 86 18 78 L42 38 V18 H36 Z"/><path class="gb" d="M26 78 L38 56 H62 L74 78 C76 82 74 86 68 86 H32 C26 86 24 82 26 78 Z"/><circle class="gk" cx="44" cy="72" r="5"/><circle class="gw" cx="58" cy="76" r="3.5"/>`,
+/* --- Extra Future Emblems --- */
+gravity:`<circle class="ga" cx="50" cy="50" r="14"/><circle class="gs" cx="50" cy="50" r="28" style="stroke-dasharray:10 6"/><circle class="gt" cx="50" cy="50" r="42"/><path class="gb" d="M12 50 L28 44 V56 Z M88 50 L72 44 V56 Z M50 12 L44 28 H56 Z M50 88 L44 72 H56 Z"/>`,
+starforge:`<path class="ga" d="M50 4 L58 38 L92 50 L58 62 L50 96 L42 62 L8 50 L42 38 Z"/><path class="gb" d="M20 20 L34 26 L28 40 L22 26 Z M80 80 L66 74 L72 60 L78 74 Z"/><circle class="gw" cx="50" cy="50" r="10"/>`,
+/* --- Traits, Skills, Archive & Canon Context Emblems --- */
+athletic:`<path class="ga" d="M18 72 L42 54 L36 38 L58 24 L68 38 L52 50 L60 66 L86 58 L82 70 L50 82 L44 64 L26 82 Z"/><circle class="gb" cx="68" cy="18" r="9"/><path class="gt" d="M12 42 H32 M8 56 H26"/>`,
+brave:`<path class="ga" d="M50 6 L88 18 V50 C88 74 70 88 50 96 C30 88 12 74 12 50 V18 Z"/><path class="gb" d="M50 22 L62 46 L86 48 L66 64 L72 86 L50 72 L28 86 L34 64 L14 48 L38 46 Z" transform="translate(50 50) scale(.62) translate(-50 -50)"/><circle class="gk" cx="50" cy="50" r="5"/>`,
+scientist:`<path class="ga" d="M38 10 H62 V18 H56 V36 L80 78 C84 86 78 92 68 92 H32 C22 92 16 86 20 78 L44 36 V18 H38 Z"/><ellipse class="gs" cx="50" cy="68" rx="22" ry="8" transform="rotate(-24 50 68)"/><ellipse class="gs" cx="50" cy="68" rx="22" ry="8" transform="rotate(24 50 68)"/><circle class="gb" cx="50" cy="68" r="6"/>`,
+brutal:`<path class="ga" d="M50 6 L62 28 L86 18 L76 42 L96 54 L72 64 L78 90 L50 76 L22 90 L28 64 L4 54 L24 42 L14 18 L38 28 Z"/><path class="gk" d="M30 48 H70 V68 Q70 78 50 78 Q30 78 30 68 Z"/><path class="gb" d="M34 40 V54 M44 38 V54 M56 38 V54 M66 40 V54" style="stroke:var(--c2);stroke-width:5;stroke-linecap:round"/>`,
+strategist:`<path class="ga" d="M26 88 H74 V80 H26 Z M32 76 L38 56 L26 42 L34 22 L48 14 L60 22 L54 34 L68 42 L62 76 Z"/><circle class="gk" cx="44" cy="28" r="4"/><path class="gb" d="M34 52 H62"/>`,
+charisma:`<path class="ga" d="M50 10 L60 34 L86 34 L66 50 L74 76 L50 60 L26 76 L34 50 L14 34 L40 34 Z"/><path class="gs" d="M18 82 Q50 96 82 82"/><circle class="gb" cx="50" cy="46" r="8"/>`,
+cunning:`<path class="ga" d="M16 32 Q50 10 84 32 L78 62 L50 92 L22 62 Z"/><path class="gk" d="M28 48 Q40 38 48 52 Q36 56 28 48 Z M72 48 Q60 38 52 52 Q64 56 72 48 Z"/><path class="gb" d="M50 60 L60 72 L50 84 L40 72 Z"/>`,
+medic:`<rect class="ga" x="34" y="10" width="32" height="80" rx="6"/><rect class="ga" x="10" y="34" width="80" height="32" rx="6"/><circle class="gk" cx="50" cy="50" r="14"/><path class="gb" d="M50 40 V60 M40 50 H60" style="stroke:var(--c2);stroke-width:6;stroke-linecap:round"/>`,
+hacker:`<rect class="gs" x="12" y="16" width="76" height="68" rx="10" style="stroke-width:5"/><path class="gt" d="M28 38 L42 50 L28 62 M50 62 H70" style="stroke-width:5"/><circle class="gb" cx="72" cy="34" r="5"/>`,
+marksman:`<circle class="gs" cx="50" cy="50" r="32"/><circle class="gs" cx="50" cy="50" r="16" style="stroke-width:3"/><path class="gt" d="M50 4 V28 M50 72 V96 M4 50 H28 M72 50 H96"/><circle class="gb" cx="50" cy="50" r="6"/>`,
+martial:`<path class="ga" d="M50 10 A40 40 0 1 0 50 90 A40 40 0 1 0 50 10 Z"/><path class="gk" d="M50 10 A20 20 0 0 1 50 50 A20 20 0 0 0 50 90 A40 40 0 0 0 50 10 Z"/><circle class="gb" cx="50" cy="30" r="7"/><circle class="ga" cx="50" cy="70" r="7"/>`,
+survivor:`<path class="ga" d="M50 16 C36 2 14 14 16 38 C18 62 50 86 50 86 C50 86 82 62 84 38 C86 14 64 2 50 16 Z"/><path class="gk" d="M20 50 H36 L44 32 L54 66 L62 46 H80" style="fill:none;stroke:#0A0C12;stroke-width:6;stroke-linejoin:round"/><path class="gb" d="M20 50 H36 L44 32 L54 66 L62 46 H80" style="fill:none;stroke:var(--c2);stroke-width:3;stroke-linejoin:round"/>`,
+calm:`<path class="ga" d="M50 22 C60 36 64 52 50 68 C36 52 40 36 50 22 Z"/><path class="ga" d="M50 68 C26 68 16 54 14 38 C28 40 40 50 50 68 Z M50 68 C74 68 84 54 86 38 C72 40 60 50 50 68 Z"/><path class="gs" d="M18 80 Q50 90 82 80"/>`,
+engineer:`<path class="ga" d="M22 76 L62 36 A18 18 0 0 1 82 14 L70 26 L78 34 L90 22 A18 18 0 0 1 68 42 L28 82 A8 8 0 0 1 16 70 Z"/><path class="gb" d="M14 26 L28 12 L42 26 L28 40 Z"/><path class="gt" d="M56 64 L82 90"/>`,
+rleader:`<path class="ga" d="M18 12 H28 V90 H18 Z"/><path class="ga" d="M28 16 H84 L70 36 L84 56 H28 Z"/><path class="gb" d="M48 24 L52 33 L62 34 L54 40 L56 50 L48 44 L40 50 L42 40 L34 34 L44 33 Z"/>`,
+rassassin:`<path class="ga" d="M50 8 C28 8 14 32 14 62 L32 82 L50 68 L68 82 L86 62 C86 32 72 8 50 8 Z"/><path class="gk" d="M50 22 L70 50 L50 62 L30 50 Z"/><path class="gb" d="M36 46 L46 50 L38 54 Z M64 46 L54 50 L62 54 Z"/>`,
+rspy:`<path class="ga" d="M50 10 C32 10 20 24 20 40 C20 52 28 60 36 64 L28 90 H72 L64 64 C72 60 80 52 80 40 C80 24 68 10 50 10 Z"/><circle class="gk" cx="50" cy="38" r="10"/><path class="gk" d="M44 46 L40 72 H60 L56 46 Z"/><circle class="gb" cx="50" cy="38" r="4"/>`,
+rcombat:`<path class="ga" d="M50 6 L84 18 V50 C84 74 68 88 50 96 C32 88 16 74 16 50 V18 Z"/><path class="gk" d="M24 24 L76 76 M76 24 L24 76" style="stroke:#0A0C12;stroke-width:10;stroke-linecap:round"/><path class="gb" d="M24 24 L76 76 M76 24 L24 76" style="stroke:var(--c2);stroke-width:5;stroke-linecap:round"/>`,
+rtactician:`<circle class="gs" cx="50" cy="50" r="36"/><path class="ga" d="M50 14 L62 50 L50 86 L38 50 Z"/><path class="gb" d="M14 50 L50 38 L86 50 L50 62 Z"/><circle class="gk" cx="50" cy="50" r="6"/>`,
+rsupport:`<circle class="ga" cx="50" cy="50" r="24"/><path class="gs" d="M10 42 C20 20 34 12 50 12 C66 12 80 20 90 42 M18 68 C28 84 40 90 50 90 C60 90 72 84 82 68"/><path class="gb" d="M50 36 V64 M36 50 H64" style="stroke:var(--c2);stroke-width:6;stroke-linecap:round"/>`,
+omniergon:`<path class="ga" d="M50 4 L90 27 V73 L50 96 L10 73 V27 Z"/><path class="gk" d="M50 16 L80 33 V67 L50 84 L20 67 V33 Z"/><path class="gb" d="M50 22 L58 42 L78 50 L58 58 L50 78 L42 58 L22 50 L42 42 Z"/><circle class="gw" cx="50" cy="50" r="6"/>`,
+eabsorb:`<circle class="ga" cx="50" cy="50" r="16"/><path class="gs" d="M12 12 L34 34 M88 12 L66 34 M12 88 L34 66 M88 88 L66 66"/><path class="gb" d="M36 36 L34 22 L22 34 Z M64 36 L66 22 L78 34 Z M36 64 L34 78 L22 66 Z M64 64 L66 78 L78 66 Z"/>`,
+estore:`<path class="ga" d="M50 8 L84 26 V74 L50 92 L16 74 V26 Z"/><path class="gk" d="M50 20 L74 33 V67 L50 80 L26 67 V33 Z"/><rect class="gb" x="34" y="42" width="32" height="16" rx="4"/>`,
+econvert:`<path class="gs" d="M22 46 A28 28 0 0 1 76 34 M78 54 A28 28 0 0 1 24 66"/><path class="ga" d="M78 18 L82 40 L60 36 Z M22 82 L18 60 L40 64 Z"/><circle class="gb" cx="50" cy="50" r="10"/>`,
+erelease:`<circle class="ga" cx="50" cy="50" r="16"/><path class="gb" d="M50 4 L56 26 L44 26 Z M50 96 L44 74 L56 74 Z M4 50 L26 44 L26 56 Z M96 50 L74 56 L74 44 Z M16 16 L34 26 L26 34 Z M84 16 L74 34 L66 26 Z M16 84 L26 66 L34 74 Z M84 84 L66 74 L74 66 Z"/>`,
+etransfer:`<circle class="ga" cx="24" cy="50" r="16"/><circle class="ga" cx="76" cy="50" r="16"/><path class="gs" d="M40 44 H60 M40 56 H60"/><path class="gb" d="M54 36 L66 44 L54 52 Z M46 48 L34 56 L46 64 Z"/>`,
+erecycle:`<path class="gs" d="M50 14 A36 36 0 0 1 84 62 M82 70 A36 36 0 0 1 20 68 M18 58 A36 36 0 0 1 42 16"/><path class="gb" d="M50 28 L66 56 H34 Z"/><circle class="gk" cx="50" cy="48" r="6"/>`,
+softcore:`<path class="ga" d="M22 30 L50 14 L78 30 V66 L50 88 L22 66 Z"/><path class="gk" d="M32 36 L50 26 L68 36 V60 L50 74 L32 60 Z"/><path class="gb" d="M38 44 H62 V54 H38 Z"/>`,
+nullcore:`<circle class="gs" cx="50" cy="50" r="34" style="stroke-width:6"/><circle class="gk" cx="50" cy="50" r="22"/><path class="gb" d="M18 82 L82 18" style="stroke:var(--c2);stroke-width:8;stroke-linecap:round"/>`,
+scarletorb:`<circle class="ga" cx="50" cy="50" r="32"/><ellipse class="gs" cx="50" cy="50" rx="44" ry="14" transform="rotate(-22 50 50)"/><circle class="gb" cx="42" cy="40" r="10"/><circle class="gk" cx="54" cy="56" r="8"/>`,
+mindenhance:`<circle class="gs" cx="50" cy="56" r="24"/><path class="gb" d="M50 8 L58 26 L42 26 Z M20 24 L34 36 L26 42 Z M80 24 L74 42 L66 36 Z"/><path class="ga" d="M36 56 C36 42 64 42 64 56 C64 68 50 76 50 76 C50 76 36 68 36 56 Z"/>`,
+conduit:`<path class="ga" d="M22 14 H36 V86 H22 Z M64 14 H78 V86 H64 Z"/><path class="gs" d="M36 32 L50 24 L50 48 L64 40 M36 64 L50 56 L50 76 L64 68"/><circle class="gb" cx="50" cy="50" r="6"/>`,
+redtempest:`<path class="gs" d="M50 10 C82 10 92 38 74 58 C58 76 30 74 22 54 C14 34 34 22 50 32 C62 40 58 58 44 56"/><path class="gb" d="M58 26 L44 52 H56 L46 78 L66 48 H54 Z"/>`,
+smokeshade:`<path class="ga" d="M34 90 C16 74 18 46 38 30 C44 16 62 12 68 24 C74 36 64 48 68 60 C76 70 72 86 58 92 Z"/><circle class="gk" cx="44" cy="48" r="5"/><circle class="gk" cx="58" cy="48" r="5"/><path class="gb" d="M26 78 Q50 64 74 78"/>`,
+wardenmote:`<circle class="ga" cx="50" cy="24" r="14"/><circle class="gb" cx="24" cy="64" r="14"/><circle class="ga" cx="76" cy="64" r="14"/><circle class="gw" cx="50" cy="24" r="5"/><circle class="gw" cx="24" cy="64" r="5"/><circle class="gw" cx="76" cy="64" r="5"/>`,
+beastbond:`<path class="ga" d="M50 54 C36 54 26 66 30 78 C34 88 44 86 50 82 C56 86 66 88 70 78 C74 66 64 54 50 54 Z"/><circle class="gs" cx="50" cy="30" r="18"/><circle class="gb" cx="50" cy="30" r="6"/>`,
+beastcrown:`<path class="ga" d="M12 72 L16 24 L36 46 L50 12 L64 46 L84 24 L88 72 Z"/><path class="gb" d="M26 72 L34 90 L42 72 Z M58 72 L66 90 L74 72 Z"/><circle class="gk" cx="50" cy="54" r="7"/>`,
+spiritkin:`<path class="ga" d="M50 88 C50 88 18 68 18 44 C18 28 34 22 44 34 L50 42 L56 34 C66 22 82 28 82 44 C82 68 50 88 50 88 Z"/><path class="gs" d="M30 28 L20 10 M70 28 L80 10"/><circle class="gb" cx="50" cy="52" r="8"/>`,
+corrmist:`<path class="ga" d="M18 60 A16 16 0 0 1 24 30 A24 24 0 0 1 68 24 A18 18 0 0 1 84 54 A12 12 0 0 1 78 66 Z"/><circle class="gb" cx="34" cy="46" r="6"/><circle class="gb" cx="62" cy="44" r="8"/><circle class="gk" cx="48" cy="34" r="4"/><path class="gt" d="M24 80 H76 M36 90 H64"/>`,
+blight:`<circle class="ga" cx="50" cy="50" r="24"/><path class="gb" d="M50 10 L56 26 H44 Z M50 90 L44 74 H56 Z M10 50 L26 44 V56 Z M90 50 L74 56 V44 Z M22 22 L36 30 L30 36 Z M78 78 L64 70 L70 64 Z"/><circle class="gk" cx="42" cy="46" r="5"/><circle class="gk" cx="58" cy="46" r="5"/>`,
+toxblood:`<path class="ga" d="M50 6 C70 34 82 48 82 64 A32 32 0 0 1 18 64 C18 48 30 34 50 6 Z"/><path class="gk" d="M36 52 H48 L42 78 Z M52 52 H64 L58 78 Z"/><circle class="gb" cx="50" cy="40" r="6"/>`,
+swordmaster:`<path class="ga" d="M50 4 L60 44 L50 56 L40 44 Z"/><path class="gb" d="M12 42 C24 30 34 38 42 52 L16 56 Z M88 42 C76 30 66 38 58 52 L84 56 Z"/><rect class="ga" x="45" y="54" width="10" height="36" rx="3"/><circle class="gb" cx="50" cy="92" r="5"/>`
 });
-const FLIPOK=new Set(["blade","bow","ribbon","coil","feather","leaf","chevrons","claw","bolt","fist","gust","wave","spear","hand"]);
+const FLIPOK=new Set(["blade","bow","ribbon","coil","feather","leaf","chevrons","claw","bolt","fist","gust","wave","spear","hand","hound","raven","shark","whale","horse","scorpion","athletic"]);
 const RULES=[
+/* Specific Beasts · Dragons & Mythic (before generic rules) */
+[/draconic flame|dragon fire|dragon flame|wyrm fire/,"dracflame"],
+[/\bdragon\b|\bdraconic\b|\bwyrm\b|\bwyvern\b/,"dragon"],
+[/\bphoenix\b/,"phoenix"],
+[/\bgriffin\b|\bgryphon\b|\bchimera\b/,"griffin"],
+[/\bhydra\b/,"hydra"],
+[/\bleviathan\b|sea serpent/,"leviathan"],
+/* Specific Beasts · Snakes & Venoms */
+[/corrosive mist|controlled acidity/,"corrmist"],
+[/creeping blight|venenum|venom hollow/,"blight"],
+[/toxin blood|venom blood/,"toxblood"],
+[/neurotox|paralys|paralyz/,"neurotox"],
+[/cytotox|necrosis|necrotic venom/,"cytotox"],
+[/hemotox|blood venom|blood toxin/,"hemotox"],
+[/viper sense|heat sight|thermal sight/,"vipersense"],
+[/acidic poison|acid bane|\bacid\b/,"acid"],
+[/plague haze|plague mist|dead fog|toxic vapor|miasma/,"plague"],
+[/venom coil|venom tendril/,"vcoil"],
+[/\bcobra\b/,"cobra"],
+[/\bviper\b/,"viper"],
+[/\bsnake\b|\bserpent\b/,"serpent"],
+[/\bspider\b|\barachnid\b/,"spider"],
+[/\bscorpion\b/,"scorpion"],
+/* Specific Beasts · Predators & Kinship */
+[/beast communion/,"beastbond"],
+[/conquest form/,"beastcrown"],
+[/spirit kinship/,"spiritkin"],
+[/bestiakinesis/,"bestia"],
+[/\bwolf\b|\blupin\b|\bwerewolf\b/,"wolf"],
+[/\btiger\b/,"tiger"],
+[/\blion\b/,"lion"],
+[/\bhyena\b/,"hyena"],
+[/\bpanther\b|\bleopard\b|\bjaguar\b|\bcougar\b/,"panther"],
+[/\bbear\b|\bursine\b/,"bear"],
+[/\bfox\b|\bkitsune\b/,"fox"],
+[/mimic form/,"mirror"],
+/* Specific Beasts · Canines & Extra Animals */
+[/\bhound\b|tracker dog|bloodhound/,"hound"],
+[/\bmastiff\b|guard dog/,"mastiff"],
+[/\bjackal\b|wild dog/,"jackal"],
+[/\bdog\b|\bcanine\b/,"dog"],
+[/\beagle\b|\bfalcon\b|\bhawk\b/,"eagle"],
+[/\bowl\b/,"owl"],
+[/\braven\b|\bcrow\b/,"raven"],
+[/\bbat\b/,"bat"],
+[/\bshark\b/,"shark"],
+[/\bwhale\b/,"whale"],
+[/\bstag\b|\bdeer\b/,"stag"],
+[/\bboar\b/,"boar"],
+[/\bape\b|\bgorilla\b/,"ape"],
+[/\bmantis\b/,"mantis"],
+[/\bhorse\b|\bsteed\b/,"horse"],
+/* Vampire & Blood Curse */
+[/vampire hybrid/,"vamphyb"],
+[/vampiric shapeshift/,"vampshift"],
+[/\bvampir|\bvampire\b/,"vamp"],
+[/blood resonance/,"bloodres"],
+[/sanguine shift/,"sangshift"],
+[/demonic hemokinesis|demonic blood/,"demhemo"],
+[/paleborne/,"paleborne"],
+[/azure revenant/,"revenant"],
+[/scarlet orb/,"scarletorb"],
+/* Story Powers & Skills + Canon Generic Fixes */
+[/corruption separation/,"purify"],
+[/kara curse.?bind|curse.?bind/,"cursebind"],
+[/atomokinesis/,"atom"],
+[/oneirokinesis/,"spiral"],
+[/\bmanipulation\b|mind game/,"puppet"],
+[/prismorph/,"prism"],
+[/hyperkinesis|predator sense/,"hypereye"],
+[/ethereal splic/,"dna"],
+[/spatial dagger|psychokinetic spatial/,"sdagger"],
+[/card magic|\bjester\b/,"card"],
+[/error.?core|\bglitch\b/,"glitch"],
+[/alchemy|\bserum\b/,"flask"],
+[/\bgravity\b|singularity/,"gravity"],
+[/star.?forge/,"starforge"],
+[/omni.?ergon|omni.?argon/,"omniergon"],
+[/energy recycling/,"erecycle"],
+[/energy transfer/,"etransfer"],
+[/static absorption|\babsorb\b/,"eabsorb"],
+[/^\s*store\s*$/,"estore"],
+[/^\s*convert\s*$/,"econvert"],
+[/^\s*release\s*$/,"erelease"],
+[/softcore armament/,"softcore"],
+[/null core/,"nullcore"],
+[/cube guardian|architect cube/,"pillar"],
+[/mental enhancement/,"mindenhance"],
+[/living conduit|\bconduit\b/,"conduit"],
+[/red tempest/,"redtempest"],
+[/vorrathi/,"bolt"],
+[/smoke shade/,"smokeshade"],
+[/warden motes/,"wardenmote"],
+[/sword master|blade master/,"swordmaster"],
+[/shish[oō]jutsu|ofuda/,"talisman"],
+[/\bdestructive\b/,"burst"],
+/* Roles */
+[/main antagonist|\bantagonist\b/,"rantag"],
+[/anti[- ]?villain|anti[- ]?hero/,"rantiv"],
+[/main lead/,"rlead"],
+[/\bcaptain\b/,"rcaptain"],
+[/\bdirector\b/,"rdirector"],
+[/\bfounder\b/,"rfounder"],
+[/\bleader\b|\bcommander\b/,"rleader"],
+[/\bassassin\b/,"rassassin"],
+[/\bspy\b|espionage|undercover/,"rspy"],
+[/combat specialist/,"rcombat"],
+[/\btactician\b|\bstrategist\b|\bmastermind\b/,"rtactician"],
+[/\bsupport\b|\bmedic\b|\bdoctor\b|\bsurgeon\b|first aid|\bnurse\b/,"rsupport"],
+/* Common Archive Abilities, Skills & Traits (fixes Aqua Form, Athletic, Brave, Brilliant Scientist, Brutal, etc.) */
+[/\baqua\b|\baquatic\b|\bhydro\b/,"wave"],
+[/\bathlet|\bagil|\bacrobat|\bparkour|\bsprint|\breflex|\bflexib/,"athletic"],
+[/\bbrave|\bcourage|\bfearless|\bvaliant|\bheroic|\bbold\b/,"brave"],
+[/brilliant|scientist|genius|scholar|research|chemist|biologist|physicist|inventor|intellect/,"scientist"],
+[/\bbrutal|\bruthless|\bsavage|\bmerciless|\bferocious|\bfierce|\bbrawler|\bberserk/,"brutal"],
+[/charism|persuasi|diplomat|negotiator|eloquent/,"charisma"],
+[/cunning|deceiv|schem|trickster|manipulat|sly\b|bluff/,"cunning"],
+[/\bmedic\b|\bdoctor\b|\bsurgeon\b|\bnurse\b|first aid/,"medic"],
+[/\bhack|cyber|coding|program|computer|digital/,"hacker"],
+[/marksman|sniper|shooter|sharpshooter|gunman|rifle|pistol|firearm/,"marksman"],
+[/martial|hand.to.hand|boxing|wrestl|grappling|karate|kung fu|brawl/,"martial"],
+[/survivor|endur|stamina|resilien|durabil|willpower|pain toler|grit\b/,"survivor"],
+[/\bcalm\b|\bstoic\b|composed|disciplin|patient|focused|zen\b/,"calm"],
+[/engineer|mechanic|builder|blacksmith|smith\b|technician|inventor/,"engineer"],
+[/detective|investigat|forensic|tracker|scout|observant|vigilant/,"eye"],
+[/\bloyal\b|devoted|faithful|protector/,"shield"],
+[/\bstrong\b|\bmight\b|super strength|brute force|heavy/,"fist"],
+[/\bstealth\b|infiltrat|sneak|ninja/,"mask"],
+/* Original Codex Rules */
 [/sovereign|zenith|ascension|colossus|kingdom|realm|cathedral|hall of masks|cataclysm|final inferno|ruin quake|endless fount|eternal venom|overgrowth|prime state|\bstate\b/,"crown"],
 [/bolt|thunder|lightning|volt|keraunos|astrapo|static|ion step|conduit|tempest drive|charge/,"bolt"],
 [/portal|rift|gate|void|dimension|anchor|teleport|blink|world scar|spatial|threading|hydroport/,"portal"],
@@ -1362,7 +1784,7 @@ const RULES=[
 [/\bhand\b|touch|grip|grab|palm/,"hand"],
 [/\btie\b|ribbon|scarf/,"ribbon"],
 [/gear|suit|nano|exo|repulsor|\bhud\b|overclock|systems|serum|ichor|a-iv|drone|architect|fallback|protocol|chip|recycling|nodes|command override/,"cog"],
-[/beast|alpha|conquest|communion|kinship|\bkin\b|companion|wildshape|dragon|hyperkinesis/,"paw"],
+[/partial beast|beast transformation/,"claw"],[/beast|alpha|conquest|communion|kinship|\bkin\b|companion|wildshape|dragon|hyperkinesis/,"paw"],
 [/fist|knuckle|maul|strike|smash|impact|reversal|vanguard break/,"fist"],
 [/balance|host/,"mirror"],
 [/gem|crystal|prism/,"gem"],
@@ -1379,8 +1801,10 @@ const DEF={aether:["portal","orb","star4"],judgement:["scales","eye","sunburst"]
 let UID=0;const EC={};
 const hashS=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const prng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-const OVR={"Duskmoor Flame":"spirit","Blue Silence":"spirit","Duskmoor Edge":"spirit","Last Chain of Duskmoor":"spirit","Corruption Separation":"spirit","Rowan’s Flame":"lava","Red Flame Magic":"lava","Crimson Wrath":"lava","Flame Fist":"lava","Ignis Knuckle":"lava","Cinder Rush":"fire","Ember Shot":"fire","Scorch Grab":"fire","Pyrokinesis":"fire","Molten Flame":"lava","Ravage Arc":"lava","Infernal Howl":"lava","Pyrochain Lash":"lava","Scorch Bind":"lava","Cinder Snare":"lava","Agharri Kit":"fire","Pyre Zenith":"fire","Ember Suture":"fire","Basalt Flow":"lava","Inextinguishable Flame":"fire","Ignis Spells":"fire","Earthfire Convergence":"lava"};
+const OVR={"Aldercrest Core Magic":"rune","Duskmoor Flame":"spirit","Blue Silence":"spirit","Duskmoor Edge":"spirit","Last Chain of Duskmoor":"spirit","Corruption Separation":"purify","Rowan’s Flame":"lava","Red Flame Magic":"lava","Crimson Wrath":"lava","Flame Fist":"lava","Ignis Knuckle":"lava","Cinder Rush":"fire","Ember Shot":"fire","Scorch Grab":"fire","Pyrokinesis":"fire","Molten Flame":"lava","Ravage Arc":"lava","Infernal Howl":"lava","Pyrochain Lash":"lava","Scorch Bind":"lava","Cinder Snare":"lava","Agharri Kit":"fire","Pyre Zenith":"fire","Ember Suture":"fire","Basalt Flow":"lava","Inextinguishable Flame":"fire","Ignis Spells":"fire","Earthfire Convergence":"lava"};
 function pickMotif(name,desc,bid,rng){
+  const eov=window.__codexEmblemOv&&window.__codexEmblemOv[String(name||"").replace(/\*$/,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()];
+  if(eov&&MOT[eov])return eov;
   const ov=OVR[name.replace(/\*$/,"")];if(ov)return ov;
   const n=name.toLowerCase();
   for(const [re,m] of RULES) if(re.test(n)) return m;
@@ -1571,7 +1995,7 @@ G("Bestiakinesis","Communicate with animals, control their instincts and transfo
 G("Hyperkinesis","Always-on heightened senses and awareness.",["Aariz Maddox"],"Predator Sense|Detects movement, heartbeats and intent."),
 G("Dragon Physiology","A pure dragon body: monstrous strength, scale durability and fast regeneration.",["Arthur","Freya","Gabriel"],"Dragon Blood Energy|Reinforces strikes and creates shockwave impacts.;;Dragonskin Armor|Adaptive armor that reacts to attacks.;;Predatory Phase|Minimal-energy, brutal hand-to-hand combat.;;Wrath Surge|Dragon force mixed with volatile red lightning.;;Draconic Cataclysm Form|True dragon ascension with extinction-level force.",{x:["lightning"]}),
 G("Prismorph","Real-time adaptive shapeshifting from demon and dragon blood. Speed over force.",["Pristine"],"Razor Waltz|Near-invisible cuts at joints, arteries and spell anchors.;;Bloodstep Mirage|False after-images that confuse targeting and magic locks.;;Drakeshred|Dragon-muscle claw strikes that tear through enchanted armor.;;Infernal Veil|Hides her presence from divine and arcane detection.;;Cataclysm Pirouette|Twin Ascension: an airborne execution spiral.;;Sovereign’s Howl|Twin Ascension: a dragon-demonic roar that shatters morale."),
-G("Vampiric Shapeshifting","Partial transformations of hands, eyes and fangs. Eye color shows his state.",["Norman"]),
+G("Vampiric Shapeshifting","Partial transformations of hands, eyes and fangs. Eye color shows his state.",["Norman"],"",{sub:"Blood Curse",gc:["#E0263A","#FF9AA6"]}),
 G("Partial Beast Manifestation","An early awakening side effect, before the suit stabilized his power.",["Weston Hale"]),
 G("Spirit Kinship","Bond with a divine beast that grows into a sovereign kin.",[],"Sovereign Kin|The bonded beast grows into a spirit that can fight.;;Wild Summons|Call allied beasts and nature spirits.",{p:1,sg:"Orion, who was recruited from a circus."})]},
 {id:"venom",nm:"Venom",tier:"Primary",c1:"#A8E040",c2:"#E5FFA0",bl:"Poison, acid and venom. A branch of Life.",x:["life"],g:[
@@ -1586,7 +2010,7 @@ G("Abyssal Blood Dominion","Living, hungry blood that corrupts everything it tou
 G("Blood Magic","Blood fuels spells and boosts output, and can bind and extend life. Only partly revealed; the user refuses to use it.",["Nur"]),
 G("Blood Resonance Assimilation","Her vampirism keeps echoes of the gifts of people she bonds with, and preserves memory instead of eroding it.",["Arzuna"],"Azure Impact|A condensed blue-black burst that sends enemies flying.;;Bloodbound Resolve|An overclock when protecting someone she is anchored to.;;Lament Bite|A controlled bite that ends instead of infecting.;;Azure Revenant State|Her prime: cold blue eyes, control instead of hunger."),
 G("Blood Regeneration","Regeneration through blood and revival through science.",["Zaan al-Murad"]),
-G("Vampirism","The Paleborne curse: strength, speed, regeneration and predator senses.",["Norman"],"Crimson Marionette|Bitten victims obey instinctively with no free will.;;Eternal Hunger|Emergency feral-calm regeneration, with severe mental cost."),
+G("Vampirism","The Paleborne curse: strength, speed, regeneration and predator senses.",["Norman"],"Crimson Marionette|Bitten victims obey instinctively with no free will.;;Eternal Hunger|Emergency feral-calm regeneration, with severe mental cost.",{sub:"Blood Curse",gc:["#E0263A","#FF9AA6"]}),
 G("Sanguinis Spells","A 13-spell blood school adapted from the charts.",[],"Scarlet Orb|A blood orb that pierces, explodes or drains.;;Blood Vow|A binding pact sealed in blood.;;Red Shackles|Living blood chains that drain.;;Blood Ward|Preserves blood and delays death.;;Clot Seal|Seals or reopens wounds.;;Bloodmoon Scythe|A blood sickle that cuts and drains.;;Clot Wall|A barrier of coagulated blood that reflects damage.;;Vein Drain|Steals vitality, strength and memories.;;Blood Gift|Transfers blood or life force.;;Blood Servants|Blood shaped into temporary constructs. Renamed so it never clashes with Elizah’s Blood Constructs.;;Vein Command|Controls another person’s blood and actions.;;Vein Surge|Boosts strength and endurance through the veins.;;Crimson Cathedral|Domain: a realm of living blood. Old Order or Khalid only.",{p:1,sg:"Elizah, Khalid, Nur and Zaan. Crimson Cathedral for the Old Order."})]},
 {id:"arcane",nm:"Arcane",tier:"Primary",c1:"#4FA8FF",c2:"#C5DEFF",bl:"Learned magic, pacts and black magic. Black magic is not the same as darkness.",x:["fire","time","space","air","shadow"],g:[
 G("Aldercrest Core Magic","The learned foundation: four magics that come instinctively.",["Damian Brown","Eldrich Aldercrest"],"Elemental Magic|Controlled and efficient, never flashy.;;Manipulation Magic|Force redirection and object control.;;Illusion Magic|Tactical misdirection, not deception for vanity.;;Dark Magic Controlled|A tool, never indulged."),
@@ -1647,6 +2071,8 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills","Roles"];
  /* guardians and canon text */
  const bt=id=>BR.find(b=>b.id===id);
  const addg=(id,o)=>{const b=bt(id);if(b&&!b.g.some(g=>g.n===o.n))b.g.push(Object.assign({k:[],h:[]},o));};
+ addg("blood",{n:"Vampiric Shapeshifting",d:"Partial vampiric transformations of hands, eyes and fangs. Eye color shows his state. Cross-listed from Beast.",h:["Norman"],sub:"Blood Curse",gc:["#E0263A","#FF9AA6"],x:["beast"],k:[]});
+ addg("beast",{n:"Beast Transformation",d:"Full or partial shift unleashing primal anatomy, claws, and predatory instincts.",h:[],k:[]});
  set("air","Wind Guardian Mode",{sub:"Element guardian",d:"Ethan holds the Wind Guardian title and its abilities from the moment he beats the Wind Guardian at Yasnaya in Season 5. He never ruled as one. He returns from Redline already holding them, which is why it is called Wind Guardian mode."});
  set("water","Cryokinesis",{sub:"Element guardian"});set("water","Nezha Upgrades",{sub:"Element guardian"});
  set("life","Nature Guardian Kit",{sub:"Upper guardian"});set("life","Nature Dominion",{sub:"Upper guardian"});
@@ -1694,9 +2120,12 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills","Roles"];
    {n:"Tactician",d:"Battlefield strategist orchestrating positioning, counters, and squad synergy.",h:[],sub:"Combat role",k:[]},
    {n:"Swordsman",d:"Trained blade duelist relying on clean footwork and disciplined parries.",h:[],sub:"Combat role",k:[]},
    {n:"Sword Master",d:"Peak blade virtuoso executing multi-angle slashes faster than the eye can track.",h:[],sub:"Combat role",k:[]},
-   {n:"Jester",d:"Unpredictable trickster fighting role pairing misdirection with lethal timing.",h:[],sub:"Combat role",k:[]},
-   {n:"Beast Transformation",d:"Full or partial shift unleashing primal anatomy, claws, and predatory instincts.",h:[],sub:"Combat role",k:[]}
+   {n:"Jester",d:"Unpredictable trickster fighting role pairing misdirection with lethal timing.",h:[],sub:"Combat role",k:[]}
   ]}
+ );
+ if(!bt("reality"))BR.push(
+  {id:"reality",nm:"Reality Bend",tier:"Laws",c1:"#DC2626",c2:"#FCA5A5",bl:"Abilities that rewrite, distort, or bend physical and causal laws directly.",x:["chaos","space","time"],g:[]},
+  {id:"domain",nm:"Domain Expansion",tier:"Laws",c1:"#F59E0B",c2:"#FDE68A",bl:"Innate territories and deployed domains that enforce the caster’s rules across an enclosed space.",x:["order","space","arcane"],g:[]}
  );
  /* emblems redrawn so each reads as what it is */
  try{Object.assign(GLY,{
@@ -1711,14 +2140,16 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills","Roles"];
   role_command:MOT.crown||MOT.shield,
   role_story:MOT.star4||MOT.eye,
   role_align:MOT.scales||MOT.mirror,
-  role_combat:MOT.crosshair||MOT.blade
+  role_combat:MOT.crosshair||MOT.blade,
+  reality:MOT.crack,
+  domain:MOT.dome
  });}catch(e){}
  /* lightning: each ability gets its own shape, and colours match what their names say */
  try{Object.assign(MOT,{
   forkbolt:`<path class="ga" d="M62 3 L26 54 H46 L36 96 L76 44 H56 L70 3Z"/><path class="gt" style="stroke-width:3.2" d="M44 54 L20 66 L30 70 L12 86 M58 44 L84 36 L76 30 L92 18"/>`,
   speedbolt:`<path class="ga" d="M72 4 L36 54 H54 L44 94 L84 40 H64Z"/><path class="gt" style="stroke-width:4" d="M8 32 H30 M2 50 H24 M10 68 H30"/>`,
   shockwave:`<circle class="ga" cx="50" cy="50" r="10"/><path class="gt" style="stroke-width:5" d="M32 32 A26 26 0 0 0 32 68 M68 32 A26 26 0 0 1 68 68 M18 18 A44 44 0 0 0 18 82 M82 18 A44 44 0 0 1 82 82"/>`});
-  Object.assign(OVR,{"Astrapo-Electrokinesis":"bolt","Volt Bind":"chain","Astrapo Bolt":"crosshair","Thunderclap Drive":"shockwave","Ion Step":"chevrons","Static Absorption":"ring3","Activation and Deactivation":"cog","Red Lightning":"forkbolt","Crimson Astrapo":"burst","Crimson Strike":"spear","Red Tempest":"cloud","White Lightning Drive":"speedbolt","Flashstep":"gust","Velocity Strike":"fist","Overdrive Burst":"pulse","Kinetic Absorption":"coil","Vorrathi Kit":"cloud","Keraunos Bolt":"forkbolt","Storm Sigil":"rune","Charge Tether":"web","Living Conduit":"figure","Thunderhead State":"crown"});
+  Object.assign(OVR,{"Astrapo-Electrokinesis":"bolt","Volt Bind":"chain","Astrapo Bolt":"crosshair","Thunderclap Drive":"shockwave","Ion Step":"chevrons","Static Absorption":"eabsorb","Activation and Deactivation":"cog","Red Lightning":"forkbolt","Crimson Astrapo":"burst","Crimson Strike":"spear","Red Tempest":"redtempest","White Lightning Drive":"speedbolt","Flashstep":"gust","Velocity Strike":"fist","Overdrive Burst":"pulse","Kinetic Absorption":"coil","Vorrathi Kit":"bolt","Keraunos Bolt":"forkbolt","Storm Sigil":"rune","Charge Tether":"web","Living Conduit":"conduit","Thunderhead State":"crown"});
  }catch(e){}
  set("lightning","Red Lightning",{gc:["#E5352B","#FF9A8C"]});set("lightning","Crimson Astrapo",{gc:["#B3122A","#FF6B7A"]});set("lightning","White Lightning Drive",{gc:["#DDE7FF","#8FB4FF"]});set("lightning","Vorrathi Kit",{gc:["#7FA8FF","#DCE8FF"]});
  const setLeaf=(b,g,l,o)=>{const gr=grp(b,g);const lf=gr&&gr.k.find(x=>x.n.replace(/\*$/,"")===l);if(lf)Object.assign(lf,o);};
@@ -1731,7 +2162,7 @@ const TIERS=["Godly","Exceptional","Laws","Primary","Skills","Roles"];
  setLeaf("shadow","Umbrakinesis","Black Throne",{gc:DARKC});setLeaf("shadow","Revenant Shadow","Black Wake",{gc:DARKC});
  setLeaf("earth","Earth Awakening","Obsidian Path",{gc:["#35353F","#9A9BB0"]});
  })();
-try{window.__codexHook&&window.__codexHook("abilities",{BR:BR,G:G,GLY:GLY,DEF:typeof DEF!=="undefined"?DEF:null})}catch(e){}
+try{window.__codexHook&&window.__codexHook("abilities",{BR:BR,G:G,GLY:GLY,DEF:typeof DEF!=="undefined"?DEF:null,MOT:typeof MOT!=="undefined"?MOT:null})}catch(e){}
 const clean=n=>n.replace(/\*$/,"");
 const isStar=n=>/\*$/.test(n);
 
@@ -2168,10 +2599,11 @@ const layAll=()=>HD.rings.forEach(layRing);
 const deco=(radii,spokes)=>{const{W,H,cx,cy}=HD;let s=`<svg class="hdeco" width="${W}" height="${H}" aria-hidden="true">`;const R=Math.max(...radii)+34;for(let k=0;k<spokes;k++){const a=k*TAU/spokes;s+=`<line x1="${cx+60*Math.cos(a)}" y1="${cy+60*Math.sin(a)}" x2="${cx+R*Math.cos(a)}" y2="${cy+R*Math.sin(a)}" stroke="var(--c1)" stroke-opacity=".16" stroke-width="1"/>`;}
  radii.forEach((r,i)=>{s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--c1)" stroke-opacity="${i%2?".32":".42"}" stroke-width="${i%2?1:1.4}"${i%2?' stroke-dasharray="2 7"':""}/><path d="M${cx-5} ${cy-r-13} L${cx+5} ${cy-r-13} L${cx} ${cy-r-6}Z" fill="var(--c2)" opacity=".85"/>`;});return s+"</svg>";};
 const coreHTML=br=>`<div class="orb"><div class="glow"></div><svg class="rings" viewBox="0 0 196 196" aria-hidden="true"><g class="r1"><circle cx="98" cy="98" r="92" fill="none" stroke="${br.c1}" stroke-width="1.5" stroke-dasharray="3 9" opacity=".7"/><path d="M98 2 L104 14 L92 14Z M98 194 L104 182 L92 182Z M2 98 L14 92 L14 104Z M194 98 L182 92 L182 104Z" fill="${br.c1}"/></g><g class="r2"><circle cx="98" cy="98" r="80" fill="none" stroke="${br.c2}" stroke-width="1" opacity=".55"/></g></svg><div class="core">${em(br.id,86)}</div></div><div class="hcn">${esc(br.nm)}</div>`;
-/* ----- hub: every branch on three rings ----- */
-function hubBuild(){const L=$("hubL");const{cx,cy,f}=HD;const defs=[[["Godly","Exceptional"],100],[["Laws"],176],[["Primary","Skills","Roles"],258]];
- L.innerHTML=deco(defs.map(d=>d[1]*f),24)+`<div class="hcore" style="left:${cx}px;top:${cy}px"><div class="hhub"><span>SCU</span><b>Abilities</b><i>${BR.length} branches</i></div></div>`;
- HD.hub=defs.map(([tiers,R],ri)=>{const items=BR.map((b,i)=>({b,i})).filter(o=>tiers.includes(o.b.tier));const nodes=items.map((o,j)=>{const n=mkNode(em(o.b.id,Math.round(30*f)),o.b.nm,cv(o.b),Math.round(46*f),"br");n.dataset.bi=o.i;L.appendChild(n);return{el:n,bi:o.i,base:TOP+(j+[0,.5,.25][ri])*TAU/items.length};});return{nodes,R:R*f,rot:HD.hrot[ri]||0,kind:"b"};});
+/* ----- hub: Abilities sector ONLY on three rings (Skills & Roles get their own HUD carousels) ----- */
+function hubBuild(){const L=$("hubL");const{cx,cy,f}=HD;const defs=[[["Godly","Exceptional"],100],[["Laws"],176],[["Primary"],258]];
+ const abCnt=BR.filter(b=>brSector(b)==="ability").length;
+ L.innerHTML=deco(defs.map(d=>d[1]*f),24)+`<div class="hcore" style="left:${cx}px;top:${cy}px"><div class="hhub"><span>SCU</span><b>Abilities</b><i>${abCnt} branches</i></div></div>`;
+ HD.hub=defs.map(([tiers,R],ri)=>{const items=BR.map((b,i)=>({b,i})).filter(o=>brSector(o.b)==="ability"&&tiers.includes(o.b.tier));const nodes=items.map((o,j)=>{const n=mkNode(em(o.b.id,Math.round(30*f)),o.b.nm,cv(o.b),Math.round(46*f),"br");n.dataset.bi=o.i;L.appendChild(n);return{el:n,bi:o.i,base:TOP+(j+[0,.5,.25][ri])*TAU/items.length};});return{nodes,R:R*f,rot:HD.hrot[ri]||0,kind:"b"};});
  HD.rings=HD.hub;layAll();}
 /* ----- sector: one branch, its groups, and the abilities inside one group ----- */
 function secBuild(bi,gsel){const br=BR[bi];const L=$("secL");const{cx,cy,f}=HD;const R1=130*f,R2=218*f;L.setAttribute("style",cv(br));
@@ -2188,7 +2620,7 @@ function leavesBuild(gi,anim){const L=$("secL");const{cx,cy,f}=HD;const bi=HD.b,
  if(anim){requestAnimationFrame(()=>requestAnimationFrame(go));}else{nodes.forEach(n=>n.el.style.transitionDelay="");layRing(ring);}}
 function markOn(){document.querySelectorAll("#secL .hn").forEach(el=>{const g=el.classList.contains("g");el.classList.toggle("on",g?el.dataset.k===kG(HD.b,HD.g):el.dataset.k===HD.k);});}
 function updateInfo(){const box=$("hinfo");if(!box||!HD)return;
- if(HD.mode==="hub"){box.setAttribute("style","");box.innerHTML=`<span class="hnote"><b>Spin the rings.</b> Tap a bubble to enter its sector.</span>`;return;}
+ if(HD.mode==="hub"){box.setAttribute("style","");box.innerHTML=`<span class="hnote"><b>Spin the Abilities wheel.</b> Tap a bubble to enter its branch.</span>`;return;}
  const k=HD.k;const i=info(k);box.setAttribute("style",cvi(i));const inside=!i.leaf&&i.gr.k.length?`${i.gr.k.length} abilities inside`:i.leaf?"Technique":"Core ability";
  box.innerHTML=`<span class="tile ch">${emA(k,36)}</span><span class="hit"><b>${esc(i.name)}</b><i>${esc(i.br.nm)}${i.leaf?" › "+esc(clean(i.gr.n)):""} · ${inside}</i><span class="hd">${esc(i.desc||"")}</span></span><button class="btn" data-hdet="${k}">Details</button>`;}
 /* ----- animation helpers ----- */
@@ -2205,7 +2637,7 @@ function enterBranch(bi,nodeObj){HD.busy=true;const hubL=$("hubL"),secL=$("secL"
 function hudBack(){if(HD.busy)return;HD.busy=true;const hubL=$("hubL"),secL=$("secL");S.hudb=-1;save();HD.mode="hub";$("hback").hidden=true;$("harL").hidden=true;$("harR").hidden=true;
  const nd=HD.hub.flatMap(r=>r.nodes).find(n=>n.bi===HD.b);if(nd)hubL.style.transformOrigin=`${nd.pos.x}px ${nd.pos.y}px`;
  hubL.classList.remove("hide");void hubL.offsetWidth;hubL.classList.remove("out");secL.classList.add("pre");HD.rings=HD.hub;layAll();updateInfo();setTimeout(()=>{secL.innerHTML="";HD.busy=false;},680);}
-function hudStep(d){if(HD.busy)return;HD.busy=true;const n=BR.length,bi=(HD.b+d+n)%n,secL=$("secL");secL.classList.add("pre");
+function hudStep(d){if(HD.busy)return;HD.busy=true;const abIdx=BR.map((b,i)=>brSector(b)==="ability"?i:-1).filter(i=>i>=0);const pos=Math.max(0,abIdx.indexOf(HD.b));const bi=abIdx.length?abIdx[(pos+d+abIdx.length)%abIdx.length]:HD.b;const secL=$("secL");secL.classList.add("pre");
  setTimeout(()=>{const g0=firstLeafG(bi);S.hudb=bi;S.hudg=g0;S.last=bi;setTheme();secBuild(bi,g0);secL.classList.add("pre");void secL.offsetWidth;secL.classList.remove("pre");HD.busy=false;save();},320);}
 function tapNode(el){const hit=findNode(el);if(!hit||HD.busy)return;const{ring,node}=hit;
  if(HD.mode==="hub"){enterBranch(node.bi,node);return;}
@@ -2221,7 +2653,7 @@ function bindHud(){const el=$("hud");let st=null;
  $("hback").onclick=hudBack;$("harL").onclick=()=>hudStep(-1);$("harR").onclick=()=>hudStep(1);}
 function initHud(){const el=$("hud");if(!el)return;const W=el.clientWidth,H=el.clientHeight;const f=Math.max(.72,Math.min(1.5,H/560));el.style.setProperty("--hf",f);
  HD={W,H,f,cx:W/2,cy:H*.44,mode:"hub",b:-1,g:0,k:null,rings:[],hrot:[0,0,0],busy:false,raf:0,leafNodes:[]};hubBuild();bindHud();
- if(S.hudb>=0&&S.hudb<BR.length){HD.mode="sector";$("hubL").classList.add("out","hide");$("secL").classList.remove("pre");S.last=S.hudb;setTheme();secBuild(S.hudb,S.hudg);$("hback").hidden=false;$("harL").hidden=false;$("harR").hidden=false;}else updateInfo();}
+ if(S.hudb>=0&&S.hudb<BR.length&&brSector(BR[S.hudb])==="ability"){HD.mode="sector";$("hubL").classList.add("out","hide");$("secL").classList.remove("pre");S.last=S.hudb;setTheme();secBuild(S.hudb,S.hudg);$("hback").hidden=false;$("harL").hidden=false;$("harR").hidden=false;}else updateInfo();}
 window.addEventListener("resize",()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{if(tab==="blood")drawBlood();else if(tab==="graph")drawGraphs();},250);});
 window.addEventListener("resize",()=>{if(tab==="trees"&&S.hud&&$("hud")){clearTimeout(window.__hrt);window.__hrt=setTimeout(initHud,220);}});
 const _goOld=go;go=function(k){const p=k.split("|").map(Number);S.hudb=p[0];S.hudg=p[1];_goOld(k);};
@@ -2536,8 +2968,9 @@ const defSer=e=>{if(e.e==="sentinels"){const m=/Season (\d)/.exec(e.y);return{s:
 const serOf=e=>{const o=S.ed.evSer&&S.ed.evSer[e._k];const r=o?{s:o.s||"",n:o.n==null?null:o.n}:defSer(e);if(!SERS().some(x=>x.id===r.s))return{s:"",n:null};return r;};
 const evIn=(sid,n)=>EV.map((e,i)=>i).filter(i=>{const o=serOf(EV[i]);return o.s===sid&&(n===undefined||o.n===n);});
 function derivedRoster(sid,n){const set=new Set();evIn(sid,n).forEach(i=>EV[i].w.forEach(w=>{const c=castOf(w);if(c)set.add(c);}));
- /* archive members of the matching series (series_characters, from the host feed) belong to the whole series */
- if(n===undefined&&window.__codexSeriesMembers){const s=SERS().find(x=>x.id===sid);if(s)try{window.__codexSeriesMembers(s.name).forEach(c=>{const k=castOf(c)||c;if(k)set.add(k);});}catch(e){}}return set;}
+ /* archive members of the matching series/season (series_characters & dossier roster) */
+ if(window.__codexSeriesMembers){const s=SERS().find(x=>x.id===sid);if(s)try{window.__codexSeriesMembers(s.name,n).forEach(c=>{const k=castOf(c)||c;if(k)set.add(k);});}catch(e){}}
+ if(n!==undefined&&window.__codexSeasonExcluded){const s=SERS().find(x=>x.id===sid);if(s)try{window.__codexSeasonExcluded(s.name,n).forEach(c=>{const k=castOf(c)||c;if(k)set.delete(k);});}catch(e){}}return set;}
 function rosterOf(sid,n){const set=derivedRoster(sid,n),ro=(S.ed.roster||{})[sid+"|"+(n===undefined?"all":n)];if(ro){(ro.add||[]).forEach(x=>set.add(x));(ro.rm||[]).forEach(x=>set.delete(x));}return[...set].filter(x=>CASTN.includes(x));}
 
 // ----- rebuild every derived structure from the base data plus the admin's edits
@@ -2920,7 +3353,7 @@ const _render6=render;render=function(){_render6();setTimeout(fitHit,80);};
 applyPrefs();applyReader();try{routeFromHash();}catch(e){if(window.console)console.warn("[codex] start page skipped",e);tab="home";}
 
 $("bMenu").onclick=openMenu2;
-try{const _cxOrigStAt=stAt;stAt=function(n,pp){if(pp===undefined&&typeof window.__codexShieldCut==="function"){const sh=window.__codexShieldCut(EV);if(sh<Infinity){const p=S.pos==null?sh:Math.min(S.pos,sh);return _cxOrigStAt(n,p);}}return _cxOrigStAt(n,pp);};if(typeof primaryKey==="function"){const _cxOrigPK=primaryKey;window.__codexOrigPrimaryKey=_cxOrigPK;primaryKey=function(n){if(typeof window.__codexMainKey==="function"){try{const mk=window.__codexMainKey(n);if(mk)return mk;}catch(err){}}return _cxOrigPK(n);};}window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,origStAt:_cxOrigStAt,editChar:typeof editChar==="function"?editChar:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,EV:EV,ERAS:ERAS,EVC:EVC,getTab:function(){return tab;},getPos:function(){return S.pos;},getCe:function(){return S.ce;},setCe:function(i){S.ce=i;},render:function(){try{render.keep=false;}catch(err){}render();},setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
+try{const _cxOrigStAt=stAt;stAt=function(n,pp){if(pp===undefined&&typeof window.__codexShieldCut==="function"){const sh=window.__codexShieldCut(EV);if(sh<Infinity){const p=S.pos==null?sh:Math.min(S.pos,sh);return _cxOrigStAt(n,p);}}return _cxOrigStAt(n,pp);};if(typeof primaryKey==="function"){const _cxOrigPK=primaryKey;window.__codexOrigPrimaryKey=_cxOrigPK;primaryKey=function(n){if(typeof window.__codexMainKey==="function"){try{const mk=window.__codexMainKey(n);if(mk)return mk;}catch(err){}}return _cxOrigPK(n);};}window.__codexMOT=typeof MOT!=="undefined"?MOT:null;window.__codexPickMotif=typeof pickMotif==="function"?pickMotif:null;window.__codexClearEmblemCache=function(){try{Object.keys(EC).forEach(function(k){delete EC[k];});}catch(err){}};window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,origStAt:_cxOrigStAt,editChar:typeof editChar==="function"?editChar:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,EV:EV,ERAS:ERAS,EVC:EVC,getTab:function(){return tab;},getPos:function(){return S.pos;},getCe:function(){return S.ce;},setCe:function(i){S.ce=i;},render:function(){try{render.keep=false;}catch(err){}render();},setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
 render();
 })();
 </script>
@@ -3394,8 +3827,22 @@ html[data-motion="off"].cx-nav header.top{transition:none}
 
 /* ---- shared rarity tier badges & filter bar (Mythic, Legendary, Rare, Exceptional, Unique, Ancient, Standard, Role) ---- */
 .cx-atier{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--tc,#94a3b8) 88%,var(--ink,#fff));background:color-mix(in srgb,var(--tc,#94a3b8) 18%,transparent);border:1px solid color-mix(in srgb,var(--tc,#94a3b8) 46%,transparent);vertical-align:middle;white-space:nowrap}
-.cx-tbar-wrap{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;max-width:100%;min-width:0}
-.cx-tbar-tools{display:flex;align-items:center;gap:8px;min-width:0}
+.cx-tbar-wrap{display:flex;flex-direction:column;gap:0;margin:0 0 8px;max-width:100%;min-width:0}
+.cx-tbar-handle{appearance:none;width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--muted);font:inherit;font-size:.76rem;font-weight:600;cursor:pointer;touch-action:pan-y;transition:border-color 140ms ease,color 140ms ease,background 140ms ease}
+.cx-tbar-handle:hover,.cx-tbar-wrap.open .cx-tbar-handle{color:var(--ink);border-color:color-mix(in srgb,var(--c1) 46%,var(--line));background:color-mix(in srgb,var(--panel2) 86%,transparent)}
+.cx-tbar-grab{width:28px;height:4px;border-radius:999px;background:color-mix(in srgb,var(--muted) 56%,transparent);flex-shrink:0}
+.cx-tbar-htxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-tbar-badge{margin-left:auto;padding:2px 8px;border-radius:999px;font-size:.64rem;font-weight:700;letter-spacing:.04em;color:var(--ink);background:color-mix(in srgb,var(--c1) 24%,var(--panel));border:1px solid color-mix(in srgb,var(--c1) 50%,transparent);white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.cx-tbar-chev{width:15px;height:15px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform 200ms cubic-bezier(.2,.8,.2,1);margin-left:auto}
+.cx-tbar-badge:not([hidden]) + .cx-tbar-chev{margin-left:4px}
+.cx-tbar-wrap.open .cx-tbar-chev{transform:rotate(180deg)}
+.cx-tbar-drawer{display:grid;grid-template-rows:0fr;opacity:0;pointer-events:none;transition:grid-template-rows 220ms cubic-bezier(.2,.8,.2,1),opacity 180ms ease}
+.cx-tbar-wrap.open .cx-tbar-drawer{grid-template-rows:1fr;opacity:1;pointer-events:auto}
+.cx-tbar-inner{overflow:hidden;display:flex;flex-direction:column;gap:6px;padding-top:0;transition:padding-top 200ms ease}
+.cx-tbar-wrap.open .cx-tbar-inner{padding-top:8px}
+@media (prefers-reduced-motion:reduce){.cx-tbar-drawer,.cx-tbar-chev,.cx-tbar-inner,.cx-tbar-handle{transition:none}}
+html[data-motion="off"] .cx-tbar-drawer,html[data-motion="off"] .cx-tbar-chev,html[data-motion="off"] .cx-tbar-inner,html[data-motion="off"] .cx-tbar-handle{transition:none}
+.cx-tbar-tools{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .cx-tbar-search{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center}
 .cx-tbar-search svg{position:absolute;left:10px;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;opacity:.8}
 .cx-tbar-search input{width:100%;min-width:0;height:36px;padding:0 28px 0 31px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--ink);font:inherit;font-size:.78rem;outline:none;transition:border-color 140ms ease,background 140ms ease}
@@ -3880,6 +4327,115 @@ html[data-motion="off"] .cxa-flow {
   .cxb > .in { transition: none; }
   .cxb:hover > .in { transform: none; filter: none; }
 }
+
+/* Admin sort / create / delete / undo controls */
+.cxe-sub-inp, .cxe-ta {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: inherit;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: .82rem;
+}
+.cxe-ta { resize: vertical; min-height: 64px; }
+.cxe-del {
+  margin-left: auto;
+  color: #f87171 !important;
+  border-color: rgba(248, 113, 113, .4) !important;
+}
+.cxe-del[data-confirm="1"] {
+  background: rgba(220, 38, 38, .22) !important;
+  color: #fecaca !important;
+  border-color: rgba(248, 113, 113, .8) !important;
+}
+.cx-ab-create, .cx-ab-undo {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(147, 182, 255, .42);
+  background: rgba(18, 24, 42, .85);
+  color: #eef4ff;
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 600;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .15s ease, background .15s ease, border-color .15s ease;
+}
+.cx-ab-create:hover, .cx-ab-undo:hover {
+  background: rgba(34, 46, 78, .95);
+  border-color: rgba(190, 214, 255, .75);
+}
+.cx-ab-undo {
+  border-color: rgba(251, 191, 36, .55);
+  color: #fde68a;
+}
+.cx-ab-undo:hover {
+  background: rgba(120, 82, 16, .35);
+  border-color: rgba(253, 224, 71, .85);
+}
+.cxe-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.cxe-toast-undo {
+  border: 1px solid rgba(253, 224, 71, .65);
+  background: rgba(253, 224, 71, .14);
+  color: #fde68a;
+  font: inherit;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.cxe-toast-undo:hover {
+  background: rgba(253, 224, 71, .26);
+}
+.cxe-toast-undo:disabled {
+  opacity: .6;
+  cursor: default;
+}
+.cxe-emb-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.cxe-emb-row .cxe-f {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cxe-emb-prev {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .1), rgba(10, 14, 26, .92));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.cxe-emb-prev svg {
+  width: 30px;
+  height: 30px;
+}
+.cxe-emb-prev .ga { fill: var(--c1, #93B6FF); }
+.cxe-emb-prev .gb { fill: var(--c2, #EEF4FF); }
+.cxe-emb-prev .gk { fill: #0A0C12; }
+.cxe-emb-prev .gw { fill: #fff; opacity: .9; }
+.cxe-emb-prev .gs { fill: none; stroke: var(--c1, #93B6FF); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+.cxe-emb-prev .gt { fill: none; stroke: var(--c2, #EEF4FF); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+
 
 /* ===== Codex live gradient + cinematic cards ===== */
 #cxGrad {
@@ -6008,6 +6564,83 @@ html.cxh-full #hud.cxh-on .hcn {
   font-size: max(0.78rem, calc(1.15rem * var(--hf, 1)));
   margin-top: 2px;
 }
+
+/* ---------- 3 separate sector HUD carousels (Abilities / Skills / Roles) ---------- */
+.cxh-secjump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0 8px;
+}
+.cxh-sjp {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+.cxh-sjp small {
+  font-size: 0.66rem;
+  opacity: 0.78;
+}
+.cxh-sjp.on,
+.cxh-sjp[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--c1) 64%, var(--line));
+  background: color-mix(in srgb, var(--c1) 18%, var(--panel));
+}
+.cxh-sechead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 2px 6px;
+  padding: 0 2px;
+}
+.cxh-sechead b {
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.cxh-sechead[data-sec="skill"] b {
+  color: #7dd3fc;
+}
+.cxh-sechead[data-sec="role"] b {
+  color: #fde68a;
+}
+.cxh-sechead span {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.cxh-subhud {
+  margin-top: 0;
+  margin-bottom: 12px;
+  min-height: 430px;
+  height: min(60vh, 500px);
+}
+html.cxh-full #cxhSectorJump,
+html.cxh-full .cxh-sechead,
+html.cxh-full .cxh-subhud {
+  display: none !important;
+}
+#view.cx-tier-filtering > #cxhSectorJump,
+#view.cx-tier-filtering > .cxh-sechead,
+#view.cx-tier-filtering > .cxh-subhud {
+  display: none !important;
+}
+
 
 </style>
 <script id="codex-host-bridge">
@@ -8596,6 +9229,16 @@ html.cxh-full #hud.cxh-on .hcn {
       clearTimeout(t);
       t = setTimeout(flush, 250);
     };
+    window.addEventListener("pagehide", function () {
+      clearTimeout(t);
+      flush();
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") {
+        clearTimeout(t);
+        flush();
+      }
+    });
     // Edits made on this device before they were shared: publish them once.
     (function adopt() {
       var f = feed();
@@ -8649,8 +9292,8 @@ html.cxh-full #hud.cxh-on .hcn {
           else jobs.push(H.saveSeasonTitles(sr.name, sr.seasons || []));
         });
       }
-      // series members: people added to any roster of a series join the archive series; people
-      // taken off the whole-series roster leave it (series_characters, checked writes)
+      // series & season members: sync every add, un-remove, remove and un-add straight to
+      // archive series_characters + entities.stats.dossier["<seriesId>:<season>"].roster
       if (H.setSeriesMember && !same(next.roster, before.roster)) {
         var r0 = before.roster || {},
           r1 = next.roster || {};
@@ -8665,21 +9308,29 @@ html.cxh-full #hud.cxh-on .hcn {
           var a = r0[k] || {},
             b = r1[k] || {};
           if (same(a, b)) return;
-          var sid = k.split("|")[0],
-            whole = k.split("|")[1] === "all";
+          var parts = k.split("|");
+          var sid = parts[0],
+            seasonPart = parts[1];
+          var seasonNum =
+            seasonPart === "all" || seasonPart === undefined || seasonPart === ""
+              ? null
+              : parseInt(seasonPart, 10);
+          if (seasonNum !== null && !(seasonNum > 0)) seasonNum = null;
           var sr = listNow().find(function (x) {
             return x.id === sid;
           });
           if (!sr) return;
           arr(b.add).forEach(function (n) {
-            if (arr(a.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, true));
+            if (arr(a.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, true, seasonNum));
           });
-          if (!whole) return;
+          arr(a.rm).forEach(function (n) {
+            if (arr(b.rm).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, true, seasonNum));
+          });
           arr(b.rm).forEach(function (n) {
-            if (arr(a.rm).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false));
+            if (arr(a.rm).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false, seasonNum));
           });
           arr(a.add).forEach(function (n) {
-            if (arr(b.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false));
+            if (arr(b.add).indexOf(n) < 0) jobs.push(H.setSeriesMember(sr.name, n, false, seasonNum));
           });
         });
       }
@@ -9057,6 +9708,40 @@ try {
     var lastGridHTML = "";
     var isMounting = false;
     var tierQuery = "";
+    var barOpen = false;
+    function syncBarOpen() {
+      var wrap = document.getElementById("cxTierBar");
+      var btn = document.getElementById("cxTierToggle");
+      var drw = document.getElementById("cxTierDrawer");
+      if (wrap) wrap.classList.toggle("open", barOpen);
+      if (btn) btn.setAttribute("aria-expanded", barOpen ? "true" : "false");
+      if (drw) drw.setAttribute("aria-hidden", barOpen ? "false" : "true");
+      if (barOpen) requestAnimationFrame(syncHints);
+    }
+    function syncActiveBadge() {
+      var badge = document.getElementById("cxTierBadge");
+      if (!badge) return;
+      var parts = [];
+      if (activeTier && activeTier !== "All") parts.push(activeTier);
+      if (tierQuery && tierQuery.trim()) parts.push('"' + tierQuery.trim() + '"');
+      if (parts.length) {
+        badge.textContent = parts.join(" · ");
+        badge.hidden = false;
+      } else {
+        badge.textContent = "";
+        badge.hidden = true;
+      }
+    }
+    function setBarOpen(next, focusSearch) {
+      barOpen = !!next;
+      syncBarOpen();
+      if (barOpen && focusSearch) {
+        var inp = document.getElementById("cxTierSearch");
+        if (inp && (!window.matchMedia || !window.matchMedia("(pointer: coarse)").matches)) {
+          try { inp.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }
+    }
     function isOwnNode(node) {
       return !!(node && node.nodeType === 1 && (node.id === "cxTierBar" || node.id === "cxTierGrid"));
     }
@@ -9095,6 +9780,7 @@ try {
       if (sel && sel.value !== activeTier) sel.value = activeTier;
       var clr = document.getElementById("cxTierClear");
       if (clr) clr.hidden = !tierQuery;
+      syncActiveBadge();
       requestAnimationFrame(syncHints);
     }
     function mount() {
@@ -9123,7 +9809,17 @@ try {
         var availTiers = TIERS.filter(function (t) {
           return t === "All" || (counts[t] || 0) > 0;
         });
-        var countsSig = availTiers.map(function (t) { return t + ":" + (counts[t] || 0); }).join("|");
+        var barHost = null;
+        try {
+          barHost = (window.parent !== window && window.parent.__SCU_CODEX_HOST__) || window.__codexHost || null;
+        } catch (e) {
+          barHost = window.__codexHost || null;
+        }
+        var canCreateAb = !!(barHost && barHost.admin && barHost.createAbility);
+        var undoStack = (barHost && Array.isArray(barHost.abUndoStack) ? barHost.abUndoStack : window.__codexAbUndoStack) || [];
+        var lastUndo = canCreateAb && undoStack.length ? undoStack[undoStack.length - 1] : null;
+        var undoSig = lastUndo ? lastUndo.kind + ":" + lastUndo.key + ":" + undoStack.length : "";
+        var countsSig = availTiers.map(function (t) { return t + ":" + (counts[t] || 0); }).join("|") + "|c:" + (canCreateAb ? 1 : 0) + "|u:" + undoSig;
         if (!oldBar || countsSig !== lastCountsSig) {
           var prevList = document.getElementById("cxTierList");
           var prevScroll = prevList ? prevList.scrollLeft : 0;
@@ -9163,8 +9859,19 @@ try {
               );
             })
             .join("");
+          var activeBadgeText = [];
+          if (activeTier && activeTier !== "All") activeBadgeText.push(activeTier);
+          if (tierQuery && tierQuery.trim()) activeBadgeText.push('"' + tierQuery.trim() + '"');
           var barHTML =
-            '<div class="cx-tbar-wrap" id="cxTierBar">' +
+            '<div class="cx-tbar-wrap' + (barOpen ? " open" : "") + '" id="cxTierBar">' +
+            '<button type="button" id="cxTierToggle" class="cx-tbar-handle" aria-expanded="' + (barOpen ? "true" : "false") + '" aria-controls="cxTierDrawer">' +
+            '<span class="cx-tbar-grab" aria-hidden="true"></span>' +
+            '<span class="cx-tbar-htxt">Filters &amp; tiers' + (lastUndo ? ' · Undo ready' : '') + '</span>' +
+            '<span class="cx-tbar-badge" id="cxTierBadge"' + (activeBadgeText.length ? "" : " hidden") + ">" + esc(activeBadgeText.join(" · ")) + "</span>" +
+            '<svg class="cx-tbar-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+            "</button>" +
+            '<div class="cx-tbar-drawer" id="cxTierDrawer" aria-hidden="' + (barOpen ? "false" : "true") + '">' +
+            '<div class="cx-tbar-inner">' +
             '<div class="cx-tbar-tools">' +
             '<div class="cx-tbar-search">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
@@ -9181,6 +9888,15 @@ try {
             "</select>" +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
             "</label>" +
+            (canCreateAb
+              ? '<button type="button" id="cxCreateAb" class="cx-ab-create">+ Create</button>'
+              : "") +
+            (lastUndo
+              ? '<button type="button" id="cxUndoAb" class="cx-ab-undo" title="Undo ' +
+                esc(lastUndo.kind === "delete" ? "delete " : "create ") +
+                esc(lastUndo.label) +
+                '">Undo</button>'
+              : "") +
             "</div>" +
             '<div class="cx-tbar-row" id="cxTierRow">' +
             '<button type="button" class="cx-tbar-hint l" data-cxtscroll="-1" aria-label="Scroll tiers left" disabled>' +
@@ -9194,6 +9910,8 @@ try {
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' +
             "</button>" +
             "</div>" +
+            "</div>" +
+            "</div>" +
             "</div>";
           if (!oldBar) view.insertAdjacentHTML("afterbegin", barHTML);
           else oldBar.outerHTML = barHTML;
@@ -9204,8 +9922,10 @@ try {
             nextList.addEventListener("scroll", syncHints, { passive: true });
           }
           applyTierFilterInPlace();
+          syncBarOpen();
         } else {
           applyTierFilterInPlace();
+          syncBarOpen();
         }
         var host = window.__codexHost || null;
         var canAdmin = !!(host && host.admin && host.saveAbilityMeta);
@@ -9305,6 +10025,10 @@ try {
       }
     });
     document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#cxTierToggle")) {
+        setBarOpen(!barOpen, true);
+        return;
+      }
       var sc = e.target && e.target.closest ? e.target.closest("[data-cxtscroll]") : null;
       if (sc) {
         var listEl = document.getElementById("cxTierList");
@@ -9330,6 +10054,14 @@ try {
         selectTier(tb.getAttribute("data-cxtier") || "All");
         return;
       }
+      if (e.target && e.target.closest && e.target.closest("#cxCreateAb")) {
+        if (window.__codexCreateAbility) window.__codexCreateAbility();
+        return;
+      }
+      if (e.target && e.target.closest && e.target.closest("#cxUndoAb")) {
+        if (window.__codexRunLastAbUndo) window.__codexRunLastAbUndo();
+        return;
+      }
       var ed = e.target && e.target.closest ? e.target.closest("[data-cxte]") : null;
       if (ed) {
         e.stopPropagation();
@@ -9343,6 +10075,38 @@ try {
         if (k) openSheet(k);
       }
     });
+    // Touch pull-down to open / pull-up to close the filter drawer
+    var pullStartY = null;
+    var pullOnHandle = false;
+    var pullStartedAtTop = false;
+    document.addEventListener("touchstart", function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      var tgt = e.target;
+      if (!tgt || !document.getElementById("cxTierBar")) { pullStartY = null; return; }
+      pullOnHandle = !!(tgt.closest && tgt.closest("#cxTierToggle"));
+      var insideHud = !!(tgt.closest && tgt.closest(".hud"));
+      var inView = !!(tgt.closest && tgt.closest("#view"));
+      var scY = window.scrollY || document.documentElement.scrollTop || 0;
+      pullStartedAtTop = inView && !insideHud && scY <= 2;
+      pullStartY = (pullOnHandle || pullStartedAtTop) ? e.touches[0].clientY : null;
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (pullStartY === null || !e.touches || e.touches.length !== 1) return;
+      var dy = e.touches[0].clientY - pullStartY;
+      if (!barOpen && dy > 28 && (pullOnHandle || pullStartedAtTop)) {
+        setBarOpen(true, false);
+        pullStartY = null;
+      } else if (barOpen && dy < -28 && pullOnHandle) {
+        setBarOpen(false, false);
+        pullStartY = null;
+      }
+    }, { passive: true });
+    document.addEventListener("touchend", function () { pullStartY = null; }, { passive: true });
+    window.__codexOnAbUndoChange = function () {
+      try {
+        mount();
+      } catch (e) {}
+    };
     var viewEl = document.getElementById("view");
     if (viewEl) {
       var queued = false;
@@ -11725,15 +12489,238 @@ try {
     var fr = d.look.frame != null ? d.look.frame : a.frame;
     return '<div class="cxe-prev"><span class="cxf-wrap cx-live" data-lv="' + fr + '">' + frameSVG(fr, la.c1, la.c2) + '</span><div class="cxs-ab cx-live"><b class="cxe-an">' + escC(a.name) + "</b>" + bladeHTML(la, a.name) + "</div></div>";
   }
+  var BRANCH_FALLBACK = [
+    { id: "aether", name: "Aether", tier: "Godly", sector: "ability", color: "#B79CFF" },
+    { id: "judgement", name: "Judgement", tier: "Godly", sector: "ability", color: "#FFC93D" },
+    { id: "sun", name: "Sun", tier: "Exceptional", sector: "ability", color: "#FF9F1C" },
+    { id: "moon", name: "Moon", tier: "Exceptional", sector: "ability", color: "#9DB4FF" },
+    { id: "balance", name: "Balance", tier: "Exceptional", sector: "ability", color: "#5FD6C8" },
+    { id: "time", name: "Time", tier: "Exceptional", sector: "ability", color: "#55E6A8" },
+    { id: "order", name: "Order", tier: "Laws", sector: "ability", color: "#C8D4E8" },
+    { id: "chaos", name: "Chaos", tier: "Laws", sector: "ability", color: "#FF5C7A" },
+    { id: "mind", name: "Mind and Dream", tier: "Laws", sector: "ability", color: "#F07AD8" },
+    { id: "space", name: "Space", tier: "Laws", sector: "ability", color: "#6C8CFF" },
+    { id: "curse", name: "Curse", tier: "Laws", sector: "ability", color: "#B03CFF" },
+    { id: "reality", name: "Reality Bend", tier: "Laws", sector: "ability", color: "#DC2626" },
+    { id: "domain", name: "Domain Expansion", tier: "Laws", sector: "ability", color: "#F59E0B" },
+    { id: "guardian", name: "Guardians", tier: "Primary", sector: "ability", color: "#E6C57A" },
+    { id: "fire", name: "Fire", tier: "Primary", sector: "ability", color: "#FF7A1A" },
+    { id: "water", name: "Water", tier: "Primary", sector: "ability", color: "#3FB6E8" },
+    { id: "earth", name: "Earth", tier: "Primary", sector: "ability", color: "#B98A55" },
+    { id: "air", name: "Air", tier: "Primary", sector: "ability", color: "#8EF0DC" },
+    { id: "lightning", name: "Lightning", tier: "Primary", sector: "ability", color: "#FFE14A" },
+    { id: "light", name: "Light", tier: "Primary", sector: "ability", color: "#FFF1A8" },
+    { id: "shadow", name: "Shadow", tier: "Primary", sector: "ability", color: "#7A5CD8" },
+    { id: "life", name: "Life", tier: "Primary", sector: "ability", color: "#6BD96B" },
+    { id: "beast", name: "Beast", tier: "Primary", sector: "ability", color: "#E0A040" },
+    { id: "venom", name: "Venom", tier: "Primary", sector: "ability", color: "#A8E040" },
+    { id: "blood", name: "Blood", tier: "Primary", sector: "ability", color: "#E0263A" },
+    { id: "arcane", name: "Arcane", tier: "Primary", sector: "ability", color: "#4FA8FF" },
+    { id: "energy", name: "Energy", tier: "Primary", sector: "ability", color: "#F2F6FF" },
+    { id: "resonance", name: "Resonance", tier: "Primary", sector: "ability", color: "#FF8FB8" },
+    { id: "assassin", name: "Assassin Arts", tier: "Skills", sector: "skill", color: "#9AA7C7" },
+    { id: "soldier", name: "Soldier Arts", tier: "Skills", sector: "skill", color: "#C9A66B" },
+    { id: "blade", name: "Blade Arts", tier: "Skills", sector: "skill", color: "#CBD5E3" },
+    { id: "seal", name: "Seal Arts", tier: "Skills", sector: "skill", color: "#E0B060" },
+    { id: "tech", name: "Tech and Serum", tier: "Skills", sector: "skill", color: "#3DD6D0" },
+    { id: "role_command", name: "Command & Team", tier: "Roles", sector: "role", color: "#38BDF8" },
+    { id: "role_story", name: "Story Arc", tier: "Roles", sector: "role", color: "#22D3EE" },
+    { id: "role_align", name: "Alignment", tier: "Roles", sector: "role", color: "#A855F7" },
+    { id: "role_combat", name: "Combat Roles", tier: "Roles", sector: "role", color: "#F59E0B" },
+  ];
+  function branchOpts() {
+    var h = host();
+    return (h && Array.isArray(h.branchOptions) && h.branchOptions.length) ? h.branchOptions : BRANCH_FALLBACK;
+  }
+  function branchOptionsHTML(selectedId) {
+    var list = branchOpts();
+    var groups = ["Godly", "Exceptional", "Laws", "Primary", "Skills", "Roles"];
+    return groups.map(function (g) {
+      var items = list.filter(function (b) { return b.tier === g; });
+      if (!items.length) return "";
+      return '<optgroup label="' + escC(g) + '">' + items.map(function (b) {
+        return '<option value="' + escC(b.id) + '" data-sector="' + escC(b.sector) + '" data-color="' + escC(b.color) + '"' + (b.id === selectedId ? " selected" : "") + ">" + escC(b.name) + "</option>";
+      }).join("") + "</optgroup>";
+    }).join("");
+  }
+  function emblemOpts() {
+    var h = host();
+    return (h && Array.isArray(h.emblemOptions) && h.emblemOptions.length) ? h.emblemOptions : [];
+  }
+  function emblemOptionsHTML(selectedId) {
+    var list = emblemOpts();
+    if (!list.length) return "";
+    var cats = [];
+    var byCat = {};
+    list.forEach(function (e) {
+      if (!byCat[e.category]) {
+        byCat[e.category] = [];
+        cats.push(e.category);
+      }
+      byCat[e.category].push(e);
+    });
+    return cats.map(function (cat) {
+      return '<optgroup label="' + escC(cat) + '">' + byCat[cat].map(function (e) {
+        return '<option value="' + escC(e.id) + '" data-mot="' + escC(e.codexMot) + '" data-color="' + escC(e.defaultColor) + '"' + (e.id === selectedId ? " selected" : "") + ">" + escC(e.label) + "</option>";
+      }).join("") + "</optgroup>";
+    }).join("");
+  }
+  function emblemPreviewSVG(emblemId, fallbackName, fallbackBranch, c1, c2) {
+    var motMap = window.__codexMOT || {};
+    var mot = "";
+    if (emblemId) {
+      var list = emblemOpts();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === emblemId) {
+          mot = list[i].codexMot;
+          break;
+        }
+      }
+    }
+    if (!mot && typeof window.__codexPickMotif === "function") {
+      try {
+        mot = window.__codexPickMotif(fallbackName || "Ability", "", fallbackBranch || "energy", function () { return 0; });
+      } catch (e) {}
+    }
+    var g = motMap[mot] || motMap.star4 || motMap.orb || "";
+    var col1 = c1 || "#93B6FF";
+    var col2 = c2 || "#EEF4FF";
+    return '<svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true" style="--c1:' + escC(col1) + ";--c2:" + escC(col2) + '">' + g + "</svg>";
+  }
+  function branchMetaOf(name, infoObj) {
+    try {
+      if (window.__codexBranchOf) {
+        var r = window.__codexBranchOf(name);
+        if (r) return r;
+      }
+    } catch (e) {}
+    if (infoObj && infoObj.br) {
+      return { id: infoObj.br.id, nm: infoObj.br.nm, tier: infoObj.br.tier, sub: infoObj.sub || "" };
+    }
+    return null;
+  }
+  function sectorFromTier(tier) {
+    if (tier === "Roles") return "role";
+    if (tier === "Skills") return "skill";
+    return "ability";
+  }
+  /* Undo stack for ability creations and deletions (synced with parent host + Power bar + toast Undo button). */
+  var localUndoStack = [];
+  function getUndoStack() {
+    var h = host();
+    if (h && Array.isArray(h.abUndoStack)) return h.abUndoStack;
+    return localUndoStack;
+  }
+  window.__codexAbUndoStack = getUndoStack();
+  function notifyUndoChange() {
+    window.__codexAbUndoStack = getUndoStack();
+    try {
+      if (typeof window.__codexOnAbUndoChange === "function") window.__codexOnAbUndoChange();
+    } catch (e) {}
+  }
+  function pushAbUndo(payload) {
+    if (!payload || !payload.kind) return;
+    var stack = getUndoStack();
+    var dup = stack.some(function (x) {
+      return x && x.kind === payload.kind && x.key === payload.key && x.label === payload.label;
+    });
+    if (!dup) {
+      stack.push(payload);
+      if (stack.length > 20) stack.shift();
+    }
+    notifyUndoChange();
+  }
+  function showToast(text, opts) {
+    opts = opts || {};
+    try {
+      var old = doc.querySelector(".cxe-toast");
+      if (old) old.remove();
+      var t = doc.createElement("div");
+      t.className = "cxe-toast";
+      t.setAttribute("role", "status");
+      var span = doc.createElement("span");
+      span.textContent = text || "Saved.";
+      t.appendChild(span);
+      var timer = null;
+      if (opts.onUndo) {
+        var ubtn = doc.createElement("button");
+        ubtn.type = "button";
+        ubtn.className = "cxe-toast-undo";
+        ubtn.textContent = opts.undoLabel || "Undo";
+        ubtn.onclick = function () {
+          ubtn.disabled = true;
+          ubtn.textContent = "Undoing…";
+          if (timer) clearTimeout(timer);
+          Promise.resolve(opts.onUndo()).then(function () {
+            t.remove();
+          }, function () {
+            t.remove();
+          });
+        };
+        t.appendChild(ubtn);
+      }
+      doc.body.appendChild(t);
+      timer = setTimeout(function () {
+        t.remove();
+      }, opts.onUndo ? 8000 : 3200);
+    } catch (e) {}
+  }
+  function runAbUndo(specific) {
+    var h = host();
+    if (!h || !h.undoAbility) return Promise.resolve(false);
+    var stack = getUndoStack();
+    var entry = specific || stack.pop();
+    if (!entry) return Promise.resolve(false);
+    if (specific) {
+      var idx = stack.indexOf(specific);
+      if (idx >= 0) stack.splice(idx, 1);
+    }
+    notifyUndoChange();
+    return h.undoAbility(entry).then(function (r) {
+      if (!r || !r.ok) {
+        pushAbUndo(entry);
+        showToast((r && r.message) || "Could not undo.");
+        return false;
+      }
+      notifyUndoChange();
+      showToast(r.message || "Undone.");
+      return true;
+    }, function () {
+      pushAbUndo(entry);
+      showToast("Could not undo.");
+      return false;
+    });
+  }
+  window.__codexRunLastAbUndo = function () {
+    return runAbUndo(null);
+  };
   function openEditor(kind, key) {
     if (!canEdit()) return;
     closeEditor();
     var c = cards();
     var isChar = kind === "char";
-    var name = isChar ? key : (safeInfo(key) || {}).name || key;
+    var infoObj = isChar ? null : safeInfo(key);
+    var name = isChar ? key : (infoObj || {}).name || key;
     var stored = isChar ? (c.chars || {})[name] : (c.abilities || {})[name];
     var auto = isChar ? lookOfChar(name) : lookOfAbility(key);
-    draft = { kind: kind, key: key, name: name, look: Object.assign({}, stored || {}), initTier: isChar ? "" : auto.tier || "", initDesc: isChar ? "" : (auto.sharedDesc || "").trim() };
+    var curBr = isChar ? null : branchMetaOf(name, infoObj);
+    var initBranch = curBr && curBr.id !== "archive" ? curBr.id : "";
+    var initSector = curBr ? sectorFromTier(curBr.tier) : "ability";
+    var initSub = (curBr && curBr.sub) || "";
+    var metaNow = isChar ? null : sharedMeta(name);
+    var initEmblem = (metaNow && metaNow.emblem) || "";
+    draft = {
+      kind: kind,
+      key: key,
+      name: name,
+      look: Object.assign({}, stored || {}),
+      initTier: isChar ? "" : auto.tier || "",
+      initDesc: isChar ? "" : (auto.sharedDesc || "").trim(),
+      initBranch: initBranch,
+      initSector: initSector,
+      initSub: initSub,
+      initEmblem: initEmblem,
+    };
     var tier = isChar ? "" : auto.tier;
     var mainRow = "";
     if (isChar) {
@@ -11775,7 +12762,39 @@ try {
     var sharedTierOpts = (host() && host().abilityTiers) || SHARED_TIERS;
     var abMetaRow = "";
     if (!isChar && host() && host().saveAbilityMeta) {
+      var sortRow =
+        '<div class="cxe-row">' +
+        '<label class="cxe-f"><span>Move to branch / tab</span><select id="cxeBranch" class="inp">' +
+        '<option value="">Keep current</option>' +
+        branchOptionsHTML(initBranch) +
+        "</select></label>" +
+        selectHTML(
+          "cxeSector",
+          "Sector",
+          [
+            ["ability", "Ability"],
+            ["skill", "Skill"],
+            ["role", "Role"],
+          ],
+          initSector,
+        ) +
+        "</div>" +
+        '<label class="cxe-f"><span>Sub-group (optional)</span><input id="cxeSub" type="text" class="inp cxe-sub-inp" placeholder="e.g. Flame, Blue flame, Blood Curse, Demonic" value="' +
+        escC(initSub) +
+        '"></label>';
+      var embRow = emblemOpts().length
+        ? '<div class="cxe-emb-row">' +
+          '<label class="cxe-f"><span>Emblem (all 5 UIs)</span><select id="cxeEmblem" class="inp">' +
+          '<option value="">Auto (by story)</option>' +
+          emblemOptionsHTML(initEmblem) +
+          "</select></label>" +
+          '<span class="cxe-emb-prev" id="cxeEmbPrev" title="Emblem preview">' +
+          emblemPreviewSVG(initEmblem, name, initBranch, draft.look.c1 || auto.c1, draft.look.c2 || auto.c2) +
+          "</span></div>"
+        : "";
       abMetaRow =
+        sortRow +
+        embRow +
         selectHTML(
           "cxeAbTier",
           "Shared rarity tier (all UIs)",
@@ -11793,6 +12812,9 @@ try {
           return [String(i), f];
         })), "")
       : "";
+    var delBtnHTML = !isChar && host() && host().deleteAbility
+      ? '<button type="button" class="btn ghost cxe-del" id="cxeDel">Delete</button>'
+      : "";
     var el = doc.createElement("div");
     el.id = "cxe";
     el.className = "cxe";
@@ -11801,7 +12823,7 @@ try {
     el.setAttribute("aria-labelledby", "cxeT");
     el.innerHTML =
       '<div class="cxe-card"><button type="button" class="cxe-x" aria-label="Close">×</button>' +
-      '<h3 id="cxeT">' + (isChar ? "Card look" : "Ability & tier") + " · " + escC(name) + "</h3>" +
+      '<h3 id="cxeT">' + (isChar ? "Card look" : "Sort & edit") + " · " + escC(name) + "</h3>" +
       '<p class="cxe-sub">Saved automatically for every UI style (Classic, Minimal, Nexus, Manga, and Codex).</p>' +
       '<div id="cxePrev">' + previewHTML() + "</div>" + mainRow + styleBtns +
       '<div class="cxe-row"><label class="cxe-f cxe-c"><span>Main colour</span><input type="color" id="cxeC1" value="' + escC(draft.look.c1 || auto.c1) + '"></label>' +
@@ -11812,7 +12834,8 @@ try {
       '<p class="cxe-msg" id="cxeMsg" role="status"></p>' +
       '<div class="row cxe-acts"><button type="button" class="btn" id="cxeSave">Save</button>' +
       (isChar ? '<button type="button" class="btn ghost" id="cxeDet">Edit details</button>' : "") +
-      '<button type="button" class="btn ghost" id="cxeReset">Reset to auto</button></div></div>';
+      '<button type="button" class="btn ghost" id="cxeReset">Reset to auto</button>' +
+      delBtnHTML + "</div></div>";
     doc.body.appendChild(el);
     void el.offsetWidth;
     el.dataset.open = "true";
@@ -11831,6 +12854,35 @@ try {
         refresh();
       }
     });
+    var brSel = $id("cxeBranch");
+    if (brSel) {
+      brSel.onchange = function () {
+        var opt = this.options[this.selectedIndex];
+        var sec = opt && opt.getAttribute("data-sector");
+        var col = opt && opt.getAttribute("data-color");
+        var secSel = $id("cxeSector");
+        if (sec && secSel) secSel.value = sec;
+        if (col && col.length === 7 && !draft.look.c1) {
+          var c1i = $id("cxeC1");
+          if (c1i) c1i.value = col;
+        }
+        var epb = $id("cxeEmbPrev");
+        var embb = $id("cxeEmblem");
+        if (epb && embb && !embb.value) {
+          epb.innerHTML = emblemPreviewSVG("", name, this.value, ($id("cxeC1") && $id("cxeC1").value) || auto.c1, ($id("cxeC2") && $id("cxeC2").value) || auto.c2);
+        }
+      };
+    }
+    var embSel = $id("cxeEmblem");
+    if (embSel) {
+      embSel.onchange = function () {
+        var ep = $id("cxeEmbPrev");
+        var brv = ($id("cxeBranch") && $id("cxeBranch").value) || initBranch;
+        var c1v = ($id("cxeC1") && $id("cxeC1").value) || auto.c1;
+        var c2v = ($id("cxeC2") && $id("cxeC2").value) || auto.c2;
+        if (ep) ep.innerHTML = emblemPreviewSVG(this.value, name, brv, c1v, c2v);
+      };
+    }
     var mainSel = $id("cxeMain");
     if (mainSel) {
       mainSel.onchange = function () {
@@ -11857,10 +12909,16 @@ try {
     }
     $id("cxeC1").oninput = function () {
       draft.look.c1 = this.value;
+      var ep1 = $id("cxeEmbPrev");
+      var es1 = $id("cxeEmblem");
+      if (ep1 && es1) ep1.innerHTML = emblemPreviewSVG(es1.value, name, ($id("cxeBranch") && $id("cxeBranch").value) || initBranch, this.value, ($id("cxeC2") && $id("cxeC2").value) || auto.c2);
       refresh();
     };
     $id("cxeC2").oninput = function () {
       draft.look.c2 = this.value;
+      var ep2 = $id("cxeEmbPrev");
+      var es2 = $id("cxeEmblem");
+      if (ep2 && es2) ep2.innerHTML = emblemPreviewSVG(es2.value, name, ($id("cxeBranch") && $id("cxeBranch").value) || initBranch, ($id("cxeC1") && $id("cxeC1").value) || auto.c1, this.value);
       refresh();
     };
     $id("cxeRc").onclick = function () {
@@ -11884,6 +12942,42 @@ try {
       draft.look = {};
       save(true);
     };
+    var delBtn = $id("cxeDel");
+    if (delBtn) {
+      var confirmTimer = null;
+      delBtn.onclick = function () {
+        if (delBtn.getAttribute("data-confirm") !== "1") {
+          delBtn.setAttribute("data-confirm", "1");
+          delBtn.textContent = "Confirm delete";
+          if (confirmTimer) clearTimeout(confirmTimer);
+          confirmTimer = setTimeout(function () {
+            if (delBtn.isConnected) {
+              delBtn.removeAttribute("data-confirm");
+              delBtn.textContent = "Delete";
+            }
+          }, 4000);
+          return;
+        }
+        if (confirmTimer) clearTimeout(confirmTimer);
+        var h = host();
+        if (!h || !h.deleteAbility) return msg("Delete is unavailable.", true);
+        delBtn.disabled = true;
+        msg("Deleting…");
+        h.deleteAbility(name).then(function (res) {
+          delBtn.disabled = false;
+          if (!res || !res.ok) return msg((res && res.message) || "Could not delete.", true);
+          closeEditor();
+          if (res.undo) pushAbUndo(res.undo);
+          showToast(res.message || "Deleted " + name + ".", res.undo ? {
+            undoLabel: "Undo",
+            onUndo: function () { return runAbUndo(res.undo); },
+          } : {});
+        }, function () {
+          delBtn.disabled = false;
+          msg("Could not delete.", true);
+        });
+      };
+    }
     var det = $id("cxeDet");
     if (det)
       det.onclick = function () {
@@ -11896,10 +12990,130 @@ try {
       save(false);
     };
     setTimeout(function () {
-      var f = el.querySelector(".cxe-s[aria-pressed=true]") || $id("cxeC1");
+      var f = el.querySelector(".cxe-s[aria-pressed=true]") || $id("cxeBranch") || $id("cxeC1");
       if (f) f.focus();
     }, 30);
   }
+  function openCreateAbilityModal() {
+    if (!canEdit()) return;
+    var h = host();
+    if (!h || !h.createAbility) return;
+    closeEditor();
+    var tiers = h.abilityTiers || SHARED_TIERS;
+    var el = doc.createElement("div");
+    el.id = "cxe";
+    el.className = "cxe";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "cxcT");
+    el.innerHTML =
+      '<div class="cxe-card"><button type="button" class="cxe-x" aria-label="Close">×</button>' +
+      '<h3 id="cxcT">Create ability, skill, or role</h3>' +
+      '<p class="cxe-sub">Added straight to Classic, Minimal, Nexus, Manga, and Codex with Undo.</p>' +
+      '<label class="cxe-f"><span>Name</span><input id="cxcName" type="text" class="inp cxe-sub-inp" placeholder="e.g. Astral Mirage, Tactical Hacking, Strategist"></label>' +
+      '<div class="cxe-row">' +
+      '<label class="cxe-f"><span>Branch / tab</span><select id="cxcBranch" class="inp">' +
+      branchOptionsHTML("reality") +
+      "</select></label>" +
+      selectHTML("cxcSector", "Sector", [["ability", "Ability"], ["skill", "Skill"], ["role", "Role"]], "ability") +
+      "</div>" +
+      '<div class="cxe-row">' +
+      selectHTML("cxcTier", "Shared tier", tiers.map(function (t) { return [t, t]; }), "Rare") +
+      '<label class="cxe-f cxe-c"><span>Colour</span><input type="color" id="cxcColor" value="#DC2626"></label>' +
+      "</div>" +
+      '<label class="cxe-f"><span>Sub-group (optional)</span><input id="cxcSub" type="text" class="inp cxe-sub-inp" placeholder="e.g. Flame, Blue flame, Blood Curse, Demonic"></label>' +
+      (emblemOpts().length
+        ? '<div class="cxe-emb-row">' +
+          '<label class="cxe-f"><span>Emblem (all 5 UIs)</span><select id="cxcEmblem" class="inp">' +
+          '<option value="">Auto (by story)</option>' +
+          emblemOptionsHTML("") +
+          "</select></label>" +
+          '<span class="cxe-emb-prev" id="cxcEmbPrev" title="Emblem preview">' +
+          emblemPreviewSVG("", "", "reality", "#DC2626", "#FFE4E6") +
+          "</span></div>"
+        : "") +
+      '<label class="cxe-f"><span>Description (optional)</span><textarea id="cxcDesc" class="inp cxe-ta" rows="3" placeholder="What does this power, skill, or role do?"></textarea></label>' +
+      '<p class="cxe-msg" id="cxeMsg" role="status"></p>' +
+      '<div class="row cxe-acts"><button type="button" class="btn" id="cxcSave">Create</button>' +
+      '<button type="button" class="btn ghost" id="cxcCancel">Cancel</button></div></div>';
+    doc.body.appendChild(el);
+    void el.offsetWidth;
+    el.dataset.open = "true";
+    el.addEventListener("click", function (e) {
+      if (e.target === el || e.target.closest(".cxe-x") || e.target.closest("#cxcCancel")) closeEditor();
+    });
+    var updateCreateEmbPrev = function () {
+      var ep = $id("cxcEmbPrev");
+      if (!ep) return;
+      var nm = ($id("cxcName") && $id("cxcName").value.trim()) || "";
+      var em = ($id("cxcEmblem") && $id("cxcEmblem").value) || "";
+      var brv = ($id("cxcBranch") && $id("cxcBranch").value) || "reality";
+      var col = ($id("cxcColor") && $id("cxcColor").value) || "#DC2626";
+      ep.innerHTML = emblemPreviewSVG(em, nm, brv, col, "#EEF4FF");
+    };
+    var br = $id("cxcBranch");
+    if (br) {
+      br.onchange = function () {
+        var opt = this.options[this.selectedIndex];
+        var sec = opt && opt.getAttribute("data-sector");
+        var col = opt && opt.getAttribute("data-color");
+        if (sec && $id("cxcSector")) $id("cxcSector").value = sec;
+        if (col && col.length === 7 && $id("cxcColor")) $id("cxcColor").value = col;
+        updateCreateEmbPrev();
+      };
+    }
+    var cEmb = $id("cxcEmblem");
+    if (cEmb) {
+      cEmb.onchange = function () {
+        var opt = this.options[this.selectedIndex];
+        var dcol = opt && opt.getAttribute("data-color");
+        if (this.value && dcol && dcol.length === 7 && $id("cxcColor")) $id("cxcColor").value = dcol;
+        updateCreateEmbPrev();
+      };
+    }
+    if ($id("cxcColor")) $id("cxcColor").addEventListener("input", updateCreateEmbPrev);
+    if ($id("cxcName")) $id("cxcName").addEventListener("input", updateCreateEmbPrev);
+    var submit = function () {
+      var nm = ($id("cxcName") && $id("cxcName").value || "").trim();
+      if (!nm) return msg("Enter a name first.", true);
+      var btn = $id("cxcSave");
+      if (btn) btn.disabled = true;
+      msg("Creating…");
+      h.createAbility({
+        label: nm,
+        branch: $id("cxcBranch") ? $id("cxcBranch").value : undefined,
+        sector: $id("cxcSector") ? $id("cxcSector").value : undefined,
+        tier: $id("cxcTier") ? $id("cxcTier").value : undefined,
+        color: $id("cxcColor") ? $id("cxcColor").value : undefined,
+        sub: $id("cxcSub") ? $id("cxcSub").value.trim() : undefined,
+        emblem: ($id("cxcEmblem") && $id("cxcEmblem").value) || undefined,
+        description: $id("cxcDesc") ? $id("cxcDesc").value.trim() : undefined,
+      }).then(function (res) {
+        if (btn) btn.disabled = false;
+        if (!res || !res.ok) return msg((res && res.message) || "Could not create.", true);
+        closeEditor();
+        if (res.undo) pushAbUndo(res.undo);
+        showToast(res.message || "Created " + nm + ".", res.undo ? {
+          undoLabel: "Undo",
+          onUndo: function () { return runAbUndo(res.undo); },
+        } : {});
+      }, function () {
+        if (btn) btn.disabled = false;
+        msg("Could not create.", true);
+      });
+    };
+    $id("cxcSave").onclick = submit;
+    if ($id("cxcName")) {
+      $id("cxcName").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submit();
+        }
+      });
+      setTimeout(function () { $id("cxcName").focus(); }, 30);
+    }
+  }
+  window.__codexCreateAbility = openCreateAbilityModal;
   function msg(t, bad) {
     var m = $id("cxeMsg");
     if (m) {
@@ -11941,16 +13155,7 @@ try {
       if (!ok) return msg(text || "Could not save.", true);
       closeEditor();
       repaint();
-      try {
-        var t = doc.createElement("div");
-        t.className = "cxe-toast";
-        t.setAttribute("role", "status");
-        t.textContent = text || "Saved.";
-        doc.body.appendChild(t);
-        setTimeout(function () {
-          t.remove();
-        }, 3200);
-      } catch (e) {}
+      showToast(text || "Saved.");
     };
     if (!h) {
       local = c;
@@ -11969,8 +13174,16 @@ try {
     }
     var abTierSel = $id("cxeAbTier");
     var abDescEl = $id("cxeAbDesc");
+    var abBrSel = $id("cxeBranch");
+    var abSecSel = $id("cxeSector");
+    var abSubEl = $id("cxeSub");
+    var abEmbEl = $id("cxeEmblem");
     var wantAbTier = !reset && !isChar && abTierSel && abTierSel.value ? abTierSel.value : "";
     var wantAbDesc = !reset && !isChar && abDescEl ? abDescEl.value.trim() : null;
+    var wantAbBranch = !reset && !isChar && abBrSel ? abBrSel.value : "";
+    var wantAbSector = !reset && !isChar && abSecSel ? abSecSel.value : "";
+    var wantAbSub = !reset && !isChar && abSubEl ? abSubEl.value.trim() : null;
+    var wantAbEmblem = !reset && !isChar && abEmbEl ? abEmbEl.value : null;
     if (!h.saveCards) return done(false, "This app version cannot save card looks yet.");
     h.saveCards(c).then(function (res) {
       if (!res || !res.ok) return done(false, (res && res.message) || "Could not save.");
@@ -11980,12 +13193,35 @@ try {
       };
       var tierChanged = !isChar && wantAbTier && wantAbTier !== draft.initTier;
       var descChanged = !isChar && wantAbDesc !== null && wantAbDesc !== draft.initDesc;
-      if (!isChar && h.saveAbilityMeta && (tierChanged || descChanged)) {
+      var brChanged = !isChar && wantAbBranch && wantAbBranch !== draft.initBranch;
+      var secChanged = !isChar && wantAbSector && wantAbSector !== draft.initSector;
+      var subChanged = !isChar && wantAbSub !== null && wantAbSub !== draft.initSub;
+      var embChanged = !isChar && wantAbEmblem !== null && wantAbEmblem !== draft.initEmblem;
+      if (!isChar && h.saveAbilityMeta && (tierChanged || descChanged || brChanged || secChanged || subChanged || embChanged)) {
         return h.saveAbilityMeta(name, {
           tier: tierChanged ? wantAbTier : undefined,
           description: descChanged ? wantAbDesc : undefined,
+          branch: brChanged ? wantAbBranch : undefined,
+          sector: (secChanged || brChanged) && wantAbSector ? wantAbSector : undefined,
+          sub: subChanged ? wantAbSub : undefined,
+          emblem: embChanged ? wantAbEmblem : undefined,
+          color: brChanged && draft.look.c1 ? draft.look.c1 : undefined,
         }).then(function (rAb) {
-          if (rAb && !rAb.ok) return finish("Tier not saved: " + rAb.message);
+          if (rAb && !rAb.ok) return finish("Settings not saved: " + rAb.message);
+          if (embChanged) {
+            try {
+              var nz = window.__codexNorm || function (x) { return String(x || "").toLowerCase(); };
+              var nk = nz(name);
+              var opt = abEmbEl && abEmbEl.options[abEmbEl.selectedIndex];
+              var mot = opt && opt.getAttribute("data-mot");
+              if (window.__codexEmblemOv) {
+                if (wantAbEmblem && mot) window.__codexEmblemOv[nk] = mot;
+                else delete window.__codexEmblemOv[nk];
+              }
+              if (typeof window.__codexClearEmblemCache === "function") window.__codexClearEmblemCache();
+              if (window.__codexApi && typeof window.__codexApi.render === "function") window.__codexApi.render();
+            } catch (e) {}
+          }
           finish(rAb && rAb.changed ? rAb.message : "");
         });
       }
@@ -12034,7 +13270,7 @@ try {
       openSheet(m.dataset.cxgo);
     } catch (err) {}
   });
-  window.__codexCards = { lookOfChar: lookOfChar, lookOfAbility: lookOfAbility, mainKey: mainKey, charAbilities: charAbilities, frameSVG: frameSVG, tierFrame: tierFrame, open: openEditor, motionOff: motionOff };
+  window.__codexCards = { lookOfChar: lookOfChar, lookOfAbility: lookOfAbility, mainKey: mainKey, charAbilities: charAbilities, frameSVG: frameSVG, tierFrame: tierFrame, open: openEditor, create: openCreateAbilityModal, undoLast: window.__codexRunLastAbUndo, motionOff: motionOff };
   /* Real-time sync for standalone Codex tabs (embedded Codex is pushed directly by parent host). */
   function applyRemoteCards(payload) {
     if (host()) return;
@@ -15135,6 +16371,527 @@ try {
       root.classList.toggle("cxh-still", motionOff());
     });
 
+  /* ---------- independent companion HUD carousels (Skills & Roles) ---------- */
+  var SEC_META = {
+    ability: { label: "Abilities", back: "‹ All abilities", hint: "Spin the Abilities wheel. Tap a bubble to enter its branch." },
+    skill: { label: "Skills", back: "‹ All skills", hint: "Spin the Skills wheel. Tap a bubble to enter its branch." },
+    role: { label: "Roles", back: "‹ All roles", hint: "Spin the Roles wheel. Tap a bubble to enter its branch." },
+  };
+  var secState = {};
+
+  function sectorIndices(sec) {
+    var out = [];
+    if (typeof BR === "undefined" || typeof brSector !== "function") return out;
+    for (var i = 0; i < BR.length; i++) {
+      if (brSector(BR[i]) === sec) out.push(i);
+    }
+    return out;
+  }
+
+  function removeCompanions() {
+    ["cxhSectorJump", "cxhHead-ability", "cxhHead-skill", "cxh-sec-skill", "cxhHead-role", "cxh-sec-role"].forEach(function (id) {
+      var n = $id(id);
+      if (n) n.remove();
+    });
+    Object.keys(secState).forEach(function (k) {
+      if (secState[k] && secState[k].raf) {
+        try { cancelAnimationFrame(secState[k].raf); } catch (e) {}
+      }
+    });
+    secState = {};
+  }
+
+  function createCompanionHud(sec) {
+    var id = "cxh-sec-" + sec;
+    var indices = sectorIndices(sec);
+    var meta = SEC_META[sec];
+    var wrap = doc.createElement("div");
+    wrap.className = "hud cxh-subhud";
+    wrap.id = id;
+    wrap.dataset.cxhSector = sec;
+    wrap.innerHTML =
+      '<div class="hlayer" id="' + id + '-hub"></div>' +
+      '<div class="hlayer pre" id="' + id + '-sec"></div>' +
+      '<button type="button" class="hui hback" id="' + id + '-back" hidden>' + esc(meta.back) + "</button>" +
+      '<button type="button" class="hui harr l" id="' + id + '-l" hidden aria-label="Previous ' + sec + ' branch">‹</button>' +
+      '<button type="button" class="hui harr r" id="' + id + '-r" hidden aria-label="Next ' + sec + ' branch">›</button>' +
+      '<div class="hui hinfo" id="' + id + '-info"></div>';
+    return { wrap: wrap, indices: indices, meta: meta, id: id };
+  }
+
+  function initCompanion(sec, spec) {
+    var el = spec.wrap;
+    var id = spec.id;
+    var indices = spec.indices;
+    var W = el.clientWidth || 360;
+    var H = el.clientHeight || 480;
+    var f = Math.max(0.68, Math.min(1.25, H / 520));
+    el.style.setProperty("--hf", f.toFixed(3));
+    var cx = W / 2, cy = H * 0.44;
+    var cs = {
+      sec: sec,
+      el: el,
+      W: W,
+      H: H,
+      f: f,
+      cx: cx,
+      cy: cy,
+      mode: "hub",
+      b: -1,
+      g: 0,
+      k: null,
+      rings: [],
+      hrot: 0,
+      busy: false,
+      raf: 0,
+      wt: 0,
+      leafNodes: [],
+      indices: indices,
+    };
+    secState[sec] = cs;
+
+    var hubL = $id(id + "-hub");
+    var secL = $id(id + "-sec");
+    var backBtn = $id(id + "-back");
+    var arrL = $id(id + "-l");
+    var arrR = $id(id + "-r");
+    var infoBox = $id(id + "-info");
+    if (!hubL || !secL || !infoBox) return;
+
+    function localDeco(radii, spokes) {
+      var s = '<svg class="hdeco" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      var R = Math.max.apply(null, radii) + 30;
+      for (var k = 0; k < spokes; k++) {
+        var a = (k * TAU) / spokes;
+        s += '<line x1="' + (cx + 54 * Math.cos(a)) + '" y1="' + (cy + 54 * Math.sin(a)) + '" x2="' + (cx + R * Math.cos(a)) + '" y2="' + (cy + R * Math.sin(a)) + '" stroke="var(--c1)" stroke-opacity=".16" stroke-width="1"/>';
+      }
+      radii.forEach(function (r, idx) {
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--c1)" stroke-opacity="' + (idx % 2 ? ".32" : ".42") + '" stroke-width="' + (idx % 2 ? 1 : 1.4) + '"' + (idx % 2 ? ' stroke-dasharray="2 7"' : "") + '/>' +
+          '<path d="M' + (cx - 5) + " " + (cy - r - 12) + " L" + (cx + 5) + " " + (cy - r - 12) + " L" + cx + " " + (cy - r - 5) + 'Z" fill="var(--c2)" opacity=".85"/>';
+      });
+      return s + "</svg>";
+    }
+
+    function localHalo(layer, R) {
+      if (!layer) return;
+      var old = layer.querySelector(".cxh-halo");
+      if (old) old.remove();
+      var d = Math.round(R * 2 + 110 * f);
+      var gid = "cxhG_" + sec + "_" + d;
+      layer.insertAdjacentHTML(
+        "afterbegin",
+        '<div class="cxh-halo" aria-hidden="true" style="left:' + cx.toFixed(1) + "px;top:" + cy.toFixed(1) + "px;width:" + d + "px;height:" + d + 'px">' +
+          '<svg viewBox="0 0 200 200"><defs><radialGradient id="' + gid + '"><stop offset="0" stop-color="var(--c1)" stop-opacity=".28"/><stop offset=".55" stop-color="var(--c1)" stop-opacity=".07"/><stop offset="1" stop-color="var(--c1)" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="100" fill="url(#' + gid + ')"/></svg>' +
+          '<svg class="cxh-spin" viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="none" stroke="var(--c2)" stroke-opacity=".34" stroke-width=".6" stroke-dasharray="1 5"/><path d="M100 1.5 L103 7 L97 7Z M100 198.5 L103 193 L97 193Z" fill="var(--c2)" opacity=".7"/></svg>' +
+          '<svg class="cxh-spin r" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="var(--c1)" stroke-opacity=".26" stroke-width=".5" stroke-dasharray="14 6 2 6"/></svg></div>'
+      );
+    }
+
+    function localLayRing(ring) {
+      var m = ring.nodes.length || 1;
+      var arc = (2 * Math.PI * ring.R) / m;
+      var lw = Math.round(Math.max(82, Math.min(148, arc - 10)));
+      ring.nodes.forEach(function (n) {
+        var a = n.base + ring.rot;
+        var x = cx + ring.R * Math.cos(a);
+        var y = cy + ring.R * Math.sin(a);
+        var t = Math.max(0, 1 - Math.abs(nrm(a - TOP)) / 0.62);
+        n.a = a;
+        n.pos = { x: x, y: y };
+        var on = x > -20 && x < W + 20 && y > -20 && y < H + 20;
+        put(n.el, x, y, 1 + 0.26 * t, n.live === false ? 0 : 1);
+        n.el.style.setProperty("--cxh-lw", lw + "px");
+        n.el.classList.toggle("cxh-up", y < cy - 2);
+        if (n.el.lastChild) n.el.lastChild.style.opacity = on ? (n.live === false ? 0 : 1) : 0;
+      });
+    }
+    function localLayAll() {
+      cs.rings.forEach(localLayRing);
+    }
+    function stopLocalAnim() {
+      if (cs.raf) {
+        cancelAnimationFrame(cs.raf);
+        cs.raf = 0;
+      }
+    }
+    function localUpdateInfo() {
+      if (cs.mode === "hub") {
+        infoBox.setAttribute("style", "");
+        if (!indices.length) {
+          infoBox.innerHTML = '<span class="hnote">No ' + esc(sec) + " branches recorded yet.</span>";
+        } else {
+          infoBox.innerHTML = '<span class="hnote"><b>' + esc(spec.meta.label) + " wheel.</b> " + esc(spec.meta.hint.replace(/^Spin the [A-Za-z]+ wheel\.\s*/, "")) + "</span>";
+        }
+        return;
+      }
+      var i = g(function () { return info(cs.k); }, null);
+      if (!i) return;
+      infoBox.setAttribute("style", cvi(i));
+      var inside = !i.leaf && i.gr.k.length ? i.gr.k.length + " entries inside" : i.leaf ? "Technique" : "Core " + sec;
+      infoBox.innerHTML =
+        '<span class="tile ch">' + g(function () { return emA(cs.k, 36); }, "") + "</span>" +
+        '<span class="hit"><b>' + esc(i.name) + "</b><i>" + esc(i.br.nm) + (i.leaf ? " › " + esc(clean(i.gr.n)) : "") + " · " + inside + '</i><span class="hd">' + esc(i.desc || "") + "</span></span>" +
+        '<button type="button" class="btn" data-cxh-subdet="' + esc(cs.k) + '">Details</button>';
+    }
+    function localMarkOn() {
+      el.querySelectorAll("#" + id + "-sec .hn").forEach(function (nd) {
+        var isG = nd.classList.contains("g");
+        nd.classList.toggle("on", isG ? nd.dataset.k === kG(cs.b, cs.g) : nd.dataset.k === cs.k);
+      });
+    }
+    function buildLocalHub() {
+      var col1 = sec === "skill" ? "#38bdf8" : "#f4b942";
+      var col2 = sec === "skill" ? "#7dd3fc" : "#fde68a";
+      hubL.setAttribute("style", "--c1:" + col1 + ";--c2:" + col2);
+      var R = Math.min(138, Math.max(106, Math.min(W, H) * 0.30)) * f;
+      hubL.innerHTML =
+        localDeco([R], 16) +
+        '<div class="hcore" style="left:' + cx + "px;top:" + cy + 'px"><div class="hhub"><span>SCU</span><b>' +
+        esc(spec.meta.label) + "</b><i>" + indices.length + (indices.length === 1 ? " branch" : " branches") + "</i></div></div>";
+      var nodes = indices.map(function (bi, j) {
+        var br = BR[bi];
+        var nd = mkNode(g(function () { return em(br.id, Math.round(32 * f)); }, ""), br.nm, cv(br), Math.round(50 * f), "br");
+        nd.dataset.bi = bi;
+        hubL.appendChild(nd);
+        return { el: nd, bi: bi, base: TOP + (j * TAU) / Math.max(1, indices.length) };
+      });
+      cs.rings = [{ nodes: nodes, R: R, rot: cs.hrot, kind: "b" }];
+      localHalo(hubL, R);
+      localLayAll();
+      localUpdateInfo();
+    }
+    function buildLocalLeaves(gi, anim) {
+      var br = BR[cs.b];
+      var gr = br && br.g[gi];
+      (cs.leafNodes || []).forEach(function (n) {
+        n.live = false;
+        put(n.el, cx, cy, 0.2, 0);
+        setTimeout(function () { if (n.el.parentNode) n.el.remove(); }, 360);
+      });
+      cs.leafNodes = [];
+      cs.rings = cs.rings.slice(0, 1);
+      if (!gr || !gr.k.length) return;
+      var m = gr.k.length;
+      var R2 = Math.min(200, Math.max(158, Math.min(W, H) * 0.39)) * f;
+      var nodes = gr.k.map(function (lf, li) {
+        var kk = kL(cs.b, gi, li);
+        var nd = mkNode(g(function () { return emA(kk, Math.round(26 * f)); }, ""), clean(lf.n), gvars(gr), Math.round(42 * f), "l", kk);
+        nd.style.transitionDelay = li * 16 + "ms";
+        put(nd, cx, cy, 0.2, 0);
+        secL.appendChild(nd);
+        return { el: nd, li: li, key: kk, base: TOP + (li * TAU) / m };
+      });
+      cs.leafNodes = nodes;
+      var ring = { nodes: nodes, R: R2, rot: 0, kind: "l" };
+      cs.rings.push(ring);
+      var go = function () {
+        localLayRing(ring);
+        setTimeout(function () { nodes.forEach(function (n) { n.el.style.transitionDelay = ""; }); }, 700);
+      };
+      if (anim) requestAnimationFrame(function () { requestAnimationFrame(go); });
+      else { nodes.forEach(function (n) { n.el.style.transitionDelay = ""; }); localLayRing(ring); }
+    }
+    function buildLocalSec(bi, gsel) {
+      var br = BR[bi];
+      if (!br) return;
+      var R1 = Math.min(126, Math.max(96, Math.min(W, H) * 0.26)) * f;
+      var R2 = Math.min(200, Math.max(158, Math.min(W, H) * 0.39)) * f;
+      secL.setAttribute("style", cv(br));
+      secL.innerHTML = localDeco([R1, R2], 20) + '<div class="hcore" style="left:' + cx + "px;top:" + cy + 'px">' + coreHTML(br) + "</div>";
+      var gn = br.g.map(function (gr, gi) {
+        var kk = kG(bi, gi);
+        var nd = mkNode(g(function () { return emA(kk, Math.round(30 * f)); }, ""), clean(gr.n), gvars(gr), Math.round(46 * f), "g", kk);
+        secL.appendChild(nd);
+        return { el: nd, gi: gi, key: kk, base: TOP + (gi * TAU) / Math.max(1, br.g.length) };
+      });
+      cs.b = bi;
+      cs.g = Math.max(0, Math.min(gsel || 0, Math.max(0, br.g.length - 1)));
+      cs.leafNodes = [];
+      cs.rings = [{ nodes: gn, R: R1, rot: -(cs.g * TAU) / Math.max(1, br.g.length), kind: "g" }];
+      localHalo(secL, R2);
+      localLayAll();
+      buildLocalLeaves(cs.g, false);
+      cs.k = kG(bi, cs.g);
+      localMarkOn();
+      localUpdateInfo();
+    }
+    function tweenLocal(ring, delta, ms, cb) {
+      var r0 = ring.rot, t0 = performance.now();
+      var step = function (t) {
+        var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+        ring.rot = r0 + delta * e;
+        localLayRing(ring);
+        if (k < 1) cs.raf = requestAnimationFrame(step);
+        else { cs.raf = 0; if (cb) cb(); }
+      };
+      cs.raf = requestAnimationFrame(step);
+    }
+    function focusLocalNode(ring, node) {
+      if (ring.kind === "g") {
+        if (cs.g !== node.gi) {
+          cs.g = node.gi;
+          buildLocalLeaves(node.gi, true);
+        }
+        cs.k = node.key;
+      } else if (ring.kind === "l") {
+        cs.k = node.key;
+      }
+      localMarkOn();
+      localUpdateInfo();
+    }
+    function snapLocal(ring) {
+      var best = null, bd = 9;
+      ring.nodes.forEach(function (n) {
+        if (n.live === false) return;
+        var d = Math.abs(nrm(n.a - TOP));
+        if (d < bd) { bd = d; best = n; }
+      });
+      if (!best) { el.classList.remove("spin"); return; }
+      tweenLocal(ring, -nrm(best.a - TOP), 240, function () {
+        el.classList.remove("spin");
+        focusLocalNode(ring, best);
+      });
+    }
+    function inertiaLocal(ring, v) {
+      var step = function () {
+        v *= 0.94;
+        ring.rot += v * 16;
+        localLayRing(ring);
+        if (Math.abs(v) > 0.00025) cs.raf = requestAnimationFrame(step);
+        else if (cs.mode === "sector") snapLocal(ring);
+        else el.classList.remove("spin");
+      };
+      cs.raf = requestAnimationFrame(step);
+    }
+    function pickLocalRing(dist) {
+      var best = null, bd = 1e9;
+      cs.rings.forEach(function (r) {
+        var d = Math.abs(dist - r.R);
+        if (d < bd) { bd = d; best = r; }
+      });
+      return dist < 52 * f ? null : best;
+    }
+    function findLocalNode(target) {
+      for (var ri = 0; ri < cs.rings.length; ri++) {
+        var r = cs.rings[ri];
+        for (var ni = 0; ni < r.nodes.length; ni++) {
+          if (r.nodes[ni].el === target) return { ring: r, node: r.nodes[ni] };
+        }
+      }
+      return null;
+    }
+    function firstLeafLocal(bi) {
+      var i = BR[bi].g.findIndex(function (gr) { return gr.k.length; });
+      return i < 0 ? 0 : i;
+    }
+    function enterLocalBranch(bi, nodeObj) {
+      cs.busy = true;
+      hubL.style.transformOrigin = nodeObj.pos.x + "px " + nodeObj.pos.y + "px";
+      hubL.classList.add("out");
+      cs.mode = "sector";
+      buildLocalSec(bi, firstLeafLocal(bi));
+      secL.classList.add("pre");
+      void secL.offsetWidth;
+      setTimeout(function () { secL.classList.remove("pre"); }, 80);
+      if (backBtn) backBtn.hidden = false;
+      if (arrL) arrL.hidden = indices.length < 2;
+      if (arrR) arrR.hidden = indices.length < 2;
+      setTimeout(function () { hubL.classList.add("hide"); cs.busy = false; }, 520);
+    }
+    function backLocal() {
+      if (cs.busy) return;
+      cs.busy = true;
+      cs.mode = "hub";
+      if (backBtn) backBtn.hidden = true;
+      if (arrL) arrL.hidden = true;
+      if (arrR) arrR.hidden = true;
+      hubL.classList.remove("hide");
+      void hubL.offsetWidth;
+      hubL.classList.remove("out");
+      secL.classList.add("pre");
+      buildLocalHub();
+      setTimeout(function () { secL.innerHTML = ""; cs.busy = false; }, 520);
+    }
+    function stepLocal(d) {
+      if (cs.busy || indices.length < 2) return;
+      cs.busy = true;
+      var pos = Math.max(0, indices.indexOf(cs.b));
+      var bi = indices[(pos + d + indices.length) % indices.length];
+      secL.classList.add("pre");
+      setTimeout(function () {
+        buildLocalSec(bi, firstLeafLocal(bi));
+        secL.classList.add("pre");
+        void secL.offsetWidth;
+        secL.classList.remove("pre");
+        cs.busy = false;
+      }, 260);
+    }
+    function tapLocalNode(nd) {
+      var hit = findLocalNode(nd);
+      if (!hit || cs.busy) return;
+      if (cs.mode === "hub") {
+        enterLocalBranch(hit.node.bi, hit.node);
+        return;
+      }
+      var d = nrm(hit.node.a - TOP);
+      if (Math.abs(d) < 0.14) {
+        openPanel(hit.node.key, nd);
+        return;
+      }
+      el.classList.add("spin");
+      stopLocalAnim();
+      tweenLocal(hit.ring, -d, 260, function () {
+        el.classList.remove("spin");
+        focusLocalNode(hit.ring, hit.node);
+        openPanel(hit.node.key, nd);
+      });
+    }
+
+    var drag = null;
+    el.addEventListener("pointerdown", function (e) {
+      if (e.target.closest(".hui") || cs.busy) return;
+      var r = el.getBoundingClientRect();
+      var x = e.clientX - r.left, y = e.clientY - r.top;
+      var ring = pickLocalRing(Math.hypot(x - cx, y - cy));
+      if (!ring) return;
+      stopLocalAnim();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      el.classList.add("spin");
+      drag = { ring: ring, a: Math.atan2(y - cy, x - cx), moved: 0, sx: e.clientX, sy: e.clientY, t: performance.now(), v: 0 };
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var r = el.getBoundingClientRect();
+      var x = e.clientX - r.left, y = e.clientY - r.top;
+      var a = Math.atan2(y - cy, x - cx);
+      var da = nrm(a - drag.a);
+      drag.a = a;
+      drag.ring.rot += da;
+      var now = performance.now();
+      drag.v = 0.7 * drag.v + (0.3 * da) / Math.max(1, now - drag.t);
+      drag.t = now;
+      drag.moved = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
+      localLayRing(drag.ring);
+    });
+    var endDrag = function (e) {
+      if (!drag) return;
+      var s = drag;
+      drag = null;
+      if (s.moved < 8) {
+        el.classList.remove("spin");
+        var tgt = doc.elementFromPoint(e.clientX, e.clientY);
+        var nd = tgt && tgt.closest ? tgt.closest(".hn") : null;
+        if (nd && el.contains(nd)) tapLocalNode(nd);
+        return;
+      }
+      inertiaLocal(s.ring, s.v);
+    };
+    el.addEventListener("pointerup", endDrag);
+    el.addEventListener("pointercancel", endDrag);
+    el.addEventListener("wheel", function (e) {
+      if (cs.busy) return;
+      var r = el.getBoundingClientRect();
+      var ring = pickLocalRing(Math.hypot(e.clientX - r.left - cx, e.clientY - r.top - cy));
+      if (!ring) return;
+      e.preventDefault();
+      stopLocalAnim();
+      el.classList.add("spin");
+      ring.rot += e.deltaY * 0.0022;
+      localLayRing(ring);
+      clearTimeout(cs.wt);
+      cs.wt = setTimeout(function () {
+        if (cs.mode === "sector") snapLocal(ring);
+        else el.classList.remove("spin");
+      }, 160);
+    }, { passive: false });
+    el.addEventListener("click", function (e) {
+      var det = e.target && e.target.closest ? e.target.closest("[data-cxh-subdet]") : null;
+      if (det && typeof openSheet === "function") openSheet(det.getAttribute("data-cxh-subdet"));
+    });
+    if (backBtn) backBtn.onclick = backLocal;
+    if (arrL) arrL.onclick = function () { stepLocal(-1); };
+    if (arrR) arrR.onclick = function () { stepLocal(1); };
+
+    buildLocalHub();
+  }
+
+  function mountSectorCarousels() {
+    var hud = $id("hud");
+    if (!hud || !hud.parentNode) return;
+    removeCompanions();
+    if (st.full) return;
+    var abN = sectorIndices("ability").length;
+    var skN = sectorIndices("skill").length;
+    var rlN = sectorIndices("role").length;
+
+    var jump = doc.createElement("nav");
+    jump.className = "cxh-secjump";
+    jump.id = "cxhSectorJump";
+    jump.setAttribute("aria-label", "HUD sectors");
+    jump.innerHTML =
+      '<button type="button" class="cxh-sjp on" data-cxh-jump="hud" aria-pressed="true">Abilities <small>' + abN + "</small></button>" +
+      '<button type="button" class="cxh-sjp" data-cxh-jump="cxh-sec-skill" aria-pressed="false">Skills <small>' + skN + "</small></button>" +
+      '<button type="button" class="cxh-sjp" data-cxh-jump="cxh-sec-role" aria-pressed="false">Roles <small>' + rlN + "</small></button>";
+    hud.insertAdjacentElement("beforebegin", jump);
+
+    var abHead = doc.createElement("div");
+    abHead.className = "cxh-sechead";
+    abHead.id = "cxhHead-ability";
+    abHead.dataset.sec = "ability";
+    abHead.innerHTML = '<b>Abilities HUD</b><span>' + abN + (abN === 1 ? " branch" : " branches") + "</span>";
+    hud.insertAdjacentElement("beforebegin", abHead);
+
+    var skSpec = createCompanionHud("skill");
+    var skHead = doc.createElement("div");
+    skHead.className = "cxh-sechead";
+    skHead.id = "cxhHead-skill";
+    skHead.dataset.sec = "skill";
+    skHead.innerHTML = '<b>Skills HUD</b><span>' + skN + (skN === 1 ? " branch" : " branches") + "</span>";
+
+    var rlSpec = createCompanionHud("role");
+    var rlHead = doc.createElement("div");
+    rlHead.className = "cxh-sechead";
+    rlHead.id = "cxhHead-role";
+    rlHead.dataset.sec = "role";
+    rlHead.innerHTML = '<b>Roles HUD</b><span>' + rlN + (rlN === 1 ? " branch" : " branches") + "</span>";
+
+    hud.insertAdjacentElement("afterend", rlSpec.wrap);
+    hud.insertAdjacentElement("afterend", rlHead);
+    hud.insertAdjacentElement("afterend", skSpec.wrap);
+    hud.insertAdjacentElement("afterend", skHead);
+
+    initCompanion("skill", skSpec);
+    initCompanion("role", rlSpec);
+
+    // Ensure main #hud never restores a stale skill/role branch
+    g(function () {
+      if (HD && HD.mode === "sector" && HD.b >= 0 && BR[HD.b] && brSector(BR[HD.b]) !== "ability") {
+        hudBack();
+      }
+    });
+  }
+
+  doc.addEventListener("click", function (e) {
+    var jb = e.target && e.target.closest ? e.target.closest("[data-cxh-jump]") : null;
+    if (!jb) return;
+    var targetId = jb.getAttribute("data-cxh-jump");
+    var target = $id(targetId);
+    if (!target) return;
+    doc.querySelectorAll("#cxhSectorJump .cxh-sjp").forEach(function (b) {
+      var on = b === jb;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  var _initHudAfter = initHud;
+  initHud = function () {
+    var r = _initHudAfter.apply(this, arguments);
+    g(mountSectorCarousels);
+    return r;
+  };
+
   /* feed updates (new admin chains, holders, ties) redraw an open panel in place */
   var prevFeedUpdate = window.__codexFeedUpdate;
   window.__codexFeedUpdate = function (next) {
@@ -15153,12 +16910,11 @@ try {
   if (hudShown()) reinit();
 })();
 
-/* Codex bridge: staff archive assignment from the Power page's ability sheet.
- * The Codex's own "+ Assign characters" stays device-local (S.A). Next to it, staff (real
- * roles, hidden in reader view: host.staff) get "Assign in archive", which opens the app's
- * shared ability-assignment dialog through host.assignAbility (series, season, rank, sub-ability
- * carry-over, upgrade suggestions). The dialog writes checked archive rows; the Codex then
- * refreshes from the feed like every other archive change. */
+
+/* Codex bridge: instant direct live sync for staff ability/skill/role assignments.
+ * There is NO separate "Assign in archive" push button: every staff tap (+ canon holder,
+ * × remove chip, Add canon holders) writes straight to the shared archive and broadcasts
+ * live across all 5 UIs. Non-staff readers remain read-only. */
 (function () {
   "use strict";
   function host() {
@@ -15221,72 +16977,106 @@ try {
     var title = sheet.querySelector(".sh-top h3");
     return title ? String(title.textContent || "").trim() : "";
   }
+  function showSyncNote(sheet, text, ok) {
+    if (!sheet) return;
+    var el = sheet.querySelector("#cxSyncStatus");
+    if (!el) {
+      el = document.createElement("p");
+      el.id = "cxSyncStatus";
+      el.className = "note";
+      el.setAttribute("role", "status");
+      var top = sheet.querySelector(".sh-top");
+      if (top) top.insertAdjacentElement("afterend", el);
+      else sheet.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.color = ok === false ? "#f87171" : "";
+  }
   function decorate(sheet) {
     var add = sheet.querySelector("#bAdd");
-    if (!add || sheet.querySelector("#cxAssign")) return;
+    if (!add) return;
     var name0 = abilityNameOf(sheet);
     var sec = add.closest ? add.closest(".sec") : null;
     if (name0 && sec && !sheet.querySelector("#cxTies")) {
       var html = tiesHTML(name0);
       if (html) sec.insertAdjacentHTML("beforebegin", html);
     }
-    var h = host();
-    if (!h || !h.staff || typeof h.assignAbility !== "function") return;
-    var name = abilityNameOf(sheet);
-    if (!name) return;
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "btn ghost";
-    b.id = "cxAssign";
-    b.textContent = "Assign in archive";
-    b.title = "Series, season, tier and level for every style";
-    b.setAttribute("data-ability", name);
-    b.addEventListener("click", function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      var hh = host();
-      try {
-        if (hh && hh.assignAbility) hh.assignAbility(b.getAttribute("data-ability") || name);
-      } catch (e) {}
-    });
-    add.insertAdjacentElement("afterend", b);
+    // Remove any legacy push button if present
+    var oldPush = sheet.querySelector("#cxAssign");
+    if (oldPush) oldPush.remove();
   }
   function interceptStaffClicks(sheet) {
     sheet.addEventListener(
       "click",
       function (ev) {
         var h = host();
-        if (!h || !h.staff || typeof h.assignAbility !== "function") return;
+        if (!h || !h.staff) return;
         var t = ev.target;
         if (!t || !t.closest) return;
         var name = abilityNameOf(sheet);
         if (!name) return;
-        // Canon holder "+" button -> open shared popup preselecting that canon holder
+
+        // Instant direct add of a canon holder (no popup, no push step)
         var addCanon = t.closest("[data-add]");
         if (addCanon && sheet.contains(addCanon)) {
           var holder = addCanon.getAttribute("data-add");
-          if (holder) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            try {
-              h.assignAbility(name, { characterNames: [holder] });
-            } catch (e) {}
-            return;
+          if (holder && typeof h.toggleCharacterAbility === "function") {
+            showSyncNote(sheet, "Syncing " + holder + " across every UI…", true);
+            h.toggleCharacterAbility(name, holder, true)
+              .then(function (res) {
+                if (res && res.ok) showSyncNote(sheet, res.message || "Synced live.", true);
+                else showSyncNote(sheet, (res && res.message) || "Could not sync.", false);
+              })
+              .catch(function () {
+                showSyncNote(sheet, "Could not sync change.", false);
+              });
           }
-        }
-        // "Add canon holders" -> open shared popup preselecting all missing Codex canon holders
-        var bCanon = t.closest("#bCanon");
-        if (bCanon && sheet.contains(bCanon)) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          try {
-            h.assignAbility(name, { selectCanon: true });
-          } catch (e) {}
           return;
         }
-        // "+ Assign characters" -> open shared popup for staff so every style shares the edit
+
+        // Instant direct remove of an assigned character chip (no popup, no push step)
+        var rmBtn = t.closest("[data-rm]");
+        if (rmBtn && sheet.contains(rmBtn)) {
+          var rmHolder = rmBtn.getAttribute("data-rm");
+          if (rmHolder && typeof h.toggleCharacterAbility === "function") {
+            showSyncNote(sheet, "Removing " + rmHolder + " across every UI…", true);
+            h.toggleCharacterAbility(name, rmHolder, false)
+              .then(function (res) {
+                if (res && res.ok) showSyncNote(sheet, res.message || "Removed live.", true);
+                else showSyncNote(sheet, (res && res.message) || "Could not remove.", false);
+              })
+              .catch(function () {
+                showSyncNote(sheet, "Could not remove change.", false);
+              });
+          }
+          return;
+        }
+
+        // Instant direct fill of all canon holders (no push step)
+        var bCanon = t.closest("#bCanon");
+        if (bCanon && sheet.contains(bCanon) && typeof h.syncCanonHolders === "function") {
+          var names = [];
+          sheet.querySelectorAll("[data-add]").forEach(function (el) {
+            var n = el.getAttribute("data-add");
+            if (n && names.indexOf(n) < 0) names.push(n);
+          });
+          if (names.length) {
+            showSyncNote(sheet, "Syncing canon holders across every UI…", true);
+            h.syncCanonHolders(name, names)
+              .then(function (res) {
+                if (res && res.ok) showSyncNote(sheet, res.message || "Synced live.", true);
+                else showSyncNote(sheet, (res && res.message) || "Could not sync.", false);
+              })
+              .catch(function () {
+                showSyncNote(sheet, "Could not sync canon holders.", false);
+              });
+          }
+          return;
+        }
+
+        // "+ Assign characters" opens the shared picker (optional series/season/rank) whose save writes live directly
         var bAdd = t.closest("#bAdd");
-        if (bAdd && sheet.contains(bAdd)) {
+        if (bAdd && sheet.contains(bAdd) && typeof h.assignAbility === "function") {
           ev.preventDefault();
           ev.stopPropagation();
           try {
@@ -15306,9 +17096,9 @@ try {
       var sub = mCanon.querySelector("i");
       if (sub)
         sub.textContent =
-          "Staff: open any ability sheet and press Add canon holders to pick series, season, tier and level for every UI.";
+          "Every staff edit syncs straight to all 5 UIs immediately — no push button needed.";
       var bold = mCanon.querySelector("b");
-      if (bold) bold.textContent = "Fill canon holders (shared archive)";
+      if (bold) bold.textContent = "Fill canon holders (live sync)";
     }
     var mClear = modal.querySelector("#mClear");
     if (mClear && !mClear.getAttribute("data-cx-bound")) {
@@ -15318,16 +17108,16 @@ try {
       if (cb) cb.textContent = "Clear device-local draft";
       if (ci)
         ci.textContent =
-          "Clears local browser draft only — does not delete shared archive assignments.";
+          "Clears local browser cache only — does not delete shared archive assignments.";
     }
     var mExp = modal.querySelector("#mExp");
     if (mExp && !mExp.getAttribute("data-cx-bound")) {
       mExp.setAttribute("data-cx-bound", "1");
       var eb = mExp.querySelector("b");
       var ei = mExp.querySelector("i");
-      if (eb) eb.textContent = "Export or import device-local draft";
+      if (eb) eb.textContent = "Export or import device-local backup";
       if (ei)
-        ei.textContent = "Backup or restore local browser draft only (not the shared archive).";
+        ei.textContent = "Backup or restore local browser cache only (not the shared archive).";
     }
   }
   function interceptMenuClicks(modal, sheet) {
@@ -15335,7 +17125,7 @@ try {
       "click",
       function (ev) {
         var h = host();
-        if (!h || !h.staff || typeof h.assignAbility !== "function") return;
+        if (!h || !h.staff) return;
         var t = ev.target;
         if (!t || !t.closest) return;
         var mCanon = t.closest("#mCanon");
@@ -15344,15 +17134,20 @@ try {
         ev.preventDefault();
         ev.stopPropagation();
         modal.hidden = true;
-        if (currentName) {
-          try {
-            h.assignAbility(currentName, { selectCanon: true });
-          } catch (e) {}
+        if (currentName && typeof h.syncCanonHolders === "function") {
+          var names = [];
+          sheet.querySelectorAll("[data-add]").forEach(function (el) {
+            var n = el.getAttribute("data-add");
+            if (n && names.indexOf(n) < 0) names.push(n);
+          });
+          if (names.length) {
+            void h.syncCanonHolders(currentName, names);
+          }
         } else if (typeof window.__cdxConfirm === "function") {
           window.__cdxConfirm({
             verb: "OK",
-            noun: "shared canon assignment",
-            body: "Open any ability in the tree and tap Add canon holders to assign its canon holders with series, season, tier and level across every UI.",
+            noun: "live sync",
+            body: "Every staff change on any ability, skill, or role now saves directly and updates all 5 UIs immediately.",
             onYes: function () {},
           });
         }

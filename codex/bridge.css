@@ -467,8 +467,22 @@ html[data-motion="off"].cx-nav header.top{transition:none}
 
 /* ---- shared rarity tier badges & filter bar (Mythic, Legendary, Rare, Exceptional, Unique, Ancient, Standard, Role) ---- */
 .cx-atier{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--tc,#94a3b8) 88%,var(--ink,#fff));background:color-mix(in srgb,var(--tc,#94a3b8) 18%,transparent);border:1px solid color-mix(in srgb,var(--tc,#94a3b8) 46%,transparent);vertical-align:middle;white-space:nowrap}
-.cx-tbar-wrap{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;max-width:100%;min-width:0}
-.cx-tbar-tools{display:flex;align-items:center;gap:8px;min-width:0}
+.cx-tbar-wrap{display:flex;flex-direction:column;gap:0;margin:0 0 8px;max-width:100%;min-width:0}
+.cx-tbar-handle{appearance:none;width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--muted);font:inherit;font-size:.76rem;font-weight:600;cursor:pointer;touch-action:pan-y;transition:border-color 140ms ease,color 140ms ease,background 140ms ease}
+.cx-tbar-handle:hover,.cx-tbar-wrap.open .cx-tbar-handle{color:var(--ink);border-color:color-mix(in srgb,var(--c1) 46%,var(--line));background:color-mix(in srgb,var(--panel2) 86%,transparent)}
+.cx-tbar-grab{width:28px;height:4px;border-radius:999px;background:color-mix(in srgb,var(--muted) 56%,transparent);flex-shrink:0}
+.cx-tbar-htxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-tbar-badge{margin-left:auto;padding:2px 8px;border-radius:999px;font-size:.64rem;font-weight:700;letter-spacing:.04em;color:var(--ink);background:color-mix(in srgb,var(--c1) 24%,var(--panel));border:1px solid color-mix(in srgb,var(--c1) 50%,transparent);white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+.cx-tbar-chev{width:15px;height:15px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform 200ms cubic-bezier(.2,.8,.2,1);margin-left:auto}
+.cx-tbar-badge:not([hidden]) + .cx-tbar-chev{margin-left:4px}
+.cx-tbar-wrap.open .cx-tbar-chev{transform:rotate(180deg)}
+.cx-tbar-drawer{display:grid;grid-template-rows:0fr;opacity:0;pointer-events:none;transition:grid-template-rows 220ms cubic-bezier(.2,.8,.2,1),opacity 180ms ease}
+.cx-tbar-wrap.open .cx-tbar-drawer{grid-template-rows:1fr;opacity:1;pointer-events:auto}
+.cx-tbar-inner{overflow:hidden;display:flex;flex-direction:column;gap:6px;padding-top:0;transition:padding-top 200ms ease}
+.cx-tbar-wrap.open .cx-tbar-inner{padding-top:8px}
+@media (prefers-reduced-motion:reduce){.cx-tbar-drawer,.cx-tbar-chev,.cx-tbar-inner,.cx-tbar-handle{transition:none}}
+html[data-motion="off"] .cx-tbar-drawer,html[data-motion="off"] .cx-tbar-chev,html[data-motion="off"] .cx-tbar-inner,html[data-motion="off"] .cx-tbar-handle{transition:none}
+.cx-tbar-tools{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .cx-tbar-search{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center}
 .cx-tbar-search svg{position:absolute;left:10px;width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;opacity:.8}
 .cx-tbar-search input{width:100%;min-width:0;height:36px;padding:0 28px 0 31px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--ink);font:inherit;font-size:.78rem;outline:none;transition:border-color 140ms ease,background 140ms ease}

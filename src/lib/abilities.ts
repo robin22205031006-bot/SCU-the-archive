@@ -41,6 +41,11 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import {
+  branchColorForAbility,
+  setBranchOverrides,
+  type AbilitySector,
+} from "@/lib/ability-branch";
 
 export type AbilityTier =
   "Mythic" | "Legendary" | "Rare" | "Exceptional" | "Unique" | "Ancient" | "Standard" | "Role";
@@ -257,9 +262,20 @@ export const ABILITY_REGISTRY: AbilityDef[] = [
     label: "Manipulation",
     tier: "Rare",
     group: "power",
-    color: "#c084fc",
+    color: "#F07AD8",
     icon: WandSparkles,
-    description: "Subtle compulsion and vector distortion bending targets and trajectories.",
+    description:
+      "Mind and dream magic bending perception, will, and cognition (Asetra). Distinct from Psychological Manipulation (human mind games, a Skill).",
+  },
+  {
+    key: "psychological_manipulation",
+    label: "Psychological Manipulation",
+    tier: "Rare",
+    group: "art",
+    color: "#C9A66B",
+    icon: Drama,
+    description:
+      "Trained human-psychology mind games, leverage, and behavioral coercion (Khalid). Skill counterpart to Mind and Dream magic Manipulation.",
   },
   {
     key: "regeneration",
@@ -1393,7 +1409,18 @@ export function removeCustomAbility(key: string) {
 // ---- Admin overrides: edit name/tier/color/description of ANY ability ----
 
 /** Partial def applied on top of the resolved registry/custom ability. */
-export type AbilityOverride = Partial<Omit<AbilityDef, "key">>;
+export type AbilityOverride = Partial<Omit<AbilityDef, "key">> & {
+  /** Override which Codex branch/tab this ability/skill/role belongs to across all 5 UIs. */
+  branch?: string | undefined;
+  /** Override top-level sector (Ability / Skill / Role) across all 5 UIs. */
+  sector?: AbilitySector | undefined;
+  /** Optional sub-group label inside the branch (e.g. Flame, Blood Curse, Demonic). */
+  sub?: string | undefined;
+  /** Optional admin-selected emblem id from src/lib/emblem-catalog.ts across all 5 UIs. */
+  emblem?: string | undefined;
+  /** True when an admin deleted a built-in/canon/archive entry across all 5 UIs. */
+  hidden?: boolean | undefined;
+};
 
 export function getAbilityOverrides(): Record<string, AbilityOverride> {
   try {
@@ -1406,12 +1433,20 @@ export function getAbilityOverrides(): Record<string, AbilityOverride> {
 }
 
 export function setAbilityOverridesCache(map: Record<string, AbilityOverride>) {
+  setBranchOverrides(map);
   try {
     localStorage.setItem(OVERRIDE_STORAGE_KEY, JSON.stringify(map));
   } catch {
     /* storage optional */
   }
   notifyAbilityRegistryChange();
+}
+
+// Seed branch overrides immediately on module load in browser environments.
+try {
+  if (typeof localStorage !== "undefined") setBranchOverrides(getAbilityOverrides());
+} catch {
+  /* storage optional */
 }
 
 export function saveAbilityOverride(key: string, override: AbilityOverride) {
@@ -1428,10 +1463,13 @@ export function removeAbilityOverride(key: string) {
 
 function applyOverride(def: AbilityDef): AbilityDef {
   const o = getAbilityOverrides()[normalizeAbilityKey(def.key)];
-  if (!o) return { ...def, icon: resolveAbilityIcon(def.icon) };
+  const groupColor =
+    o?.color ?? branchColorForAbility(def.label, def.description, def.group, def.key) ?? def.color;
+  if (!o) return { ...def, color: groupColor, icon: resolveAbilityIcon(def.icon) };
   return {
     ...def,
     ...o,
+    color: groupColor,
     icon: resolveAbilityIcon(o.icon ?? def.icon),
   };
 }

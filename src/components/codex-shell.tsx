@@ -21,15 +21,30 @@ import {
   abilityDef,
   baseAbilityDef,
   getAbilityOverrides,
+  getCustomAbilities,
+  normalizeAbilityKey,
   removeAbilityOverride,
+  removeCustomAbility,
   saveAbilityOverride,
+  saveCustomAbility,
+  setCustomAbilitiesCache,
+  type AbilityDef,
+  type AbilityGroup,
   type AbilityOverride,
   type AbilityTier,
 } from "@/lib/abilities";
+import {
+  CODEX_BRANCH_OPTIONS,
+  sectorForBranchId,
+  type AbilitySector,
+  type CodexBranchOption,
+} from "@/lib/ability-branch";
+import { EMBLEM_CATALOG, type EmblemCatalogEntry } from "@/lib/emblem-catalog";
 import { useAllHubAbilities } from "@/hooks/use-ability-registry";
 import type { Json } from "@/integrations/supabase/types";
 import { clampDbAbilityLevel } from "@/lib/ability-rank";
 import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
+import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undo-toast";
 import { codexCardsQuery, saveCodexCards, type CodexCards } from "@/lib/codex-cards";
 import { useOptionalAuth } from "@/context/AuthContext";
@@ -94,8 +109,13 @@ type CodexHost = {
   ) => Promise<SyncResult>;
   /** Staff: a series renamed in the Codex renames the matching archive series. */
   renameSeries?: (oldTitle: string, newTitle: string) => Promise<SyncResult>;
-  /** Staff: a character added to / removed from a Codex series roster joins / leaves the archive series. */
-  setSeriesMember?: (seriesTitle: string, codexName: string, on: boolean) => Promise<SyncResult>;
+  /** Staff: a character added to / removed from a Codex series or season roster updates the archive immediately. */
+  setSeriesMember?: (
+    seriesTitle: string,
+    codexName: string,
+    on: boolean,
+    season?: number | null,
+  ) => Promise<SyncResult>;
   /** Staff: the Codex's shared story edits (events, deaths, rosters...) for every viewer. */
   saveCodexEdits?: (edits: unknown) => Promise<SyncResult>;
   /** Staff: whole-story status from the Codex status editor, written to the archive card. */
@@ -123,18 +143,84 @@ type CodexHost = {
     ability: string,
     opts?: { characterNames?: string[]; selectCanon?: boolean },
   ) => boolean;
-  /** Real staff (effective roles: hidden in reader view): shows the Codex's archive assign button. */
+  /** Staff: instantly toggle a character's base assignment for an ability across all 5 UIs (no push button). */
+  toggleCharacterAbility?: (
+    abilityName: string,
+    codexName: string,
+    on: boolean,
+  ) => Promise<SyncResult>;
+  /** Staff: sync canon holders for an ability directly into character_abilities across all 5 UIs. */
+  syncCanonHolders?: (abilityName: string, codexNames: string[]) => Promise<SyncResult>;
+  /** Real staff (effective roles: hidden in reader view): shows staff edit controls in Codex. */
   staff?: boolean;
   /** Admin: change a character's base ability rank (1..5) on an existing archive row. */
   saveAbilityRank?: (codexName: string, ability: string, rank: number) => Promise<SyncResult>;
   /** Shared rarity tiers used across Classic, Minimal, Nexus, Manga, and Codex. */
   abilityTiers?: AbilityTier[];
-  /** Admin: edit an ability's shared rarity tier, color, label, or description for every style. */
+  /** Shared Codex branch/tab options for sorting abilities, skills, and roles. */
+  branchOptions?: readonly CodexBranchOption[];
+  /** Shared categorized emblem catalog (beasts, snakes/venoms, vampires, roles, extras) across all 5 UIs. */
+  emblemOptions?: readonly EmblemCatalogEntry[];
+  /** Admin: edit an ability's shared rarity tier, color, label, description, emblem, or branch/sector/sub-group for every style. */
   saveAbilityMeta?: (
     abilityName: string,
-    patch: { tier?: AbilityTier; color?: string; label?: string; description?: string },
+    patch: {
+      tier?: AbilityTier;
+      color?: string;
+      label?: string;
+      description?: string;
+      branch?: string;
+      sector?: AbilitySector;
+      sub?: string;
+      emblem?: string;
+      group?: AbilityGroup;
+    },
   ) => Promise<SyncResult>;
+  /** Admin: create a new ability/skill/role shared across all 5 UIs (returns undo payload). */
+  createAbility?: (input: {
+    label: string;
+    tier?: AbilityTier;
+    branch?: string;
+    sector?: AbilitySector;
+    sub?: string;
+    emblem?: string;
+    color?: string;
+    description?: string;
+  }) => Promise<SyncResult & { undo?: AbilityUndoPayload }>;
+  /** Admin: delete any ability/skill/role across all 5 UIs (returns full undo snapshot). */
+  deleteAbility?: (abilityName: string) => Promise<SyncResult & { undo?: AbilityUndoPayload }>;
+  /** Admin: undo a previous ability create or delete action across all 5 UIs. */
+  undoAbility?: (payload: AbilityUndoPayload) => Promise<SyncResult>;
+  /** Shared parent-level undo stack so Undo persists cleanly across Codex iframe reloads. */
+  abUndoStack?: AbilityUndoPayload[];
 };
+
+type DeletedAbilityHolderRow = {
+  entity_id: string;
+  ability_key: string;
+  level: number;
+  series_id: string | null;
+  season_number: number | null;
+};
+
+type AbilityUndoPayload =
+  | {
+      kind: "create";
+      key: string;
+      label: string;
+      hadOverride: boolean;
+      prevOverride: AbilityOverride | null;
+    }
+  | {
+      kind: "delete";
+      key: string;
+      label: string;
+      customDef: Record<string, unknown> | null;
+      hadOverride: boolean;
+      prevOverride: AbilityOverride | null;
+      removedHolders: DeletedAbilityHolderRow[];
+    };
+
 type SyncResult = { ok: boolean; changed: boolean; message: string };
 
 const SHARED_ABILITY_TIERS: AbilityTier[] = [
@@ -148,6 +234,7 @@ const SHARED_ABILITY_TIERS: AbilityTier[] = [
   "Role",
 ];
 const OVERRIDES_SETTINGS_KEY = "ability_overrides";
+const CUSTOM_SETTINGS_KEY = "ability_registry";
 
 declare global {
   interface Window {
@@ -202,10 +289,13 @@ function bootSignature(f: CodexFeed): string {
   for (const ev of f.events ?? []) parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.desc ?? ""}`);
   for (const a of f.abilities)
     parts.push(
-      `${a.name}|${a.tier ?? ""}|${a.color ?? ""}|${a.desc ?? ""}|${a.holders.join(",")}|${a.group ?? ""}`,
+      `${a.name}|${a.tier ?? ""}|${a.color ?? ""}|${a.desc ?? ""}|${a.holders.join(",")}|${a.group ?? ""}|${a.branch ?? ""}|${a.sector ?? ""}|${a.sub ?? ""}|${a.emblem ?? ""}|${a.sorted ? 1 : 0}`,
     );
+  for (const hk of f.hiddenAbilities ?? []) parts.push(`hab|${hk}`);
   for (const s of f.series)
-    parts.push(`${s.title}|${s.desc ?? ""}|${s.seasons.join(",")}|${(s.members ?? []).join(",")}`);
+    parts.push(
+      `${s.title}|${s.desc ?? ""}|${s.seasons.join(",")}|${(s.members ?? []).join(",")}|${JSON.stringify(s.seasonMembers ?? {})}|${JSON.stringify(s.seasonExcluded ?? {})}`,
+    );
   for (const g of f.groups ?? [])
     parts.push(
       `g|${g.name}|${g.kind}|${(g.aka ?? []).join(",")}|${g.desc ?? ""}|${g.status ?? ""}|${g.members.join(",")}|${(g.named ?? []).join(",")}`,
@@ -221,7 +311,7 @@ function bootSignature(f: CodexFeed): string {
   return `${parts.length}:${h}`;
 }
 
-/** Structural signature (cast, events, series, groups, bonds, new ability names): requires a clean frame reload. */
+/** Structural signature (cast, events, series, groups, bonds, new/moved/hidden abilities): requires a clean frame reload. */
 function structuralSignature(f: CodexFeed): string {
   const parts: string[] = [];
   for (const c of f.characters)
@@ -229,10 +319,14 @@ function structuralSignature(f: CodexFeed): string {
       `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.image ? c.image.length : 0}|${(c.abilities ?? []).join(",")}`,
     );
   for (const ev of f.events ?? []) parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.desc ?? ""}`);
-  for (const a of f.abilities) parts.push(`ab|${a.name}|${a.holders.join(",")}`);
+  for (const a of f.abilities)
+    parts.push(
+      `ab|${a.name}|${a.holders.join(",")}|${a.branch ?? ""}|${a.sector ?? ""}|${a.sub ?? ""}|${a.emblem ?? ""}|${a.sorted ? 1 : 0}`,
+    );
+  for (const hk of f.hiddenAbilities ?? []) parts.push(`hab|${hk}`);
   for (const s of f.series)
     parts.push(
-      `sr|${s.title}|${s.desc ?? ""}|${s.seasons.join(",")}|${(s.members ?? []).join(",")}`,
+      `sr|${s.title}|${s.desc ?? ""}|${s.seasons.join(",")}|${(s.members ?? []).join(",")}|${JSON.stringify(s.seasonMembers ?? {})}|${JSON.stringify(s.seasonExcluded ?? {})}`,
     );
   for (const g of f.groups ?? [])
     parts.push(
@@ -699,7 +793,12 @@ export function CodexStage() {
     [qc, archiveSeriesFor],
   );
   const syncSeriesMember = useCallback(
-    async (seriesTitle: string, codexName: string, on: boolean): Promise<SyncResult> => {
+    async (
+      seriesTitle: string,
+      codexName: string,
+      on: boolean,
+      season?: number | null,
+    ): Promise<SyncResult> => {
       try {
         const sr = await ensureSeriesRow(seriesTitle);
         if (!sr) return { ok: false, changed: false, message: "Only staff can add series." };
@@ -721,15 +820,110 @@ export function CodexStage() {
           if (error || !created) throw error ?? new Error("Only staff can add archive cards.");
           id = created.id;
         }
-        const changed = await setArchiveSeriesMember(sr.id, id, on);
+        const isSeason = season != null && Number.isInteger(season) && season > 0;
+        let changed = false;
+        if (isSeason) {
+          const { data: fresh, error: readErr } = await supabase
+            .from("entities")
+            .select("stats, locked_fields")
+            .eq("id", id)
+            .single();
+          if (readErr || !fresh) throw readErr ?? new Error("Could not read archive card.");
+          const dKey = `${sr.id}:${season}`;
+          const statsObj =
+            fresh.stats && typeof fresh.stats === "object" && !Array.isArray(fresh.stats)
+              ? ({ ...(fresh.stats as Record<string, unknown>) } as Record<string, unknown>)
+              : {};
+          const dossierObj =
+            statsObj["dossier"] &&
+            typeof statsObj["dossier"] === "object" &&
+            !Array.isArray(statsObj["dossier"])
+              ? ({ ...(statsObj["dossier"] as Record<string, unknown>) } as Record<string, unknown>)
+              : {};
+          const prevEntry =
+            dossierObj[dKey] &&
+            typeof dossierObj[dKey] === "object" &&
+            !Array.isArray(dossierObj[dKey])
+              ? ({ ...(dossierObj[dKey] as Record<string, unknown>) } as Record<string, unknown>)
+              : {};
+          if (prevEntry["roster"] !== on) {
+            dossierObj[dKey] = { ...prevEntry, roster: on };
+            statsObj["dossier"] = dossierObj;
+            const { error: upErr } = await supabase
+              .from("entities")
+              .update({
+                stats: statsObj as never,
+                locked_fields: [...new Set([...(fresh.locked_fields ?? []), "stats"])],
+              })
+              .eq("id", id);
+            if (upErr) throw upErr;
+            changed = true;
+          }
+          if (on) {
+            const scChanged = await setArchiveSeriesMember(sr.id, id, true);
+            if (scChanged) changed = true;
+          }
+        } else {
+          changed = await setArchiveSeriesMember(sr.id, id, on);
+          if (!on) {
+            const { data: fresh, error: readErr } = await supabase
+              .from("entities")
+              .select("stats, locked_fields")
+              .eq("id", id)
+              .single();
+            if (!readErr && fresh) {
+              const prefix = `${sr.id}:`;
+              const statsObj =
+                fresh.stats && typeof fresh.stats === "object" && !Array.isArray(fresh.stats)
+                  ? ({ ...(fresh.stats as Record<string, unknown>) } as Record<string, unknown>)
+                  : {};
+              const dossierObj =
+                statsObj["dossier"] &&
+                typeof statsObj["dossier"] === "object" &&
+                !Array.isArray(statsObj["dossier"])
+                  ? ({ ...(statsObj["dossier"] as Record<string, unknown>) } as Record<
+                      string,
+                      unknown
+                    >)
+                  : {};
+              let dChanged = false;
+              for (const k of Object.keys(dossierObj)) {
+                if (!k.startsWith(prefix)) continue;
+                const entry =
+                  dossierObj[k] &&
+                  typeof dossierObj[k] === "object" &&
+                  !Array.isArray(dossierObj[k])
+                    ? ({ ...(dossierObj[k] as Record<string, unknown>) } as Record<string, unknown>)
+                    : null;
+                if (entry && entry["roster"] === true) {
+                  dossierObj[k] = { ...entry, roster: false };
+                  dChanged = true;
+                }
+              }
+              if (dChanged) {
+                statsObj["dossier"] = dossierObj;
+                const { error: upErr } = await supabase
+                  .from("entities")
+                  .update({
+                    stats: statsObj as never,
+                    locked_fields: [...new Set([...(fresh.locked_fields ?? []), "stats"])],
+                  })
+                  .eq("id", id);
+                if (upErr) throw upErr;
+                changed = true;
+              }
+            }
+          }
+        }
         if (changed) {
           await invalidateArchive(qc);
           broadcastSync("entities");
         }
+        const where = isSeason ? `${sr.title} · Season ${season}` : sr.title;
         return {
           ok: true,
           changed,
-          message: `${displayName} ${on ? "added to" : "removed from"} ${sr.title} in every style.`,
+          message: `${displayName} ${on ? "added to" : "removed from"} ${where} in every style.`,
         };
       } catch (e) {
         return {
@@ -958,10 +1152,20 @@ export function CodexStage() {
   const saveAbilityMeta = useCallback(
     async (
       abilityName: string,
-      patch: { tier?: AbilityTier; color?: string; label?: string; description?: string },
+      patch: {
+        tier?: AbilityTier;
+        color?: string;
+        label?: string;
+        description?: string;
+        branch?: string;
+        sector?: AbilitySector;
+        sub?: string;
+        emblem?: string;
+        group?: AbilityGroup;
+      },
     ): Promise<SyncResult> => {
       if (!isAdmin)
-        return { ok: false, changed: false, message: "Only admins can change ability tiers." };
+        return { ok: false, changed: false, message: "Only admins can change ability settings." };
       const cleanName = abilityName.trim();
       if (!cleanName) return { ok: false, changed: false, message: "Missing ability name." };
       try {
@@ -973,6 +1177,18 @@ export function CodexStage() {
         const nextColor = patch.color !== undefined ? patch.color : existing.color;
         const nextDesc =
           patch.description !== undefined ? patch.description.trim() : existing.description;
+        const nextBranch =
+          patch.branch !== undefined ? patch.branch.trim() || undefined : existing.branch;
+        const nextSector =
+          patch.sector !== undefined
+            ? patch.sector
+            : patch.branch !== undefined && nextBranch
+              ? sectorForBranchId(nextBranch)
+              : existing.sector;
+        const nextSub = patch.sub !== undefined ? patch.sub.trim() || undefined : existing.sub;
+        const nextEmblem =
+          patch.emblem !== undefined ? patch.emblem.trim() || undefined : existing.emblem;
+        const nextGroup = patch.group !== undefined ? patch.group : existing.group;
         const override: AbilityOverride = {
           ...(nextLabel && nextLabel !== base.label ? { label: nextLabel } : {}),
           ...(nextTier && nextTier !== base.tier ? { tier: nextTier } : {}),
@@ -980,6 +1196,12 @@ export function CodexStage() {
           ...(nextDesc !== undefined && nextDesc !== (base.description ?? "")
             ? { description: nextDesc }
             : {}),
+          ...(nextBranch ? { branch: nextBranch } : {}),
+          ...(nextSector ? { sector: nextSector } : {}),
+          ...(nextSub !== undefined ? { sub: nextSub } : {}),
+          ...(nextEmblem ? { emblem: nextEmblem } : {}),
+          ...(nextGroup && nextGroup !== base.group ? { group: nextGroup } : {}),
+          ...(existing.hidden ? { hidden: true } : {}),
         };
         if (Object.keys(override).length === 0) removeAbilityOverride(def.key);
         else saveAbilityOverride(def.key, override);
@@ -1001,11 +1223,410 @@ export function CodexStage() {
         return {
           ok: false,
           changed: false,
-          message: e instanceof Error ? e.message : "Could not save ability tier.",
+          message: e instanceof Error ? e.message : "Could not save ability settings.",
         };
       }
     },
     [isAdmin, qc],
+  );
+
+  const persistAbilityRegistry = useCallback(
+    async (customList: AbilityDef[], overrides: Record<string, AbilityOverride>) => {
+      const now = new Date().toISOString();
+      const { error: e1 } = await supabase.from("app_settings").upsert({
+        key: CUSTOM_SETTINGS_KEY,
+        value: customList as unknown as NonNullable<Json>,
+        updated_at: now,
+      });
+      if (e1) throw e1;
+      const { error: e2 } = await supabase.from("app_settings").upsert({
+        key: OVERRIDES_SETTINGS_KEY,
+        value: overrides as unknown as NonNullable<Json>,
+        updated_at: now,
+      });
+      if (e2) throw e2;
+    },
+    [],
+  );
+
+  const abUndoStackRef = useRef<AbilityUndoPayload[]>([]);
+
+  const pushAbUndoHost = useCallback((entry: AbilityUndoPayload) => {
+    abUndoStackRef.current.push(entry);
+    if (abUndoStackRef.current.length > 20) abUndoStackRef.current.shift();
+    if (window.__SCU_CODEX_HOST__) {
+      window.__SCU_CODEX_HOST__.abUndoStack = abUndoStackRef.current;
+    }
+  }, []);
+
+  const removeAbUndoHost = useCallback((entry: AbilityUndoPayload) => {
+    const idx = abUndoStackRef.current.findIndex(
+      (x) => x.kind === entry.kind && x.key === entry.key && x.label === entry.label,
+    );
+    if (idx >= 0) abUndoStackRef.current.splice(idx, 1);
+    if (window.__SCU_CODEX_HOST__) {
+      window.__SCU_CODEX_HOST__.abUndoStack = abUndoStackRef.current;
+    }
+  }, []);
+
+  const undoAbility = useCallback(
+    async (payload: AbilityUndoPayload): Promise<SyncResult> => {
+      if (!isAdmin)
+        return { ok: false, changed: false, message: "Only admins can undo ability changes." };
+      try {
+        const key = normalizeAbilityKey(payload.key);
+        if (payload.kind === "create") {
+          removeCustomAbility(key);
+          if (payload.hadOverride && payload.prevOverride) {
+            saveAbilityOverride(key, payload.prevOverride);
+          } else {
+            removeAbilityOverride(key);
+          }
+          await persistAbilityRegistry(getCustomAbilities(), getAbilityOverrides());
+          removeAbUndoHost(payload);
+          await invalidateArchive(qc);
+          broadcastSync("abilities");
+          return {
+            ok: true,
+            changed: true,
+            message: `Undid creation of ${payload.label} across all 5 UIs.`,
+          };
+        }
+        if (payload.customDef) {
+          saveCustomAbility(payload.customDef as unknown as AbilityDef);
+        }
+        if (payload.hadOverride && payload.prevOverride) {
+          saveAbilityOverride(key, payload.prevOverride);
+        } else {
+          removeAbilityOverride(key);
+        }
+        await persistAbilityRegistry(getCustomAbilities(), getAbilityOverrides());
+        if (payload.removedHolders.length) {
+          const { error: insErr } = await supabase
+            .from("character_abilities")
+            .insert(payload.removedHolders);
+          if (insErr && !/duplicate|unique/i.test(insErr.message)) {
+            throw insErr;
+          }
+        }
+        removeAbUndoHost(payload);
+        await invalidateArchive(qc);
+        broadcastSync("abilities");
+        return {
+          ok: true,
+          changed: true,
+          message: `Restored ${payload.label} across all 5 UIs.`,
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          changed: false,
+          message: e instanceof Error ? e.message : "Could not undo ability action.",
+        };
+      }
+    },
+    [isAdmin, persistAbilityRegistry, qc, removeAbUndoHost],
+  );
+
+  const createAbility = useCallback(
+    async (input: {
+      label: string;
+      tier?: AbilityTier;
+      branch?: string;
+      sector?: AbilitySector;
+      sub?: string;
+      color?: string;
+      description?: string;
+      emblem?: string;
+    }): Promise<SyncResult & { undo?: AbilityUndoPayload }> => {
+      if (!isAdmin)
+        return { ok: false, changed: false, message: "Only admins can create abilities." };
+      const label = (input.label ?? "").trim();
+      if (!label) return { ok: false, changed: false, message: "Enter a name first." };
+      const key = normalizeAbilityKey(label);
+      if (!key) return { ok: false, changed: false, message: "Enter a valid name." };
+      try {
+        const allOv = getAbilityOverrides();
+        const hadOverride = Object.prototype.hasOwnProperty.call(allOv, key);
+        const prevOverride = hadOverride ? { ...allOv[key] } : null;
+        const branch = input.branch?.trim() || undefined;
+        const branchMeta = branch ? CODEX_BRANCH_OPTIONS.find((b) => b.id === branch) : undefined;
+        const sector: AbilitySector =
+          input.sector ?? (branch ? sectorForBranchId(branch) : "ability");
+        const group: AbilityGroup =
+          sector === "role"
+            ? "role"
+            : branch === "beast"
+              ? "beast"
+              : sector === "skill"
+                ? "art"
+                : branch &&
+                    ["fire", "water", "earth", "air", "lightning", "light", "shadow"].includes(
+                      branch,
+                    )
+                  ? "element"
+                  : "power";
+        const tier: AbilityTier =
+          input.tier ?? (sector === "role" ? "Role" : sector === "skill" ? "Standard" : "Rare");
+        const color = input.color?.trim() || branchMeta?.color || "#93B6FF";
+        const description = input.description?.trim() || "";
+        const sub = input.sub?.trim() || undefined;
+        const emblem = input.emblem?.trim() || undefined;
+        const customDef = {
+          key,
+          label,
+          tier,
+          group,
+          color,
+          ...(description ? { description } : {}),
+          custom: true,
+        } as unknown as AbilityDef;
+        saveCustomAbility(customDef);
+        const override: AbilityOverride = {
+          ...(branch ? { branch } : {}),
+          sector,
+          ...(sub ? { sub } : {}),
+          ...(color ? { color } : {}),
+          ...(tier ? { tier } : {}),
+          ...(description ? { description } : {}),
+          ...(emblem ? { emblem } : {}),
+        };
+        saveAbilityOverride(key, override);
+        await persistAbilityRegistry(getCustomAbilities(), getAbilityOverrides());
+        await invalidateArchive(qc);
+        broadcastSync("abilities");
+        const undo: AbilityUndoPayload = { kind: "create", key, label, hadOverride, prevOverride };
+        pushAbUndoHost(undo);
+        toastWithUndo(
+          `Created ${label} across all 5 UIs`,
+          async () => {
+            const r = await undoAbility(undo);
+            if (!r.ok) throw new Error(r.message);
+          },
+          { undone: `Undid creation of ${label}` },
+        );
+        return {
+          ok: true,
+          changed: true,
+          message: `Created ${label} across all 5 UIs.`,
+          undo,
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          changed: false,
+          message: e instanceof Error ? e.message : "Could not create ability.",
+        };
+      }
+    },
+    [isAdmin, persistAbilityRegistry, qc, pushAbUndoHost, undoAbility],
+  );
+
+  const deleteAbility = useCallback(
+    async (abilityName: string): Promise<SyncResult & { undo?: AbilityUndoPayload }> => {
+      if (!isAdmin)
+        return { ok: false, changed: false, message: "Only admins can delete abilities." };
+      const cleanName = abilityName.trim();
+      if (!cleanName) return { ok: false, changed: false, message: "Missing ability name." };
+      try {
+        const def = abilityDef(cleanName);
+        const key = normalizeAbilityKey(def.key || cleanName);
+        const label = def.label || cleanName;
+        const prevCustom = getCustomAbilities();
+        const foundCustom = prevCustom.find((a) => normalizeAbilityKey(a.key) === key) ?? null;
+        const customDefSnapshot: Record<string, unknown> | null = foundCustom
+          ? {
+              key: foundCustom.key,
+              label: foundCustom.label,
+              tier: foundCustom.tier,
+              group: foundCustom.group,
+              color: foundCustom.color,
+              ...(foundCustom.description ? { description: foundCustom.description } : {}),
+              custom: true,
+            }
+          : null;
+        const allOv = getAbilityOverrides();
+        const hadOverride = Object.prototype.hasOwnProperty.call(allOv, key);
+        const prevOverride = hadOverride ? { ...allOv[key] } : null;
+
+        // Snapshot and clean up character_abilities rows matching this ability.
+        const { data: rows, error: readErr } = await supabase
+          .from("character_abilities")
+          .select("id, entity_id, ability_key, level, series_id, season_number");
+        if (readErr) throw readErr;
+        const want = norm(cleanName);
+        const matched = (rows ?? []).filter(
+          (r) =>
+            normalizeAbilityKey(r.ability_key) === key ||
+            norm(r.ability_key) === want ||
+            norm(abilityDef(r.ability_key).label) === want,
+        );
+        const removedHolders: DeletedAbilityHolderRow[] = matched.map((r) => ({
+          entity_id: r.entity_id,
+          ability_key: r.ability_key,
+          level: r.level,
+          series_id: r.series_id,
+          season_number: r.season_number,
+        }));
+        if (matched.length) {
+          const { error: delErr } = await supabase
+            .from("character_abilities")
+            .delete()
+            .in(
+              "id",
+              matched.map((r) => r.id),
+            );
+          if (delErr) throw delErr;
+        }
+
+        if (foundCustom) {
+          setCustomAbilitiesCache(prevCustom.filter((a) => normalizeAbilityKey(a.key) !== key));
+        }
+        saveAbilityOverride(key, {
+          ...(prevOverride ?? {}),
+          hidden: true,
+        });
+        await persistAbilityRegistry(getCustomAbilities(), getAbilityOverrides());
+        await invalidateArchive(qc);
+        broadcastSync("abilities");
+        const undo: AbilityUndoPayload = {
+          kind: "delete",
+          key,
+          label,
+          customDef: customDefSnapshot,
+          hadOverride,
+          prevOverride,
+          removedHolders,
+        };
+        pushAbUndoHost(undo);
+        toastWithUndo(
+          `Deleted ${label} from all 5 UIs`,
+          async () => {
+            const r = await undoAbility(undo);
+            if (!r.ok) throw new Error(r.message);
+          },
+          { undone: `Restored ${label}` },
+        );
+        return {
+          ok: true,
+          changed: true,
+          message: `Deleted ${label} from all 5 UIs.`,
+          undo,
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          changed: false,
+          message: e instanceof Error ? e.message : "Could not delete ability.",
+        };
+      }
+    },
+    [isAdmin, persistAbilityRegistry, qc, pushAbUndoHost, undoAbility],
+  );
+
+  const toggleCharacterAbility = useCallback(
+    async (abilityName: string, codexName: string, on: boolean): Promise<SyncResult> => {
+      if (!isStaff)
+        return { ok: false, changed: false, message: "Only staff can edit ability assignments." };
+      const cleanAbility = abilityName.trim();
+      const cleanName = codexName.trim();
+      if (!cleanAbility || !cleanName) return { ok: true, changed: false, message: "" };
+      try {
+        const def = abilityDef(cleanAbility);
+        const abKey = def.key || cleanAbility;
+        const card = findCard(cleanName);
+        if (!card) {
+          return {
+            ok: false,
+            changed: false,
+            message: `${cleanName} was not found in the archive.`,
+          };
+        }
+        const entityId = await ensureArchiveCard(card.id);
+        const { data: rows, error: readErr } = await supabase
+          .from("character_abilities")
+          .select("id, ability_key, series_id, season_number")
+          .eq("entity_id", entityId)
+          .is("series_id", null)
+          .is("season_number", null);
+        if (readErr) throw readErr;
+        const want = norm(cleanAbility);
+        const match = (rows ?? []).filter(
+          (r) =>
+            r.ability_key === abKey ||
+            norm(r.ability_key) === want ||
+            norm(abilityDef(r.ability_key).label) === want,
+        );
+        let changed = false;
+        if (on) {
+          if (!match.length) {
+            const { error: insErr } = await supabase.from("character_abilities").insert({
+              entity_id: entityId,
+              ability_key: abKey,
+              level: 1,
+              series_id: null,
+              season_number: null,
+            });
+            if (insErr) throw insErr;
+            changed = true;
+          }
+        } else if (match.length) {
+          const { error: delErr } = await supabase
+            .from("character_abilities")
+            .delete()
+            .in(
+              "id",
+              match.map((r) => r.id),
+            );
+          if (delErr) throw delErr;
+          changed = true;
+        }
+        if (changed) {
+          await invalidateArchive(qc);
+          broadcastSync("abilities");
+          toast.success(
+            `${card.name} ${on ? "granted" : "removed"} ${cleanAbility} in every style`,
+          );
+        }
+        return {
+          ok: true,
+          changed,
+          message: changed
+            ? `${card.name} ${on ? "assigned" : "removed"} across all 5 UIs.`
+            : "Already synced.",
+        };
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : "Could not update assignment.";
+        return { ok: false, changed: false, message: msg };
+      }
+    },
+    [isStaff, qc, findCard],
+  );
+
+  const syncCanonHolders = useCallback(
+    async (abilityName: string, codexNames: string[]): Promise<SyncResult> => {
+      if (!isStaff)
+        return { ok: false, changed: false, message: "Only staff can edit ability assignments." };
+      const unique = [...new Set(codexNames.map((n) => n.trim()).filter(Boolean))];
+      if (!unique.length) return { ok: true, changed: false, message: "No canon holders listed." };
+      let changedCount = 0;
+      let failMsg = "";
+      for (const nm of unique) {
+        const r = await toggleCharacterAbility(abilityName, nm, true);
+        if (!r.ok && !failMsg) failMsg = r.message;
+        if (r.changed) changedCount++;
+      }
+      if (failMsg && changedCount === 0) return { ok: false, changed: false, message: failMsg };
+      return {
+        ok: true,
+        changed: changedCount > 0,
+        message:
+          changedCount > 0
+            ? `Synced ${changedCount} canon holder${changedCount === 1 ? "" : "s"} across all 5 UIs.`
+            : "All canon holders are already synced.",
+      };
+    },
+    [isStaff, toggleCharacterAbility],
   );
 
   useEffect(() => {
@@ -1040,7 +1661,15 @@ export function CodexStage() {
       saveCards,
       saveAbilityRank,
       abilityTiers: SHARED_ABILITY_TIERS,
+      branchOptions: CODEX_BRANCH_OPTIONS,
+      emblemOptions: EMBLEM_CATALOG,
       saveAbilityMeta,
+      createAbility,
+      deleteAbility,
+      undoAbility,
+      abUndoStack: abUndoStackRef.current,
+      toggleCharacterAbility,
+      syncCanonHolders,
       staff: isStaff,
       assignAbility: (
         ability: string,
@@ -1081,6 +1710,11 @@ export function CodexStage() {
     saveCards,
     saveAbilityRank,
     saveAbilityMeta,
+    createAbility,
+    deleteAbility,
+    undoAbility,
+    toggleCharacterAbility,
+    syncCanonHolders,
     isStaff,
     layoutMode,
   ]);

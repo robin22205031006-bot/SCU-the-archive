@@ -1185,6 +1185,527 @@
       root.classList.toggle("cxh-still", motionOff());
     });
 
+  /* ---------- independent companion HUD carousels (Skills & Roles) ---------- */
+  var SEC_META = {
+    ability: { label: "Abilities", back: "‹ All abilities", hint: "Spin the Abilities wheel. Tap a bubble to enter its branch." },
+    skill: { label: "Skills", back: "‹ All skills", hint: "Spin the Skills wheel. Tap a bubble to enter its branch." },
+    role: { label: "Roles", back: "‹ All roles", hint: "Spin the Roles wheel. Tap a bubble to enter its branch." },
+  };
+  var secState = {};
+
+  function sectorIndices(sec) {
+    var out = [];
+    if (typeof BR === "undefined" || typeof brSector !== "function") return out;
+    for (var i = 0; i < BR.length; i++) {
+      if (brSector(BR[i]) === sec) out.push(i);
+    }
+    return out;
+  }
+
+  function removeCompanions() {
+    ["cxhSectorJump", "cxhHead-ability", "cxhHead-skill", "cxh-sec-skill", "cxhHead-role", "cxh-sec-role"].forEach(function (id) {
+      var n = $id(id);
+      if (n) n.remove();
+    });
+    Object.keys(secState).forEach(function (k) {
+      if (secState[k] && secState[k].raf) {
+        try { cancelAnimationFrame(secState[k].raf); } catch (e) {}
+      }
+    });
+    secState = {};
+  }
+
+  function createCompanionHud(sec) {
+    var id = "cxh-sec-" + sec;
+    var indices = sectorIndices(sec);
+    var meta = SEC_META[sec];
+    var wrap = doc.createElement("div");
+    wrap.className = "hud cxh-subhud";
+    wrap.id = id;
+    wrap.dataset.cxhSector = sec;
+    wrap.innerHTML =
+      '<div class="hlayer" id="' + id + '-hub"></div>' +
+      '<div class="hlayer pre" id="' + id + '-sec"></div>' +
+      '<button type="button" class="hui hback" id="' + id + '-back" hidden>' + esc(meta.back) + "</button>" +
+      '<button type="button" class="hui harr l" id="' + id + '-l" hidden aria-label="Previous ' + sec + ' branch">‹</button>' +
+      '<button type="button" class="hui harr r" id="' + id + '-r" hidden aria-label="Next ' + sec + ' branch">›</button>' +
+      '<div class="hui hinfo" id="' + id + '-info"></div>';
+    return { wrap: wrap, indices: indices, meta: meta, id: id };
+  }
+
+  function initCompanion(sec, spec) {
+    var el = spec.wrap;
+    var id = spec.id;
+    var indices = spec.indices;
+    var W = el.clientWidth || 360;
+    var H = el.clientHeight || 480;
+    var f = Math.max(0.68, Math.min(1.25, H / 520));
+    el.style.setProperty("--hf", f.toFixed(3));
+    var cx = W / 2, cy = H * 0.44;
+    var cs = {
+      sec: sec,
+      el: el,
+      W: W,
+      H: H,
+      f: f,
+      cx: cx,
+      cy: cy,
+      mode: "hub",
+      b: -1,
+      g: 0,
+      k: null,
+      rings: [],
+      hrot: 0,
+      busy: false,
+      raf: 0,
+      wt: 0,
+      leafNodes: [],
+      indices: indices,
+    };
+    secState[sec] = cs;
+
+    var hubL = $id(id + "-hub");
+    var secL = $id(id + "-sec");
+    var backBtn = $id(id + "-back");
+    var arrL = $id(id + "-l");
+    var arrR = $id(id + "-r");
+    var infoBox = $id(id + "-info");
+    if (!hubL || !secL || !infoBox) return;
+
+    function localDeco(radii, spokes) {
+      var s = '<svg class="hdeco" width="' + W + '" height="' + H + '" aria-hidden="true">';
+      var R = Math.max.apply(null, radii) + 30;
+      for (var k = 0; k < spokes; k++) {
+        var a = (k * TAU) / spokes;
+        s += '<line x1="' + (cx + 54 * Math.cos(a)) + '" y1="' + (cy + 54 * Math.sin(a)) + '" x2="' + (cx + R * Math.cos(a)) + '" y2="' + (cy + R * Math.sin(a)) + '" stroke="var(--c1)" stroke-opacity=".16" stroke-width="1"/>';
+      }
+      radii.forEach(function (r, idx) {
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--c1)" stroke-opacity="' + (idx % 2 ? ".32" : ".42") + '" stroke-width="' + (idx % 2 ? 1 : 1.4) + '"' + (idx % 2 ? ' stroke-dasharray="2 7"' : "") + '/>' +
+          '<path d="M' + (cx - 5) + " " + (cy - r - 12) + " L" + (cx + 5) + " " + (cy - r - 12) + " L" + cx + " " + (cy - r - 5) + 'Z" fill="var(--c2)" opacity=".85"/>';
+      });
+      return s + "</svg>";
+    }
+
+    function localHalo(layer, R) {
+      if (!layer) return;
+      var old = layer.querySelector(".cxh-halo");
+      if (old) old.remove();
+      var d = Math.round(R * 2 + 110 * f);
+      var gid = "cxhG_" + sec + "_" + d;
+      layer.insertAdjacentHTML(
+        "afterbegin",
+        '<div class="cxh-halo" aria-hidden="true" style="left:' + cx.toFixed(1) + "px;top:" + cy.toFixed(1) + "px;width:" + d + "px;height:" + d + 'px">' +
+          '<svg viewBox="0 0 200 200"><defs><radialGradient id="' + gid + '"><stop offset="0" stop-color="var(--c1)" stop-opacity=".28"/><stop offset=".55" stop-color="var(--c1)" stop-opacity=".07"/><stop offset="1" stop-color="var(--c1)" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="100" fill="url(#' + gid + ')"/></svg>' +
+          '<svg class="cxh-spin" viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="none" stroke="var(--c2)" stroke-opacity=".34" stroke-width=".6" stroke-dasharray="1 5"/><path d="M100 1.5 L103 7 L97 7Z M100 198.5 L103 193 L97 193Z" fill="var(--c2)" opacity=".7"/></svg>' +
+          '<svg class="cxh-spin r" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="var(--c1)" stroke-opacity=".26" stroke-width=".5" stroke-dasharray="14 6 2 6"/></svg></div>'
+      );
+    }
+
+    function localLayRing(ring) {
+      var m = ring.nodes.length || 1;
+      var arc = (2 * Math.PI * ring.R) / m;
+      var lw = Math.round(Math.max(82, Math.min(148, arc - 10)));
+      ring.nodes.forEach(function (n) {
+        var a = n.base + ring.rot;
+        var x = cx + ring.R * Math.cos(a);
+        var y = cy + ring.R * Math.sin(a);
+        var t = Math.max(0, 1 - Math.abs(nrm(a - TOP)) / 0.62);
+        n.a = a;
+        n.pos = { x: x, y: y };
+        var on = x > -20 && x < W + 20 && y > -20 && y < H + 20;
+        put(n.el, x, y, 1 + 0.26 * t, n.live === false ? 0 : 1);
+        n.el.style.setProperty("--cxh-lw", lw + "px");
+        n.el.classList.toggle("cxh-up", y < cy - 2);
+        if (n.el.lastChild) n.el.lastChild.style.opacity = on ? (n.live === false ? 0 : 1) : 0;
+      });
+    }
+    function localLayAll() {
+      cs.rings.forEach(localLayRing);
+    }
+    function stopLocalAnim() {
+      if (cs.raf) {
+        cancelAnimationFrame(cs.raf);
+        cs.raf = 0;
+      }
+    }
+    function localUpdateInfo() {
+      if (cs.mode === "hub") {
+        infoBox.setAttribute("style", "");
+        if (!indices.length) {
+          infoBox.innerHTML = '<span class="hnote">No ' + esc(sec) + " branches recorded yet.</span>";
+        } else {
+          infoBox.innerHTML = '<span class="hnote"><b>' + esc(spec.meta.label) + " wheel.</b> " + esc(spec.meta.hint.replace(/^Spin the [A-Za-z]+ wheel\.\s*/, "")) + "</span>";
+        }
+        return;
+      }
+      var i = g(function () { return info(cs.k); }, null);
+      if (!i) return;
+      infoBox.setAttribute("style", cvi(i));
+      var inside = !i.leaf && i.gr.k.length ? i.gr.k.length + " entries inside" : i.leaf ? "Technique" : "Core " + sec;
+      infoBox.innerHTML =
+        '<span class="tile ch">' + g(function () { return emA(cs.k, 36); }, "") + "</span>" +
+        '<span class="hit"><b>' + esc(i.name) + "</b><i>" + esc(i.br.nm) + (i.leaf ? " › " + esc(clean(i.gr.n)) : "") + " · " + inside + '</i><span class="hd">' + esc(i.desc || "") + "</span></span>" +
+        '<button type="button" class="btn" data-cxh-subdet="' + esc(cs.k) + '">Details</button>';
+    }
+    function localMarkOn() {
+      el.querySelectorAll("#" + id + "-sec .hn").forEach(function (nd) {
+        var isG = nd.classList.contains("g");
+        nd.classList.toggle("on", isG ? nd.dataset.k === kG(cs.b, cs.g) : nd.dataset.k === cs.k);
+      });
+    }
+    function buildLocalHub() {
+      var col1 = sec === "skill" ? "#38bdf8" : "#f4b942";
+      var col2 = sec === "skill" ? "#7dd3fc" : "#fde68a";
+      hubL.setAttribute("style", "--c1:" + col1 + ";--c2:" + col2);
+      var R = Math.min(138, Math.max(106, Math.min(W, H) * 0.30)) * f;
+      hubL.innerHTML =
+        localDeco([R], 16) +
+        '<div class="hcore" style="left:' + cx + "px;top:" + cy + 'px"><div class="hhub"><span>SCU</span><b>' +
+        esc(spec.meta.label) + "</b><i>" + indices.length + (indices.length === 1 ? " branch" : " branches") + "</i></div></div>";
+      var nodes = indices.map(function (bi, j) {
+        var br = BR[bi];
+        var nd = mkNode(g(function () { return em(br.id, Math.round(32 * f)); }, ""), br.nm, cv(br), Math.round(50 * f), "br");
+        nd.dataset.bi = bi;
+        hubL.appendChild(nd);
+        return { el: nd, bi: bi, base: TOP + (j * TAU) / Math.max(1, indices.length) };
+      });
+      cs.rings = [{ nodes: nodes, R: R, rot: cs.hrot, kind: "b" }];
+      localHalo(hubL, R);
+      localLayAll();
+      localUpdateInfo();
+    }
+    function buildLocalLeaves(gi, anim) {
+      var br = BR[cs.b];
+      var gr = br && br.g[gi];
+      (cs.leafNodes || []).forEach(function (n) {
+        n.live = false;
+        put(n.el, cx, cy, 0.2, 0);
+        setTimeout(function () { if (n.el.parentNode) n.el.remove(); }, 360);
+      });
+      cs.leafNodes = [];
+      cs.rings = cs.rings.slice(0, 1);
+      if (!gr || !gr.k.length) return;
+      var m = gr.k.length;
+      var R2 = Math.min(200, Math.max(158, Math.min(W, H) * 0.39)) * f;
+      var nodes = gr.k.map(function (lf, li) {
+        var kk = kL(cs.b, gi, li);
+        var nd = mkNode(g(function () { return emA(kk, Math.round(26 * f)); }, ""), clean(lf.n), gvars(gr), Math.round(42 * f), "l", kk);
+        nd.style.transitionDelay = li * 16 + "ms";
+        put(nd, cx, cy, 0.2, 0);
+        secL.appendChild(nd);
+        return { el: nd, li: li, key: kk, base: TOP + (li * TAU) / m };
+      });
+      cs.leafNodes = nodes;
+      var ring = { nodes: nodes, R: R2, rot: 0, kind: "l" };
+      cs.rings.push(ring);
+      var go = function () {
+        localLayRing(ring);
+        setTimeout(function () { nodes.forEach(function (n) { n.el.style.transitionDelay = ""; }); }, 700);
+      };
+      if (anim) requestAnimationFrame(function () { requestAnimationFrame(go); });
+      else { nodes.forEach(function (n) { n.el.style.transitionDelay = ""; }); localLayRing(ring); }
+    }
+    function buildLocalSec(bi, gsel) {
+      var br = BR[bi];
+      if (!br) return;
+      var R1 = Math.min(126, Math.max(96, Math.min(W, H) * 0.26)) * f;
+      var R2 = Math.min(200, Math.max(158, Math.min(W, H) * 0.39)) * f;
+      secL.setAttribute("style", cv(br));
+      secL.innerHTML = localDeco([R1, R2], 20) + '<div class="hcore" style="left:' + cx + "px;top:" + cy + 'px">' + coreHTML(br) + "</div>";
+      var gn = br.g.map(function (gr, gi) {
+        var kk = kG(bi, gi);
+        var nd = mkNode(g(function () { return emA(kk, Math.round(30 * f)); }, ""), clean(gr.n), gvars(gr), Math.round(46 * f), "g", kk);
+        secL.appendChild(nd);
+        return { el: nd, gi: gi, key: kk, base: TOP + (gi * TAU) / Math.max(1, br.g.length) };
+      });
+      cs.b = bi;
+      cs.g = Math.max(0, Math.min(gsel || 0, Math.max(0, br.g.length - 1)));
+      cs.leafNodes = [];
+      cs.rings = [{ nodes: gn, R: R1, rot: -(cs.g * TAU) / Math.max(1, br.g.length), kind: "g" }];
+      localHalo(secL, R2);
+      localLayAll();
+      buildLocalLeaves(cs.g, false);
+      cs.k = kG(bi, cs.g);
+      localMarkOn();
+      localUpdateInfo();
+    }
+    function tweenLocal(ring, delta, ms, cb) {
+      var r0 = ring.rot, t0 = performance.now();
+      var step = function (t) {
+        var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+        ring.rot = r0 + delta * e;
+        localLayRing(ring);
+        if (k < 1) cs.raf = requestAnimationFrame(step);
+        else { cs.raf = 0; if (cb) cb(); }
+      };
+      cs.raf = requestAnimationFrame(step);
+    }
+    function focusLocalNode(ring, node) {
+      if (ring.kind === "g") {
+        if (cs.g !== node.gi) {
+          cs.g = node.gi;
+          buildLocalLeaves(node.gi, true);
+        }
+        cs.k = node.key;
+      } else if (ring.kind === "l") {
+        cs.k = node.key;
+      }
+      localMarkOn();
+      localUpdateInfo();
+    }
+    function snapLocal(ring) {
+      var best = null, bd = 9;
+      ring.nodes.forEach(function (n) {
+        if (n.live === false) return;
+        var d = Math.abs(nrm(n.a - TOP));
+        if (d < bd) { bd = d; best = n; }
+      });
+      if (!best) { el.classList.remove("spin"); return; }
+      tweenLocal(ring, -nrm(best.a - TOP), 240, function () {
+        el.classList.remove("spin");
+        focusLocalNode(ring, best);
+      });
+    }
+    function inertiaLocal(ring, v) {
+      var step = function () {
+        v *= 0.94;
+        ring.rot += v * 16;
+        localLayRing(ring);
+        if (Math.abs(v) > 0.00025) cs.raf = requestAnimationFrame(step);
+        else if (cs.mode === "sector") snapLocal(ring);
+        else el.classList.remove("spin");
+      };
+      cs.raf = requestAnimationFrame(step);
+    }
+    function pickLocalRing(dist) {
+      var best = null, bd = 1e9;
+      cs.rings.forEach(function (r) {
+        var d = Math.abs(dist - r.R);
+        if (d < bd) { bd = d; best = r; }
+      });
+      return dist < 52 * f ? null : best;
+    }
+    function findLocalNode(target) {
+      for (var ri = 0; ri < cs.rings.length; ri++) {
+        var r = cs.rings[ri];
+        for (var ni = 0; ni < r.nodes.length; ni++) {
+          if (r.nodes[ni].el === target) return { ring: r, node: r.nodes[ni] };
+        }
+      }
+      return null;
+    }
+    function firstLeafLocal(bi) {
+      var i = BR[bi].g.findIndex(function (gr) { return gr.k.length; });
+      return i < 0 ? 0 : i;
+    }
+    function enterLocalBranch(bi, nodeObj) {
+      cs.busy = true;
+      hubL.style.transformOrigin = nodeObj.pos.x + "px " + nodeObj.pos.y + "px";
+      hubL.classList.add("out");
+      cs.mode = "sector";
+      buildLocalSec(bi, firstLeafLocal(bi));
+      secL.classList.add("pre");
+      void secL.offsetWidth;
+      setTimeout(function () { secL.classList.remove("pre"); }, 80);
+      if (backBtn) backBtn.hidden = false;
+      if (arrL) arrL.hidden = indices.length < 2;
+      if (arrR) arrR.hidden = indices.length < 2;
+      setTimeout(function () { hubL.classList.add("hide"); cs.busy = false; }, 520);
+    }
+    function backLocal() {
+      if (cs.busy) return;
+      cs.busy = true;
+      cs.mode = "hub";
+      if (backBtn) backBtn.hidden = true;
+      if (arrL) arrL.hidden = true;
+      if (arrR) arrR.hidden = true;
+      hubL.classList.remove("hide");
+      void hubL.offsetWidth;
+      hubL.classList.remove("out");
+      secL.classList.add("pre");
+      buildLocalHub();
+      setTimeout(function () { secL.innerHTML = ""; cs.busy = false; }, 520);
+    }
+    function stepLocal(d) {
+      if (cs.busy || indices.length < 2) return;
+      cs.busy = true;
+      var pos = Math.max(0, indices.indexOf(cs.b));
+      var bi = indices[(pos + d + indices.length) % indices.length];
+      secL.classList.add("pre");
+      setTimeout(function () {
+        buildLocalSec(bi, firstLeafLocal(bi));
+        secL.classList.add("pre");
+        void secL.offsetWidth;
+        secL.classList.remove("pre");
+        cs.busy = false;
+      }, 260);
+    }
+    function tapLocalNode(nd) {
+      var hit = findLocalNode(nd);
+      if (!hit || cs.busy) return;
+      if (cs.mode === "hub") {
+        enterLocalBranch(hit.node.bi, hit.node);
+        return;
+      }
+      var d = nrm(hit.node.a - TOP);
+      if (Math.abs(d) < 0.14) {
+        openPanel(hit.node.key, nd);
+        return;
+      }
+      el.classList.add("spin");
+      stopLocalAnim();
+      tweenLocal(hit.ring, -d, 260, function () {
+        el.classList.remove("spin");
+        focusLocalNode(hit.ring, hit.node);
+        openPanel(hit.node.key, nd);
+      });
+    }
+
+    var drag = null;
+    el.addEventListener("pointerdown", function (e) {
+      if (e.target.closest(".hui") || cs.busy) return;
+      var r = el.getBoundingClientRect();
+      var x = e.clientX - r.left, y = e.clientY - r.top;
+      var ring = pickLocalRing(Math.hypot(x - cx, y - cy));
+      if (!ring) return;
+      stopLocalAnim();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      el.classList.add("spin");
+      drag = { ring: ring, a: Math.atan2(y - cy, x - cx), moved: 0, sx: e.clientX, sy: e.clientY, t: performance.now(), v: 0 };
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var r = el.getBoundingClientRect();
+      var x = e.clientX - r.left, y = e.clientY - r.top;
+      var a = Math.atan2(y - cy, x - cx);
+      var da = nrm(a - drag.a);
+      drag.a = a;
+      drag.ring.rot += da;
+      var now = performance.now();
+      drag.v = 0.7 * drag.v + (0.3 * da) / Math.max(1, now - drag.t);
+      drag.t = now;
+      drag.moved = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
+      localLayRing(drag.ring);
+    });
+    var endDrag = function (e) {
+      if (!drag) return;
+      var s = drag;
+      drag = null;
+      if (s.moved < 8) {
+        el.classList.remove("spin");
+        var tgt = doc.elementFromPoint(e.clientX, e.clientY);
+        var nd = tgt && tgt.closest ? tgt.closest(".hn") : null;
+        if (nd && el.contains(nd)) tapLocalNode(nd);
+        return;
+      }
+      inertiaLocal(s.ring, s.v);
+    };
+    el.addEventListener("pointerup", endDrag);
+    el.addEventListener("pointercancel", endDrag);
+    el.addEventListener("wheel", function (e) {
+      if (cs.busy) return;
+      var r = el.getBoundingClientRect();
+      var ring = pickLocalRing(Math.hypot(e.clientX - r.left - cx, e.clientY - r.top - cy));
+      if (!ring) return;
+      e.preventDefault();
+      stopLocalAnim();
+      el.classList.add("spin");
+      ring.rot += e.deltaY * 0.0022;
+      localLayRing(ring);
+      clearTimeout(cs.wt);
+      cs.wt = setTimeout(function () {
+        if (cs.mode === "sector") snapLocal(ring);
+        else el.classList.remove("spin");
+      }, 160);
+    }, { passive: false });
+    el.addEventListener("click", function (e) {
+      var det = e.target && e.target.closest ? e.target.closest("[data-cxh-subdet]") : null;
+      if (det && typeof openSheet === "function") openSheet(det.getAttribute("data-cxh-subdet"));
+    });
+    if (backBtn) backBtn.onclick = backLocal;
+    if (arrL) arrL.onclick = function () { stepLocal(-1); };
+    if (arrR) arrR.onclick = function () { stepLocal(1); };
+
+    buildLocalHub();
+  }
+
+  function mountSectorCarousels() {
+    var hud = $id("hud");
+    if (!hud || !hud.parentNode) return;
+    removeCompanions();
+    if (st.full) return;
+    var abN = sectorIndices("ability").length;
+    var skN = sectorIndices("skill").length;
+    var rlN = sectorIndices("role").length;
+
+    var jump = doc.createElement("nav");
+    jump.className = "cxh-secjump";
+    jump.id = "cxhSectorJump";
+    jump.setAttribute("aria-label", "HUD sectors");
+    jump.innerHTML =
+      '<button type="button" class="cxh-sjp on" data-cxh-jump="hud" aria-pressed="true">Abilities <small>' + abN + "</small></button>" +
+      '<button type="button" class="cxh-sjp" data-cxh-jump="cxh-sec-skill" aria-pressed="false">Skills <small>' + skN + "</small></button>" +
+      '<button type="button" class="cxh-sjp" data-cxh-jump="cxh-sec-role" aria-pressed="false">Roles <small>' + rlN + "</small></button>";
+    hud.insertAdjacentElement("beforebegin", jump);
+
+    var abHead = doc.createElement("div");
+    abHead.className = "cxh-sechead";
+    abHead.id = "cxhHead-ability";
+    abHead.dataset.sec = "ability";
+    abHead.innerHTML = '<b>Abilities HUD</b><span>' + abN + (abN === 1 ? " branch" : " branches") + "</span>";
+    hud.insertAdjacentElement("beforebegin", abHead);
+
+    var skSpec = createCompanionHud("skill");
+    var skHead = doc.createElement("div");
+    skHead.className = "cxh-sechead";
+    skHead.id = "cxhHead-skill";
+    skHead.dataset.sec = "skill";
+    skHead.innerHTML = '<b>Skills HUD</b><span>' + skN + (skN === 1 ? " branch" : " branches") + "</span>";
+
+    var rlSpec = createCompanionHud("role");
+    var rlHead = doc.createElement("div");
+    rlHead.className = "cxh-sechead";
+    rlHead.id = "cxhHead-role";
+    rlHead.dataset.sec = "role";
+    rlHead.innerHTML = '<b>Roles HUD</b><span>' + rlN + (rlN === 1 ? " branch" : " branches") + "</span>";
+
+    hud.insertAdjacentElement("afterend", rlSpec.wrap);
+    hud.insertAdjacentElement("afterend", rlHead);
+    hud.insertAdjacentElement("afterend", skSpec.wrap);
+    hud.insertAdjacentElement("afterend", skHead);
+
+    initCompanion("skill", skSpec);
+    initCompanion("role", rlSpec);
+
+    // Ensure main #hud never restores a stale skill/role branch
+    g(function () {
+      if (HD && HD.mode === "sector" && HD.b >= 0 && BR[HD.b] && brSector(BR[HD.b]) !== "ability") {
+        hudBack();
+      }
+    });
+  }
+
+  doc.addEventListener("click", function (e) {
+    var jb = e.target && e.target.closest ? e.target.closest("[data-cxh-jump]") : null;
+    if (!jb) return;
+    var targetId = jb.getAttribute("data-cxh-jump");
+    var target = $id(targetId);
+    if (!target) return;
+    doc.querySelectorAll("#cxhSectorJump .cxh-sjp").forEach(function (b) {
+      var on = b === jb;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  var _initHudAfter = initHud;
+  initHud = function () {
+    var r = _initHudAfter.apply(this, arguments);
+    g(mountSectorCarousels);
+    return r;
+  };
+
   /* feed updates (new admin chains, holders, ties) redraw an open panel in place */
   var prevFeedUpdate = window.__codexFeedUpdate;
   window.__codexFeedUpdate = function (next) {
@@ -1202,3 +1723,4 @@
   /* the HUD may already be on screen (boot ran render before this script) */
   if (hudShown()) reinit();
 })();
+

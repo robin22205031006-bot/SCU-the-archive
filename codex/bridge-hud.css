@@ -700,3 +700,80 @@ html.cxh-full #hud.cxh-on .hcn {
   font-size: max(0.78rem, calc(1.15rem * var(--hf, 1)));
   margin-top: 2px;
 }
+
+/* ---------- 3 separate sector HUD carousels (Abilities / Skills / Roles) ---------- */
+.cxh-secjump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0 8px;
+}
+.cxh-sjp {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+.cxh-sjp small {
+  font-size: 0.66rem;
+  opacity: 0.78;
+}
+.cxh-sjp.on,
+.cxh-sjp[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--c1) 64%, var(--line));
+  background: color-mix(in srgb, var(--c1) 18%, var(--panel));
+}
+.cxh-sechead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 2px 6px;
+  padding: 0 2px;
+}
+.cxh-sechead b {
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.cxh-sechead[data-sec="skill"] b {
+  color: #7dd3fc;
+}
+.cxh-sechead[data-sec="role"] b {
+  color: #fde68a;
+}
+.cxh-sechead span {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.cxh-subhud {
+  margin-top: 0;
+  margin-bottom: 12px;
+  min-height: 430px;
+  height: min(60vh, 500px);
+}
+html.cxh-full #cxhSectorJump,
+html.cxh-full .cxh-sechead,
+html.cxh-full .cxh-subhud {
+  display: none !important;
+}
+#view.cx-tier-filtering > #cxhSectorJump,
+#view.cx-tier-filtering > .cxh-sechead,
+#view.cx-tier-filtering > .cxh-subhud {
+  display: none !important;
+}
+

@@ -759,15 +759,238 @@
     var fr = d.look.frame != null ? d.look.frame : a.frame;
     return '<div class="cxe-prev"><span class="cxf-wrap cx-live" data-lv="' + fr + '">' + frameSVG(fr, la.c1, la.c2) + '</span><div class="cxs-ab cx-live"><b class="cxe-an">' + escC(a.name) + "</b>" + bladeHTML(la, a.name) + "</div></div>";
   }
+  var BRANCH_FALLBACK = [
+    { id: "aether", name: "Aether", tier: "Godly", sector: "ability", color: "#B79CFF" },
+    { id: "judgement", name: "Judgement", tier: "Godly", sector: "ability", color: "#FFC93D" },
+    { id: "sun", name: "Sun", tier: "Exceptional", sector: "ability", color: "#FF9F1C" },
+    { id: "moon", name: "Moon", tier: "Exceptional", sector: "ability", color: "#9DB4FF" },
+    { id: "balance", name: "Balance", tier: "Exceptional", sector: "ability", color: "#5FD6C8" },
+    { id: "time", name: "Time", tier: "Exceptional", sector: "ability", color: "#55E6A8" },
+    { id: "order", name: "Order", tier: "Laws", sector: "ability", color: "#C8D4E8" },
+    { id: "chaos", name: "Chaos", tier: "Laws", sector: "ability", color: "#FF5C7A" },
+    { id: "mind", name: "Mind and Dream", tier: "Laws", sector: "ability", color: "#F07AD8" },
+    { id: "space", name: "Space", tier: "Laws", sector: "ability", color: "#6C8CFF" },
+    { id: "curse", name: "Curse", tier: "Laws", sector: "ability", color: "#B03CFF" },
+    { id: "reality", name: "Reality Bend", tier: "Laws", sector: "ability", color: "#DC2626" },
+    { id: "domain", name: "Domain Expansion", tier: "Laws", sector: "ability", color: "#F59E0B" },
+    { id: "guardian", name: "Guardians", tier: "Primary", sector: "ability", color: "#E6C57A" },
+    { id: "fire", name: "Fire", tier: "Primary", sector: "ability", color: "#FF7A1A" },
+    { id: "water", name: "Water", tier: "Primary", sector: "ability", color: "#3FB6E8" },
+    { id: "earth", name: "Earth", tier: "Primary", sector: "ability", color: "#B98A55" },
+    { id: "air", name: "Air", tier: "Primary", sector: "ability", color: "#8EF0DC" },
+    { id: "lightning", name: "Lightning", tier: "Primary", sector: "ability", color: "#FFE14A" },
+    { id: "light", name: "Light", tier: "Primary", sector: "ability", color: "#FFF1A8" },
+    { id: "shadow", name: "Shadow", tier: "Primary", sector: "ability", color: "#7A5CD8" },
+    { id: "life", name: "Life", tier: "Primary", sector: "ability", color: "#6BD96B" },
+    { id: "beast", name: "Beast", tier: "Primary", sector: "ability", color: "#E0A040" },
+    { id: "venom", name: "Venom", tier: "Primary", sector: "ability", color: "#A8E040" },
+    { id: "blood", name: "Blood", tier: "Primary", sector: "ability", color: "#E0263A" },
+    { id: "arcane", name: "Arcane", tier: "Primary", sector: "ability", color: "#4FA8FF" },
+    { id: "energy", name: "Energy", tier: "Primary", sector: "ability", color: "#F2F6FF" },
+    { id: "resonance", name: "Resonance", tier: "Primary", sector: "ability", color: "#FF8FB8" },
+    { id: "assassin", name: "Assassin Arts", tier: "Skills", sector: "skill", color: "#9AA7C7" },
+    { id: "soldier", name: "Soldier Arts", tier: "Skills", sector: "skill", color: "#C9A66B" },
+    { id: "blade", name: "Blade Arts", tier: "Skills", sector: "skill", color: "#CBD5E3" },
+    { id: "seal", name: "Seal Arts", tier: "Skills", sector: "skill", color: "#E0B060" },
+    { id: "tech", name: "Tech and Serum", tier: "Skills", sector: "skill", color: "#3DD6D0" },
+    { id: "role_command", name: "Command & Team", tier: "Roles", sector: "role", color: "#38BDF8" },
+    { id: "role_story", name: "Story Arc", tier: "Roles", sector: "role", color: "#22D3EE" },
+    { id: "role_align", name: "Alignment", tier: "Roles", sector: "role", color: "#A855F7" },
+    { id: "role_combat", name: "Combat Roles", tier: "Roles", sector: "role", color: "#F59E0B" },
+  ];
+  function branchOpts() {
+    var h = host();
+    return (h && Array.isArray(h.branchOptions) && h.branchOptions.length) ? h.branchOptions : BRANCH_FALLBACK;
+  }
+  function branchOptionsHTML(selectedId) {
+    var list = branchOpts();
+    var groups = ["Godly", "Exceptional", "Laws", "Primary", "Skills", "Roles"];
+    return groups.map(function (g) {
+      var items = list.filter(function (b) { return b.tier === g; });
+      if (!items.length) return "";
+      return '<optgroup label="' + escC(g) + '">' + items.map(function (b) {
+        return '<option value="' + escC(b.id) + '" data-sector="' + escC(b.sector) + '" data-color="' + escC(b.color) + '"' + (b.id === selectedId ? " selected" : "") + ">" + escC(b.name) + "</option>";
+      }).join("") + "</optgroup>";
+    }).join("");
+  }
+  function emblemOpts() {
+    var h = host();
+    return (h && Array.isArray(h.emblemOptions) && h.emblemOptions.length) ? h.emblemOptions : [];
+  }
+  function emblemOptionsHTML(selectedId) {
+    var list = emblemOpts();
+    if (!list.length) return "";
+    var cats = [];
+    var byCat = {};
+    list.forEach(function (e) {
+      if (!byCat[e.category]) {
+        byCat[e.category] = [];
+        cats.push(e.category);
+      }
+      byCat[e.category].push(e);
+    });
+    return cats.map(function (cat) {
+      return '<optgroup label="' + escC(cat) + '">' + byCat[cat].map(function (e) {
+        return '<option value="' + escC(e.id) + '" data-mot="' + escC(e.codexMot) + '" data-color="' + escC(e.defaultColor) + '"' + (e.id === selectedId ? " selected" : "") + ">" + escC(e.label) + "</option>";
+      }).join("") + "</optgroup>";
+    }).join("");
+  }
+  function emblemPreviewSVG(emblemId, fallbackName, fallbackBranch, c1, c2) {
+    var motMap = window.__codexMOT || {};
+    var mot = "";
+    if (emblemId) {
+      var list = emblemOpts();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === emblemId) {
+          mot = list[i].codexMot;
+          break;
+        }
+      }
+    }
+    if (!mot && typeof window.__codexPickMotif === "function") {
+      try {
+        mot = window.__codexPickMotif(fallbackName || "Ability", "", fallbackBranch || "energy", function () { return 0; });
+      } catch (e) {}
+    }
+    var g = motMap[mot] || motMap.star4 || motMap.orb || "";
+    var col1 = c1 || "#93B6FF";
+    var col2 = c2 || "#EEF4FF";
+    return '<svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true" style="--c1:' + escC(col1) + ";--c2:" + escC(col2) + '">' + g + "</svg>";
+  }
+  function branchMetaOf(name, infoObj) {
+    try {
+      if (window.__codexBranchOf) {
+        var r = window.__codexBranchOf(name);
+        if (r) return r;
+      }
+    } catch (e) {}
+    if (infoObj && infoObj.br) {
+      return { id: infoObj.br.id, nm: infoObj.br.nm, tier: infoObj.br.tier, sub: infoObj.sub || "" };
+    }
+    return null;
+  }
+  function sectorFromTier(tier) {
+    if (tier === "Roles") return "role";
+    if (tier === "Skills") return "skill";
+    return "ability";
+  }
+  /* Undo stack for ability creations and deletions (synced with parent host + Power bar + toast Undo button). */
+  var localUndoStack = [];
+  function getUndoStack() {
+    var h = host();
+    if (h && Array.isArray(h.abUndoStack)) return h.abUndoStack;
+    return localUndoStack;
+  }
+  window.__codexAbUndoStack = getUndoStack();
+  function notifyUndoChange() {
+    window.__codexAbUndoStack = getUndoStack();
+    try {
+      if (typeof window.__codexOnAbUndoChange === "function") window.__codexOnAbUndoChange();
+    } catch (e) {}
+  }
+  function pushAbUndo(payload) {
+    if (!payload || !payload.kind) return;
+    var stack = getUndoStack();
+    var dup = stack.some(function (x) {
+      return x && x.kind === payload.kind && x.key === payload.key && x.label === payload.label;
+    });
+    if (!dup) {
+      stack.push(payload);
+      if (stack.length > 20) stack.shift();
+    }
+    notifyUndoChange();
+  }
+  function showToast(text, opts) {
+    opts = opts || {};
+    try {
+      var old = doc.querySelector(".cxe-toast");
+      if (old) old.remove();
+      var t = doc.createElement("div");
+      t.className = "cxe-toast";
+      t.setAttribute("role", "status");
+      var span = doc.createElement("span");
+      span.textContent = text || "Saved.";
+      t.appendChild(span);
+      var timer = null;
+      if (opts.onUndo) {
+        var ubtn = doc.createElement("button");
+        ubtn.type = "button";
+        ubtn.className = "cxe-toast-undo";
+        ubtn.textContent = opts.undoLabel || "Undo";
+        ubtn.onclick = function () {
+          ubtn.disabled = true;
+          ubtn.textContent = "Undoing…";
+          if (timer) clearTimeout(timer);
+          Promise.resolve(opts.onUndo()).then(function () {
+            t.remove();
+          }, function () {
+            t.remove();
+          });
+        };
+        t.appendChild(ubtn);
+      }
+      doc.body.appendChild(t);
+      timer = setTimeout(function () {
+        t.remove();
+      }, opts.onUndo ? 8000 : 3200);
+    } catch (e) {}
+  }
+  function runAbUndo(specific) {
+    var h = host();
+    if (!h || !h.undoAbility) return Promise.resolve(false);
+    var stack = getUndoStack();
+    var entry = specific || stack.pop();
+    if (!entry) return Promise.resolve(false);
+    if (specific) {
+      var idx = stack.indexOf(specific);
+      if (idx >= 0) stack.splice(idx, 1);
+    }
+    notifyUndoChange();
+    return h.undoAbility(entry).then(function (r) {
+      if (!r || !r.ok) {
+        pushAbUndo(entry);
+        showToast((r && r.message) || "Could not undo.");
+        return false;
+      }
+      notifyUndoChange();
+      showToast(r.message || "Undone.");
+      return true;
+    }, function () {
+      pushAbUndo(entry);
+      showToast("Could not undo.");
+      return false;
+    });
+  }
+  window.__codexRunLastAbUndo = function () {
+    return runAbUndo(null);
+  };
   function openEditor(kind, key) {
     if (!canEdit()) return;
     closeEditor();
     var c = cards();
     var isChar = kind === "char";
-    var name = isChar ? key : (safeInfo(key) || {}).name || key;
+    var infoObj = isChar ? null : safeInfo(key);
+    var name = isChar ? key : (infoObj || {}).name || key;
     var stored = isChar ? (c.chars || {})[name] : (c.abilities || {})[name];
     var auto = isChar ? lookOfChar(name) : lookOfAbility(key);
-    draft = { kind: kind, key: key, name: name, look: Object.assign({}, stored || {}), initTier: isChar ? "" : auto.tier || "", initDesc: isChar ? "" : (auto.sharedDesc || "").trim() };
+    var curBr = isChar ? null : branchMetaOf(name, infoObj);
+    var initBranch = curBr && curBr.id !== "archive" ? curBr.id : "";
+    var initSector = curBr ? sectorFromTier(curBr.tier) : "ability";
+    var initSub = (curBr && curBr.sub) || "";
+    var metaNow = isChar ? null : sharedMeta(name);
+    var initEmblem = (metaNow && metaNow.emblem) || "";
+    draft = {
+      kind: kind,
+      key: key,
+      name: name,
+      look: Object.assign({}, stored || {}),
+      initTier: isChar ? "" : auto.tier || "",
+      initDesc: isChar ? "" : (auto.sharedDesc || "").trim(),
+      initBranch: initBranch,
+      initSector: initSector,
+      initSub: initSub,
+      initEmblem: initEmblem,
+    };
     var tier = isChar ? "" : auto.tier;
     var mainRow = "";
     if (isChar) {
@@ -809,7 +1032,39 @@
     var sharedTierOpts = (host() && host().abilityTiers) || SHARED_TIERS;
     var abMetaRow = "";
     if (!isChar && host() && host().saveAbilityMeta) {
+      var sortRow =
+        '<div class="cxe-row">' +
+        '<label class="cxe-f"><span>Move to branch / tab</span><select id="cxeBranch" class="inp">' +
+        '<option value="">Keep current</option>' +
+        branchOptionsHTML(initBranch) +
+        "</select></label>" +
+        selectHTML(
+          "cxeSector",
+          "Sector",
+          [
+            ["ability", "Ability"],
+            ["skill", "Skill"],
+            ["role", "Role"],
+          ],
+          initSector,
+        ) +
+        "</div>" +
+        '<label class="cxe-f"><span>Sub-group (optional)</span><input id="cxeSub" type="text" class="inp cxe-sub-inp" placeholder="e.g. Flame, Blue flame, Blood Curse, Demonic" value="' +
+        escC(initSub) +
+        '"></label>';
+      var embRow = emblemOpts().length
+        ? '<div class="cxe-emb-row">' +
+          '<label class="cxe-f"><span>Emblem (all 5 UIs)</span><select id="cxeEmblem" class="inp">' +
+          '<option value="">Auto (by story)</option>' +
+          emblemOptionsHTML(initEmblem) +
+          "</select></label>" +
+          '<span class="cxe-emb-prev" id="cxeEmbPrev" title="Emblem preview">' +
+          emblemPreviewSVG(initEmblem, name, initBranch, draft.look.c1 || auto.c1, draft.look.c2 || auto.c2) +
+          "</span></div>"
+        : "";
       abMetaRow =
+        sortRow +
+        embRow +
         selectHTML(
           "cxeAbTier",
           "Shared rarity tier (all UIs)",
@@ -827,6 +1082,9 @@
           return [String(i), f];
         })), "")
       : "";
+    var delBtnHTML = !isChar && host() && host().deleteAbility
+      ? '<button type="button" class="btn ghost cxe-del" id="cxeDel">Delete</button>'
+      : "";
     var el = doc.createElement("div");
     el.id = "cxe";
     el.className = "cxe";
@@ -835,7 +1093,7 @@
     el.setAttribute("aria-labelledby", "cxeT");
     el.innerHTML =
       '<div class="cxe-card"><button type="button" class="cxe-x" aria-label="Close">×</button>' +
-      '<h3 id="cxeT">' + (isChar ? "Card look" : "Ability & tier") + " · " + escC(name) + "</h3>" +
+      '<h3 id="cxeT">' + (isChar ? "Card look" : "Sort & edit") + " · " + escC(name) + "</h3>" +
       '<p class="cxe-sub">Saved automatically for every UI style (Classic, Minimal, Nexus, Manga, and Codex).</p>' +
       '<div id="cxePrev">' + previewHTML() + "</div>" + mainRow + styleBtns +
       '<div class="cxe-row"><label class="cxe-f cxe-c"><span>Main colour</span><input type="color" id="cxeC1" value="' + escC(draft.look.c1 || auto.c1) + '"></label>' +
@@ -846,7 +1104,8 @@
       '<p class="cxe-msg" id="cxeMsg" role="status"></p>' +
       '<div class="row cxe-acts"><button type="button" class="btn" id="cxeSave">Save</button>' +
       (isChar ? '<button type="button" class="btn ghost" id="cxeDet">Edit details</button>' : "") +
-      '<button type="button" class="btn ghost" id="cxeReset">Reset to auto</button></div></div>';
+      '<button type="button" class="btn ghost" id="cxeReset">Reset to auto</button>' +
+      delBtnHTML + "</div></div>";
     doc.body.appendChild(el);
     void el.offsetWidth;
     el.dataset.open = "true";
@@ -865,6 +1124,35 @@
         refresh();
       }
     });
+    var brSel = $id("cxeBranch");
+    if (brSel) {
+      brSel.onchange = function () {
+        var opt = this.options[this.selectedIndex];
+        var sec = opt && opt.getAttribute("data-sector");
+        var col = opt && opt.getAttribute("data-color");
+        var secSel = $id("cxeSector");
+        if (sec && secSel) secSel.value = sec;
+        if (col && col.length === 7 && !draft.look.c1) {
+          var c1i = $id("cxeC1");
+          if (c1i) c1i.value = col;
+        }
+        var epb = $id("cxeEmbPrev");
+        var embb = $id("cxeEmblem");
+        if (epb && embb && !embb.value) {
+          epb.innerHTML = emblemPreviewSVG("", name, this.value, ($id("cxeC1") && $id("cxeC1").value) || auto.c1, ($id("cxeC2") && $id("cxeC2").value) || auto.c2);
+        }
+      };
+    }
+    var embSel = $id("cxeEmblem");
+    if (embSel) {
+      embSel.onchange = function () {
+        var ep = $id("cxeEmbPrev");
+        var brv = ($id("cxeBranch") && $id("cxeBranch").value) || initBranch;
+        var c1v = ($id("cxeC1") && $id("cxeC1").value) || auto.c1;
+        var c2v = ($id("cxeC2") && $id("cxeC2").value) || auto.c2;
+        if (ep) ep.innerHTML = emblemPreviewSVG(this.value, name, brv, c1v, c2v);
+      };
+    }
     var mainSel = $id("cxeMain");
     if (mainSel) {
       mainSel.onchange = function () {
@@ -891,10 +1179,16 @@
     }
     $id("cxeC1").oninput = function () {
       draft.look.c1 = this.value;
+      var ep1 = $id("cxeEmbPrev");
+      var es1 = $id("cxeEmblem");
+      if (ep1 && es1) ep1.innerHTML = emblemPreviewSVG(es1.value, name, ($id("cxeBranch") && $id("cxeBranch").value) || initBranch, this.value, ($id("cxeC2") && $id("cxeC2").value) || auto.c2);
       refresh();
     };
     $id("cxeC2").oninput = function () {
       draft.look.c2 = this.value;
+      var ep2 = $id("cxeEmbPrev");
+      var es2 = $id("cxeEmblem");
+      if (ep2 && es2) ep2.innerHTML = emblemPreviewSVG(es2.value, name, ($id("cxeBranch") && $id("cxeBranch").value) || initBranch, ($id("cxeC1") && $id("cxeC1").value) || auto.c1, this.value);
       refresh();
     };
     $id("cxeRc").onclick = function () {
@@ -918,6 +1212,42 @@
       draft.look = {};
       save(true);
     };
+    var delBtn = $id("cxeDel");
+    if (delBtn) {
+      var confirmTimer = null;
+      delBtn.onclick = function () {
+        if (delBtn.getAttribute("data-confirm") !== "1") {
+          delBtn.setAttribute("data-confirm", "1");
+          delBtn.textContent = "Confirm delete";
+          if (confirmTimer) clearTimeout(confirmTimer);
+          confirmTimer = setTimeout(function () {
+            if (delBtn.isConnected) {
+              delBtn.removeAttribute("data-confirm");
+              delBtn.textContent = "Delete";
+            }
+          }, 4000);
+          return;
+        }
+        if (confirmTimer) clearTimeout(confirmTimer);
+        var h = host();
+        if (!h || !h.deleteAbility) return msg("Delete is unavailable.", true);
+        delBtn.disabled = true;
+        msg("Deleting…");
+        h.deleteAbility(name).then(function (res) {
+          delBtn.disabled = false;
+          if (!res || !res.ok) return msg((res && res.message) || "Could not delete.", true);
+          closeEditor();
+          if (res.undo) pushAbUndo(res.undo);
+          showToast(res.message || "Deleted " + name + ".", res.undo ? {
+            undoLabel: "Undo",
+            onUndo: function () { return runAbUndo(res.undo); },
+          } : {});
+        }, function () {
+          delBtn.disabled = false;
+          msg("Could not delete.", true);
+        });
+      };
+    }
     var det = $id("cxeDet");
     if (det)
       det.onclick = function () {
@@ -930,10 +1260,130 @@
       save(false);
     };
     setTimeout(function () {
-      var f = el.querySelector(".cxe-s[aria-pressed=true]") || $id("cxeC1");
+      var f = el.querySelector(".cxe-s[aria-pressed=true]") || $id("cxeBranch") || $id("cxeC1");
       if (f) f.focus();
     }, 30);
   }
+  function openCreateAbilityModal() {
+    if (!canEdit()) return;
+    var h = host();
+    if (!h || !h.createAbility) return;
+    closeEditor();
+    var tiers = h.abilityTiers || SHARED_TIERS;
+    var el = doc.createElement("div");
+    el.id = "cxe";
+    el.className = "cxe";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "cxcT");
+    el.innerHTML =
+      '<div class="cxe-card"><button type="button" class="cxe-x" aria-label="Close">×</button>' +
+      '<h3 id="cxcT">Create ability, skill, or role</h3>' +
+      '<p class="cxe-sub">Added straight to Classic, Minimal, Nexus, Manga, and Codex with Undo.</p>' +
+      '<label class="cxe-f"><span>Name</span><input id="cxcName" type="text" class="inp cxe-sub-inp" placeholder="e.g. Astral Mirage, Tactical Hacking, Strategist"></label>' +
+      '<div class="cxe-row">' +
+      '<label class="cxe-f"><span>Branch / tab</span><select id="cxcBranch" class="inp">' +
+      branchOptionsHTML("reality") +
+      "</select></label>" +
+      selectHTML("cxcSector", "Sector", [["ability", "Ability"], ["skill", "Skill"], ["role", "Role"]], "ability") +
+      "</div>" +
+      '<div class="cxe-row">' +
+      selectHTML("cxcTier", "Shared tier", tiers.map(function (t) { return [t, t]; }), "Rare") +
+      '<label class="cxe-f cxe-c"><span>Colour</span><input type="color" id="cxcColor" value="#DC2626"></label>' +
+      "</div>" +
+      '<label class="cxe-f"><span>Sub-group (optional)</span><input id="cxcSub" type="text" class="inp cxe-sub-inp" placeholder="e.g. Flame, Blue flame, Blood Curse, Demonic"></label>' +
+      (emblemOpts().length
+        ? '<div class="cxe-emb-row">' +
+          '<label class="cxe-f"><span>Emblem (all 5 UIs)</span><select id="cxcEmblem" class="inp">' +
+          '<option value="">Auto (by story)</option>' +
+          emblemOptionsHTML("") +
+          "</select></label>" +
+          '<span class="cxe-emb-prev" id="cxcEmbPrev" title="Emblem preview">' +
+          emblemPreviewSVG("", "", "reality", "#DC2626", "#FFE4E6") +
+          "</span></div>"
+        : "") +
+      '<label class="cxe-f"><span>Description (optional)</span><textarea id="cxcDesc" class="inp cxe-ta" rows="3" placeholder="What does this power, skill, or role do?"></textarea></label>' +
+      '<p class="cxe-msg" id="cxeMsg" role="status"></p>' +
+      '<div class="row cxe-acts"><button type="button" class="btn" id="cxcSave">Create</button>' +
+      '<button type="button" class="btn ghost" id="cxcCancel">Cancel</button></div></div>';
+    doc.body.appendChild(el);
+    void el.offsetWidth;
+    el.dataset.open = "true";
+    el.addEventListener("click", function (e) {
+      if (e.target === el || e.target.closest(".cxe-x") || e.target.closest("#cxcCancel")) closeEditor();
+    });
+    var updateCreateEmbPrev = function () {
+      var ep = $id("cxcEmbPrev");
+      if (!ep) return;
+      var nm = ($id("cxcName") && $id("cxcName").value.trim()) || "";
+      var em = ($id("cxcEmblem") && $id("cxcEmblem").value) || "";
+      var brv = ($id("cxcBranch") && $id("cxcBranch").value) || "reality";
+      var col = ($id("cxcColor") && $id("cxcColor").value) || "#DC2626";
+      ep.innerHTML = emblemPreviewSVG(em, nm, brv, col, "#EEF4FF");
+    };
+    var br = $id("cxcBranch");
+    if (br) {
+      br.onchange = function () {
+        var opt = this.options[this.selectedIndex];
+        var sec = opt && opt.getAttribute("data-sector");
+        var col = opt && opt.getAttribute("data-color");
+        if (sec && $id("cxcSector")) $id("cxcSector").value = sec;
+        if (col && col.length === 7 && $id("cxcColor")) $id("cxcColor").value = col;
+        updateCreateEmbPrev();
+      };
+    }
+    var cEmb = $id("cxcEmblem");
+    if (cEmb) {
+      cEmb.onchange = function () {
+        var opt = this.options[this.selectedIndex];
+        var dcol = opt && opt.getAttribute("data-color");
+        if (this.value && dcol && dcol.length === 7 && $id("cxcColor")) $id("cxcColor").value = dcol;
+        updateCreateEmbPrev();
+      };
+    }
+    if ($id("cxcColor")) $id("cxcColor").addEventListener("input", updateCreateEmbPrev);
+    if ($id("cxcName")) $id("cxcName").addEventListener("input", updateCreateEmbPrev);
+    var submit = function () {
+      var nm = ($id("cxcName") && $id("cxcName").value || "").trim();
+      if (!nm) return msg("Enter a name first.", true);
+      var btn = $id("cxcSave");
+      if (btn) btn.disabled = true;
+      msg("Creating…");
+      h.createAbility({
+        label: nm,
+        branch: $id("cxcBranch") ? $id("cxcBranch").value : undefined,
+        sector: $id("cxcSector") ? $id("cxcSector").value : undefined,
+        tier: $id("cxcTier") ? $id("cxcTier").value : undefined,
+        color: $id("cxcColor") ? $id("cxcColor").value : undefined,
+        sub: $id("cxcSub") ? $id("cxcSub").value.trim() : undefined,
+        emblem: ($id("cxcEmblem") && $id("cxcEmblem").value) || undefined,
+        description: $id("cxcDesc") ? $id("cxcDesc").value.trim() : undefined,
+      }).then(function (res) {
+        if (btn) btn.disabled = false;
+        if (!res || !res.ok) return msg((res && res.message) || "Could not create.", true);
+        closeEditor();
+        if (res.undo) pushAbUndo(res.undo);
+        showToast(res.message || "Created " + nm + ".", res.undo ? {
+          undoLabel: "Undo",
+          onUndo: function () { return runAbUndo(res.undo); },
+        } : {});
+      }, function () {
+        if (btn) btn.disabled = false;
+        msg("Could not create.", true);
+      });
+    };
+    $id("cxcSave").onclick = submit;
+    if ($id("cxcName")) {
+      $id("cxcName").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submit();
+        }
+      });
+      setTimeout(function () { $id("cxcName").focus(); }, 30);
+    }
+  }
+  window.__codexCreateAbility = openCreateAbilityModal;
   function msg(t, bad) {
     var m = $id("cxeMsg");
     if (m) {
@@ -975,16 +1425,7 @@
       if (!ok) return msg(text || "Could not save.", true);
       closeEditor();
       repaint();
-      try {
-        var t = doc.createElement("div");
-        t.className = "cxe-toast";
-        t.setAttribute("role", "status");
-        t.textContent = text || "Saved.";
-        doc.body.appendChild(t);
-        setTimeout(function () {
-          t.remove();
-        }, 3200);
-      } catch (e) {}
+      showToast(text || "Saved.");
     };
     if (!h) {
       local = c;
@@ -1003,8 +1444,16 @@
     }
     var abTierSel = $id("cxeAbTier");
     var abDescEl = $id("cxeAbDesc");
+    var abBrSel = $id("cxeBranch");
+    var abSecSel = $id("cxeSector");
+    var abSubEl = $id("cxeSub");
+    var abEmbEl = $id("cxeEmblem");
     var wantAbTier = !reset && !isChar && abTierSel && abTierSel.value ? abTierSel.value : "";
     var wantAbDesc = !reset && !isChar && abDescEl ? abDescEl.value.trim() : null;
+    var wantAbBranch = !reset && !isChar && abBrSel ? abBrSel.value : "";
+    var wantAbSector = !reset && !isChar && abSecSel ? abSecSel.value : "";
+    var wantAbSub = !reset && !isChar && abSubEl ? abSubEl.value.trim() : null;
+    var wantAbEmblem = !reset && !isChar && abEmbEl ? abEmbEl.value : null;
     if (!h.saveCards) return done(false, "This app version cannot save card looks yet.");
     h.saveCards(c).then(function (res) {
       if (!res || !res.ok) return done(false, (res && res.message) || "Could not save.");
@@ -1014,12 +1463,35 @@
       };
       var tierChanged = !isChar && wantAbTier && wantAbTier !== draft.initTier;
       var descChanged = !isChar && wantAbDesc !== null && wantAbDesc !== draft.initDesc;
-      if (!isChar && h.saveAbilityMeta && (tierChanged || descChanged)) {
+      var brChanged = !isChar && wantAbBranch && wantAbBranch !== draft.initBranch;
+      var secChanged = !isChar && wantAbSector && wantAbSector !== draft.initSector;
+      var subChanged = !isChar && wantAbSub !== null && wantAbSub !== draft.initSub;
+      var embChanged = !isChar && wantAbEmblem !== null && wantAbEmblem !== draft.initEmblem;
+      if (!isChar && h.saveAbilityMeta && (tierChanged || descChanged || brChanged || secChanged || subChanged || embChanged)) {
         return h.saveAbilityMeta(name, {
           tier: tierChanged ? wantAbTier : undefined,
           description: descChanged ? wantAbDesc : undefined,
+          branch: brChanged ? wantAbBranch : undefined,
+          sector: (secChanged || brChanged) && wantAbSector ? wantAbSector : undefined,
+          sub: subChanged ? wantAbSub : undefined,
+          emblem: embChanged ? wantAbEmblem : undefined,
+          color: brChanged && draft.look.c1 ? draft.look.c1 : undefined,
         }).then(function (rAb) {
-          if (rAb && !rAb.ok) return finish("Tier not saved: " + rAb.message);
+          if (rAb && !rAb.ok) return finish("Settings not saved: " + rAb.message);
+          if (embChanged) {
+            try {
+              var nz = window.__codexNorm || function (x) { return String(x || "").toLowerCase(); };
+              var nk = nz(name);
+              var opt = abEmbEl && abEmbEl.options[abEmbEl.selectedIndex];
+              var mot = opt && opt.getAttribute("data-mot");
+              if (window.__codexEmblemOv) {
+                if (wantAbEmblem && mot) window.__codexEmblemOv[nk] = mot;
+                else delete window.__codexEmblemOv[nk];
+              }
+              if (typeof window.__codexClearEmblemCache === "function") window.__codexClearEmblemCache();
+              if (window.__codexApi && typeof window.__codexApi.render === "function") window.__codexApi.render();
+            } catch (e) {}
+          }
           finish(rAb && rAb.changed ? rAb.message : "");
         });
       }
@@ -1068,7 +1540,7 @@
       openSheet(m.dataset.cxgo);
     } catch (err) {}
   });
-  window.__codexCards = { lookOfChar: lookOfChar, lookOfAbility: lookOfAbility, mainKey: mainKey, charAbilities: charAbilities, frameSVG: frameSVG, tierFrame: tierFrame, open: openEditor, motionOff: motionOff };
+  window.__codexCards = { lookOfChar: lookOfChar, lookOfAbility: lookOfAbility, mainKey: mainKey, charAbilities: charAbilities, frameSVG: frameSVG, tierFrame: tierFrame, open: openEditor, create: openCreateAbilityModal, undoLast: window.__codexRunLastAbUndo, motionOff: motionOff };
   /* Real-time sync for standalone Codex tabs (embedded Codex is pushed directly by parent host). */
   function applyRemoteCards(payload) {
     if (host()) return;

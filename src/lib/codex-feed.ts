@@ -10,8 +10,17 @@ import {
   readStoryDossier,
   relationshipLinks,
 } from "@/lib/story-dossier";
-import { lookupAbility } from "@/lib/abilities";
-import { abilitySector, type AbilitySector } from "@/lib/ability-branch";
+import { getAbilityOverrides, lookupAbility } from "@/lib/abilities";
+import { codexMotForEmblemId } from "@/lib/emblem-catalog";
+import {
+  abilitySector,
+  branchForAbility,
+  branchSubGroup,
+  canonicalCodexName,
+  getBranchOverride,
+  secondaryBranchesForAbility,
+  type AbilitySector,
+} from "@/lib/ability-branch";
 import { tierDef } from "@/lib/character-tier";
 import {
   ABILITY_RANK_META,
@@ -129,6 +138,10 @@ export interface CodexFeedSeries {
   seasons: string[];
   /** Archive members (series_characters) by card name; the Codex adds them to the series roster. */
   members?: string[] | undefined;
+  /** Season-specific roster additions (dossier["seriesId:n"].roster === true) by season number. */
+  seasonMembers?: Record<string, string[]> | undefined;
+  /** Season-specific roster exclusions (dossier["seriesId:n"].roster === false) by season number. */
+  seasonExcluded?: Record<string, string[]> | undefined;
 }
 export interface CodexFeedPin {
   id: string;
@@ -170,6 +183,20 @@ export interface CodexFeedAbility {
   group?: string | undefined;
   /** Top-level sector: ability (supernatural power), skill (trained/tech/seal), or role. */
   sector?: AbilitySector | undefined;
+  /** Shared Codex branch id (single source of truth across all 5 UIs). */
+  branch?: string | undefined;
+  /** Optional sub-group label inside the branch (e.g. Flame, Blue flame, Blood Curse, Demonic). */
+  sub?: string | undefined;
+  /** Additional branches where this ability/skill is cross-listed simultaneously. */
+  secondaryBranches?: readonly string[] | undefined;
+  /** Canonical Codex name when folding an alias (e.g. Omni Argon -> Omni-Ergon). */
+  canonicalName?: string | undefined;
+  /** True when an admin explicitly sorted/moved this entry into a specific branch or sector. */
+  sorted?: boolean | undefined;
+  /** Admin-selected shared emblem id from src/lib/emblem-catalog.ts. */
+  emblem?: string | undefined;
+  /** Matching native Codex MOT key for the selected emblem. */
+  emblemMot?: string | undefined;
 }
 export interface CodexFeedSeason {
   key: string;
@@ -241,6 +268,8 @@ export interface CodexFeed {
   events?: CodexFeedEvent[];
   /** Staff story edits shared through app_settings `codex_edits` (null = none saved yet). */
   edits?: unknown;
+  /** Normalized keys/labels of built-in/canon abilities deleted by an admin across all 5 UIs. */
+  hiddenAbilities?: string[] | undefined;
 }
 
 export interface CodexEntityInput {
@@ -627,6 +656,7 @@ export function buildCodexFeed({
   }
   const seen = new Set<string>();
   const abilityOut: CodexFeedAbility[] = [];
+  const allOverrides = getAbilityOverrides();
   const push = (
     name: string,
     desc?: string,
@@ -642,6 +672,29 @@ export function buildCodexFeed({
     // The "abilities" mask hides who holds what.
     const h = masked.abilities ? [] : (holders.get(k) ?? []);
     if (!h.length && !desc && !tier) return;
+    const brMeta = branchForAbility(name.trim(), desc, group, key);
+    const subGrp = branchSubGroup(name.trim(), desc, group, key);
+    const secBranches = secondaryBranchesForAbility(name.trim(), key);
+    const canonNm = canonicalCodexName(name.trim(), key);
+    const adminSort = getBranchOverride(name.trim(), key);
+    const adminOvEntry =
+      (key
+        ? allOverrides[
+            key
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "_")
+              .replace(/^_|_$/g, "")
+          ]
+        : undefined) ??
+      allOverrides[
+        name
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_|_$/g, "")
+      ];
+    const pickedEmblem = adminOvEntry?.emblem?.trim() || undefined;
+    const pickedMot = pickedEmblem ? codexMotForEmblemId(pickedEmblem) : undefined;
     abilityOut.push({
       ...(key ? { key } : {}),
       name: name.trim(),
@@ -651,10 +704,54 @@ export function buildCodexFeed({
       holders: h,
       group: group || undefined,
       sector: abilitySector({ key, label: name.trim(), tier, group, description: desc }),
+      ...(brMeta.id !== "archive" ? { branch: brMeta.id } : {}),
+      ...(subGrp ? { sub: subGrp } : {}),
+      ...(secBranches.length ? { secondaryBranches: secBranches } : {}),
+      ...(canonNm ? { canonicalName: canonNm } : {}),
+      ...(adminSort?.branch ? { sorted: true } : {}),
+      ...(pickedEmblem ? { emblem: pickedEmblem } : {}),
+      ...(pickedMot ? { emblemMot: pickedMot } : {}),
     });
   };
-  for (const a of abilities) push(a.label, a.description, a.group, a.key, a.tier, a.color);
-  if (!masked.characters) for (const e of entities) for (const ab of list(e.abilities)) push(ab);
+  const hiddenKeys: string[] = [];
+  for (const [ok, ov] of Object.entries(allOverrides)) {
+    if (!ov?.hidden) continue;
+    hiddenKeys.push(ok);
+    const lb = abilityLabel(ok);
+    if (lb && lb.toLowerCase() !== ok.toLowerCase()) hiddenKeys.push(lb);
+  }
+  const hiddenSet = new Set(
+    hiddenKeys.map((x) =>
+      x
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim(),
+    ),
+  );
+  for (const a of abilities) {
+    const k1 = (a.key ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    const k2 = a.label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    if ((k1 && hiddenSet.has(k1)) || (k2 && hiddenSet.has(k2))) continue;
+    push(a.label, a.description, a.group, a.key, a.tier, a.color);
+  }
+  if (!masked.characters) {
+    for (const e of entities) {
+      for (const ab of list(e.abilities)) {
+        const k = ab
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim();
+        if (k && hiddenSet.has(k)) continue;
+        push(ab);
+      }
+    }
+  }
   const rels: CodexFeedRelation[] = [];
   const bonds: CodexFeedBond[] = [];
   const groupOut: CodexFeedGroup[] = [];
@@ -786,11 +883,36 @@ export function buildCodexFeed({
                 .filter(Boolean),
             ),
           ].slice(0, 300);
+          const seasonMembers: Record<string, string[]> = {};
+          const seasonExcluded: Record<string, string[]> = {};
+          if (!masked.characters) {
+            const prefix = `${sr.id}:`;
+            for (const ent of entities) {
+              if (ent.kind && ent.kind !== "character") continue;
+              const nm = clip(ent.name, 80);
+              if (!nm) continue;
+              const dMap = readDossier(ent.stats);
+              for (const [dk, dv] of Object.entries(dMap)) {
+                if (!dk.startsWith(prefix) || !dv) continue;
+                const sn = dk.slice(prefix.length);
+                if (!/^\d+$/.test(sn)) continue;
+                if (dv.roster === true) {
+                  const arr = (seasonMembers[sn] ??= []);
+                  if (!arr.includes(nm) && arr.length < 300) arr.push(nm);
+                } else if (dv.roster === false) {
+                  const arr = (seasonExcluded[sn] ??= []);
+                  if (!arr.includes(nm) && arr.length < 300) arr.push(nm);
+                }
+              }
+            }
+          }
           return {
             title: clip(sr.title, 80),
             desc: clip(sr.description, 400) || undefined,
             seasons: Array.from({ length: count }, (_, i) => clip(names[i], 80)),
             ...(members.length && !masked.characters ? { members } : {}),
+            ...(Object.keys(seasonMembers).length ? { seasonMembers } : {}),
+            ...(Object.keys(seasonExcluded).length ? { seasonExcluded } : {}),
           };
         }),
     ranks: ranksOut,
@@ -803,6 +925,7 @@ export function buildCodexFeed({
     })),
     masked,
     seal: { at: seal.at ? clip(seal.at, 200) : null, applies: !!seal.at && seal.applies },
+    ...(hiddenKeys.length ? { hiddenAbilities: [...new Set(hiddenKeys)] } : {}),
   };
 }
 
