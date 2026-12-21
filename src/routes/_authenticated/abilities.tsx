@@ -8,12 +8,18 @@ import { AbilityFxPanel } from "@/components/ability-fx-panel";
 import { AbilityActionPanel } from "@/components/ability-action-panel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowLeftRight,
+  Bookmark,
   ChevronDown,
   Flame,
+  GitBranch,
   Pencil,
   Plus,
+  RotateCcw,
+  Scale,
   Search,
   Shield,
+  SlidersHorizontal,
   Sparkles,
   Swords,
   Trash2,
@@ -72,6 +78,8 @@ import {
   useAbilityRegistryVersion,
   useAllHubAbilities,
 } from "@/hooks/use-ability-registry";
+import { useAbilityLineages } from "@/hooks/use-ability-lineages";
+import { usePowerPins } from "@/lib/ability-pins";
 import { AbilityBadge } from "@/components/ability-badge";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import { AbilityRankEmblem, AbilityRankProgressionStrip } from "@/components/ability-rank-emblem";
@@ -236,12 +244,40 @@ function AbilitiesHub() {
   const [branchFilter, setBranchFilter] = useState<string>("all");
   const [groupFilter, setGroupFilter] = useState<string>("all");
   const [rankFilter, setRankFilter] = useState<AbilityEmblemRank | 0>(0);
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [comparePick, setComparePick] = useState<string[]>([]);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [editingDef, setEditingDef] = useState<AbilityDef | null>(null);
   const [deletingDef, setDeletingDef] = useState<AbilityDef | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const registryVersion = useAbilityRegistryVersion();
+  const { pins, isPinned, toggle: togglePin } = usePowerPins();
+
+  const activeFilterCount =
+    (tier !== "all" ? 1 : 0) +
+    (branchFilter !== "all" ? 1 : 0) +
+    (groupFilter !== "all" ? 1 : 0) +
+    (rankFilter !== 0 ? 1 : 0) +
+    (pinnedOnly ? 1 : 0);
+
+  const clearFilters = () => {
+    setQ("");
+    setTier("all");
+    setBranchFilter("all");
+    setGroupFilter("all");
+    setRankFilter(0);
+    setPinnedOnly(false);
+  };
+
+  const toggleCompare = (key: string) => {
+    setComparePick((prev) => {
+      if (prev.includes(key)) return prev.filter((k) => k !== key);
+      if (prev.length >= 2) return [prev[1]!, key];
+      return [...prev, key];
+    });
+  };
 
   // Refresh admin-defined abilities and overrides from app_settings on visit.
   useEffect(() => {
@@ -273,6 +309,7 @@ function AbilitiesHub() {
     setBranchFilter("all");
     setGroupFilter("all");
     setRankFilter(0);
+    setPinnedOnly(false);
     setOpenKey(null);
   };
 
@@ -301,6 +338,7 @@ function AbilitiesHub() {
   const filtered = useMemo(
     () =>
       sectorDefs.filter((d) => {
+        if (pinnedOnly && !isPinned(d.key)) return false;
         if (tier !== "all" && d.tier !== tier) return false;
         if (groupFilter !== "all" && d.group !== groupFilter) return false;
         const br = branchForAbility(d.label, d.description, d.group);
@@ -324,6 +362,8 @@ function AbilitiesHub() {
       }),
     [
       sectorDefs,
+      pinnedOnly,
+      pins,
       tier,
       groupFilter,
       branchFilter,
@@ -545,6 +585,23 @@ function AbilitiesHub() {
                             isCustom={customKeys.has(def.key)}
                             onEdit={() => setEditingDef(def)}
                             onDeleteCustom={() => setDeletingDef(def)}
+                            pinned={isPinned(def.key)}
+                            onTogglePin={() =>
+                              togglePin({ key: def.key, label: def.label, sector: sec })
+                            }
+                            comparing={comparePick.includes(def.key)}
+                            onToggleCompare={() => toggleCompare(def.key)}
+                            onJumpToAbility={(key) => {
+                              const hit = defs.find(
+                                (x) =>
+                                  x.key === key ||
+                                  normalizeAbilityKey(x.key) === normalizeAbilityKey(key),
+                              );
+                              if (hit) {
+                                setSector(abilitySector(hit));
+                                setOpenKey(hit.key);
+                              }
+                            }}
                           />
                         </div>
                       )}
@@ -738,7 +795,7 @@ function AbilitiesHub() {
               isManga ? "manga-panel border-[3px] border-foreground bg-card p-3" : ""
             }`}
           >
-            <div className="relative">
+            <div className="relative min-w-0 flex-1 sm:flex-initial">
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute z-10 left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -749,162 +806,224 @@ function AbilitiesHub() {
                 placeholder={`Search ${ABILITY_SECTOR_LABELS[sector].toLowerCase()} or characters…`}
                 className={
                   isManga
-                    ? "h-9 w-64 rounded-none border-2 border-foreground bg-background pl-8 font-mono text-xs"
-                    : "glass h-9 w-64 rounded-full pl-8 text-sm"
+                    ? "h-9 w-full rounded-none border-2 border-foreground bg-background pl-8 font-mono text-xs sm:w-64"
+                    : "glass h-9 w-full rounded-full pl-8 text-sm sm:w-64"
                 }
               />
             </div>
-            {sectorTiers.length > 1 && (
-              <>
-                <button
-                  onClick={() => setTier("all")}
-                  className={
-                    isManga
-                      ? `border-2 border-foreground px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                          tier === "all"
-                            ? "bg-foreground text-background"
-                            : "bg-background text-foreground hover:bg-secondary"
-                        }`
-                      : `rounded-full px-3 py-1 text-xs ${tier === "all" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`
-                  }
-                >
-                  All
-                </button>
-                {sectorTiers.map((t) => (
+            <button
+              type="button"
+              onClick={() => setPinnedOnly((v) => !v)}
+              aria-pressed={pinnedOnly}
+              className={
+                isManga
+                  ? `inline-flex h-9 items-center gap-1.5 border-2 border-foreground px-3 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                      pinnedOnly
+                        ? "border-[#b91c1c] bg-[#b91c1c] text-white"
+                        : "bg-background text-foreground hover:bg-secondary"
+                    }`
+                  : `inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition ${
+                      pinnedOnly
+                        ? "border-accent bg-accent/15 text-foreground"
+                        : "border-border/70 text-muted-foreground hover:text-foreground"
+                    }`
+              }
+            >
+              <Bookmark className="h-3.5 w-3.5" fill={pinnedOnly ? "currentColor" : "none"} />
+              <span>Pinned</span>
+              {pins.length > 0 && (
+                <span className="font-mono text-[10px] opacity-80">({pins.length})</span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              className={
+                isManga
+                  ? `inline-flex h-9 items-center gap-1.5 border-2 border-foreground px-3 font-mono text-[10px] font-bold uppercase tracking-wider sm:hidden ${
+                      filtersOpen || activeFilterCount > 0
+                        ? "bg-foreground text-background"
+                        : "bg-background text-foreground"
+                    }`
+                  : `inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition sm:hidden ${
+                      filtersOpen || activeFilterCount > 0
+                        ? "border-accent bg-accent/15 text-foreground"
+                        : "border-border/70 text-muted-foreground"
+                    }`
+              }
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+            </button>
+            {(activeFilterCount > 0 || needle.length > 0) && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className={
+                  isManga
+                    ? "inline-flex h-9 items-center gap-1 border-2 border-foreground bg-background px-2.5 font-mono text-[10px] font-bold uppercase text-foreground hover:bg-secondary"
+                    : "inline-flex h-9 items-center gap-1 rounded-full border border-border/70 px-2.5 text-xs text-muted-foreground hover:border-accent hover:text-foreground"
+                }
+              >
+                <RotateCcw className="h-3 w-3" /> Reset
+              </button>
+            )}
+            <div
+              className={`${filtersOpen ? "flex" : "hidden"} basis-full flex-wrap items-center gap-2 pt-1 sm:flex`}
+            >
+              {sectorTiers.length > 1 && (
+                <>
                   <button
-                    key={t}
-                    onClick={() => setTier(tier === t ? "all" : t)}
+                    onClick={() => setTier("all")}
                     className={
                       isManga
                         ? `border-2 border-foreground px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                            tier === t
-                              ? "border-[#b91c1c] bg-[#b91c1c] text-white"
+                            tier === "all"
+                              ? "bg-foreground text-background"
                               : "bg-background text-foreground hover:bg-secondary"
                           }`
-                        : `rounded-full px-3 py-1 text-xs ${tier === t ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`
+                        : `rounded-full px-3 py-1 text-xs ${tier === "all" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`
                     }
                   >
-                    {TIER_LABELS[t]}
+                    All
                   </button>
-                ))}
-              </>
-            )}
-            <div className="flex basis-full flex-wrap items-center gap-1.5 pt-1">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                Emblem Rank:
-              </span>
-              <button
-                type="button"
-                onClick={() => setRankFilter(0)}
-                className={
-                  isManga
-                    ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                        rankFilter === 0
-                          ? "bg-foreground text-background"
-                          : "bg-background text-foreground hover:bg-secondary"
-                      }`
-                    : `rounded-full px-2.5 py-0.5 text-[11px] ${
-                        rankFilter === 0
-                          ? "bg-accent text-accent-foreground"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`
-                }
-              >
-                All I–V
-              </button>
-              {ABILITY_RANKS.map((rk) => {
-                const meta = abilityRankMeta(rk);
-                const active = rankFilter === rk;
-                return (
-                  <button
-                    key={rk}
-                    type="button"
-                    onClick={() => setRankFilter(active ? 0 : rk)}
-                    className={
-                      isManga
-                        ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                            active
-                              ? "border-[#b91c1c] bg-[#b91c1c] text-white"
-                              : "bg-background text-foreground hover:bg-secondary"
-                          }`
-                        : `rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition ${
-                            active
-                              ? "border-accent bg-accent/15 text-foreground"
-                              : "border-border/60 text-muted-foreground hover:text-foreground"
-                          }`
-                    }
-                    style={!isManga && active ? { borderColor: meta.ringColor } : undefined}
-                  >
-                    {meta.roman} · {meta.shortTitle}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex basis-full flex-wrap items-center gap-1.5 pt-1">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                Group:
-              </span>
-              <button
-                type="button"
-                onClick={() => setGroupFilter("all")}
-                className={
-                  isManga
-                    ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                        groupFilter === "all"
-                          ? "bg-foreground text-background"
-                          : "bg-background text-foreground hover:bg-secondary"
-                      }`
-                    : `rounded-full px-2.5 py-0.5 text-[11px] ${
-                        groupFilter === "all"
-                          ? "bg-accent text-accent-foreground"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`
-                }
-              >
-                All
-              </button>
-              {presentGroups.map((g) => (
+                  {sectorTiers.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setTier(tier === t ? "all" : t)}
+                      className={
+                        isManga
+                          ? `border-2 border-foreground px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                              tier === t
+                                ? "border-[#b91c1c] bg-[#b91c1c] text-white"
+                                : "bg-background text-foreground hover:bg-secondary"
+                            }`
+                          : `rounded-full px-3 py-1 text-xs ${tier === t ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`
+                      }
+                    >
+                      {TIER_LABELS[t]}
+                    </button>
+                  ))}
+                </>
+              )}
+              <div className="flex basis-full flex-wrap items-center gap-1.5 pt-1">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Emblem Rank:
+                </span>
                 <button
-                  key={g}
                   type="button"
-                  onClick={() => setGroupFilter(groupFilter === g ? "all" : g)}
+                  onClick={() => setRankFilter(0)}
                   className={
                     isManga
                       ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                          groupFilter === g
-                            ? "border-[#b91c1c] bg-[#b91c1c] text-white"
+                          rankFilter === 0
+                            ? "bg-foreground text-background"
                             : "bg-background text-foreground hover:bg-secondary"
                         }`
                       : `rounded-full px-2.5 py-0.5 text-[11px] ${
-                          groupFilter === g
+                          rankFilter === 0
                             ? "bg-accent text-accent-foreground"
                             : "text-muted-foreground hover:text-foreground"
                         }`
                   }
                 >
-                  {ABILITY_GROUP_LABELS[g as AbilityDef["group"]] ?? g}
+                  All I–V
                 </button>
-              ))}
-              <span className="ml-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                Codex Branch:
-              </span>
-              <select
-                value={branchFilter}
-                onChange={(e) => setBranchFilter(e.target.value)}
-                aria-label="Filter by Codex branch"
-                className={
-                  isManga
-                    ? "h-7 border-2 border-foreground bg-background px-2 font-mono text-[10px] font-bold uppercase"
-                    : "glass h-7 rounded-full px-2.5 text-[11px] text-foreground"
-                }
-              >
-                <option value="all">All branches ({presentBranches.length})</option>
-                {presentBranches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.label} ({b.branchTier})
-                  </option>
+                {ABILITY_RANKS.map((rk) => {
+                  const meta = abilityRankMeta(rk);
+                  const active = rankFilter === rk;
+                  return (
+                    <button
+                      key={rk}
+                      type="button"
+                      onClick={() => setRankFilter(active ? 0 : rk)}
+                      className={
+                        isManga
+                          ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                              active
+                                ? "border-[#b91c1c] bg-[#b91c1c] text-white"
+                                : "bg-background text-foreground hover:bg-secondary"
+                            }`
+                          : `rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition ${
+                              active
+                                ? "border-accent bg-accent/15 text-foreground"
+                                : "border-border/60 text-muted-foreground hover:text-foreground"
+                            }`
+                      }
+                      style={!isManga && active ? { borderColor: meta.ringColor } : undefined}
+                    >
+                      {meta.roman} · {meta.shortTitle}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex basis-full flex-wrap items-center gap-1.5 pt-1">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Group:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setGroupFilter("all")}
+                  className={
+                    isManga
+                      ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                          groupFilter === "all"
+                            ? "bg-foreground text-background"
+                            : "bg-background text-foreground hover:bg-secondary"
+                        }`
+                      : `rounded-full px-2.5 py-0.5 text-[11px] ${
+                          groupFilter === "all"
+                            ? "bg-accent text-accent-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`
+                  }
+                >
+                  All
+                </button>
+                {presentGroups.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGroupFilter(groupFilter === g ? "all" : g)}
+                    className={
+                      isManga
+                        ? `border border-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                            groupFilter === g
+                              ? "border-[#b91c1c] bg-[#b91c1c] text-white"
+                              : "bg-background text-foreground hover:bg-secondary"
+                          }`
+                        : `rounded-full px-2.5 py-0.5 text-[11px] ${
+                            groupFilter === g
+                              ? "bg-accent text-accent-foreground"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`
+                    }
+                  >
+                    {ABILITY_GROUP_LABELS[g as AbilityDef["group"]] ?? g}
+                  </button>
                 ))}
-              </select>
+                <span className="ml-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Codex Branch:
+                </span>
+                <select
+                  value={branchFilter}
+                  onChange={(e) => setBranchFilter(e.target.value)}
+                  aria-label="Filter by Codex branch"
+                  className={
+                    isManga
+                      ? "h-7 border-2 border-foreground bg-background px-2 font-mono text-[10px] font-bold uppercase"
+                      : "glass h-7 rounded-full px-2.5 text-[11px] text-foreground"
+                  }
+                >
+                  <option value="all">All branches ({presentBranches.length})</option>
+                  {presentBranches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.label} ({b.branchTier})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -969,6 +1088,21 @@ function AbilitiesHub() {
                       isCustom={customKeys.has(d.key)}
                       onEdit={() => setEditingDef(d)}
                       onDeleteCustom={() => setDeletingDef(d)}
+                      pinned={isPinned(d.key)}
+                      onTogglePin={() => togglePin({ key: d.key, label: d.label, sector })}
+                      comparing={comparePick.includes(d.key)}
+                      onToggleCompare={() => toggleCompare(d.key)}
+                      onJumpToAbility={(key) => {
+                        const hit = defs.find(
+                          (x) =>
+                            x.key === key ||
+                            normalizeAbilityKey(x.key) === normalizeAbilityKey(key),
+                        );
+                        if (hit) {
+                          setSector(abilitySector(hit));
+                          setOpenKey(hit.key);
+                        }
+                      }}
                     />
                   ))}
                 </div>
@@ -1026,6 +1160,21 @@ function AbilitiesHub() {
                       isCustom={customKeys.has(d.key)}
                       onEdit={() => setEditingDef(d)}
                       onDeleteCustom={() => setDeletingDef(d)}
+                      pinned={isPinned(d.key)}
+                      onTogglePin={() => togglePin({ key: d.key, label: d.label, sector })}
+                      comparing={comparePick.includes(d.key)}
+                      onToggleCompare={() => toggleCompare(d.key)}
+                      onJumpToAbility={(key) => {
+                        const hit = defs.find(
+                          (x) =>
+                            x.key === key ||
+                            normalizeAbilityKey(x.key) === normalizeAbilityKey(key),
+                        );
+                        if (hit) {
+                          setSector(abilitySector(hit));
+                          setOpenKey(hit.key);
+                        }
+                      }}
                     />
                   ))}
                 </div>
@@ -1033,6 +1182,59 @@ function AbilitiesHub() {
             ))
           )}
         </>
+      )}
+      {comparePick.length > 0 && (
+        <div
+          className={`fixed bottom-20 left-1/2 z-40 flex w-[min(94vw,540px)] -translate-x-1/2 flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 shadow-xl ${
+            isManga
+              ? "border-[3px] border-foreground bg-card font-mono text-xs"
+              : "glass rounded-2xl border border-accent/50 bg-background/95 text-xs backdrop-blur-md"
+          }`}
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <Scale className="h-3.5 w-3.5 shrink-0 text-accent" />
+            {comparePick.map((k) => {
+              const label = defs.find((d) => d.key === k)?.label ?? baseAbilityDef(k)?.label ?? k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => toggleCompare(k)}
+                  className="inline-flex max-w-[160px] items-center gap-1 rounded-full border border-border bg-secondary/70 px-2 py-0.5 text-[11px] hover:border-accent"
+                  title="Remove from comparison"
+                >
+                  <span className="truncate">{label}</span>
+                  <X className="h-3 w-3 shrink-0" />
+                </button>
+              );
+            })}
+            {comparePick.length === 1 && (
+              <span className="text-[11px] text-muted-foreground">Pick 1 more to compare</span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {comparePick.length === 2 && (
+              <Link
+                to="/compare"
+                search={{ mode: "powers", pa: comparePick[0], pb: comparePick[1] }}
+                className={
+                  isManga
+                    ? "inline-flex items-center gap-1 border-2 border-foreground bg-foreground px-3 py-1 font-bold uppercase text-background"
+                    : "inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 font-semibold text-accent-foreground hover:opacity-90"
+                }
+              >
+                <ArrowLeftRight className="h-3 w-3" /> Compare
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setComparePick([])}
+              className="text-[11px] text-muted-foreground hover:text-foreground"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
       )}
       <DeleteConfirmDialog
         open={!!deletingDef}
@@ -1080,6 +1282,11 @@ const AbilityCard = memo(function AbilityCard({
   isCustom,
   onDeleteCustom,
   onEdit,
+  pinned = false,
+  onTogglePin,
+  comparing = false,
+  onToggleCompare,
+  onJumpToAbility,
 }: {
   index?: number;
   def: AbilityDef;
@@ -1091,8 +1298,14 @@ const AbilityCard = memo(function AbilityCard({
   isCustom: boolean;
   onDeleteCustom: () => void;
   onEdit: () => void;
+  pinned?: boolean;
+  onTogglePin?: () => void;
+  comparing?: boolean;
+  onToggleCompare?: () => void;
+  onJumpToAbility?: (key: string) => void;
 }) {
   const abilityCtx = useOptionalAbilityContext();
+  const lineages = useAbilityLineages();
   const isManga = useIsManga();
   const activeGenre = useActiveGenre();
   const themeCtx = useOptionalThemeContext();
@@ -1107,6 +1320,18 @@ const AbilityCard = memo(function AbilityCard({
   const holdersMasked = useSpoilerMask("abilities");
   const isStaff = useIsStaff();
   const effectiveCardRank = abilityCtx?.getActiveAbilityRank(def.key) ?? displayRank;
+  const matchingChains = useMemo(() => {
+    const nk = normalizeAbilityKey(def.key);
+    const nl = normalizeAbilityKey(def.label);
+    return lineages
+      .filter((lin) =>
+        lin.steps.some((step) => {
+          const sk = normalizeAbilityKey(step);
+          return sk === nk || sk === nl;
+        }),
+      )
+      .slice(0, 3);
+  }, [lineages, def.key, def.label]);
   return (
     <MotionCard
       index={index}
@@ -1150,11 +1375,23 @@ const AbilityCard = memo(function AbilityCard({
             >
               {def.label}
             </span>
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 transition-transform ${
-                isFantasy ? "text-[#c5a869]" : "text-muted-foreground"
-              } ${open ? "rotate-180" : ""}`}
-            />
+            <span className="flex shrink-0 items-center gap-1.5">
+              {pinned && (
+                <Bookmark
+                  className="h-3.5 w-3.5 text-accent"
+                  fill="currentColor"
+                  aria-label="Pinned"
+                />
+              )}
+              {comparing && (
+                <Scale className="h-3.5 w-3.5 text-accent" aria-label="Selected to compare" />
+              )}
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform ${
+                  isFantasy ? "text-[#c5a869]" : "text-muted-foreground"
+                } ${open ? "rotate-180" : ""}`}
+              />
+            </span>
           </span>
           <span
             className={`mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] uppercase tracking-wider ${
@@ -1218,9 +1455,9 @@ const AbilityCard = memo(function AbilityCard({
                 Holder names are hidden to avoid spoilers.
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <AbilityHoldersChips abilityKey={def.key} />
-                <div className="flex flex-wrap gap-1.5">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {holders.map((e) => {
                     const holderRank = abilityCtx?.resolveCharacterRank(e.id, def.key);
                     return (
@@ -1230,17 +1467,77 @@ const AbilityCard = memo(function AbilityCard({
                         search={{ e: e.id }}
                         className={
                           isManga
-                            ? "border border-border bg-background px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase hover:bg-primary hover:text-primary-foreground"
-                            : "inline-flex items-center gap-1 rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-xs hover:border-accent hover:text-accent"
+                            ? "flex items-center justify-between gap-2 border-2 border-foreground/80 bg-background px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase hover:bg-primary hover:text-primary-foreground"
+                            : "flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-secondary/50 px-2.5 py-1.5 text-xs transition hover:border-accent"
                         }
                       >
-                        <span>{e.name}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent/20 text-[10px] font-bold text-accent">
+                            {e.name.charAt(0)}
+                          </span>
+                          <span className="truncate font-medium text-foreground">{e.name}</span>
+                        </span>
                         {holderRank && (
-                          <span className="font-mono text-[10px] text-accent">
-                            Lv.{abilityRankMeta(holderRank).roman}
+                          <span className="shrink-0 font-mono text-[10px] font-semibold text-accent">
+                            {abilityRankMeta(holderRank).roman}
                           </span>
                         )}
                       </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {matchingChains.length > 0 && (
+              <div className="mt-3 border-t border-border/50 pt-2.5">
+                <p className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <GitBranch className="h-3 w-3 text-accent" />
+                  Upgrade {matchingChains.length === 1 ? "chain" : "chains"}
+                </p>
+                <div className="space-y-2">
+                  {matchingChains.map((lin) => {
+                    const unconfirmed = /unconfirmed/i.test(lin.label);
+                    const nk = normalizeAbilityKey(def.key);
+                    const nl = normalizeAbilityKey(def.label);
+                    return (
+                      <div key={lin.id} className="space-y-1">
+                        <p className="text-[11px] font-medium text-foreground/90">{lin.label}</p>
+                        <div className="flex flex-wrap items-center gap-1">
+                          {lin.steps.map((step, sIdx) => {
+                            const sk = normalizeAbilityKey(step);
+                            const isCurrent = sk === nk || sk === nl;
+                            const label = baseAbilityDef(step)?.label ?? step.replace(/_/g, " ");
+                            return (
+                              <span
+                                key={`${lin.id}-${step}-${sIdx}`}
+                                className="inline-flex items-center gap-1"
+                              >
+                                {!unconfirmed && sIdx > 0 && (
+                                  <span
+                                    className="text-[10px] text-muted-foreground"
+                                    aria-hidden="true"
+                                  >
+                                    ›
+                                  </span>
+                                )}
+                                {isCurrent ? (
+                                  <span className="rounded-full border border-accent bg-accent/20 px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                                    {label}
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => onJumpToAbility?.(step)}
+                                    className="rounded-full border border-border/70 bg-secondary/40 px-2 py-0.5 text-[10px] text-muted-foreground transition hover:border-accent hover:text-foreground"
+                                  >
+                                    {label}
+                                  </button>
+                                )}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
@@ -1291,6 +1588,32 @@ const AbilityCard = memo(function AbilityCard({
               >
                 <Swords className="h-3 w-3" /> Ability in Action →
               </Link>
+              {onTogglePin && (
+                <button
+                  type="button"
+                  onClick={onTogglePin}
+                  aria-pressed={pinned}
+                  className={`flex items-center gap-1 text-[11px] font-medium transition ${
+                    pinned ? "text-accent" : "text-muted-foreground hover:text-accent"
+                  }`}
+                >
+                  <Bookmark className="h-3 w-3" fill={pinned ? "currentColor" : "none"} />
+                  {pinned ? "Pinned" : "Pin"}
+                </button>
+              )}
+              {onToggleCompare && (
+                <button
+                  type="button"
+                  onClick={onToggleCompare}
+                  aria-pressed={comparing}
+                  className={`flex items-center gap-1 text-[11px] font-medium transition ${
+                    comparing ? "text-accent" : "text-muted-foreground hover:text-accent"
+                  }`}
+                >
+                  <Scale className="h-3 w-3" />
+                  {comparing ? "Selected to compare" : "Compare"}
+                </button>
+              )}
               {isStaff && (
                 <button
                   type="button"

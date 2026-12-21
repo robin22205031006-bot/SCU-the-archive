@@ -65,20 +65,132 @@
     ? window.matchMedia("(orientation: landscape) and (max-height: 540px) and (pointer: coarse)")
     : null;
 
+  var UI_PREF_KEY = "scu-codex-hud-ui";
+  function loadUiPref() {
+    try {
+      var raw = localStorage.getItem(UI_PREF_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return null;
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  }
+  function saveUiPref() {
+    try {
+      localStorage.setItem(
+        UI_PREF_KEY,
+        JSON.stringify({ viewFilter: st.viewFilter, openSecs: st.openSecs }),
+      );
+    } catch (e) {}
+  }
+  var savedPref = loadUiPref() || {};
+  var initFilter =
+    savedPref.viewFilter === "ability" ||
+    savedPref.viewFilter === "skill" ||
+    savedPref.viewFilter === "role"
+      ? savedPref.viewFilter
+      : "all";
+  var initOpen = {
+    ability: savedPref.openSecs && typeof savedPref.openSecs.ability === "boolean" ? savedPref.openSecs.ability : true,
+    skill: savedPref.openSecs && typeof savedPref.openSecs.skill === "boolean" ? savedPref.openSecs.skill : true,
+    role: savedPref.openSecs && typeof savedPref.openSecs.role === "boolean" ? savedPref.openSecs.role : true,
+  };
+
   var st = {
     full: false,
+    fullSec: null,
     auto: false,
     native: false,
     hist: false,
     dismissed: false,
     panelK: null,
+    panelSec: "ability",
     opener: null,
+    viewFilter: initFilter,
+    openSecs: initOpen,
+    q: "",
+    tierFilter: "all",
+    elFilter: "all",
+    pinnedOnly: false,
+    cmp: [],
+    hintOpen: false,
   };
+  var savedSub = {};
+
+  /* Shared device-local pins (same key & normalization as src/lib/ability-pins.ts) */
+  var PINS_KEY = "scu-pinned-powers";
+  var HINT_KEY = "scu-codex-hud-hint-seen";
+  function readPins() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(PINS_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  function isPinnedKey(nameOrKey) {
+    var nk = akey(nameOrKey);
+    if (!nk) return false;
+    return readPins().some(function (p) {
+      return p && akey(p.key || p.label) === nk;
+    });
+  }
+  function togglePinEntry(name, sec) {
+    var nk = akey(name);
+    if (!nk) return false;
+    var list = readPins();
+    var exists = list.some(function (p) {
+      return p && akey(p.key || p.label) === nk;
+    });
+    var next = exists
+      ? list.filter(function (p) {
+          return !(p && akey(p.key || p.label) === nk);
+        })
+      : [{ key: nk, label: String(name).slice(0, 80), sector: sec, pinnedAt: Date.now() }]
+          .concat(list)
+          .slice(0, 40);
+    try {
+      localStorage.setItem(PINS_KEY, JSON.stringify(next));
+      window.dispatchEvent(new CustomEvent("scu:power-pins-updated"));
+    } catch (e) {}
+    return !exists;
+  }
+  function hintSeen() {
+    try {
+      return localStorage.getItem(HINT_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  function markHintSeen() {
+    try {
+      localStorage.setItem(HINT_KEY, "1");
+    } catch (e) {}
+  }
+  var ICON_PIN =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>';
+  var ICON_CMP =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
+  var ICON_RST =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>';
   var hudShown = function () {
     return g(function () {
       return tab === "trees" && S.hud && !!$id("hud");
     }, false);
   };
+  function hudElFor(sec) {
+    if (sec === "skill") return $id("cxh-sec-skill");
+    if (sec === "role") return $id("cxh-sec-role");
+    return $id("hud");
+  }
+  function secOfEl(el) {
+    if (!el) return "ability";
+    if (el.dataset && (el.dataset.cxhSector === "skill" || el.dataset.cxhSector === "role"))
+      return el.dataset.cxhSector;
+    return "ability";
+  }
 
   /* ---------- geometry: fit the wheel to the screen in full mode ---------- */
   function insets(el) {
@@ -157,7 +269,7 @@
     old.replaceWith(nu);
   }
   function spreadHub() {
-    if (!st.full || !HD || !HD.hub) return;
+    if (st.fullSec !== "ability" || !HD || !HD.hub) return;
     var radii = hubRadii(HD.f);
     HD.hub.forEach(function (ring, i) {
       ring.R = radii[i];
@@ -168,7 +280,7 @@
     });
   }
   function spreadLeaves() {
-    if (!st.full || !HD || HD.mode !== "sector" || !HD.rings || HD.rings.length < 2) return;
+    if (st.fullSec !== "ability" || !HD || HD.mode !== "sector" || !HD.rings || HD.rings.length < 2) return;
     var r1 = HD.rings[0].R;
     var R2 = leafR(r1, HD.f);
     var ring = HD.rings[1];
@@ -177,7 +289,7 @@
     layRing(ring);
   }
   function applyGeom(kind) {
-    if (!st.full || !HD) return;
+    if (st.fullSec !== "ability" || !HD) return;
     var el = $id("hud");
     if (!el) return;
     var m = HD.__cxg || (HD.__cxg = measure(el));
@@ -238,10 +350,11 @@
     applyGeom("hub");
     var r = _hubBuild.apply(this, arguments);
     g(function () {
+      var abFull = st.full && st.fullSec === "ability";
       spreadHub();
-      addHalo("hubL", st.full ? hubRadii(HD.f)[2] : 258 * HD.f);
+      addHalo("hubL", abFull ? hubRadii(HD.f)[2] : 258 * HD.f);
       labelWidths();
-      if (st.panelK) shiftFor(true);
+      if (st.panelK && st.panelSec === "ability") shiftFor(true, $id("hud"));
     });
     return r;
   };
@@ -251,14 +364,23 @@
     applyGeom("sec");
     var r = _secBuild.apply(this, arguments);
     g(function () {
-      if (st.full) {
+      var abFull = st.full && st.fullSec === "ability";
+      if (abFull) {
         var R2 = leafR(130 * HD.f, HD.f);
         redrawDeco($id("secL"), [130 * HD.f, R2], 20);
         spreadLeaves();
         addHalo("secL", R2);
       } else addHalo("secL", 218 * HD.f);
       labelWidths();
-      if (st.panelK) shiftFor(true);
+      if (st.panelK && st.panelSec === "ability") shiftFor(true, $id("hud"));
+      // Guard against a branch layer getting stuck hidden (.pre) after a rapid tap or resize.
+      setTimeout(function () {
+        var sl = $id("secL");
+        if (HD && HD.mode === "sector" && HD.b >= 0 && sl && sl.classList.contains("pre")) {
+          sl.classList.remove("pre");
+          HD.busy = false;
+        }
+      }, 480);
     });
     return r;
   };
@@ -267,7 +389,7 @@
     var _back = hudBack;
     hudBack = function () {
       var r = _back.apply(this, arguments);
-      if (st.full && HD && HD.__cxg && HD.mode === "hub") {
+      if (st.full && st.fullSec === "ability" && HD && HD.__cxg && HD.mode === "hub") {
         HD.f = HD.__cxg.fh;
         var el = $id("hud");
         if (el) el.style.setProperty("--hf", HD.f.toFixed(3));
@@ -289,32 +411,35 @@
       return r;
     };
   }
-  /* With the panel open, slide the wheel into the space left of it (nodes move with their own
+  /* With the panel open, slide the active wheel into the space left of it (nodes move with their own
    * transform transition; the static rings and core follow by translate). */
-  function shiftFor(open) {
-    var el = $id("hud");
+  function shiftFor(open, hostEl) {
+    var el = hostEl || hudElFor(st.panelSec) || $id("hud");
     var p = $id("cxhPanel");
-    if (!el || !HD || !p) return;
-    if (HD.__cx0 == null) HD.__cx0 = HD.cx;
+    if (!el || !p) return;
+    var sec = secOfEl(el);
+    var state = sec === "ability" ? HD : secState[sec];
+    if (!state) return;
+    if (state.__cx0 == null) state.__cx0 = state.cx;
     var W = el.clientWidth;
     var pw = p.offsetWidth || 0;
     var avail = W - pw;
-    var target = HD.__cx0;
+    var target = state.__cx0;
     var shifted = false;
     if (open && avail >= 300) {
-      var left = 0;
-      target = left + avail / 2;
+      target = avail / 2;
       shifted = true;
     }
     el.classList.toggle("cxh-shift", shifted);
-    if (Math.abs(target - HD.cx) < 0.5) return;
-    HD.cx = target;
-    var dx = target - HD.__cx0;
+    if (Math.abs(target - state.cx) < 0.5) return;
+    state.cx = target;
+    var dx = target - state.__cx0;
     el.querySelectorAll(".hdeco,.cxh-halo,.hcore").forEach(function (d) {
       d.style.translate = dx.toFixed(1) + "px 0";
     });
     g(function () {
-      layAll();
+      if (sec === "ability") layAll();
+      else if (state.layAll) state.layAll();
     });
   }
   if (typeof leavesBuild === "function") {
@@ -332,35 +457,84 @@
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path d="M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" opacity=".7"/></svg>';
   var ICON_EXIT =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  function fsBtnInner(isFull) {
+    return isFull
+      ? ICON_EXIT + "<span>Exit full screen</span>"
+      : ICON_FULL + "<span>Rotate / full screen</span>";
+  }
+  function updateFsButtons() {
+    doc.querySelectorAll("[data-cxh-fs],[data-cxh-fs-sec]").forEach(function (b) {
+      if (b.classList.contains("cxh-head-fs")) return;
+      var sec = b.getAttribute("data-cxh-fs-sec") || "ability";
+      var on = !!(st.full && st.fullSec === sec);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.innerHTML = fsBtnInner(on);
+    });
+  }
+  function attachPanelTo(hostEl) {
+    var p = $id("cxhPanel");
+    if (!p || !hostEl || p.parentNode === hostEl) return p;
+    hostEl.appendChild(p);
+    return p;
+  }
+  function syncHintUI() {
+    var show = st.full && st.hintOpen;
+    doc.querySelectorAll(".cxh-hint-btn").forEach(function (b) {
+      b.hidden = !st.full;
+      b.setAttribute("aria-pressed", show ? "true" : "false");
+    });
+    doc.querySelectorAll(".cxh-ghint").forEach(function (gEl) {
+      var owner = gEl.parentNode;
+      gEl.hidden = !(show && owner && owner.classList.contains("cxh-on"));
+    });
+  }
+  function makeHintStrip() {
+    var d = doc.createElement("div");
+    d.className = "hui cxh-ghint";
+    d.hidden = true;
+    d.setAttribute("role", "status");
+    d.innerHTML =
+      '<span>Drag a ring to spin · Tap a node for details · Scroll to turn</span>' +
+      '<button type="button" data-cxh-hint-close aria-label="Dismiss gesture hint">×</button>';
+    return d;
+  }
   function chrome(el) {
+    var abFull = st.full && st.fullSec === "ability";
     var bar = doc.createElement("div");
     bar.className = "hui cxh-bar";
     bar.innerHTML =
-      '<button type="button" class="cxh-fs" data-cxh-fs aria-pressed="' +
-      st.full +
+      '<button type="button" class="cxh-hint-btn" data-cxh-hint-toggle aria-label="Gesture hints" aria-pressed="' +
+      (abFull && st.hintOpen) +
+      '"' +
+      (abFull ? "" : " hidden") +
+      ">?</button>" +
+      '<button type="button" class="cxh-fs" data-cxh-fs data-cxh-fs-sec="ability" aria-pressed="' +
+      abFull +
       '">' +
-      (st.full
-        ? ICON_EXIT + "<span>Exit full screen</span>"
-        : ICON_FULL + "<span>Rotate / full screen</span>") +
+      fsBtnInner(abFull) +
       "</button>";
     el.appendChild(bar);
-    var p = doc.createElement("aside");
-    p.className = "hui cxh-panel";
-    p.id = "cxhPanel";
-    p.setAttribute("role", "dialog");
-    p.setAttribute("aria-modal", "false");
-    p.setAttribute("aria-labelledby", "cxhPanelT");
-    p.setAttribute("aria-hidden", "true");
-    p.inert = true;
+    el.appendChild(makeHintStrip());
+    var p = $id("cxhPanel");
+    if (!p) {
+      p = doc.createElement("aside");
+      p.className = "hui cxh-panel";
+      p.id = "cxhPanel";
+      p.setAttribute("role", "dialog");
+      p.setAttribute("aria-modal", "false");
+      p.setAttribute("aria-labelledby", "cxhPanelT");
+      p.setAttribute("aria-hidden", "true");
+      p.inert = true;
+      p.addEventListener(
+        "wheel",
+        function (e) {
+          e.stopPropagation();
+        },
+        { passive: true },
+      );
+    }
     el.appendChild(p);
-    p.addEventListener(
-      "wheel",
-      function (e) {
-        e.stopPropagation();
-      },
-      { passive: true },
-    );
-    if (st.full && HD && HD.__cxg) {
+    if (abFull && HD && HD.__cxg) {
       var m = HD.__cxg;
       el.style.setProperty("--cxh-infow", Math.round(m.infoW) + "px");
       el.style.setProperty("--cxh-cy", Math.round(m.cy) + "px");
@@ -370,25 +544,32 @@
       if (la) la.style.left = Math.round(Math.max(m.x0, m.cx - rr - 52)) + "px";
       if (ra) ra.style.left = Math.round(Math.min(m.W - m.p.r - 46, m.cx + rr + 12)) + "px";
     }
-    el.classList.toggle("cxh-land", !!(st.full && HD && HD.__cxg && HD.__cxg.land));
+    el.classList.toggle("cxh-land", !!(abFull && HD && HD.__cxg && HD.__cxg.land));
   }
 
   var _initHud = initHud;
   initHud = function () {
     var el = $id("hud");
     if (!el) return _initHud.apply(this, arguments);
+    if (st.full && (st.fullSec === "skill" || st.fullSec === "role")) {
+      var sub = secState[st.fullSec];
+      if (sub && sub.refit) sub.refit();
+      return;
+    }
     if (el.__cxhBound) {
       g(function () {
         stopAnim();
       });
+      var existingPanel = $id("cxhPanel");
+      if (existingPanel && el.contains(existingPanel)) existingPanel.remove();
       var tmp = doc.createElement("div");
       tmp.innerHTML = hudHTML();
       var fresh = tmp.firstElementChild;
       el.replaceWith(fresh);
       el = fresh;
     }
-    if (!st.full && landMq && landMq.matches && !st.dismissed) enterFull(false, true);
-    el.classList.toggle("cxh-on", st.full);
+    if (!st.full && landMq && landMq.matches && !st.dismissed) enterFull(false, true, "ability");
+    el.classList.toggle("cxh-on", !!(st.full && st.fullSec === "ability"));
     var r;
     try {
       r = _initHud.apply(this, arguments);
@@ -397,26 +578,37 @@
     }
     g(function () {
       chrome(el);
+      if (st.full && st.fullSec === "ability" && HD && HD.mode === "sector") {
+        var sl = $id("secL");
+        if (sl) sl.classList.remove("pre");
+      }
     });
     if (st.panelK)
       g(function () {
-        renderPanel(st.panelK, false);
+        renderPanel(st.panelK, false, hudElFor(st.panelSec) || el);
       });
     return r;
   };
 
-  /* ---------- full screen ---------- */
+  /* ---------- full screen (Abilities, Skills, and Roles) ---------- */
   function reinit() {
     if (!$id("hud")) return;
     g(function () {
       initHud();
     });
   }
-  function enterFull(gesture, quiet) {
-    if (st.full) return;
+  function enterFull(gesture, quiet, sec) {
+    var targetSec = sec === "skill" || sec === "role" ? sec : "ability";
+    if (st.full && st.fullSec === targetSec) return;
     st.full = true;
+    st.fullSec = targetSec;
     st.auto = !gesture;
+    if (!st.openSecs[targetSec]) {
+      st.openSecs[targetSec] = true;
+      saveUiPref();
+    }
     root.classList.add("cxh-full");
+    root.setAttribute("data-cxh-full-sec", targetSec);
     if (gesture) {
       try {
         var de = doc.documentElement;
@@ -434,18 +626,48 @@
       } catch (e) {}
     }
     try {
-      history.pushState({ cxhud: 1 }, "");
-      st.hist = true;
+      if (!st.hist) {
+        history.pushState({ cxhud: 1 }, "");
+        st.hist = true;
+      }
     } catch (e) {
       st.hist = false;
     }
-    if (!quiet) reinit();
+    if (!hintSeen()) st.hintOpen = true;
+    if (targetSec === "ability") {
+      if (!quiet) reinit();
+      setTimeout(syncHintUI, 30);
+      return;
+    }
+    var subEl = hudElFor(targetSec);
+    if (subEl) {
+      subEl.classList.remove("cxh-collapsed");
+      subEl.classList.add("cxh-on");
+      attachPanelTo(subEl);
+    }
+    updateFsButtons();
+    syncHintUI();
+    if (!quiet) {
+      var cs = secState[targetSec];
+      if (cs && cs.refit) {
+        requestAnimationFrame(function () {
+          cs.refit();
+        });
+      }
+    }
   }
   function exitFull(fromPop) {
     if (!st.full) return;
+    var prevSec = st.fullSec || "ability";
     st.full = false;
+    st.fullSec = null;
     st.auto = false;
     root.classList.remove("cxh-full");
+    root.removeAttribute("data-cxh-full-sec");
+    ["hud", "cxh-sec-skill", "cxh-sec-role"].forEach(function (id) {
+      var n = $id(id);
+      if (n) n.classList.remove("cxh-on", "cxh-land");
+    });
     try {
       var o = screen.orientation;
       if (o && o.unlock) o.unlock();
@@ -462,7 +684,25 @@
       } catch (e) {}
     }
     st.hist = false;
-    reinit();
+    st.hintOpen = false;
+    updateFsButtons();
+    syncHintUI();
+    if (prevSec === "ability") {
+      reinit();
+    } else {
+      syncHeaderState();
+      var cs = secState[prevSec];
+      if (cs && cs.refit) {
+        requestAnimationFrame(function () {
+          cs.refit();
+          var targetEl = hudElFor(prevSec);
+          if (targetEl && targetEl.scrollIntoView) {
+            targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        });
+      }
+      if (!st.panelK) attachPanelTo($id("hud"));
+    }
   }
   window.addEventListener("popstate", function () {
     if (st.panelK) closePanel();
@@ -499,10 +739,17 @@
     new MutationObserver(function () {
       if (!$id("hud")) {
         st.panelK = null;
+        st.hintOpen = false;
+        var tray = $id("cxhCmpTray");
+        if (tray) tray.hidden = true;
+        var cmpM = $id("cxhCmpModal");
+        if (cmpM) cmpM.hidden = true;
         if (st.full) {
           st.full = false;
+          st.fullSec = null;
           st.auto = false;
           root.classList.remove("cxh-full");
+          root.removeAttribute("data-cxh-full-sec");
           try {
             if (doc.fullscreenElement && doc.exitFullscreen)
               doc.exitFullscreen().catch(function () {});
@@ -1001,6 +1248,28 @@
         })
         .join("") +
       "</dl>";
+    var isPin = isPinnedKey(i.name);
+    var inCmp = st.cmp.indexOf(k) >= 0;
+    var actRow =
+      '<div class="cxh-pacts">' +
+      '<button type="button" class="cxh-pact" data-cxh-pin-k="' +
+      esc(k) +
+      '" aria-pressed="' +
+      isPin +
+      '">' +
+      ICON_PIN +
+      "<span>" +
+      (isPin ? "Pinned" : "Pin") +
+      "</span></button>" +
+      '<button type="button" class="cxh-pact" data-cxh-cmp-k="' +
+      esc(k) +
+      '" aria-pressed="' +
+      inCmp +
+      '">' +
+      ICON_CMP +
+      "<span>" +
+      (inCmp ? "Comparing" : "Compare") +
+      "</span></button></div>";
     return (
       '<div class="cxh-ph" style="' +
       cvi(i) +
@@ -1017,6 +1286,7 @@
       pills +
       '</div></div><button type="button" class="cxh-x" data-cxh-close aria-label="Close ability panel">×</button></div>' +
       '<div class="cxh-pb">' +
+      actRow +
       '<p class="cxh-desc">' +
       esc(i.desc || "No description recorded yet.") +
       "</p>" +
@@ -1031,8 +1301,9 @@
       '">Open full sheet</button></div>'
     );
   }
-  function renderPanel(k, focus) {
-    var p = $id("cxhPanel");
+  function renderPanel(k, focus, hostEl) {
+    var targetHost = hostEl || hudElFor(st.panelSec) || $id("hud");
+    var p = attachPanelTo(targetHost) || $id("cxhPanel");
     if (!p) return;
     var html;
     try {
@@ -1042,18 +1313,18 @@
       return;
     }
     st.panelK = k;
+    st.panelSec = secOfEl(targetHost);
     p.innerHTML = html;
     p.inert = false;
     p.setAttribute("aria-hidden", "false");
     p.scrollTop = 0;
-    var hud = $id("hud");
-    if (hud) hud.classList.add("cxh-pon");
+    if (targetHost) targetHost.classList.add("cxh-pon");
     // force the closed state to paint first so the slide runs (one reflow, transform only)
     if (!p.classList.contains("on")) {
       void p.offsetWidth;
       p.classList.add("on");
     }
-    shiftFor(true);
+    shiftFor(true, targetHost);
     if (focus) {
       // after the tap's compatibility mouse events, which would focus the node again
       setTimeout(function () {
@@ -1065,17 +1336,20 @@
       }, 60);
     }
   }
-  function openPanel(k, opener) {
+  function openPanel(k, opener, hostEl) {
     st.opener = opener || doc.activeElement;
-    renderPanel(k, true);
+    renderPanel(k, true, hostEl);
   }
   function closePanel() {
     var p = $id("cxhPanel");
+    var hostEl = hudElFor(st.panelSec) || $id("hud");
     st.panelK = null;
-    var hud = $id("hud");
-    if (hud) hud.classList.remove("cxh-pon");
+    ["hud", "cxh-sec-skill", "cxh-sec-role"].forEach(function (id) {
+      var h = $id(id);
+      if (h) h.classList.remove("cxh-pon");
+    });
     if (!p) return;
-    shiftFor(false);
+    shiftFor(false, hostEl);
     p.classList.remove("on");
     p.setAttribute("aria-hidden", "true");
     p.inert = true;
@@ -1086,7 +1360,7 @@
         o.focus({ preventScroll: true });
       } catch (e) {}
     else {
-      var b = doc.querySelector("[data-cxh-fs]");
+      var b = hostEl && hostEl.querySelector("[data-cxh-fs-sec],[data-cxh-fs]");
       if (b) b.focus({ preventScroll: true });
     }
   }
@@ -1109,30 +1383,73 @@
       var d = Math.abs(nrm(hit.node.a - TOP));
       var key = hit.node.key;
       if (d >= 0.14) _tap.apply(this, arguments);
-      openPanel(key, el);
+      openPanel(key, el, $id("hud"));
     };
   }
 
   doc.addEventListener("click", function (e) {
     var t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
-    if (t.closest("[data-cxh-fs]")) {
-      if (st.full) {
+    var fsBtn = t.closest("[data-cxh-fs-sec],[data-cxh-fs]");
+    if (fsBtn) {
+      var targetSec = fsBtn.getAttribute("data-cxh-fs-sec") || "ability";
+      if (st.full && st.fullSec === targetSec && !fsBtn.classList.contains("cxh-head-fs")) {
         st.dismissed = true;
         exitFull(false);
-      } else enterFull(true, false);
+      } else {
+        enterFull(true, false, targetSec);
+      }
       return;
     }
     if (!t.closest("#cxhPanel")) return;
     if (t.closest("[data-cxh-close]")) return closePanel();
+    var pinBtn = t.closest("[data-cxh-pin-k]");
+    if (pinBtn) {
+      var pk = pinBtn.getAttribute("data-cxh-pin-k");
+      var pi = g(function () { return info(pk); }, null);
+      if (pi) {
+        var pSec = typeof brSector === "function" ? brSector(pi.br) : "ability";
+        var nowPinned = togglePinEntry(pi.name, pSec);
+        pinBtn.setAttribute("aria-pressed", nowPinned ? "true" : "false");
+        var pSpan = pinBtn.querySelector("span");
+        if (pSpan) pSpan.textContent = nowPinned ? "Pinned" : "Pin";
+        refreshFilterMeta();
+      }
+      return;
+    }
+    var cmpBtn = t.closest("[data-cxh-cmp-k]");
+    if (cmpBtn) {
+      var ck = cmpBtn.getAttribute("data-cxh-cmp-k");
+      var ci = st.cmp.indexOf(ck);
+      if (ci >= 0) st.cmp.splice(ci, 1);
+      else if (st.cmp.length >= 2) st.cmp = [st.cmp[1], ck];
+      else st.cmp.push(ck);
+      var on = st.cmp.indexOf(ck) >= 0;
+      cmpBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      var cSpan = cmpBtn.querySelector("span");
+      if (cSpan) cSpan.textContent = on ? "Comparing" : "Compare";
+      renderCmpTray();
+      return;
+    }
     var fk = t.closest("[data-cxh-focus]");
     if (fk) {
       var wk = fk.dataset.cxhFocus;
-      wheelFocus(wk);
-      return renderPanel(wk, true);
+      var wp = String(wk).split("|").map(Number);
+      var targetBr = typeof BR !== "undefined" ? BR[wp[0]] : null;
+      var fSec = targetBr && typeof brSector === "function" ? brSector(targetBr) : "ability";
+      if (fSec === "ability") {
+        wheelFocus(wk);
+        return renderPanel(wk, true, $id("hud"));
+      }
+      var sc = secState[fSec];
+      if (sc && sc.focusKey) {
+        sc.focusKey(wk);
+        return renderPanel(wk, true, hudElFor(fSec));
+      }
+      return renderPanel(wk, true, hudElFor(st.panelSec));
     }
     var kk = t.closest("[data-cxh-k]");
-    if (kk) return renderPanel(kk.dataset.cxhK, true);
+    if (kk) return renderPanel(kk.dataset.cxhK, true, hudElFor(st.panelSec));
     var ch = t.closest("[data-cxh-char]");
     if (ch) {
       try {
@@ -1150,6 +1467,12 @@
   });
   doc.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" || e.defaultPrevented) return;
+    var cmpModal = $id("cxhCmpModal");
+    if (cmpModal && !cmpModal.hidden) {
+      e.preventDefault();
+      cmpModal.hidden = true;
+      return;
+    }
     var sheet = $id("sheet"),
       modal = $id("modal");
     if ((sheet && !sheet.hidden) || (modal && !modal.hidden)) return;
@@ -1202,15 +1525,37 @@
     return out;
   }
 
+  var ICON_CHEV =
+    '<svg class="cxh-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
   function removeCompanions() {
-    ["cxhSectorJump", "cxhHead-ability", "cxhHead-skill", "cxh-sec-skill", "cxhHead-role", "cxh-sec-role"].forEach(function (id) {
+    Object.keys(secState).forEach(function (k) {
+      var cs = secState[k];
+      if (cs) {
+        savedSub[k] = {
+          mode: cs.mode,
+          b: cs.b,
+          g: cs.g,
+          k: cs.k,
+          hrot: cs.hrot,
+        };
+        if (cs.raf) {
+          try { cancelAnimationFrame(cs.raf); } catch (e) {}
+        }
+      }
+    });
+    var panel = $id("cxhPanel");
+    if (panel) {
+      var skillEl = $id("cxh-sec-skill");
+      var roleEl = $id("cxh-sec-role");
+      if ((skillEl && skillEl.contains(panel)) || (roleEl && roleEl.contains(panel))) {
+        var hud = $id("hud");
+        if (hud) hud.appendChild(panel);
+      }
+    }
+    ["cxhFilterShell", "cxhSectorJump", "cxhHead-ability", "cxhHead-skill", "cxh-sec-skill", "cxhHead-role", "cxh-sec-role"].forEach(function (id) {
       var n = $id(id);
       if (n) n.remove();
-    });
-    Object.keys(secState).forEach(function (k) {
-      if (secState[k] && secState[k].raf) {
-        try { cancelAnimationFrame(secState[k].raf); } catch (e) {}
-      }
     });
     secState = {};
   }
@@ -1227,9 +1572,12 @@
       '<div class="hlayer" id="' + id + '-hub"></div>' +
       '<div class="hlayer pre" id="' + id + '-sec"></div>' +
       '<button type="button" class="hui hback" id="' + id + '-back" hidden>' + esc(meta.back) + "</button>" +
+      '<div class="hui cxh-bar"><button type="button" class="cxh-hint-btn" data-cxh-hint-toggle aria-label="Gesture hints" aria-pressed="false" hidden>?</button>' +
+      '<button type="button" class="cxh-fs" data-cxh-fs-sec="' + sec + '" aria-pressed="false">' + fsBtnInner(false) + "</button></div>" +
       '<button type="button" class="hui harr l" id="' + id + '-l" hidden aria-label="Previous ' + sec + ' branch">‹</button>' +
       '<button type="button" class="hui harr r" id="' + id + '-r" hidden aria-label="Next ' + sec + ' branch">›</button>' +
       '<div class="hui hinfo" id="' + id + '-info"></div>';
+    wrap.appendChild(makeHintStrip());
     return { wrap: wrap, indices: indices, meta: meta, id: id };
   }
 
@@ -1237,11 +1585,16 @@
     var el = spec.wrap;
     var id = spec.id;
     var indices = spec.indices;
-    var W = el.clientWidth || 360;
-    var H = el.clientHeight || 480;
-    var f = Math.max(0.68, Math.min(1.25, H / 520));
-    el.style.setProperty("--hf", f.toFixed(3));
-    var cx = W / 2, cy = H * 0.44;
+    var prior = savedSub[sec] || null;
+    var hubL = $id(id + "-hub");
+    var secL = $id(id + "-sec");
+    var backBtn = $id(id + "-back");
+    var arrL = $id(id + "-l");
+    var arrR = $id(id + "-r");
+    var infoBox = $id(id + "-info");
+    if (!hubL || !secL || !infoBox) return;
+
+    var W = 360, H = 480, f = 1, cx = 180, cy = 211, R_hub = 120, R_sec1 = 112, R_sec2 = 178;
     var cs = {
       sec: sec,
       el: el,
@@ -1250,12 +1603,13 @@
       f: f,
       cx: cx,
       cy: cy,
-      mode: "hub",
-      b: -1,
-      g: 0,
-      k: null,
+      __cx0: null,
+      mode: prior && prior.mode === "sector" && prior.b >= 0 && indices.indexOf(prior.b) >= 0 ? "sector" : "hub",
+      b: prior && prior.b >= 0 && indices.indexOf(prior.b) >= 0 ? prior.b : -1,
+      g: prior && typeof prior.g === "number" ? prior.g : 0,
+      k: prior && prior.k ? prior.k : null,
       rings: [],
-      hrot: 0,
+      hrot: prior && typeof prior.hrot === "number" ? prior.hrot : 0,
       busy: false,
       raf: 0,
       wt: 0,
@@ -1264,13 +1618,64 @@
     };
     secState[sec] = cs;
 
-    var hubL = $id(id + "-hub");
-    var secL = $id(id + "-sec");
-    var backBtn = $id(id + "-back");
-    var arrL = $id(id + "-l");
-    var arrR = $id(id + "-r");
-    var infoBox = $id(id + "-info");
-    if (!hubL || !secL || !infoBox) return;
+    function measureCompanion() {
+      var isFull = st.full && st.fullSec === sec;
+      W = el.clientWidth || (isFull ? window.innerWidth : 360);
+      H = el.clientHeight || (isFull ? window.innerHeight : 480);
+      var p = insets(el);
+      var land = isFull && W > H * 1.15;
+      var infoW = land ? Math.min(300, Math.max(200, W * 0.32)) : 0;
+      if (isFull) {
+        var x0 = p.l + (land ? infoW + 18 : 6);
+        var x1 = W - p.r - 6;
+        var y0 = p.t + (land ? 6 : 58);
+        var y1 = H - p.b - (land ? 6 : 104);
+        cx = (x0 + x1) / 2;
+        cy = (y0 + y1) / 2;
+        var rx = (x1 - x0) / 2;
+        var ry = (y1 - y0) / 2;
+        var fit = function (outer, nodeR) {
+          var lo = 0.48, hi = 1.55;
+          for (var it = 0; it < 20; it++) {
+            var mid = (lo + hi) / 2;
+            var R = outer(mid) + nodeR * mid * 1.3;
+            if (R + labelY(mid) <= ry && R + 44 <= rx) lo = mid;
+            else hi = mid;
+          }
+          return Math.max(0.48, Math.min(1.55, lo));
+        };
+        var fh = fit(function (k) { return 126 * k; }, 25);
+        var fs = fit(function (k) { return leafR(118 * k, k); }, 22);
+        f = cs.mode === "hub" ? fh : fs;
+        R_hub = 126 * f;
+        R_sec1 = 118 * f;
+        R_sec2 = leafR(R_sec1, f);
+        el.style.setProperty("--cxh-infow", Math.round(infoW) + "px");
+        el.style.setProperty("--cxh-cy", Math.round(cy) + "px");
+        var rr = R_sec2 + 24 * f;
+        if (arrL) arrL.style.left = Math.round(Math.max(x0, cx - rr - 52)) + "px";
+        if (arrR) arrR.style.left = Math.round(Math.min(W - p.r - 46, cx + rr + 12)) + "px";
+      } else {
+        f = Math.max(0.68, Math.min(1.22, H / 520));
+        cx = W / 2;
+        cy = H * 0.44;
+        R_hub = Math.min(138, Math.max(106, Math.min(W, H) * 0.30)) * f;
+        R_sec1 = Math.min(126, Math.max(96, Math.min(W, H) * 0.26)) * f;
+        R_sec2 = Math.min(200, Math.max(158, Math.min(W, H) * 0.39)) * f;
+        el.style.removeProperty("--cxh-infow");
+        el.style.removeProperty("--cxh-cy");
+        if (arrL) arrL.style.left = "";
+        if (arrR) arrR.style.left = "";
+      }
+      el.classList.toggle("cxh-land", land);
+      el.style.setProperty("--hf", f.toFixed(3));
+      cs.W = W;
+      cs.H = H;
+      cs.f = f;
+      cs.cx = cx;
+      cs.cy = cy;
+      cs.__cx0 = cx;
+    }
 
     function localDeco(radii, spokes) {
       var s = '<svg class="hdeco" width="' + W + '" height="' + H + '" aria-hidden="true">';
@@ -1305,9 +1710,10 @@
       var m = ring.nodes.length || 1;
       var arc = (2 * Math.PI * ring.R) / m;
       var lw = Math.round(Math.max(82, Math.min(148, arc - 10)));
+      var centerX = cs.cx;
       ring.nodes.forEach(function (n) {
         var a = n.base + ring.rot;
-        var x = cx + ring.R * Math.cos(a);
+        var x = centerX + ring.R * Math.cos(a);
         var y = cy + ring.R * Math.sin(a);
         var t = Math.max(0, 1 - Math.abs(nrm(a - TOP)) / 0.62);
         n.a = a;
@@ -1322,6 +1728,7 @@
     function localLayAll() {
       cs.rings.forEach(localLayRing);
     }
+    cs.layAll = localLayAll;
     function stopLocalAnim() {
       if (cs.raf) {
         cancelAnimationFrame(cs.raf);
@@ -1357,7 +1764,7 @@
       var col1 = sec === "skill" ? "#38bdf8" : "#f4b942";
       var col2 = sec === "skill" ? "#7dd3fc" : "#fde68a";
       hubL.setAttribute("style", "--c1:" + col1 + ";--c2:" + col2);
-      var R = Math.min(138, Math.max(106, Math.min(W, H) * 0.30)) * f;
+      var R = R_hub;
       hubL.innerHTML =
         localDeco([R], 16) +
         '<div class="hcore" style="left:' + cx + "px;top:" + cy + 'px"><div class="hhub"><span>SCU</span><b>' +
@@ -1386,7 +1793,7 @@
       cs.rings = cs.rings.slice(0, 1);
       if (!gr || !gr.k.length) return;
       var m = gr.k.length;
-      var R2 = Math.min(200, Math.max(158, Math.min(W, H) * 0.39)) * f;
+      var R2 = R_sec2;
       var nodes = gr.k.map(function (lf, li) {
         var kk = kL(cs.b, gi, li);
         var nd = mkNode(g(function () { return emA(kk, Math.round(26 * f)); }, ""), clean(lf.n), gvars(gr), Math.round(42 * f), "l", kk);
@@ -1405,11 +1812,11 @@
       if (anim) requestAnimationFrame(function () { requestAnimationFrame(go); });
       else { nodes.forEach(function (n) { n.el.style.transitionDelay = ""; }); localLayRing(ring); }
     }
-    function buildLocalSec(bi, gsel) {
+    function buildLocalSec(bi, gsel, keepK) {
       var br = BR[bi];
       if (!br) return;
-      var R1 = Math.min(126, Math.max(96, Math.min(W, H) * 0.26)) * f;
-      var R2 = Math.min(200, Math.max(158, Math.min(W, H) * 0.39)) * f;
+      var R1 = R_sec1;
+      var R2 = R_sec2;
       secL.setAttribute("style", cv(br));
       secL.innerHTML = localDeco([R1, R2], 20) + '<div class="hcore" style="left:' + cx + "px;top:" + cy + 'px">' + coreHTML(br) + "</div>";
       var gn = br.g.map(function (gr, gi) {
@@ -1425,7 +1832,7 @@
       localHalo(secL, R2);
       localLayAll();
       buildLocalLeaves(cs.g, false);
-      cs.k = kG(bi, cs.g);
+      cs.k = keepK || kG(bi, cs.g);
       localMarkOn();
       localUpdateInfo();
     }
@@ -1549,7 +1956,7 @@
       }
       var d = nrm(hit.node.a - TOP);
       if (Math.abs(d) < 0.14) {
-        openPanel(hit.node.key, nd);
+        openPanel(hit.node.key, nd, el);
         return;
       }
       el.classList.add("spin");
@@ -1557,7 +1964,7 @@
       tweenLocal(hit.ring, -d, 260, function () {
         el.classList.remove("spin");
         focusLocalNode(hit.ring, hit.node);
-        openPanel(hit.node.key, nd);
+        openPanel(hit.node.key, nd, el);
       });
     }
 
@@ -1626,33 +2033,573 @@
     if (arrL) arrL.onclick = function () { stepLocal(-1); };
     if (arrR) arrR.onclick = function () { stepLocal(1); };
 
-    buildLocalHub();
+    cs.refit = function () {
+      if (!el.isConnected) return;
+      if (el.classList.contains("cxh-collapsed") && !(st.full && st.fullSec === sec)) return;
+      stopLocalAnim();
+      measureCompanion();
+      if (cs.mode === "sector" && cs.b >= 0 && BR[cs.b]) {
+        hubL.classList.add("out", "hide");
+        secL.classList.remove("pre");
+        buildLocalSec(cs.b, cs.g, cs.k);
+        if (backBtn) backBtn.hidden = false;
+        if (arrL) arrL.hidden = indices.length < 2;
+        if (arrR) arrR.hidden = indices.length < 2;
+      } else {
+        cs.mode = "hub";
+        hubL.classList.remove("out", "hide");
+        secL.classList.add("pre");
+        secL.innerHTML = "";
+        if (backBtn) backBtn.hidden = true;
+        if (arrL) arrL.hidden = true;
+        if (arrR) arrR.hidden = true;
+        buildLocalHub();
+      }
+      if (st.panelK && st.panelSec === sec) shiftFor(true, el);
+    };
+    cs.enterBranchByIndex = function (bi) {
+      if (indices.indexOf(bi) < 0) return;
+      stopLocalAnim();
+      cs.mode = "sector";
+      cs.b = bi;
+      cs.g = firstLeafLocal(bi);
+      cs.k = kG(bi, cs.g);
+      cs.busy = false;
+      cs.refit();
+    };
+    cs.focusKey = function (k) {
+      var p = String(k).split("|").map(Number);
+      if (indices.indexOf(p[0]) < 0 || !BR[p[0]] || !BR[p[0]].g[p[1]]) return;
+      stopLocalAnim();
+      cs.mode = "sector";
+      cs.b = p[0];
+      cs.g = p[1];
+      cs.k = k;
+      cs.busy = false;
+      cs.refit();
+      if (p.length > 2 && cs.rings[1] && cs.rings[1].nodes[p[2]]) {
+        var r = cs.rings[1];
+        r.rot = -nrm(r.nodes[p[2]].base - TOP);
+        localLayRing(r);
+        localMarkOn();
+        localUpdateInfo();
+      }
+    };
+
+    cs.refit();
+  }
+
+  function makeHeadHTML(sec, title, count, targetId) {
+    var expanded = st.openSecs[sec] !== false;
+    var cntLabel = count + (count === 1 ? " branch" : " branches");
+    return (
+      '<button type="button" class="cxh-sectog" data-cxh-tog="' +
+      sec +
+      '" aria-expanded="' +
+      expanded +
+      '" aria-controls="' +
+      targetId +
+      '">' +
+      ICON_CHEV +
+      "<b>" +
+      esc(title) +
+      '</b><span class="cxh-cnt">' +
+      esc(cntLabel) +
+      "</span></button>" +
+      '<button type="button" class="cxh-head-fs" data-cxh-fs-sec="' +
+      sec +
+      '" aria-label="Expand ' +
+      esc(title) +
+      ' to full view">' +
+      ICON_FULL +
+      "<span>Full view</span></button>"
+    );
+  }
+
+  function buildBranchOptionsHTML(filter) {
+    var secs = filter === "all" ? ["ability", "skill", "role"] : [filter];
+    var out = '<option value="">Jump to branch…</option>';
+    secs.forEach(function (sec) {
+      var idxs = sectorIndices(sec).filter(branchMatchesFilters);
+      if (!idxs.length) return;
+      var meta = SEC_META[sec];
+      if (secs.length > 1) out += '<optgroup label="' + esc(meta.label) + '">';
+      idxs.forEach(function (bi) {
+        out += '<option value="' + bi + '">' + esc(BR[bi].nm) + "</option>";
+      });
+      if (secs.length > 1) out += "</optgroup>";
+    });
+    return out;
+  }
+
+  function collectFilterFacets() {
+    var tiers = [];
+    var els = [];
+    var seenT = {};
+    var seenE = {};
+    if (typeof BR !== "undefined") {
+      BR.forEach(function (br, bi) {
+        if (br.tier && !seenT[br.tier]) {
+          seenT[br.tier] = 1;
+          tiers.push(br.tier);
+        }
+        (br.g || []).forEach(function (gr, gi) {
+          var lk = g(function () {
+            return window.__codexCards.lookOfAbility(kG(bi, gi));
+          }, null);
+          if (lk && lk.element && !seenE[lk.element]) {
+            seenE[lk.element] = 1;
+            els.push(lk.element);
+          }
+        });
+      });
+    }
+    els.sort();
+    return { tiers: tiers, els: els };
+  }
+
+  function entryMatchesFilters(k, bi) {
+    var br = BR[bi];
+    if (!br) return false;
+    var i = g(function () {
+      return info(k);
+    }, null);
+    if (!i) return false;
+    var look = g(function () {
+      return window.__codexCards.lookOfAbility(k);
+    }, null);
+    if (st.pinnedOnly && !isPinnedKey(i.name)) return false;
+    if (st.tierFilter !== "all") {
+      var cat = (look && look.tier) || br.tier || "";
+      if (cat !== st.tierFilter && br.tier !== st.tierFilter) return false;
+    }
+    if (st.elFilter !== "all") {
+      var elName = (look && look.element) || "";
+      if (elName !== st.elFilter) return false;
+    }
+    var needle = (st.q || "").trim().toLowerCase();
+    if (!needle) return true;
+    if (br.nm.toLowerCase().indexOf(needle) >= 0) return true;
+    if (i.name.toLowerCase().indexOf(needle) >= 0) return true;
+    if ((i.desc || "").toLowerCase().indexOf(needle) >= 0) return true;
+    var hs = g(function () {
+      return holdersOf(i);
+    }, []);
+    return hs.some(function (h) {
+      return !sealed(h.n) && h.n.toLowerCase().indexOf(needle) >= 0;
+    });
+  }
+
+  function branchMatchesFilters(bi) {
+    var br = BR[bi];
+    if (!br) return false;
+    var hasFilter =
+      st.pinnedOnly || st.tierFilter !== "all" || st.elFilter !== "all" || !!st.q.trim();
+    if (!hasFilter) return true;
+    var needle = (st.q || "").trim().toLowerCase();
+    if (
+      needle &&
+      !st.pinnedOnly &&
+      st.tierFilter === "all" &&
+      st.elFilter === "all" &&
+      br.nm.toLowerCase().indexOf(needle) >= 0
+    ) {
+      return true;
+    }
+    for (var gi = 0; gi < (br.g || []).length; gi++) {
+      if (entryMatchesFilters(kG(bi, gi), bi)) return true;
+      var gr = br.g[gi];
+      for (var li = 0; li < (gr.k || []).length; li++) {
+        if (entryMatchesFilters(kL(bi, gi, li), bi)) return true;
+      }
+    }
+    return false;
+  }
+
+  function resolveKeyByPinName(nameOrKey) {
+    var target = akey(nameOrKey);
+    if (!target || typeof BR === "undefined") return null;
+    for (var bi = 0; bi < BR.length; bi++) {
+      var br = BR[bi];
+      for (var gi = 0; gi < (br.g || []).length; gi++) {
+        var gr = br.g[gi];
+        if (akey(gr.n) === target) return kG(bi, gi);
+        for (var li = 0; li < (gr.k || []).length; li++) {
+          if (akey(gr.k[li].n) === target) return kL(bi, gi, li);
+        }
+      }
+    }
+    return null;
+  }
+
+  function focusAnyKey(wk) {
+    if (!wk) return;
+    var wp = String(wk).split("|").map(Number);
+    var targetBr = typeof BR !== "undefined" ? BR[wp[0]] : null;
+    if (!targetBr) return;
+    var fSec = typeof brSector === "function" ? brSector(targetBr) : "ability";
+    if (st.viewFilter !== "all" && st.viewFilter !== fSec) {
+      st.viewFilter = fSec;
+    }
+    st.openSecs[fSec] = true;
+    saveUiPref();
+    syncHeaderState();
+    requestAnimationFrame(function () {
+      if (fSec === "ability") {
+        wheelFocus(wk);
+        renderPanel(wk, true, $id("hud"));
+        var abEl = $id("hud");
+        if (abEl && abEl.scrollIntoView && !st.full)
+          abEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else {
+        var sc = secState[fSec];
+        if (sc && sc.focusKey) sc.focusKey(wk);
+        renderPanel(wk, true, hudElFor(fSec));
+        var subEl = hudElFor(fSec);
+        if (subEl && subEl.scrollIntoView && !st.full)
+          subEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+  }
+
+  function refreshFilterMeta() {
+    var bSel = $id("cxhBranchSelect");
+    if (bSel) bSel.innerHTML = buildBranchOptionsHTML(st.viewFilter);
+    var pinBtn = $id("cxhPinFilterBtn");
+    var pins = readPins();
+    if (pinBtn) {
+      pinBtn.setAttribute("aria-pressed", st.pinnedOnly ? "true" : "false");
+      var cnt = pinBtn.querySelector("b");
+      if (cnt) cnt.textContent = pins.length ? " (" + pins.length + ")" : "";
+    }
+    var rstBtn = $id("cxhResetFilters");
+    var hasFilter =
+      st.pinnedOnly || st.tierFilter !== "all" || st.elFilter !== "all" || !!st.q.trim();
+    if (rstBtn) rstBtn.hidden = !hasFilter;
+    var metaEl = $id("cxhMatchMeta");
+    if (metaEl) {
+      var secs = st.viewFilter === "all" ? ["ability", "skill", "role"] : [st.viewFilter];
+      var matchBr = 0;
+      var totalBr = 0;
+      secs.forEach(function (sec) {
+        var idxs = sectorIndices(sec);
+        totalBr += idxs.length;
+        matchBr += idxs.filter(branchMatchesFilters).length;
+      });
+      if (hasFilter) {
+        metaEl.textContent =
+          matchBr +
+          " of " +
+          totalBr +
+          (totalBr === 1 ? " branch matches" : " branches match") +
+          (matchBr === 0 ? " — try clearing a filter." : " — pick one in Branch dropdown.");
+      } else {
+        metaEl.textContent =
+          "Showing " + totalBr + (totalBr === 1 ? " branch" : " branches") + ".";
+      }
+    }
+    var strip = $id("cxhPinStrip");
+    if (strip) {
+      var validPins = pins
+        .map(function (p) {
+          return { p: p, wk: resolveKeyByPinName(p.key || p.label) };
+        })
+        .filter(function (x) {
+          return !!x.wk;
+        })
+        .slice(0, 8);
+      if (!validPins.length) {
+        strip.hidden = true;
+        strip.innerHTML = "";
+      } else {
+        strip.hidden = false;
+        strip.innerHTML =
+          '<span class="cxh-pin-lbl">Pinned</span>' +
+          validPins
+            .map(function (x) {
+              return (
+                '<button type="button" class="cxh-pin-chip" data-cxh-jump-k="' +
+                esc(x.wk) +
+                '">' +
+                esc(x.p.label) +
+                "</button>"
+              );
+            })
+            .join("");
+      }
+    }
+  }
+
+  function ensureCmpChrome() {
+    if (!$id("cxhCmpTray")) {
+      var tray = doc.createElement("div");
+      tray.id = "cxhCmpTray";
+      tray.className = "cxh-cmp-tray";
+      tray.hidden = true;
+      doc.body.appendChild(tray);
+    }
+    if (!$id("cxhCmpModal")) {
+      var modal = doc.createElement("div");
+      modal.id = "cxhCmpModal";
+      modal.className = "cxh-cmp-modal";
+      modal.hidden = true;
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-label", "Compare abilities, skills, and roles");
+      modal.innerHTML = '<div class="cxh-cmp-box" id="cxhCmpBox"></div>';
+      doc.body.appendChild(modal);
+    }
+  }
+
+  function renderCmpTray() {
+    ensureCmpChrome();
+    var tray = $id("cxhCmpTray");
+    if (!tray) return;
+    st.cmp = st.cmp.filter(function (k) {
+      return !!g(function () {
+        return info(k);
+      }, null);
+    });
+    if (!st.cmp.length) {
+      tray.hidden = true;
+      return;
+    }
+    tray.hidden = false;
+    var chips = st.cmp
+      .map(function (k) {
+        var i = info(k);
+        return (
+          '<button type="button" class="cxh-cmp-tag" data-cxh-cmp-rm="' +
+          esc(k) +
+          '">' +
+          esc(i.name) +
+          " ×</button>"
+        );
+      })
+      .join("");
+    tray.innerHTML =
+      '<div class="cxh-cmp-picks">' +
+      chips +
+      (st.cmp.length === 1 ? '<span style="color:var(--muted)">Pick 1 more</span>' : "") +
+      '</div><div style="display:flex;align-items:center;gap:8px">' +
+      (st.cmp.length === 2
+        ? '<button type="button" class="cxh-cmp-go" data-cxh-cmp-open>Compare</button>'
+        : "") +
+      '<button type="button" class="cxh-cmp-clr" data-cxh-cmp-clear>Clear</button></div>';
+  }
+
+  function openCmpModal() {
+    if (st.cmp.length < 2) return;
+    ensureCmpChrome();
+    var modal = $id("cxhCmpModal");
+    var box = $id("cxhCmpBox");
+    if (!modal || !box) return;
+    var a = g(function () {
+      return info(st.cmp[0]);
+    }, null);
+    var b = g(function () {
+      return info(st.cmp[1]);
+    }, null);
+    if (!a || !b) return;
+    var lkA = g(function () {
+      return window.__codexCards.lookOfAbility(st.cmp[0]);
+    }, null);
+    var lkB = g(function () {
+      return window.__codexCards.lookOfAbility(st.cmp[1]);
+    }, null);
+    var secA = typeof brSector === "function" ? SEC_META[brSector(a.br)].label : "Abilities";
+    var secB = typeof brSector === "function" ? SEC_META[brSector(b.br)].label : "Abilities";
+    var catA = (lkA && lkA.tier) || a.br.tier || "—";
+    var catB = (lkB && lkB.tier) || b.br.tier || "—";
+    var elA = lkA && lkA.element ? lkA.element.charAt(0).toUpperCase() + lkA.element.slice(1) : "—";
+    var elB = lkB && lkB.element ? lkB.element.charAt(0).toUpperCase() + lkB.element.slice(1) : "—";
+    var hsA = holdersOf(a).filter(function (h) {
+      return !sealed(h.n);
+    });
+    var hsB = holdersOf(b).filter(function (h) {
+      return !sealed(h.n);
+    });
+    var mapB = {};
+    hsB.forEach(function (h) {
+      mapB[nz(h.n)] = h.n;
+    });
+    var mapA = {};
+    hsA.forEach(function (h) {
+      mapA[nz(h.n)] = h.n;
+    });
+    var both = hsA.filter(function (h) {
+      return !!mapB[nz(h.n)];
+    });
+    var onlyA = hsA.filter(function (h) {
+      return !mapB[nz(h.n)];
+    });
+    var onlyB = hsB.filter(function (h) {
+      return !mapA[nz(h.n)];
+    });
+    var chA = chainsFor(a.name).map(function (c) {
+      return c.label;
+    });
+    var chB = chainsFor(b.name).map(function (c) {
+      return c.label;
+    });
+    function whoHTML(list, hi) {
+      if (!list.length) return '<span style="color:var(--muted);font-size:.7rem">None</span>';
+      return (
+        '<div class="cxh-cmp-chips">' +
+        list
+          .map(function (h) {
+            return (
+              '<button type="button" class="' +
+              (hi ? "hi" : "") +
+              '" data-cxh-char="' +
+              esc(h.n) +
+              '">' +
+              esc(h.n) +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>"
+      );
+    }
+    function row(lbl, l, r) {
+      var m = l && l !== "—" && l === r;
+      return (
+        "<tr><th>" +
+        esc(lbl) +
+        (m ? '<span class="cxh-cmp-match">Match</span>' : "") +
+        "</th><td>" +
+        esc(l) +
+        "</td><td>" +
+        esc(r) +
+        "</td></tr>"
+      );
+    }
+    box.innerHTML =
+      '<div class="cxh-cmp-hd"><h3>Power Comparison</h3><button type="button" class="cxh-x" data-cxh-cmp-close aria-label="Close comparison">×</button></div>' +
+      '<div class="cxh-cmp-body">' +
+      '<div class="cxh-cmp-grid">' +
+      '<div class="cxh-cmp-card"><h4>' + esc(a.name) + "</h4><p>" + esc(a.desc || "No description recorded yet.") + "</p></div>" +
+      '<div class="cxh-cmp-card"><h4>' + esc(b.name) + "</h4><p>" + esc(b.desc || "No description recorded yet.") + "</p></div>" +
+      "</div>" +
+      '<table class="cxh-cmp-tbl"><tbody>' +
+      row("Sector", secA, secB) +
+      row("Branch", a.br.nm, b.br.nm) +
+      row("Category", catA, catB) +
+      row("Element", elA, elB) +
+      row("Upgrade chains", chA.length ? chA.join(", ") : "—", chB.length ? chB.join(", ") : "—") +
+      "</tbody></table>" +
+      '<div class="cxh-cmp-who">' +
+      "<div><h5>Only " + esc(a.name) + " (" + onlyA.length + ")</h5>" + whoHTML(onlyA, false) + "</div>" +
+      '<div class="both"><h5>Shared (' + both.length + ")</h5>" + whoHTML(both, true) + "</div>" +
+      "<div><h5>Only " + esc(b.name) + " (" + onlyB.length + ")</h5>" + whoHTML(onlyB, false) + "</div>" +
+      "</div></div>";
+    modal.hidden = false;
+  }
+
+  function syncHeaderState() {
+    var viewEl = $id("view");
+    if (viewEl) {
+      if (st.viewFilter === "all") viewEl.removeAttribute("data-cxh-filter");
+      else viewEl.setAttribute("data-cxh-filter", st.viewFilter);
+    }
+    ["ability", "skill", "role"].forEach(function (sec) {
+      var expanded = st.openSecs[sec] !== false;
+      var el = hudElFor(sec);
+      var tog = doc.querySelector('[data-cxh-tog="' + sec + '"]');
+      if (tog) tog.setAttribute("aria-expanded", expanded ? "true" : "false");
+      if (el) {
+        var keepOpen = st.full && st.fullSec === sec;
+        el.classList.toggle("cxh-collapsed", !expanded && !keepOpen);
+      }
+    });
+    var sel = $id("cxhSectorSelect");
+    if (sel && sel.value !== st.viewFilter) sel.value = st.viewFilter;
+    refreshFilterMeta();
   }
 
   function mountSectorCarousels() {
     var hud = $id("hud");
     if (!hud || !hud.parentNode) return;
     removeCompanions();
-    if (st.full) return;
+    if (st.full && st.fullSec === "ability") return;
     var abN = sectorIndices("ability").length;
     var skN = sectorIndices("skill").length;
     var rlN = sectorIndices("role").length;
+    var facets = collectFilterFacets();
+    var pins = readPins();
 
-    var jump = doc.createElement("nav");
-    jump.className = "cxh-secjump";
-    jump.id = "cxhSectorJump";
-    jump.setAttribute("aria-label", "HUD sectors");
-    jump.innerHTML =
-      '<button type="button" class="cxh-sjp on" data-cxh-jump="hud" aria-pressed="true">Abilities <small>' + abN + "</small></button>" +
-      '<button type="button" class="cxh-sjp" data-cxh-jump="cxh-sec-skill" aria-pressed="false">Skills <small>' + skN + "</small></button>" +
-      '<button type="button" class="cxh-sjp" data-cxh-jump="cxh-sec-role" aria-pressed="false">Roles <small>' + rlN + "</small></button>";
-    hud.insertAdjacentElement("beforebegin", jump);
+    var shell = doc.createElement("section");
+    shell.className = "cxh-filter-shell";
+    shell.id = "cxhFilterShell";
+    shell.setAttribute("aria-label", "HUD spinner filters and controls");
+    shell.innerHTML =
+      '<nav class="cxh-secjump" id="cxhSectorJump" aria-label="HUD spinner controls">' +
+      '<label class="cxh-dd"><span class="cxh-dd-lbl">Spinner</span><span class="cxh-dd-wrap">' +
+      '<select id="cxhSectorSelect" class="cxh-select" aria-label="Choose spinner">' +
+      '<option value="all">All spinners (' + (abN + skN + rlN) + ")</option>" +
+      '<option value="ability">Abilities (' + abN + ")</option>" +
+      '<option value="skill">Skills (' + skN + ")</option>" +
+      '<option value="role">Roles (' + rlN + ")</option>" +
+      "</select>" +
+      ICON_CHEV.replace("cxh-chev", "cxh-dd-ico") +
+      "</span></label>" +
+      '<label class="cxh-dd"><span class="cxh-dd-lbl">Branch</span><span class="cxh-dd-wrap">' +
+      '<select id="cxhBranchSelect" class="cxh-select" aria-label="Jump to branch">' +
+      buildBranchOptionsHTML(st.viewFilter) +
+      "</select>" +
+      ICON_CHEV.replace("cxh-chev", "cxh-dd-ico") +
+      "</span></label></nav>" +
+      '<div class="cxh-filter-row">' +
+      '<label class="cxh-dd cxh-search-dd"><span class="cxh-dd-lbl">Search</span>' +
+      '<input id="cxhSearchInput" type="search" class="cxh-search-in" placeholder="Search power, branch, or wielder…" value="' +
+      esc(st.q) +
+      '" aria-label="Search abilities, skills, roles, or wielders"/></label>' +
+      '<label class="cxh-dd"><span class="cxh-dd-lbl">Tier</span><span class="cxh-dd-wrap">' +
+      '<select id="cxhTierSelect" class="cxh-select" aria-label="Filter by tier">' +
+      '<option value="all">All tiers</option>' +
+      facets.tiers
+        .map(function (t) {
+          return '<option value="' + esc(t) + '"' + (st.tierFilter === t ? " selected" : "") + ">" + esc(t) + "</option>";
+        })
+        .join("") +
+      "</select>" +
+      ICON_CHEV.replace("cxh-chev", "cxh-dd-ico") +
+      "</span></label>" +
+      '<label class="cxh-dd"><span class="cxh-dd-lbl">Element</span><span class="cxh-dd-wrap">' +
+      '<select id="cxhElSelect" class="cxh-select" aria-label="Filter by element">' +
+      '<option value="all">All elements</option>' +
+      facets.els
+        .map(function (el) {
+          var lbl = el.charAt(0).toUpperCase() + el.slice(1);
+          return '<option value="' + esc(el) + '"' + (st.elFilter === el ? " selected" : "") + ">" + esc(lbl) + "</option>";
+        })
+        .join("") +
+      "</select>" +
+      ICON_CHEV.replace("cxh-chev", "cxh-dd-ico") +
+      "</span></label>" +
+      '<div class="cxh-factions">' +
+      '<button type="button" id="cxhPinFilterBtn" class="cxh-fbtn" aria-pressed="' +
+      st.pinnedOnly +
+      '">' +
+      ICON_PIN +
+      "<span>Pinned<b>" +
+      (pins.length ? " (" + pins.length + ")" : "") +
+      "</b></span></button>" +
+      '<button type="button" id="cxhResetFilters" class="cxh-fbtn reset"' +
+      (st.pinnedOnly || st.tierFilter !== "all" || st.elFilter !== "all" || st.q.trim() ? "" : " hidden") +
+      ">" +
+      ICON_RST +
+      "<span>Reset</span></button></div></div>" +
+      '<p class="cxh-match-meta" id="cxhMatchMeta"></p>' +
+      '<div class="cxh-pin-strip" id="cxhPinStrip" hidden></div>';
+    hud.insertAdjacentElement("beforebegin", shell);
 
     var abHead = doc.createElement("div");
     abHead.className = "cxh-sechead";
     abHead.id = "cxhHead-ability";
     abHead.dataset.sec = "ability";
-    abHead.innerHTML = '<b>Abilities HUD</b><span>' + abN + (abN === 1 ? " branch" : " branches") + "</span>";
+    abHead.innerHTML = makeHeadHTML("ability", "Abilities HUD", abN, "hud");
     hud.insertAdjacentElement("beforebegin", abHead);
 
     var skSpec = createCompanionHud("skill");
@@ -1660,19 +2607,23 @@
     skHead.className = "cxh-sechead";
     skHead.id = "cxhHead-skill";
     skHead.dataset.sec = "skill";
-    skHead.innerHTML = '<b>Skills HUD</b><span>' + skN + (skN === 1 ? " branch" : " branches") + "</span>";
+    skHead.innerHTML = makeHeadHTML("skill", "Skills HUD", skN, "cxh-sec-skill");
 
     var rlSpec = createCompanionHud("role");
     var rlHead = doc.createElement("div");
     rlHead.className = "cxh-sechead";
     rlHead.id = "cxhHead-role";
     rlHead.dataset.sec = "role";
-    rlHead.innerHTML = '<b>Roles HUD</b><span>' + rlN + (rlN === 1 ? " branch" : " branches") + "</span>";
+    rlHead.innerHTML = makeHeadHTML("role", "Roles HUD", rlN, "cxh-sec-role");
 
     hud.insertAdjacentElement("afterend", rlSpec.wrap);
     hud.insertAdjacentElement("afterend", rlHead);
     hud.insertAdjacentElement("afterend", skSpec.wrap);
     hud.insertAdjacentElement("afterend", skHead);
+
+    syncHeaderState();
+    ensureCmpChrome();
+    renderCmpTray();
 
     initCompanion("skill", skSpec);
     initCompanion("role", rlSpec);
@@ -1686,23 +2637,190 @@
   }
 
   doc.addEventListener("click", function (e) {
-    var jb = e.target && e.target.closest ? e.target.closest("[data-cxh-jump]") : null;
-    if (!jb) return;
-    var targetId = jb.getAttribute("data-cxh-jump");
-    var target = $id(targetId);
-    if (!target) return;
-    doc.querySelectorAll("#cxhSectorJump .cxh-sjp").forEach(function (b) {
-      var on = b === jb;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-    if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    var t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    if (t.closest("[data-cxh-hint-toggle]")) {
+      st.hintOpen = !st.hintOpen;
+      syncHintUI();
+      return;
+    }
+    if (t.closest("[data-cxh-hint-close]")) {
+      st.hintOpen = false;
+      markHintSeen();
+      syncHintUI();
+      return;
+    }
+    if (t.closest("#cxhPinFilterBtn")) {
+      st.pinnedOnly = !st.pinnedOnly;
+      refreshFilterMeta();
+      return;
+    }
+    if (t.closest("#cxhResetFilters")) {
+      st.q = "";
+      st.tierFilter = "all";
+      st.elFilter = "all";
+      st.pinnedOnly = false;
+      var qIn = $id("cxhSearchInput");
+      if (qIn) qIn.value = "";
+      var tSel = $id("cxhTierSelect");
+      if (tSel) tSel.value = "all";
+      var eSel = $id("cxhElSelect");
+      if (eSel) eSel.value = "all";
+      refreshFilterMeta();
+      return;
+    }
+    var jumpPin = t.closest("[data-cxh-jump-k]");
+    if (jumpPin) {
+      focusAnyKey(jumpPin.getAttribute("data-cxh-jump-k"));
+      return;
+    }
+    var cmpRm = t.closest("[data-cxh-cmp-rm]");
+    if (cmpRm) {
+      var rKey = cmpRm.getAttribute("data-cxh-cmp-rm");
+      st.cmp = st.cmp.filter(function (k) {
+        return k !== rKey;
+      });
+      renderCmpTray();
+      return;
+    }
+    if (t.closest("[data-cxh-cmp-clear]")) {
+      st.cmp = [];
+      renderCmpTray();
+      return;
+    }
+    if (t.closest("[data-cxh-cmp-open]")) {
+      openCmpModal();
+      return;
+    }
+    if (t.closest("[data-cxh-cmp-close]") || e.target === $id("cxhCmpModal")) {
+      var m = $id("cxhCmpModal");
+      if (m) m.hidden = true;
+      return;
+    }
+    var mChar = t.closest("#cxhCmpModal [data-cxh-char]");
+    if (mChar) {
+      try {
+        openCharacter(mChar.getAttribute("data-cxh-char"));
+      } catch (err) {}
+      return;
+    }
+    var tog = t.closest("[data-cxh-tog]");
+    if (!tog) return;
+    var sec = tog.getAttribute("data-cxh-tog");
+    if (!sec) return;
+    var next = !(st.openSecs[sec] !== false);
+    st.openSecs[sec] = next;
+    if (!next && st.panelK && st.panelSec === sec) closePanel();
+    saveUiPref();
+    syncHeaderState();
+    if (next) {
+      requestAnimationFrame(function () {
+        if (sec === "ability") {
+          reinit();
+        } else {
+          var cs = secState[sec];
+          if (cs && cs.refit) cs.refit();
+        }
+      });
+    }
+  });
+
+  doc.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "cxhSearchInput") {
+      st.q = e.target.value || "";
+      refreshFilterMeta();
+    }
+  });
+
+  doc.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === "cxhTierSelect") {
+      st.tierFilter = t.value || "all";
+      refreshFilterMeta();
+      return;
+    }
+    if (t.id === "cxhElSelect") {
+      st.elFilter = t.value || "all";
+      refreshFilterMeta();
+      return;
+    }
+    if (t.id === "cxhSectorSelect") {
+      var val = t.value;
+      st.viewFilter = val === "ability" || val === "skill" || val === "role" ? val : "all";
+      if (st.viewFilter !== "all") {
+        st.openSecs[st.viewFilter] = true;
+        if (st.panelK && st.panelSec !== st.viewFilter) closePanel();
+      }
+      saveUiPref();
+      syncHeaderState();
+      requestAnimationFrame(function () {
+        if (st.viewFilter === "ability") {
+          reinit();
+        } else if (st.viewFilter === "skill" || st.viewFilter === "role") {
+          var cs = secState[st.viewFilter];
+          if (cs && cs.refit) cs.refit();
+        } else {
+          reinit();
+        }
+        var target = st.viewFilter === "all" ? $id("cxhFilterShell") : hudElFor(st.viewFilter);
+        if (target && target.scrollIntoView) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      return;
+    }
+    if (t.id === "cxhBranchSelect") {
+      var bi = parseInt(t.value, 10);
+      if (!isFinite(bi) || !BR[bi]) return;
+      var sec = typeof brSector === "function" ? brSector(BR[bi]) : "ability";
+      var wasCollapsed = st.openSecs[sec] === false;
+      if (st.viewFilter !== "all" && st.viewFilter !== sec) {
+        st.viewFilter = sec;
+      }
+      st.openSecs[sec] = true;
+      saveUiPref();
+      syncHeaderState();
+      requestAnimationFrame(function () {
+        if (sec === "ability") {
+          if (wasCollapsed) reinit();
+          wheelFocus(kG(bi, firstLeafG(bi)));
+          var abEl = $id("hud");
+          if (abEl && abEl.scrollIntoView) abEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          var cs = secState[sec];
+          if (cs && cs.enterBranchByIndex) cs.enterBranchByIndex(bi);
+          var subEl = hudElFor(sec);
+          if (subEl && subEl.scrollIntoView) subEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+      t.value = "";
+    }
+  });
+
+  window.addEventListener("scu:power-pins-updated", function () {
+    refreshFilterMeta();
+  });
+  window.addEventListener("storage", function (e) {
+    if (e.key === PINS_KEY || e.key === null) refreshFilterMeta();
+  });
+
+  window.addEventListener("resize", function () {
+    if (st.full && (st.fullSec === "skill" || st.fullSec === "role")) {
+      clearTimeout(window.__cxhSubRz);
+      window.__cxhSubRz = setTimeout(function () {
+        var cs = secState[st.fullSec];
+        if (cs && cs.refit) cs.refit();
+      }, 120);
+    }
   });
 
   var _initHudAfter = initHud;
   initHud = function () {
     var r = _initHudAfter.apply(this, arguments);
-    g(mountSectorCarousels);
+    if (!(st.full && (st.fullSec === "skill" || st.fullSec === "role"))) {
+      g(mountSectorCarousels);
+    }
     return r;
   };
 
