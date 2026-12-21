@@ -64,6 +64,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .orbs-btn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);display:grid;place-items:center;padding:0;transition:border-color 180ms,color 180ms,background 180ms}
 .orbs-btn:hover,.orbs-btn:focus-visible{border-color:var(--c1);color:var(--ink)}
 .orbs-btn svg{width:15px;height:15px}
+.orbs-jump{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:16px;background:color-mix(in srgb,var(--panel) 62%,transparent)}
+.orbs-dd{display:flex;flex-direction:column;gap:4px;min-width:0}
+.orbs-dd-lbl{font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.orbs-dd-wrap{position:relative;display:block}
+.orbs-sel{width:100%;appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--panel) 92%,transparent);color:var(--ink);font:inherit;font-size:.82rem;font-weight:600;padding:8px 30px 8px 10px;min-height:38px;cursor:pointer;transition:border-color 180ms}
+.orbs-sel:focus-visible{outline:none;border-color:var(--c1);box-shadow:0 0 0 2px color-mix(in srgb,var(--c1) 28%,transparent)}
+.orbs-dd-ico{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.orbs-hd-tog{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 2px;text-align:left;color:inherit;cursor:pointer}
+.orbs-chev{width:15px;height:15px;color:var(--muted);flex:none;transition:transform 180ms;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.orbs-group.closed .orbs-chev{transform:rotate(-90deg)}
+.orbs-group.closed .orbs-car{display:none}
+.orbs-full-btn{flex:none;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink);font:inherit;font-size:.7rem;font-weight:600;letter-spacing:.04em;padding:5px 10px;min-height:30px;cursor:pointer;transition:border-color 180ms,background 180ms}
+.orbs-full-btn:hover,.orbs-full-btn:focus-visible{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 14%,var(--panel))}
+.orbs-full-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.orbs-full-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:10px}
+.orbs-full-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel) 84%,transparent);color:var(--ink);text-align:center;cursor:pointer;transition:border-color 180ms,transform 150ms}
+.orbs-full-card[aria-current="true"]{border-color:var(--c1);box-shadow:0 0 14px color-mix(in srgb,var(--c1) 45%,transparent)}
+.orbs-full-card:hover,.orbs-full-card:focus-visible{border-color:var(--c1);transform:translateY(-1px)}
+.orbs-full-card b{font-size:.82rem;line-height:1.2}
+.orbs-full-card i{font-style:normal;font-size:.67rem;color:var(--muted)}
 .char-sec-hd{margin:10px 0 4px;font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .tl{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:.75rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding:0 4px;align-self:center;opacity:.8}
 .mini{flex:none;width:56px;background:none;border:0;padding:0;text-align:center;scroll-snap-align:center}
@@ -1933,6 +1953,7 @@ G("Omniscience","She sees every possible future, not just one. Surprise does not
 G("Nightmare Dominion","Fear-based hallucinations: victims see themselves failing, not monsters.",["Norman"],"Pale Whisper|A subtle nightmare the victim believes is internal.;;Nightfall Choir|Mass fear amplification that causes city-scale panic.",{x:["blood"]}),
 G("Nightmare Induction","Selective fear and regret projected through eye contact.",["Arzuna"],"Blue Mirror|Forces the target to relive their worst regret for seconds.;;Silent Howl|A paralytic fear pulse without hallucinations.;;Lament Trace|Leaves emotional residue that weakens enemies over time.",{x:["blood"]}),
 G("Memory Manipulation","Claw-triggered: implant false memories, extract trauma or twist events. Used sparingly.",["Norman"]),
+G("Covenant Mind Alteration","Memory and mind alteration techniques advanced by Stitch and wielded by Alt David to lead the Covenant and recreate his lost family.",["Alt David","Stitch"],"Memory Alteration|Techniques for altering or rewriting memories.;;Mind Alteration|Mental alteration methods used by the Covenant."),
 G("Vessel Shift","Swap bodies with another person for a limited time; both minds stay intact. Some bodies take training to operate.",[],"Flash Exchange|A very fast swap with a nearby target.;;Last Refuge|Swap with a pre-linked target to escape danger.;;Relay Shift|A rapid chain of swaps with several targets.;;Home Pull|Cancel the swap and return instantly.;;Soul Web|Awakening: a network of linked minds across many targets.;;Hall of Masks|Prime: a synchronized network controlling many bodies at once.",{p:1,sg:"Graye, or the seven families’ elders on the villain side. Counters: Al-Ahd’s unbreakable mind, Aether, Judgement."})]},
 {id:"space",nm:"Space",tier:"Laws",c1:"#6C8CFF",c2:"#C7D8FF",bl:"Portals, rifts, folds and the void.",x:["time","arcane","blood"],g:[
 G("Dagger Portals","Short-range spatial tears opened by thrown daggers.",["David (Dawood)"],"Laughing Cut|A close-range blink made by throwing a dagger past the enemy and pulling himself to it.;;Silent Step Fang|A clean teleport without theatrics."),
@@ -2046,7 +2067,8 @@ G("Vanguard Doctrine","Derek’s brute-force soldier style: a peak-human with a 
 G("Blind Blade","Arashi’s swordsmanship: he fights without sight and keeps improving. His sword philosophy shaped Valeria.",["Kensho Arashi"]),
 G("Weapon Mastery","Yoshiko chooses her weapon by mission.",["Yoshiko Arashi"],"Katana|Precision kills and silent executions.;;Tanto|Close-quarters assassination.;;Kusarigama|Disarm, capture and mid-range kills.;;Shuriken and Kunai|Distraction and poison delivery.;;Yumi (Bow)|Long-range silent elimination.;;Poison Darts|Paralysis or a delayed kill.;;Grenades|Emergency crowd control."),
 G("Shadow Blade Arts","Yoshiko’s signature moves that need no power.",["Yoshiko Arashi"],"Silent Bloom|Several shuriken released with staggered timing at blind spots and joints; the victim collapses before realizing."),
-G("Fate Draw","Saya’s close-range sword execution with Kara Yazgı: no flourish, one decisive cut.",["Saya"])]},
+G("Fate Draw","Saya’s close-range sword execution with Kara Yazgı: no flourish, one decisive cut.",["Saya"]),
+G("Al-Ahd Combat Arts","Daggers, sword, chain; silent kills — the Al-Ahd commander’s combat discipline.",["Issabela"],"Daggers|Close-range blades for swift and silent kills.;;Sword|Primary blade for direct duels.;;Chain|Flexible weapon for reach and binding.;;Silent Kills|Stealth executions without warning.")]},
 {id:"seal",nm:"Seal Arts",tier:"Skills",c1:"#E0B060",c2:"#FFF0C8",bl:"Talismans, bindings and cursed craft. Magic held in an object, not in the body.",x:["blade","curse"],g:[
 G("Shishōjutsu","Controlled, precision corpse manipulation: an ofuda amulet on the corpse and one with the user, activated together. The magic lives in the talisman, so she stays human.",["Yoshiko Arashi"],"Energy Transfer|The amulet maintains the puppet’s motion, strength and limited awareness.;;Command Encoding|Kanji such as Obedience, Peace, Guard and Stand: clean, quiet, obedient puppets.;;Puppet Ward|Deploys a controlled corpse as a living shield or decoy, often with smoke or darkness."),
 G("Kara Curse-Binding","The Kara bloodline’s art of sealing curses into weapons and objects.",["Mashiho Kurohana","Seren Kara","Aeric Valenheart"],"Cursed Weapon Crafting|Aeric’s art: forging weapons with embedded curses.;;Protective Curse Binding|Seren’s art: binding invisible protective curses into buildings, doorframes and everyday objects.;;Kara Yazgı|A cursed blade that attacks the wielder’s mind and drags up their deepest fear.")]},
@@ -2195,20 +2217,37 @@ function setTheme(){const br=BR[S.last];document.documentElement.style.setProper
 /* ---------- views ---------- */
 const brSector=br=>br.tier==="Roles"?"role":br.tier==="Skills"?"skill":"ability";
 const ORB_SECTORS=[["ability","Abilities"],["skill","Skills"],["role","Roles"]];
+let orbFilter="all";const orbClosed=new Set();
+const ORB_CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const ORB_FULL_ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+function openOrbsFull(sec){
+  const spec=ORB_SECTORS.find(s=>s[0]===sec)||ORB_SECTORS[0];
+  const items=BR.map((x,i)=>({x,i})).filter(o=>brSector(o.x)===sec);
+  const cards=items.map(({x,i})=>`<button type="button" class="orbs-full-card" data-orbs-pick="${i}" aria-current="${i===S.last}" style="${cv(x)}"><div class="mo" style="width:48px;height:48px;border-radius:14px;display:grid;place-items:center;border:1px solid var(--c1);background:var(--panel)">${em(x.id,32)}</div><b>${esc(x.nm)}</b><i>${esc(x.tier)} · ${x.g.length} ${sec==="role"?"roles":sec==="skill"?"skills":"groups"}</i></button>`).join("");
+  $("modal").innerHTML=`<div class="mbox" style="max-height:84vh;overflow:auto"><h3>${esc(spec[1])} (${items.length})</h3><p class="note" style="margin:0 0 6px">Tap any branch to jump straight to its list.</p><div class="orbs-full-grid">${cards}</div><div class="row" style="margin:12px 0 0"><button type="button" class="btn ghost" id="mOrbsClose">Close</button></div></div>`;
+  $("modal").hidden=false;
+  $("mOrbsClose").onclick=()=>{$("modal").hidden=true;};
+}
 function stat(){const t=totals();const ab=BR.filter(x=>brSector(x)==="ability").length,sk=BR.filter(x=>brSector(x)==="skill").length,rl=BR.filter(x=>brSector(x)==="role").length;$("stat").textContent=`${ab} abilities · ${sk} skills · ${rl} roles · ${t.a} assigned`;}
 function treesHTML(){
   const br=BR[S.last],b=S.last;
   const activeSec=brSector(br);
   const nG=br.g.length,nL=br.g.reduce((a,g)=>a+g.k.length,0);
   const asg=br.g.reduce((a,_,g)=>a+keysOf(b,g).filter(k=>A(k).length).length,0);
+  const totalBr=BR.length;
+  const secOpts=`<option value="all"${orbFilter==="all"?" selected":""}>All spinners (${totalBr})</option>`+ORB_SECTORS.map(([sec,lbl])=>{const n=BR.filter(x=>brSector(x)===sec).length;return`<option value="${sec}"${orbFilter===sec?" selected":""}>${lbl} (${n})</option>`;}).join("");
+  const brOpts=ORB_SECTORS.filter(([sec])=>orbFilter==="all"||orbFilter===sec).map(([sec,lbl])=>{const opts=BR.map((x,i)=>({x,i})).filter(o=>brSector(o.x)===sec).map(({x,i})=>`<option value="${i}"${i===b?" selected":""}>${esc(x.nm)} (${x.tier})</option>`).join("");return`<optgroup label="${lbl}">${opts}</optgroup>`;}).join("");
+  const jumpBar=`<nav class="orbs-jump" aria-label="List spinner dropdown controls"><label class="orbs-dd"><span class="orbs-dd-lbl">Spinner</span><span class="orbs-dd-wrap"><select id="orbsSecSel" class="orbs-sel" aria-label="Choose spinner">${secOpts}</select><span class="orbs-dd-ico">${ORB_CHEV}</span></span></label><label class="orbs-dd"><span class="orbs-dd-lbl">Branch</span><span class="orbs-dd-wrap"><select id="orbsBrSel" class="orbs-sel" aria-label="Jump to branch">${brOpts}</select><span class="orbs-dd-ico">${ORB_CHEV}</span></span></label></nav>`;
   const carousels=ORB_SECTORS.map(([sec,lbl])=>{
+    if(orbFilter!=="all"&&orbFilter!==sec)return"";
     const items=BR.map((x,i)=>({x,i})).filter(o=>brSector(o.x)===sec);
+    const closed=orbClosed.has(sec);
     let orbs="",lastTier="";
     items.forEach(({x,i})=>{
       if(sec==="ability"&&x.tier!==lastTier){orbs+=`<span class="tl">${x.tier}</span>`;lastTier=x.tier;}
       orbs+=`<button class="mini" data-i="${i}" aria-current="${i===b}" aria-label="${esc(x.nm)}" style="${cv(x)}"><div class="mo">${em(x.id,30)}</div><span>${esc(x.nm)}</span></button>`;
     });
-    return`<div class="orbs-group${activeSec===sec?" active":""}" data-sector="${sec}"><div class="orbs-hd"><span class="orbs-dot" aria-hidden="true"></span><span class="orbs-title">${lbl}</span><span class="orbs-rule" aria-hidden="true"></span><span class="orbs-cnt">${items.length} ${items.length===1?"branch":"branches"}</span></div><div class="orbs-car"><button type="button" class="orbs-btn" data-cscroll="orbs-${sec}" data-dir="-1" aria-label="Scroll ${lbl} left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="orbs orbs-sec" id="orbs-${sec}" role="region" aria-label="${lbl} carousel">${orbs}</div><button type="button" class="orbs-btn" data-cscroll="orbs-${sec}" data-dir="1" aria-label="Scroll ${lbl} right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>`;
+    return`<div class="orbs-group${activeSec===sec?" active":""}${closed?" closed":""}" data-sector="${sec}"><div class="orbs-hd"><button type="button" class="orbs-hd-tog" data-orbs-tog="${sec}" aria-expanded="${!closed}"><span class="orbs-chev">${ORB_CHEV}</span><span class="orbs-dot" aria-hidden="true"></span><span class="orbs-title">${lbl}</span><span class="orbs-rule" aria-hidden="true"></span><span class="orbs-cnt">${items.length} ${items.length===1?"branch":"branches"}</span></button><button type="button" class="orbs-full-btn" data-orbs-full="${sec}" aria-label="Open ${lbl} full view">${ORB_FULL_ICO}<span>Full view</span></button></div><div class="orbs-car"><button type="button" class="orbs-btn" data-cscroll="orbs-${sec}" data-dir="-1" aria-label="Scroll ${lbl} left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="orbs orbs-sec" id="orbs-${sec}" role="region" aria-label="${lbl} carousel">${orbs}</div><button type="button" class="orbs-btn" data-cscroll="orbs-${sec}" data-dir="1" aria-label="Scroll ${lbl} right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>`;
   }).join("");
   let tree="";
   br.g.forEach((g,gi)=>{const k=kG(b,gi);const has=grpAssigned(b,gi);const open=openG.has(k);const cnt=A(k).length;
@@ -2218,7 +2257,7 @@ function treesHTML(){
   return`<section class="hero" id="hero" style="${cv(br)}"><button class="arrow l" id="aPrev" aria-label="Previous branch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="arrow r" id="aNext" aria-label="Next branch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
   <span class="tier">${br.tier}</span><div class="orb" id="orb"><div class="glow"></div><svg class="rings" viewBox="0 0 196 196" aria-hidden="true"><g class="r1"><circle cx="98" cy="98" r="92" fill="none" stroke="${br.c1}" stroke-width="1.5" stroke-dasharray="3 9" opacity=".7"/><path d="M98 2 L104 14 L92 14Z M98 194 L104 182 L92 182Z M2 98 L14 92 L14 104Z M194 98 L182 92 L182 104Z" fill="${br.c1}"/></g><g class="r2"><circle cx="98" cy="98" r="80" fill="none" stroke="${br.c2}" stroke-width="1" opacity=".55"/><path d="M98 18 L102 26 L94 26Z M178 98 L170 94 L170 102Z M98 178 L94 170 L102 170Z M18 98 L26 102 L26 94Z" fill="${br.c2}" opacity=".9"/></g></svg><div class="pingr"></div><div class="core">${em(br.id,112)}</div></div>
   <h2>${esc(br.nm)}</h2><p class="bl">${esc(br.bl)}</p><div class="sts"><span><b>${nG}</b> ${unitLbl}</span>${activeSec==="role"?"":`<span><b>${nL}</b> inside</span>`}<span><b>${asg}</b> assigned</span></div></section>
-  <div class="orbs-sectors" id="orbs-sectors">${carousels}</div><div class="tree" id="tree" style="${cv(br)}">${tree}</div>`;
+  <div class="orbs-sectors" id="orbs-sectors">${jumpBar}${carousels}</div><div class="tree" id="tree" style="${cv(br)}">${tree}</div>`;
 }
 function charsHTML(){
   const all=allChars();const map={};Object.keys(S.A).forEach(k=>{if(validKey(k)&&Array.isArray(S.A[k]))A(k).forEach(n=>{(map[n]=map[n]||[]).push(k);});});
@@ -2316,6 +2355,9 @@ function go(k){const p=k.split("|").map(Number);$("modal").hidden=true;tab="tree
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{const t=e.target;
+  const otog=t.closest("[data-orbs-tog]");if(otog){const sec=otog.dataset.orbsTog;const grp=otog.closest(".orbs-group");if(orbClosed.has(sec)){orbClosed.delete(sec);if(grp)grp.classList.remove("closed");otog.setAttribute("aria-expanded","true");}else{orbClosed.add(sec);if(grp)grp.classList.add("closed");otog.setAttribute("aria-expanded","false");}return;}
+  const ofull=t.closest("[data-orbs-full]");if(ofull){openOrbsFull(ofull.dataset.orbsFull);return;}
+  const opick=t.closest("[data-orbs-pick]");if(opick){const i=+opick.dataset.orbsPick;$("modal").hidden=true;if(Number.isInteger(i)&&BR[i]){setBranch(i,true);const tr=$("tree");if(tr)tr.scrollIntoView({behavior:"smooth",block:"start"});}return;}
   const cscr=t.closest("[data-cscroll]");if(cscr){const track=$(cscr.dataset.cscroll);if(track)track.scrollBy({left:(+cscr.dataset.dir||1)*Math.max(180,track.clientWidth*0.72),behavior:"smooth"});return;}
   const mini=t.closest(".mini");if(mini){setCur(+mini.dataset.i);return;}
   if(t.closest("#aPrev")){stepCur(-1);return;}
@@ -2334,7 +2376,7 @@ document.addEventListener("click",e=>{const t=e.target;
   const cb=t.closest("[data-c]");if(cb){openChar=openChar===cb.dataset.c?null:cb.dataset.c;render();return;}
   if(t===$("modal")){$("modal").hidden=true;return;}
 });
-document.addEventListener("change",e=>{if(e.target&&e.target.id==="tgProp"){S.showProp=e.target.checked;save();}if(e.target&&e.target.id==="tgGd"){S.gcrest=e.target.checked;save();const sy=window.scrollY;render();window.scrollTo(0,sy);setTimeout(openStyle,0);}});
+document.addEventListener("change",e=>{if(!e.target)return;if(e.target.id==="orbsSecSel"){orbFilter=e.target.value||"all";if(orbFilter!=="all")orbClosed.delete(orbFilter);render.keep=true;render();return;}if(e.target.id==="orbsBrSel"){const i=parseInt(e.target.value,10);if(Number.isInteger(i)&&BR[i]){const sec=brSector(BR[i]);if(orbFilter!=="all"&&orbFilter!==sec)orbFilter=sec;orbClosed.delete(sec);setBranch(i,true);const tr=$("tree");if(tr)tr.scrollIntoView({behavior:"smooth",block:"start"});}return;}if(e.target.id==="tgProp"){S.showProp=e.target.checked;save();}if(e.target.id==="tgGd"){S.gcrest=e.target.checked;save();const sy=window.scrollY;render();window.scrollTo(0,sy);setTimeout(openStyle,0);}});
 $("bSearch").onclick=openSearch;$("bMenu").onclick=openMenu;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("modal").hidden)$("modal").hidden=true;else closeSheet();}
   if(tab!=="graph"&&$("modal").hidden&&$("sheet").hidden&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){if(e.key==="ArrowLeft")stepCur(-1);if(e.key==="ArrowRight")stepCur(1);}});
@@ -5861,6 +5903,738 @@ html[data-motion="off"] .cxf-sk > circle:not(.hit44) {
 html[data-motion="off"] #sheet.cxf .cxf-tabs {
   transition: none;
 }
+
+/* ==========================================================================
+   PDF EDITION TOGGLE & 16 BESPOKE CHARACTER DOSSIER THEMES
+   Persisted per device in localStorage ("scu-codex-folio-pdf").
+   Default (OFF) keeps the Astrolabe folio completely untouched.
+   ========================================================================== */
+#sheet.cxf .cx-close {
+  right: max(16px, calc((100vw - 1048px) / 2));
+}
+.cxf-bar {
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 54px 4px 0;
+}
+.cxf-bar-r {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.cxf-pdf-tog {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--gold2);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  color: var(--ink);
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.16s ease;
+}
+.cxf-pdf-tog:hover {
+  border-color: var(--gold);
+}
+.cxf-pdf-tog:active {
+  transform: scale(0.96);
+}
+.cxf-pdf-tog:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.cxf-pdf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.7;
+  flex: none;
+  transition: background 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+.cxf-pdf-lbl-s {
+  display: none;
+}
+.cxf-pdf-st {
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--muted);
+}
+.cxf-pdf-tog[aria-pressed="true"] {
+  border-color: var(--pdf-accent, var(--gold));
+  background: color-mix(in srgb, var(--pdf-accent, var(--gold)) 18%, var(--panel));
+  color: var(--ink);
+}
+.cxf-pdf-tog[aria-pressed="true"] .cxf-pdf-dot {
+  background: var(--pdf-accent, var(--gold));
+  opacity: 1;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--pdf-accent, var(--gold)) 65%, transparent);
+}
+.cxf-pdf-tog[aria-pressed="true"] .cxf-pdf-st {
+  background: var(--pdf-accent, var(--gold));
+  color: var(--pdf-accent-ink, #141008);
+}
+@media (max-width: 560px) {
+  .cxf-pdf-tog {
+    min-height: 36px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .cxf-pdf-lbl {
+    display: none;
+  }
+  .cxf-pdf-lbl-s {
+    display: inline;
+  }
+  .cxf-crumb {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+  }
+}
+
+/* Base PDF Edition manuscript variables & surface */
+#sheet.cxf.cxf-pdf,
+:root[data-theme="dark"] #sheet.cxf.cxf-pdf,
+:root[data-theme="light"] #sheet.cxf.cxf-pdf {
+  --pdf-bg: #0b090c;
+  --pdf-bg-halo: radial-gradient(72% 42% at 50% 0%, rgba(110, 24, 34, 0.58), transparent 72%);
+  --pdf-panel: #151015;
+  --pdf-panel2: #1e161d;
+  --pdf-ink: #f3ece2;
+  --pdf-muted: #c2b4a6;
+  --pdf-line: rgba(212, 175, 90, 0.24);
+  --pdf-accent: #d4af5a;
+  --pdf-accent2: #8e1f2a;
+  --pdf-accent-ink: #140f08;
+  --pdf-head-bg: linear-gradient(125deg, #2b0b12 0%, #160c11 65%, #0d090c 100%);
+  --pdf-head-ink: #f6efe3;
+  --pdf-head-muted: #dec89c;
+  --pdf-callout-bg: rgba(212, 175, 90, 0.08);
+  --pdf-frame: rgba(212, 175, 90, 0.34);
+
+  --bg: var(--pdf-bg);
+  --panel: var(--pdf-panel);
+  --panel2: var(--pdf-panel2);
+  --ink: var(--pdf-ink);
+  --muted: var(--pdf-muted);
+  --line: var(--pdf-line);
+  --gold: var(--pdf-accent);
+  --gold2: color-mix(in srgb, var(--pdf-accent) 44%, transparent);
+  --c1: var(--pdf-accent);
+  --c2: var(--pdf-accent2);
+
+  color: var(--pdf-ink);
+  background: var(--pdf-bg-halo), var(--pdf-bg) !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #sheet.cxf.cxf-pdf {
+    --gold: var(--pdf-accent);
+    --ink: var(--pdf-ink);
+    --muted: var(--pdf-muted);
+  }
+}
+
+/* ---------- 9 Dark Story File Themes ---------- */
+#sheet.cxf.cxf-pdf[data-pdf-theme="story"] {
+  --pdf-bg: #0b090c;
+  --pdf-bg-halo: radial-gradient(75% 42% at 50% 0%, rgba(110, 24, 34, 0.62), transparent 72%);
+  --pdf-panel: #151014;
+  --pdf-panel2: #1f161b;
+  --pdf-ink: #f4ece0;
+  --pdf-muted: #c8b6a3;
+  --pdf-accent: #d4af5a;
+  --pdf-accent2: #6e1822;
+  --pdf-head-bg: linear-gradient(130deg, #320b12 0%, #170d11 68%, #0b090c 100%);
+  --pdf-callout-bg: rgba(110, 24, 34, 0.22);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="khalid"] {
+  --pdf-bg: #14080a;
+  --pdf-bg-halo: radial-gradient(70% 42% at 50% 0%, rgba(142, 31, 42, 0.56), transparent 74%);
+  --pdf-panel: #1d0c0f;
+  --pdf-panel2: #271014;
+  --pdf-ink: #f5ece3;
+  --pdf-muted: #ccb2a8;
+  --pdf-accent: #d4af5a;
+  --pdf-accent2: #8e1f2a;
+  --pdf-head-bg: linear-gradient(135deg, #3b0d14 0%, #1b0a0d 65%, #120709 100%);
+  --pdf-callout-bg: rgba(142, 31, 42, 0.22);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="silas"] {
+  --pdf-bg: #0d111a;
+  --pdf-bg-halo: radial-gradient(75% 44% at 50% 0%, rgba(56, 152, 236, 0.26), transparent 72%), radial-gradient(50% 35% at 100% 100%, rgba(124, 52, 32, 0.24), transparent 70%);
+  --pdf-panel: #131926;
+  --pdf-panel2: #1b2436;
+  --pdf-ink: #edf2f8;
+  --pdf-muted: #a6b7cb;
+  --pdf-accent: #3898ec;
+  --pdf-accent2: #7c3420;
+  --pdf-accent-ink: #07121d;
+  --pdf-head-bg: linear-gradient(135deg, #10243d 0%, #111826 62%, #1d1110 100%);
+  --pdf-head-muted: #9fd0fb;
+  --pdf-callout-bg: rgba(56, 152, 236, 0.11);
+  --pdf-frame: rgba(56, 152, 236, 0.34);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="dorian"] {
+  --pdf-bg: #12151b;
+  --pdf-bg-halo: radial-gradient(70% 40% at 50% 0%, rgba(224, 49, 46, 0.26), transparent 70%);
+  --pdf-panel: #191d26;
+  --pdf-panel2: #222733;
+  --pdf-ink: #f3f4f6;
+  --pdf-muted: #b6bdc9;
+  --pdf-accent: #e0312e;
+  --pdf-accent2: #f4f4f5;
+  --pdf-accent-ink: #fff6f6;
+  --pdf-head-bg: linear-gradient(135deg, #2d0d10 0%, #171a22 65%, #11141a 100%);
+  --pdf-head-muted: #ff9c9a;
+  --pdf-callout-bg: rgba(224, 49, 46, 0.12);
+  --pdf-frame: rgba(224, 49, 46, 0.38);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="agnus"] {
+  --pdf-bg: #090f0e;
+  --pdf-bg-halo: radial-gradient(74% 42% at 50% 0%, rgba(52, 181, 154, 0.2), transparent 72%);
+  --pdf-panel: #0f1917;
+  --pdf-panel2: #152421;
+  --pdf-ink: #e8f2ef;
+  --pdf-muted: #9ab8b0;
+  --pdf-accent: #34b59a;
+  --pdf-accent2: #8ec5b9;
+  --pdf-accent-ink: #041511;
+  --pdf-head-bg: linear-gradient(135deg, #0f2924 0%, #0d1614 68%, #080d0c 100%);
+  --pdf-head-muted: #8ee0cf;
+  --pdf-callout-bg: rgba(52, 181, 154, 0.1);
+  --pdf-frame: rgba(52, 181, 154, 0.32);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="eldrich"] {
+  --pdf-bg: #120e24;
+  --pdf-bg-halo: radial-gradient(75% 44% at 50% 0%, rgba(168, 58, 78, 0.3), transparent 72%);
+  --pdf-panel: #1a1533;
+  --pdf-panel2: #241d42;
+  --pdf-ink: #f4eef8;
+  --pdf-muted: #bfb4d4;
+  --pdf-accent: #d4af5a;
+  --pdf-accent2: #a83a4e;
+  --pdf-head-bg: linear-gradient(135deg, #2b1846 0%, #191330 62%, #2c1321 100%);
+  --pdf-head-muted: #e6c982;
+  --pdf-callout-bg: rgba(168, 58, 78, 0.14);
+  --pdf-frame: rgba(212, 175, 90, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aeric"] {
+  --pdf-bg: #0c0a0c;
+  --pdf-bg-halo: radial-gradient(66% 38% at 50% 0%, rgba(217, 104, 31, 0.3), transparent 70%), radial-gradient(46% 30% at 88% 12%, rgba(143, 108, 224, 0.2), transparent 68%);
+  --pdf-panel: #151216;
+  --pdf-panel2: #1f1a21;
+  --pdf-ink: #f5eee7;
+  --pdf-muted: #c2b3a6;
+  --pdf-accent: #d9681f;
+  --pdf-accent2: #8f6ce0;
+  --pdf-accent-ink: #fff7f1;
+  --pdf-head-bg: linear-gradient(135deg, #31190b 0%, #151118 58%, #1e1633 100%);
+  --pdf-head-muted: #f2aa79;
+  --pdf-callout-bg: rgba(143, 108, 224, 0.12);
+  --pdf-frame: rgba(143, 108, 224, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="niharo"] {
+  --pdf-bg: #140c09;
+  --pdf-bg-halo: radial-gradient(72% 40% at 50% 0%, rgba(240, 100, 24, 0.3), transparent 72%);
+  --pdf-panel: #1e120d;
+  --pdf-panel2: #291811;
+  --pdf-ink: #f2eae0;
+  --pdf-muted: #c9b09c;
+  --pdf-accent: #f06418;
+  --pdf-accent2: #f4b375;
+  --pdf-accent-ink: #1a0b04;
+  --pdf-head-bg: linear-gradient(135deg, #3c1908 0%, #1c100b 65%, #120b08 100%);
+  --pdf-head-muted: #f7b081;
+  --pdf-callout-bg: rgba(240, 100, 24, 0.13);
+  --pdf-frame: rgba(240, 100, 24, 0.34);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="isaac"] {
+  --pdf-bg: #0b1214;
+  --pdf-bg-halo: radial-gradient(72% 42% at 50% 0%, rgba(78, 184, 200, 0.22), transparent 72%), radial-gradient(48% 30% at 15% 95%, rgba(229, 179, 74, 0.16), transparent 70%);
+  --pdf-panel: #121c20;
+  --pdf-panel2: #19272d;
+  --pdf-ink: #eef4f5;
+  --pdf-muted: #a8bfc4;
+  --pdf-accent: #e5b34a;
+  --pdf-accent2: #4eb8c8;
+  --pdf-accent-ink: #131106;
+  --pdf-head-bg: linear-gradient(135deg, #12292f 0%, #101b1e 65%, #221c0e 100%);
+  --pdf-head-muted: #8cdbe6;
+  --pdf-callout-bg: rgba(78, 184, 200, 0.11);
+  --pdf-frame: rgba(229, 179, 74, 0.34);
+}
+
+/* ---------- 7 Light Parchment Manuscript Themes ---------- */
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"],
+:root[data-theme="dark"] #sheet.cxf.cxf-pdf[data-pdf-tone="light"],
+:root[data-theme="light"] #sheet.cxf.cxf-pdf[data-pdf-tone="light"] {
+  --pdf-line: rgba(34, 28, 20, 0.2);
+  --pdf-accent-ink: #fbf7ee;
+  --pdf-head-ink: #f6efe0;
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aariz"] {
+  --pdf-bg: #f3ecda;
+  --pdf-bg-halo: radial-gradient(70% 34% at 50% 0%, rgba(201, 164, 76, 0.22), transparent 72%);
+  --pdf-panel: #e9e0c8;
+  --pdf-panel2: #efe7d2;
+  --pdf-ink: #1c2a22;
+  --pdf-muted: #4b5a4e;
+  --pdf-accent: #8f6c22;
+  --pdf-accent2: #0c1f17;
+  --pdf-head-bg: linear-gradient(145deg, #0c1f17 0%, #143225 65%, #0c1f17 100%);
+  --pdf-head-muted: #e2c574;
+  --pdf-callout-bg: #e8dec2;
+  --pdf-frame: rgba(143, 108, 34, 0.45);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="zaan"] {
+  --pdf-bg: #f2ebdc;
+  --pdf-bg-halo: radial-gradient(72% 34% at 50% 0%, rgba(15, 45, 74, 0.14), transparent 72%);
+  --pdf-panel: #e7decb;
+  --pdf-panel2: #efe8d8;
+  --pdf-ink: #152230;
+  --pdf-muted: #465566;
+  --pdf-accent: #9e2a2b;
+  --pdf-accent2: #0f2d4a;
+  --pdf-head-bg: linear-gradient(140deg, #0f2d4a 0%, #163d63 65%, #0b2238 100%);
+  --pdf-head-muted: #e5c687;
+  --pdf-callout-bg: #e6dfd0;
+  --pdf-frame: rgba(15, 45, 74, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="issabela"] {
+  --pdf-bg: #f4ede5;
+  --pdf-bg-halo: radial-gradient(70% 34% at 50% 0%, rgba(158, 42, 59, 0.14), transparent 72%);
+  --pdf-panel: #eae0d6;
+  --pdf-panel2: #f1e8df;
+  --pdf-ink: #24191f;
+  --pdf-muted: #5b4751;
+  --pdf-accent: #9e2a3b;
+  --pdf-accent2: #121016;
+  --pdf-head-bg: linear-gradient(140deg, #121016 0%, #2a131c 68%, #121016 100%);
+  --pdf-head-muted: #e6a9b3;
+  --pdf-callout-bg: #eadcd9;
+  --pdf-frame: rgba(158, 42, 59, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="alistair"] {
+  --pdf-bg: #efe6d5;
+  --pdf-bg-halo: radial-gradient(68% 36% at 50% 0%, rgba(107, 33, 56, 0.14), transparent 72%);
+  --pdf-panel: #e6dac4;
+  --pdf-panel2: #efe5d2;
+  --pdf-ink: #2a1a20;
+  --pdf-muted: #5d454d;
+  --pdf-accent: #6b2138;
+  --pdf-accent2: #a88b5b;
+  --pdf-head-bg: linear-gradient(140deg, #4b1526 0%, #6b2138 62%, #3a101d 100%);
+  --pdf-head-muted: #ecd2a2;
+  --pdf-callout-bg: #e7dac7;
+  --pdf-frame: rgba(168, 139, 91, 0.52);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="tedmond"] {
+  --pdf-bg: #f1eae0;
+  --pdf-bg-halo: radial-gradient(70% 34% at 50% 0%, rgba(140, 66, 34, 0.14), transparent 72%);
+  --pdf-panel: #e6dcd0;
+  --pdf-panel2: #eee6db;
+  --pdf-ink: #221812;
+  --pdf-muted: #594639;
+  --pdf-accent: #8c4222;
+  --pdf-accent2: #1a1410;
+  --pdf-head-bg: linear-gradient(140deg, #1a1410 0%, #3a2216 65%, #1a1410 100%);
+  --pdf-head-muted: #e3b290;
+  --pdf-callout-bg: #e6dad0;
+  --pdf-frame: rgba(140, 66, 34, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="asetra"] {
+  --pdf-bg: #efe9dc;
+  --pdf-bg-halo: radial-gradient(68% 36% at 50% 0%, rgba(184, 147, 58, 0.16), transparent 72%);
+  --pdf-panel: #e4ddd0;
+  --pdf-panel2: #ece5d8;
+  --pdf-ink: #171923;
+  --pdf-muted: #4b4e5e;
+  --pdf-accent: #c0332b;
+  --pdf-accent2: #111322;
+  --pdf-head-bg: linear-gradient(135deg, #111322 0%, #1c2038 68%, #2e1518 100%);
+  --pdf-head-muted: #e6ca7d;
+  --pdf-callout-bg: #e4ded3;
+  --pdf-frame: rgba(184, 147, 58, 0.48);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="freya"] {
+  --pdf-bg: #efece2;
+  --pdf-bg-halo: radial-gradient(70% 34% at 50% 0%, rgba(198, 151, 44, 0.18), transparent 72%);
+  --pdf-panel: #e4e1d4;
+  --pdf-panel2: #ece9de;
+  --pdf-ink: #162420;
+  --pdf-muted: #43564f;
+  --pdf-accent: #9e2a2b;
+  --pdf-accent2: #0b1a17;
+  --pdf-head-bg: linear-gradient(140deg, #0b1a17 0%, #16332c 65%, #0b1a17 100%);
+  --pdf-head-muted: #e8c76f;
+  --pdf-callout-bg: #e3e0d2;
+  --pdf-frame: rgba(198, 151, 44, 0.46);
+}
+
+/* ---------- Pure CSS Geometric Manuscript Patterns ---------- */
+#sheet.cxf.cxf-pdf::before {
+  opacity: 0.32;
+  background-image: linear-gradient(
+    90deg,
+    transparent calc(50% - 0.5px),
+    color-mix(in srgb, var(--pdf-accent) 16%, transparent) 50%,
+    transparent calc(50% + 0.5px)
+  );
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="alistair"]::before {
+  opacity: 0.42;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 28px,
+      rgba(168, 139, 91, 0.18) 28px 29px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 28px,
+      rgba(107, 33, 56, 0.1) 28px 29px
+    );
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="agnus"]::before {
+  opacity: 0.38;
+  background-image:
+    linear-gradient(rgba(52, 181, 154, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(52, 181, 154, 0.12) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="asetra"]::before {
+  opacity: 1;
+  background: linear-gradient(90deg, #111322 0 10px, transparent 10px);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aariz"]::before {
+  opacity: 0.25;
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(12, 31, 23, 0.22) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 86% 24%, rgba(201, 164, 76, 0.3) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 22% 78%, rgba(12, 31, 23, 0.18) 0 1.5px, transparent 2px);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="silas"]::before {
+  opacity: 0.35;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0 14px,
+      rgba(56, 152, 236, 0.12) 14px 15px,
+      transparent 15px
+    );
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="dorian"]::before {
+  opacity: 0.34;
+  background: linear-gradient(
+    90deg,
+    transparent 0 calc(100% - 6px),
+    rgba(224, 49, 46, 0.38) calc(100% - 6px) 100%
+  );
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aeric"]::before {
+  opacity: 0.28;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 36px,
+      rgba(143, 108, 224, 0.14) 36px 37px
+    );
+}
+
+/* ---------- Editorial Double Frame & Cover Frontispiece ---------- */
+#sheet.cxf.cxf-pdf .cxf-root {
+  max-width: 1020px;
+  padding: 0 20px 28px;
+}
+#sheet.cxf.cxf-pdf .cxf-crumb {
+  color: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf .cxf-crumb[data-pdf]::after {
+  content: " · " attr(data-pdf);
+  color: var(--pdf-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+}
+@media (max-width: 680px) {
+  #sheet.cxf.cxf-pdf .cxf-crumb[data-pdf]::after {
+    content: none;
+  }
+}
+#sheet.cxf.cxf-pdf .cxf-front {
+  position: relative;
+  margin: 8px 0 18px;
+  padding: 22px 20px;
+  border-radius: 6px;
+  border: 1px solid var(--pdf-frame);
+  outline: 1px solid color-mix(in srgb, var(--pdf-frame) 42%, transparent);
+  outline-offset: -6px;
+  background: var(--pdf-head-bg);
+  color: var(--pdf-head-ink);
+  box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.62);
+}
+#sheet.cxf.cxf-pdf .cxf-front::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--pdf-accent) 22%,
+    var(--pdf-accent2) 78%,
+    transparent
+  );
+  opacity: 0.9;
+  pointer-events: none;
+}
+#sheet.cxf.cxf-pdf .cxf-id h2 {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--pdf-head-ink);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+#sheet.cxf.cxf-pdf .cxf-eye,
+#sheet.cxf.cxf-pdf .cxf-ti,
+#sheet.cxf.cxf-pdf .cxf-cn small {
+  color: var(--pdf-head-muted);
+}
+#sheet.cxf.cxf-pdf .cxf-cn b {
+  color: var(--pdf-head-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-seal,
+#sheet.cxf.cxf-pdf .cxf-tier {
+  border-radius: 4px;
+  background: rgba(12, 12, 16, 0.45);
+  color: #f6efe2;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+#sheet.cxf.cxf-pdf .cxf-tier {
+  color: color-mix(in srgb, var(--tc, #f2d48b) 85%, #fff);
+  border-color: color-mix(in srgb, var(--tc, #f2d48b) 65%, transparent);
+}
+#sheet.cxf.cxf-pdf .cxf-tally {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 6px 0;
+  gap: 0;
+}
+#sheet.cxf.cxf-pdf .cxf-tally div {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+}
+#sheet.cxf.cxf-pdf .cxf-tally div:last-child {
+  border-right: 0;
+}
+#sheet.cxf.cxf-pdf .cxf-tally dd {
+  color: var(--pdf-head-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-tally dt {
+  color: var(--pdf-head-muted);
+}
+
+/* ---------- High-Contrast Tabs, Close Button, Back Button ---------- */
+#sheet.cxf.cxf-pdf .cxf-tabs {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pdf-bg) 96%, transparent),
+    color-mix(in srgb, var(--pdf-bg) 90%, transparent)
+  );
+  border-color: var(--pdf-frame);
+  border-radius: 0;
+  box-shadow: 0 10px 18px -16px rgba(0, 0, 0, 0.38);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#sheet.cxf.cxf-pdf .cxf-tabs::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--pdf-accent) 18%,
+    var(--pdf-accent2) 82%,
+    transparent
+  );
+  opacity: 0.72;
+}
+#sheet.cxf.cxf-pdf .cxf-tabs button {
+  color: var(--pdf-muted);
+}
+#sheet.cxf.cxf-pdf .cxf-tabs button i {
+  color: var(--pdf-accent);
+  text-shadow: none;
+}
+#sheet.cxf.cxf-pdf .cxf-tabs button[aria-selected="true"] {
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-tline {
+  background: var(--pdf-accent);
+  height: 2px;
+}
+#sheet.cxf.cxf-pdf .cx-close,
+#sheet.cxf.cxf-pdf .cxf-bar .sback {
+  background: color-mix(in srgb, var(--pdf-panel) 92%, transparent);
+  border-color: var(--pdf-frame);
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .cx-close:hover,
+#sheet.cxf.cxf-pdf .cxf-bar .sback:hover {
+  border-color: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf .cxf-pdf-tog {
+  background: color-mix(in srgb, var(--pdf-panel) 94%, transparent);
+  border-color: var(--pdf-accent);
+  color: var(--pdf-ink);
+}
+
+/* ---------- Ornamental Section Headings, Callouts & Hairline Ledgers ---------- */
+#sheet.cxf.cxf-pdf .cxf-h,
+#sheet.cxf.cxf-pdf .cxf-p h4 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  color: var(--pdf-ink);
+  border-bottom: 1px solid var(--pdf-frame);
+  padding-bottom: 6px;
+  position: relative;
+}
+#sheet.cxf.cxf-pdf .cxf-h::after,
+#sheet.cxf.cxf-pdf .cxf-p h4::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 56px;
+  height: 2px;
+  background: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="silas"] .cxf-h,
+#sheet.cxf.cxf-pdf[data-pdf-theme="silas"] .cxf-p h4 {
+  border-bottom-style: dashed;
+  border-bottom-color: color-mix(in srgb, var(--pdf-accent2) 72%, var(--pdf-accent));
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="dorian"] .cxf-h::after,
+#sheet.cxf.cxf-pdf[data-pdf-theme="dorian"] .cxf-p h4::after {
+  background: linear-gradient(90deg, #e0312e 0 65%, transparent 100%);
+  height: 2.5px;
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aeric"] .cxf-h::after,
+#sheet.cxf.cxf-pdf[data-pdf-theme="aeric"] .cxf-p h4::after {
+  background: linear-gradient(90deg, #d9681f 0 50%, #8f6ce0 100%);
+}
+
+#sheet.cxf.cxf-pdf .cxf-p .sec,
+#sheet.cxf.cxf-pdf .cxsd-s,
+#sheet.cxf.cxf-pdf .cxf-lead,
+#sheet.cxf.cxf-pdf .cxf-lines {
+  background: var(--pdf-callout-bg);
+  border: 1px solid var(--pdf-line);
+  border-left: 3px solid var(--pdf-accent);
+  border-radius: 3px;
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-dl,
+#sheet.cxf.cxf-pdf .cxf-abc,
+#sheet.cxf.cxf-pdf .cxf-ev button,
+#sheet.cxf.cxf-pdf .cxf-shut,
+#sheet.cxf.cxf-pdf .cxf-chart,
+#sheet.cxf.cxf-pdf .cxf-abg {
+  background: var(--pdf-panel);
+  border-color: var(--pdf-line);
+  border-radius: 4px;
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-dl dt,
+#sheet.cxf.cxf-pdf .cxf-ev small,
+#sheet.cxf.cxf-pdf .cxf-p small,
+#sheet.cxf.cxf-pdf .cxf-abd,
+#sheet.cxf.cxf-pdf .cxf-rk,
+#sheet.cxf.cxf-pdf .cxf-ls {
+  color: var(--pdf-muted);
+}
+#sheet.cxf.cxf-pdf .cxf-dl dd,
+#sheet.cxf.cxf-pdf .cxf-dl b,
+#sheet.cxf.cxf-pdf .cxf-ev b,
+#sheet.cxf.cxf-pdf .cxf-p p,
+#sheet.cxf.cxf-pdf .cxf-p li,
+#sheet.cxf.cxf-pdf .cxf-p td,
+#sheet.cxf.cxf-pdf .cxf-p th,
+#sheet.cxf.cxf-pdf .cxsd,
+#sheet.cxf.cxf-pdf .cxst {
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .chip,
+#sheet.cxf.cxf-pdf .btn.ghost {
+  background: var(--pdf-panel2);
+  border-color: var(--pdf-line);
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .chip:hover,
+#sheet.cxf.cxf-pdf .btn.ghost:hover {
+  border-color: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf .cxf-foot {
+  border-top-color: var(--pdf-frame);
+}
+
+/* Keep light parchment nested SVG/text strictly crisp */
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-sk > circle:not(.hit44) {
+  fill: #1b2220;
+  stroke: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-sk text {
+  fill: #f6efe0;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-sk.on > circle:not(.hit44) {
+  fill: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-sk.on text {
+  fill: #fbf7ee;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-rim {
+  stroke: #e2c574;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-tk line {
+  stroke: #e2c574;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-ptr {
+  border-top-color: #e2c574;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-abg .cxf-orb-c {
+  color: #f4ece0;
+}
+
+/* Motion off / reduced motion */
+html[data-motion="off"] .cxf-pdf-tog,
+html[data-motion="off"] .cxf-pdf-dot {
+  transition: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cxf-pdf-tog,
+  .cxf-pdf-dot {
+    transition: none;
+    animation: none;
+  }
+}
+
 
 /* ===== Codex Power page HUD: polish, full screen and ability panel (bridge-hud.js) ===== */
 /* glows are gradient halos (opacity only); no animated filters */
@@ -14465,6 +15239,93 @@ try {
   var tabNow = "folio";
   var keepTab = false;
   var cur = null; // { n, abilities, sel }
+  var PDF_KEY = "scu-codex-folio-pdf";
+  var PDF_LABELS = {
+    aariz: "Forest Parchment",
+    zaan: "Ottoman Navy",
+    issabela: "Crimson Shadow",
+    alistair: "Victorian Trellis",
+    khalid: "Abyssal Crimson",
+    silas: "Blue Flame",
+    dorian: "Red Heartbeat",
+    agnus: "Dread Jade",
+    eldrich: "Astral Plum",
+    aeric: "Forge Ember",
+    tedmond: "Umber Parchment",
+    asetra: "Sealed Balance",
+    freya: "Pine & Dragon Gold",
+    niharo: "Ember Flame",
+    isaac: "Chronicle Teal",
+    story: "SCU Story File",
+  };
+  var PDF_LIGHT = {
+    aariz: 1,
+    zaan: 1,
+    issabela: 1,
+    alistair: 1,
+    tedmond: 1,
+    asetra: 1,
+    freya: 1,
+  };
+  function pdfOn() {
+    try {
+      return window.localStorage && window.localStorage.getItem(PDF_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  function setPdfOn(on) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(PDF_KEY, on ? "1" : "0");
+    } catch (e) {}
+  }
+  function pdfThemeFor(n) {
+    var k = nz(n);
+    if (/\baariz\b/.test(k)) return "aariz";
+    if (/\bzaan\b/.test(k)) return "zaan";
+    if (/\bissabela\b|\bisabella\b|\bzaynab\b/.test(k)) return "issabela";
+    if (/\balistair\b/.test(k)) return "alistair";
+    if (/\bkhalid\b|\bkelvan\b/.test(k)) return "khalid";
+    if (/\bsilas\b/.test(k)) return "silas";
+    if (/\bdorian\b/.test(k)) return "dorian";
+    if (/\bagnus\b|\baltan\b/.test(k)) return "agnus";
+    if (/\beldrich\b/.test(k)) return "eldrich";
+    if (/\baeric\b|\bvalenheart\b/.test(k)) return "aeric";
+    if (/\btedmond\b/.test(k)) return "tedmond";
+    if (/\basetra\b|\bjessy\b/.test(k)) return "asetra";
+    if (/\bfreya\b/.test(k)) return "freya";
+    if (/\bniharo\b/.test(k)) return "niharo";
+    if (/\bisaac\b/.test(k)) return "isaac";
+    return "story";
+  }
+  function applyPdfMode(sh, root, n) {
+    if (!sh) return;
+    var on = pdfOn();
+    var theme = pdfThemeFor(n);
+    var label = PDF_LABELS[theme] || PDF_LABELS.story;
+    sh.classList.toggle("cxf-pdf", on);
+    if (on) {
+      sh.dataset.pdfTheme = theme;
+      sh.dataset.pdfTone = PDF_LIGHT[theme] ? "light" : "dark";
+    } else {
+      delete sh.dataset.pdfTheme;
+      delete sh.dataset.pdfTone;
+    }
+    var btn = root && root.querySelector("[data-cxf-pdf]");
+    if (btn) {
+      btn.setAttribute("aria-pressed", String(on));
+      btn.title = on
+        ? "PDF Edition: " + label + " (tap for default Astrolabe view)"
+        : "Switch to PDF Edition (" + label + ")";
+      var st = btn.querySelector(".cxf-pdf-st");
+      if (st) st.textContent = on ? "On" : "Off";
+    }
+    var crumb = root && root.querySelector(".cxf-crumb");
+    if (crumb) {
+      if (on) crumb.dataset.pdf = label;
+      else delete crumb.dataset.pdf;
+    }
+  }
 
   /* ---------- data helpers (Codex globals + the app feed) ---------- */
   function g(fn, fb) {
@@ -15385,7 +16246,12 @@ try {
     var bar =
       '<div class="cxf-bar"><span class="cxf-bk"></span><span class="cxf-crumb">Codex folio' +
       (num > 0 ? " · Nº " + num : "") +
-      '</span><span></span></div>';
+      '</span><span class="cxf-bar-r"><button type="button" class="cxf-pdf-tog" data-cxf-pdf aria-pressed="false" aria-label="Toggle PDF Edition dossier style">' +
+      '<i class="cxf-pdf-dot" aria-hidden="true"></i>' +
+      '<span class="cxf-pdf-lbl">PDF Edition</span>' +
+      '<span class="cxf-pdf-lbl-s" aria-hidden="true">PDF</span>' +
+      '<span class="cxf-pdf-st">Off</span>' +
+      "</button></span></div>";
     var abs = unseen ? [] : abilitiesOf(n, dossier);
     var links = unseen ? [] : lineageOf(n);
     var pi = unseen ? null : powerIndex(dossier);
@@ -15577,6 +16443,7 @@ try {
     if (grip) grip.remove();
     sh.appendChild(root);
     sh.classList.add("cxf");
+    applyPdfMode(sh, root, n);
     sh.scrollTop = 0;
     cur = { n: n, abs: abs, d: dossier, sel: -1 };
     wire(root, n);
@@ -15676,6 +16543,12 @@ try {
   function wire(root, n) {
     root.addEventListener("click", function (e) {
       var t = e.target;
+      var pf = t.closest("[data-cxf-pdf]");
+      if (pf) {
+        setPdfOn(!pdfOn());
+        applyPdfMode($id("sheet"), root, n);
+        return;
+      }
       var tb = t.closest("[data-cxft]");
       if (tb) {
         selectTab(root, tb.dataset.cxft, false);
@@ -15775,7 +16648,13 @@ try {
   var sheet = $id("sheet");
   if (sheet && window.MutationObserver)
     new MutationObserver(function () {
-      sheet.classList.toggle("cxf", !!sheet.querySelector(":scope > .cxf-root"));
+      var has = !!sheet.querySelector(":scope > .cxf-root");
+      sheet.classList.toggle("cxf", has);
+      if (!has) {
+        sheet.classList.remove("cxf-pdf");
+        delete sheet.dataset.pdfTheme;
+        delete sheet.dataset.pdfTone;
+      }
     }).observe(sheet, { childList: true });
 
   if (typeof renderChar === "function") {
@@ -15788,7 +16667,12 @@ try {
       } catch (e) {
         if (window.console) console.warn("[codex] folio skipped", e);
         var sh = $id("sheet");
-        if (sh) sh.classList.remove("cxf");
+        if (sh) {
+          sh.classList.remove("cxf");
+          sh.classList.remove("cxf-pdf");
+          delete sh.dataset.pdfTheme;
+          delete sh.dataset.pdfTone;
+        }
       }
     };
   }

@@ -6,10 +6,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { EntityGridSkeleton } from "@/components/route-skeleton";
 import { AbilityFxPanel } from "@/components/ability-fx-panel";
 import { AbilityActionPanel } from "@/components/ability-action-panel";
+import { StoryAbilitySuggestions } from "@/components/story-ability-suggestions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
   Bookmark,
+  BookOpen,
   ChevronDown,
   Flame,
   GitBranch,
@@ -134,8 +136,10 @@ export const Route = createFileRoute("/_authenticated/abilities")({
   }),
   validateSearch: (
     s: Record<string, unknown>,
-  ): { tab?: "fx" | "action" | undefined; ability?: string | undefined } => ({
-    ...(s["tab"] === "fx" || s["tab"] === "action" ? { tab: s["tab"] } : {}),
+  ): { tab?: "fx" | "action" | "story" | undefined; ability?: string | undefined } => ({
+    ...(s["tab"] === "fx" || s["tab"] === "action" || s["tab"] === "story"
+      ? { tab: s["tab"] }
+      : {}),
     ...(typeof s["ability"] === "string" && s["ability"].trim()
       ? { ability: s["ability"].trim() }
       : {}),
@@ -147,12 +151,14 @@ const HUB_TABS = [
   ["catalog", "Catalog", WandSparkles],
   ["fx", "Ability FX & Lineages", Flame],
   ["action", "Ability in Action", Swords],
+  ["story", "From story & PDFs", BookOpen],
 ] as const;
 
 const MANGA_HUB_LABELS: Record<(typeof HUB_TABS)[number][0], string> = {
   catalog: "CH. 03A // CATALOG",
   fx: "CH. 03B // FX LINEAGES",
   action: "CH. 03C // COMBAT DEMO",
+  story: "CH. 03D // STORY CLUES",
 };
 
 function AbilitiesTabs() {
@@ -199,7 +205,12 @@ function AbilitiesTabs() {
               },
               {
                 id: `abilities-tab-${tab}`,
-                label: tab === "fx" ? "Ability FX & Lineages" : "Ability in Action",
+                label:
+                  tab === "fx"
+                    ? "Ability FX & Lineages"
+                    : tab === "action"
+                      ? "Ability in Action"
+                      : "From story & PDFs",
                 onClick: ability ? () => nav({ search: { tab }, replace: true }) : undefined,
               },
               ...(ability
@@ -219,6 +230,8 @@ function AbilitiesTabs() {
           <AbilityFxPanel initialAbility={ability} />
         ) : tab === "action" ? (
           <AbilityActionPanel initialAbility={ability} />
+        ) : tab === "story" ? (
+          <StoryAbilitySuggestions />
         ) : (
           <AbilitiesHub />
         )}

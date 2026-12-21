@@ -1156,3 +1156,735 @@ html[data-motion="off"] .cxf-sk > circle:not(.hit44) {
 html[data-motion="off"] #sheet.cxf .cxf-tabs {
   transition: none;
 }
+
+/* ==========================================================================
+   PDF EDITION TOGGLE & 16 BESPOKE CHARACTER DOSSIER THEMES
+   Persisted per device in localStorage ("scu-codex-folio-pdf").
+   Default (OFF) keeps the Astrolabe folio completely untouched.
+   ========================================================================== */
+#sheet.cxf .cx-close {
+  right: max(16px, calc((100vw - 1048px) / 2));
+}
+.cxf-bar {
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 54px 4px 0;
+}
+.cxf-bar-r {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.cxf-pdf-tog {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--gold2);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  color: var(--ink);
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.16s ease;
+}
+.cxf-pdf-tog:hover {
+  border-color: var(--gold);
+}
+.cxf-pdf-tog:active {
+  transform: scale(0.96);
+}
+.cxf-pdf-tog:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.cxf-pdf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.7;
+  flex: none;
+  transition: background 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+.cxf-pdf-lbl-s {
+  display: none;
+}
+.cxf-pdf-st {
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--muted);
+}
+.cxf-pdf-tog[aria-pressed="true"] {
+  border-color: var(--pdf-accent, var(--gold));
+  background: color-mix(in srgb, var(--pdf-accent, var(--gold)) 18%, var(--panel));
+  color: var(--ink);
+}
+.cxf-pdf-tog[aria-pressed="true"] .cxf-pdf-dot {
+  background: var(--pdf-accent, var(--gold));
+  opacity: 1;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--pdf-accent, var(--gold)) 65%, transparent);
+}
+.cxf-pdf-tog[aria-pressed="true"] .cxf-pdf-st {
+  background: var(--pdf-accent, var(--gold));
+  color: var(--pdf-accent-ink, #141008);
+}
+@media (max-width: 560px) {
+  .cxf-pdf-tog {
+    min-height: 36px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  .cxf-pdf-lbl {
+    display: none;
+  }
+  .cxf-pdf-lbl-s {
+    display: inline;
+  }
+  .cxf-crumb {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+  }
+}
+
+/* Base PDF Edition manuscript variables & surface */
+#sheet.cxf.cxf-pdf,
+:root[data-theme="dark"] #sheet.cxf.cxf-pdf,
+:root[data-theme="light"] #sheet.cxf.cxf-pdf {
+  --pdf-bg: #0b090c;
+  --pdf-bg-halo: radial-gradient(72% 42% at 50% 0%, rgba(110, 24, 34, 0.58), transparent 72%);
+  --pdf-panel: #151015;
+  --pdf-panel2: #1e161d;
+  --pdf-ink: #f3ece2;
+  --pdf-muted: #c2b4a6;
+  --pdf-line: rgba(212, 175, 90, 0.24);
+  --pdf-accent: #d4af5a;
+  --pdf-accent2: #8e1f2a;
+  --pdf-accent-ink: #140f08;
+  --pdf-head-bg: linear-gradient(125deg, #2b0b12 0%, #160c11 65%, #0d090c 100%);
+  --pdf-head-ink: #f6efe3;
+  --pdf-head-muted: #dec89c;
+  --pdf-callout-bg: rgba(212, 175, 90, 0.08);
+  --pdf-frame: rgba(212, 175, 90, 0.34);
+
+  --bg: var(--pdf-bg);
+  --panel: var(--pdf-panel);
+  --panel2: var(--pdf-panel2);
+  --ink: var(--pdf-ink);
+  --muted: var(--pdf-muted);
+  --line: var(--pdf-line);
+  --gold: var(--pdf-accent);
+  --gold2: color-mix(in srgb, var(--pdf-accent) 44%, transparent);
+  --c1: var(--pdf-accent);
+  --c2: var(--pdf-accent2);
+
+  color: var(--pdf-ink);
+  background: var(--pdf-bg-halo), var(--pdf-bg) !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #sheet.cxf.cxf-pdf {
+    --gold: var(--pdf-accent);
+    --ink: var(--pdf-ink);
+    --muted: var(--pdf-muted);
+  }
+}
+
+/* ---------- 9 Dark Story File Themes ---------- */
+#sheet.cxf.cxf-pdf[data-pdf-theme="story"] {
+  --pdf-bg: #0b090c;
+  --pdf-bg-halo: radial-gradient(75% 42% at 50% 0%, rgba(110, 24, 34, 0.62), transparent 72%);
+  --pdf-panel: #151014;
+  --pdf-panel2: #1f161b;
+  --pdf-ink: #f4ece0;
+  --pdf-muted: #c8b6a3;
+  --pdf-accent: #d4af5a;
+  --pdf-accent2: #6e1822;
+  --pdf-head-bg: linear-gradient(130deg, #320b12 0%, #170d11 68%, #0b090c 100%);
+  --pdf-callout-bg: rgba(110, 24, 34, 0.22);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="khalid"] {
+  --pdf-bg: #14080a;
+  --pdf-bg-halo: radial-gradient(70% 42% at 50% 0%, rgba(142, 31, 42, 0.56), transparent 74%);
+  --pdf-panel: #1d0c0f;
+  --pdf-panel2: #271014;
+  --pdf-ink: #f5ece3;
+  --pdf-muted: #ccb2a8;
+  --pdf-accent: #d4af5a;
+  --pdf-accent2: #8e1f2a;
+  --pdf-head-bg: linear-gradient(135deg, #3b0d14 0%, #1b0a0d 65%, #120709 100%);
+  --pdf-callout-bg: rgba(142, 31, 42, 0.22);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="silas"] {
+  --pdf-bg: #0d111a;
+  --pdf-bg-halo: radial-gradient(75% 44% at 50% 0%, rgba(56, 152, 236, 0.26), transparent 72%), radial-gradient(50% 35% at 100% 100%, rgba(124, 52, 32, 0.24), transparent 70%);
+  --pdf-panel: #131926;
+  --pdf-panel2: #1b2436;
+  --pdf-ink: #edf2f8;
+  --pdf-muted: #a6b7cb;
+  --pdf-accent: #3898ec;
+  --pdf-accent2: #7c3420;
+  --pdf-accent-ink: #07121d;
+  --pdf-head-bg: linear-gradient(135deg, #10243d 0%, #111826 62%, #1d1110 100%);
+  --pdf-head-muted: #9fd0fb;
+  --pdf-callout-bg: rgba(56, 152, 236, 0.11);
+  --pdf-frame: rgba(56, 152, 236, 0.34);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="dorian"] {
+  --pdf-bg: #12151b;
+  --pdf-bg-halo: radial-gradient(70% 40% at 50% 0%, rgba(224, 49, 46, 0.26), transparent 70%);
+  --pdf-panel: #191d26;
+  --pdf-panel2: #222733;
+  --pdf-ink: #f3f4f6;
+  --pdf-muted: #b6bdc9;
+  --pdf-accent: #e0312e;
+  --pdf-accent2: #f4f4f5;
+  --pdf-accent-ink: #fff6f6;
+  --pdf-head-bg: linear-gradient(135deg, #2d0d10 0%, #171a22 65%, #11141a 100%);
+  --pdf-head-muted: #ff9c9a;
+  --pdf-callout-bg: rgba(224, 49, 46, 0.12);
+  --pdf-frame: rgba(224, 49, 46, 0.38);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="agnus"] {
+  --pdf-bg: #090f0e;
+  --pdf-bg-halo: radial-gradient(74% 42% at 50% 0%, rgba(52, 181, 154, 0.2), transparent 72%);
+  --pdf-panel: #0f1917;
+  --pdf-panel2: #152421;
+  --pdf-ink: #e8f2ef;
+  --pdf-muted: #9ab8b0;
+  --pdf-accent: #34b59a;
+  --pdf-accent2: #8ec5b9;
+  --pdf-accent-ink: #041511;
+  --pdf-head-bg: linear-gradient(135deg, #0f2924 0%, #0d1614 68%, #080d0c 100%);
+  --pdf-head-muted: #8ee0cf;
+  --pdf-callout-bg: rgba(52, 181, 154, 0.1);
+  --pdf-frame: rgba(52, 181, 154, 0.32);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="eldrich"] {
+  --pdf-bg: #120e24;
+  --pdf-bg-halo: radial-gradient(75% 44% at 50% 0%, rgba(168, 58, 78, 0.3), transparent 72%);
+  --pdf-panel: #1a1533;
+  --pdf-panel2: #241d42;
+  --pdf-ink: #f4eef8;
+  --pdf-muted: #bfb4d4;
+  --pdf-accent: #d4af5a;
+  --pdf-accent2: #a83a4e;
+  --pdf-head-bg: linear-gradient(135deg, #2b1846 0%, #191330 62%, #2c1321 100%);
+  --pdf-head-muted: #e6c982;
+  --pdf-callout-bg: rgba(168, 58, 78, 0.14);
+  --pdf-frame: rgba(212, 175, 90, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aeric"] {
+  --pdf-bg: #0c0a0c;
+  --pdf-bg-halo: radial-gradient(66% 38% at 50% 0%, rgba(217, 104, 31, 0.3), transparent 70%), radial-gradient(46% 30% at 88% 12%, rgba(143, 108, 224, 0.2), transparent 68%);
+  --pdf-panel: #151216;
+  --pdf-panel2: #1f1a21;
+  --pdf-ink: #f5eee7;
+  --pdf-muted: #c2b3a6;
+  --pdf-accent: #d9681f;
+  --pdf-accent2: #8f6ce0;
+  --pdf-accent-ink: #fff7f1;
+  --pdf-head-bg: linear-gradient(135deg, #31190b 0%, #151118 58%, #1e1633 100%);
+  --pdf-head-muted: #f2aa79;
+  --pdf-callout-bg: rgba(143, 108, 224, 0.12);
+  --pdf-frame: rgba(143, 108, 224, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="niharo"] {
+  --pdf-bg: #140c09;
+  --pdf-bg-halo: radial-gradient(72% 40% at 50% 0%, rgba(240, 100, 24, 0.3), transparent 72%);
+  --pdf-panel: #1e120d;
+  --pdf-panel2: #291811;
+  --pdf-ink: #f2eae0;
+  --pdf-muted: #c9b09c;
+  --pdf-accent: #f06418;
+  --pdf-accent2: #f4b375;
+  --pdf-accent-ink: #1a0b04;
+  --pdf-head-bg: linear-gradient(135deg, #3c1908 0%, #1c100b 65%, #120b08 100%);
+  --pdf-head-muted: #f7b081;
+  --pdf-callout-bg: rgba(240, 100, 24, 0.13);
+  --pdf-frame: rgba(240, 100, 24, 0.34);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="isaac"] {
+  --pdf-bg: #0b1214;
+  --pdf-bg-halo: radial-gradient(72% 42% at 50% 0%, rgba(78, 184, 200, 0.22), transparent 72%), radial-gradient(48% 30% at 15% 95%, rgba(229, 179, 74, 0.16), transparent 70%);
+  --pdf-panel: #121c20;
+  --pdf-panel2: #19272d;
+  --pdf-ink: #eef4f5;
+  --pdf-muted: #a8bfc4;
+  --pdf-accent: #e5b34a;
+  --pdf-accent2: #4eb8c8;
+  --pdf-accent-ink: #131106;
+  --pdf-head-bg: linear-gradient(135deg, #12292f 0%, #101b1e 65%, #221c0e 100%);
+  --pdf-head-muted: #8cdbe6;
+  --pdf-callout-bg: rgba(78, 184, 200, 0.11);
+  --pdf-frame: rgba(229, 179, 74, 0.34);
+}
+
+/* ---------- 7 Light Parchment Manuscript Themes ---------- */
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"],
+:root[data-theme="dark"] #sheet.cxf.cxf-pdf[data-pdf-tone="light"],
+:root[data-theme="light"] #sheet.cxf.cxf-pdf[data-pdf-tone="light"] {
+  --pdf-line: rgba(34, 28, 20, 0.2);
+  --pdf-accent-ink: #fbf7ee;
+  --pdf-head-ink: #f6efe0;
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aariz"] {
+  --pdf-bg: #f3ecda;
+  --pdf-bg-halo: radial-gradient(70% 34% at 50% 0%, rgba(201, 164, 76, 0.22), transparent 72%);
+  --pdf-panel: #e9e0c8;
+  --pdf-panel2: #efe7d2;
+  --pdf-ink: #1c2a22;
+  --pdf-muted: #4b5a4e;
+  --pdf-accent: #8f6c22;
+  --pdf-accent2: #0c1f17;
+  --pdf-head-bg: linear-gradient(145deg, #0c1f17 0%, #143225 65%, #0c1f17 100%);
+  --pdf-head-muted: #e2c574;
+  --pdf-callout-bg: #e8dec2;
+  --pdf-frame: rgba(143, 108, 34, 0.45);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="zaan"] {
+  --pdf-bg: #f2ebdc;
+  --pdf-bg-halo: radial-gradient(72% 34% at 50% 0%, rgba(15, 45, 74, 0.14), transparent 72%);
+  --pdf-panel: #e7decb;
+  --pdf-panel2: #efe8d8;
+  --pdf-ink: #152230;
+  --pdf-muted: #465566;
+  --pdf-accent: #9e2a2b;
+  --pdf-accent2: #0f2d4a;
+  --pdf-head-bg: linear-gradient(140deg, #0f2d4a 0%, #163d63 65%, #0b2238 100%);
+  --pdf-head-muted: #e5c687;
+  --pdf-callout-bg: #e6dfd0;
+  --pdf-frame: rgba(15, 45, 74, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="issabela"] {
+  --pdf-bg: #f4ede5;
+  --pdf-bg-halo: radial-gradient(70% 34% at 50% 0%, rgba(158, 42, 59, 0.14), transparent 72%);
+  --pdf-panel: #eae0d6;
+  --pdf-panel2: #f1e8df;
+  --pdf-ink: #24191f;
+  --pdf-muted: #5b4751;
+  --pdf-accent: #9e2a3b;
+  --pdf-accent2: #121016;
+  --pdf-head-bg: linear-gradient(140deg, #121016 0%, #2a131c 68%, #121016 100%);
+  --pdf-head-muted: #e6a9b3;
+  --pdf-callout-bg: #eadcd9;
+  --pdf-frame: rgba(158, 42, 59, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="alistair"] {
+  --pdf-bg: #efe6d5;
+  --pdf-bg-halo: radial-gradient(68% 36% at 50% 0%, rgba(107, 33, 56, 0.14), transparent 72%);
+  --pdf-panel: #e6dac4;
+  --pdf-panel2: #efe5d2;
+  --pdf-ink: #2a1a20;
+  --pdf-muted: #5d454d;
+  --pdf-accent: #6b2138;
+  --pdf-accent2: #a88b5b;
+  --pdf-head-bg: linear-gradient(140deg, #4b1526 0%, #6b2138 62%, #3a101d 100%);
+  --pdf-head-muted: #ecd2a2;
+  --pdf-callout-bg: #e7dac7;
+  --pdf-frame: rgba(168, 139, 91, 0.52);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="tedmond"] {
+  --pdf-bg: #f1eae0;
+  --pdf-bg-halo: radial-gradient(70% 34% at 50% 0%, rgba(140, 66, 34, 0.14), transparent 72%);
+  --pdf-panel: #e6dcd0;
+  --pdf-panel2: #eee6db;
+  --pdf-ink: #221812;
+  --pdf-muted: #594639;
+  --pdf-accent: #8c4222;
+  --pdf-accent2: #1a1410;
+  --pdf-head-bg: linear-gradient(140deg, #1a1410 0%, #3a2216 65%, #1a1410 100%);
+  --pdf-head-muted: #e3b290;
+  --pdf-callout-bg: #e6dad0;
+  --pdf-frame: rgba(140, 66, 34, 0.36);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="asetra"] {
+  --pdf-bg: #efe9dc;
+  --pdf-bg-halo: radial-gradient(68% 36% at 50% 0%, rgba(184, 147, 58, 0.16), transparent 72%);
+  --pdf-panel: #e4ddd0;
+  --pdf-panel2: #ece5d8;
+  --pdf-ink: #171923;
+  --pdf-muted: #4b4e5e;
+  --pdf-accent: #c0332b;
+  --pdf-accent2: #111322;
+  --pdf-head-bg: linear-gradient(135deg, #111322 0%, #1c2038 68%, #2e1518 100%);
+  --pdf-head-muted: #e6ca7d;
+  --pdf-callout-bg: #e4ded3;
+  --pdf-frame: rgba(184, 147, 58, 0.48);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="freya"] {
+  --pdf-bg: #efece2;
+  --pdf-bg-halo: radial-gradient(70% 34% at 50% 0%, rgba(198, 151, 44, 0.18), transparent 72%);
+  --pdf-panel: #e4e1d4;
+  --pdf-panel2: #ece9de;
+  --pdf-ink: #162420;
+  --pdf-muted: #43564f;
+  --pdf-accent: #9e2a2b;
+  --pdf-accent2: #0b1a17;
+  --pdf-head-bg: linear-gradient(140deg, #0b1a17 0%, #16332c 65%, #0b1a17 100%);
+  --pdf-head-muted: #e8c76f;
+  --pdf-callout-bg: #e3e0d2;
+  --pdf-frame: rgba(198, 151, 44, 0.46);
+}
+
+/* ---------- Pure CSS Geometric Manuscript Patterns ---------- */
+#sheet.cxf.cxf-pdf::before {
+  opacity: 0.32;
+  background-image: linear-gradient(
+    90deg,
+    transparent calc(50% - 0.5px),
+    color-mix(in srgb, var(--pdf-accent) 16%, transparent) 50%,
+    transparent calc(50% + 0.5px)
+  );
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="alistair"]::before {
+  opacity: 0.42;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 28px,
+      rgba(168, 139, 91, 0.18) 28px 29px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 28px,
+      rgba(107, 33, 56, 0.1) 28px 29px
+    );
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="agnus"]::before {
+  opacity: 0.38;
+  background-image:
+    linear-gradient(rgba(52, 181, 154, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(52, 181, 154, 0.12) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="asetra"]::before {
+  opacity: 1;
+  background: linear-gradient(90deg, #111322 0 10px, transparent 10px);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aariz"]::before {
+  opacity: 0.25;
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(12, 31, 23, 0.22) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 86% 24%, rgba(201, 164, 76, 0.3) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 22% 78%, rgba(12, 31, 23, 0.18) 0 1.5px, transparent 2px);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="silas"]::before {
+  opacity: 0.35;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0 14px,
+      rgba(56, 152, 236, 0.12) 14px 15px,
+      transparent 15px
+    );
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="dorian"]::before {
+  opacity: 0.34;
+  background: linear-gradient(
+    90deg,
+    transparent 0 calc(100% - 6px),
+    rgba(224, 49, 46, 0.38) calc(100% - 6px) 100%
+  );
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aeric"]::before {
+  opacity: 0.28;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 36px,
+      rgba(143, 108, 224, 0.14) 36px 37px
+    );
+}
+
+/* ---------- Editorial Double Frame & Cover Frontispiece ---------- */
+#sheet.cxf.cxf-pdf .cxf-root {
+  max-width: 1020px;
+  padding: 0 20px 28px;
+}
+#sheet.cxf.cxf-pdf .cxf-crumb {
+  color: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf .cxf-crumb[data-pdf]::after {
+  content: " · " attr(data-pdf);
+  color: var(--pdf-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+}
+@media (max-width: 680px) {
+  #sheet.cxf.cxf-pdf .cxf-crumb[data-pdf]::after {
+    content: none;
+  }
+}
+#sheet.cxf.cxf-pdf .cxf-front {
+  position: relative;
+  margin: 8px 0 18px;
+  padding: 22px 20px;
+  border-radius: 6px;
+  border: 1px solid var(--pdf-frame);
+  outline: 1px solid color-mix(in srgb, var(--pdf-frame) 42%, transparent);
+  outline-offset: -6px;
+  background: var(--pdf-head-bg);
+  color: var(--pdf-head-ink);
+  box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.62);
+}
+#sheet.cxf.cxf-pdf .cxf-front::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--pdf-accent) 22%,
+    var(--pdf-accent2) 78%,
+    transparent
+  );
+  opacity: 0.9;
+  pointer-events: none;
+}
+#sheet.cxf.cxf-pdf .cxf-id h2 {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: var(--pdf-head-ink);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+#sheet.cxf.cxf-pdf .cxf-eye,
+#sheet.cxf.cxf-pdf .cxf-ti,
+#sheet.cxf.cxf-pdf .cxf-cn small {
+  color: var(--pdf-head-muted);
+}
+#sheet.cxf.cxf-pdf .cxf-cn b {
+  color: var(--pdf-head-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-seal,
+#sheet.cxf.cxf-pdf .cxf-tier {
+  border-radius: 4px;
+  background: rgba(12, 12, 16, 0.45);
+  color: #f6efe2;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+#sheet.cxf.cxf-pdf .cxf-tier {
+  color: color-mix(in srgb, var(--tc, #f2d48b) 85%, #fff);
+  border-color: color-mix(in srgb, var(--tc, #f2d48b) 65%, transparent);
+}
+#sheet.cxf.cxf-pdf .cxf-tally {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 6px 0;
+  gap: 0;
+}
+#sheet.cxf.cxf-pdf .cxf-tally div {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+}
+#sheet.cxf.cxf-pdf .cxf-tally div:last-child {
+  border-right: 0;
+}
+#sheet.cxf.cxf-pdf .cxf-tally dd {
+  color: var(--pdf-head-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-tally dt {
+  color: var(--pdf-head-muted);
+}
+
+/* ---------- High-Contrast Tabs, Close Button, Back Button ---------- */
+#sheet.cxf.cxf-pdf .cxf-tabs {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pdf-bg) 96%, transparent),
+    color-mix(in srgb, var(--pdf-bg) 90%, transparent)
+  );
+  border-color: var(--pdf-frame);
+  border-radius: 0;
+  box-shadow: 0 10px 18px -16px rgba(0, 0, 0, 0.38);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#sheet.cxf.cxf-pdf .cxf-tabs::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--pdf-accent) 18%,
+    var(--pdf-accent2) 82%,
+    transparent
+  );
+  opacity: 0.72;
+}
+#sheet.cxf.cxf-pdf .cxf-tabs button {
+  color: var(--pdf-muted);
+}
+#sheet.cxf.cxf-pdf .cxf-tabs button i {
+  color: var(--pdf-accent);
+  text-shadow: none;
+}
+#sheet.cxf.cxf-pdf .cxf-tabs button[aria-selected="true"] {
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-tline {
+  background: var(--pdf-accent);
+  height: 2px;
+}
+#sheet.cxf.cxf-pdf .cx-close,
+#sheet.cxf.cxf-pdf .cxf-bar .sback {
+  background: color-mix(in srgb, var(--pdf-panel) 92%, transparent);
+  border-color: var(--pdf-frame);
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .cx-close:hover,
+#sheet.cxf.cxf-pdf .cxf-bar .sback:hover {
+  border-color: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf .cxf-pdf-tog {
+  background: color-mix(in srgb, var(--pdf-panel) 94%, transparent);
+  border-color: var(--pdf-accent);
+  color: var(--pdf-ink);
+}
+
+/* ---------- Ornamental Section Headings, Callouts & Hairline Ledgers ---------- */
+#sheet.cxf.cxf-pdf .cxf-h,
+#sheet.cxf.cxf-pdf .cxf-p h4 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  color: var(--pdf-ink);
+  border-bottom: 1px solid var(--pdf-frame);
+  padding-bottom: 6px;
+  position: relative;
+}
+#sheet.cxf.cxf-pdf .cxf-h::after,
+#sheet.cxf.cxf-pdf .cxf-p h4::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 56px;
+  height: 2px;
+  background: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="silas"] .cxf-h,
+#sheet.cxf.cxf-pdf[data-pdf-theme="silas"] .cxf-p h4 {
+  border-bottom-style: dashed;
+  border-bottom-color: color-mix(in srgb, var(--pdf-accent2) 72%, var(--pdf-accent));
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="dorian"] .cxf-h::after,
+#sheet.cxf.cxf-pdf[data-pdf-theme="dorian"] .cxf-p h4::after {
+  background: linear-gradient(90deg, #e0312e 0 65%, transparent 100%);
+  height: 2.5px;
+}
+#sheet.cxf.cxf-pdf[data-pdf-theme="aeric"] .cxf-h::after,
+#sheet.cxf.cxf-pdf[data-pdf-theme="aeric"] .cxf-p h4::after {
+  background: linear-gradient(90deg, #d9681f 0 50%, #8f6ce0 100%);
+}
+
+#sheet.cxf.cxf-pdf .cxf-p .sec,
+#sheet.cxf.cxf-pdf .cxsd-s,
+#sheet.cxf.cxf-pdf .cxf-lead,
+#sheet.cxf.cxf-pdf .cxf-lines {
+  background: var(--pdf-callout-bg);
+  border: 1px solid var(--pdf-line);
+  border-left: 3px solid var(--pdf-accent);
+  border-radius: 3px;
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-dl,
+#sheet.cxf.cxf-pdf .cxf-abc,
+#sheet.cxf.cxf-pdf .cxf-ev button,
+#sheet.cxf.cxf-pdf .cxf-shut,
+#sheet.cxf.cxf-pdf .cxf-chart,
+#sheet.cxf.cxf-pdf .cxf-abg {
+  background: var(--pdf-panel);
+  border-color: var(--pdf-line);
+  border-radius: 4px;
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .cxf-dl dt,
+#sheet.cxf.cxf-pdf .cxf-ev small,
+#sheet.cxf.cxf-pdf .cxf-p small,
+#sheet.cxf.cxf-pdf .cxf-abd,
+#sheet.cxf.cxf-pdf .cxf-rk,
+#sheet.cxf.cxf-pdf .cxf-ls {
+  color: var(--pdf-muted);
+}
+#sheet.cxf.cxf-pdf .cxf-dl dd,
+#sheet.cxf.cxf-pdf .cxf-dl b,
+#sheet.cxf.cxf-pdf .cxf-ev b,
+#sheet.cxf.cxf-pdf .cxf-p p,
+#sheet.cxf.cxf-pdf .cxf-p li,
+#sheet.cxf.cxf-pdf .cxf-p td,
+#sheet.cxf.cxf-pdf .cxf-p th,
+#sheet.cxf.cxf-pdf .cxsd,
+#sheet.cxf.cxf-pdf .cxst {
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .chip,
+#sheet.cxf.cxf-pdf .btn.ghost {
+  background: var(--pdf-panel2);
+  border-color: var(--pdf-line);
+  color: var(--pdf-ink);
+}
+#sheet.cxf.cxf-pdf .chip:hover,
+#sheet.cxf.cxf-pdf .btn.ghost:hover {
+  border-color: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf .cxf-foot {
+  border-top-color: var(--pdf-frame);
+}
+
+/* Keep light parchment nested SVG/text strictly crisp */
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-sk > circle:not(.hit44) {
+  fill: #1b2220;
+  stroke: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-sk text {
+  fill: #f6efe0;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-sk.on > circle:not(.hit44) {
+  fill: var(--pdf-accent);
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-sk.on text {
+  fill: #fbf7ee;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-rim {
+  stroke: #e2c574;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-tk line {
+  stroke: #e2c574;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-ptr {
+  border-top-color: #e2c574;
+}
+#sheet.cxf.cxf-pdf[data-pdf-tone="light"] .cxf-abg .cxf-orb-c {
+  color: #f4ece0;
+}
+
+/* Motion off / reduced motion */
+html[data-motion="off"] .cxf-pdf-tog,
+html[data-motion="off"] .cxf-pdf-dot {
+  transition: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cxf-pdf-tog,
+  .cxf-pdf-dot {
+    transition: none;
+    animation: none;
+  }
+}
+

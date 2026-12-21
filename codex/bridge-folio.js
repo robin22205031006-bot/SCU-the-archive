@@ -45,6 +45,93 @@
   var tabNow = "folio";
   var keepTab = false;
   var cur = null; // { n, abilities, sel }
+  var PDF_KEY = "scu-codex-folio-pdf";
+  var PDF_LABELS = {
+    aariz: "Forest Parchment",
+    zaan: "Ottoman Navy",
+    issabela: "Crimson Shadow",
+    alistair: "Victorian Trellis",
+    khalid: "Abyssal Crimson",
+    silas: "Blue Flame",
+    dorian: "Red Heartbeat",
+    agnus: "Dread Jade",
+    eldrich: "Astral Plum",
+    aeric: "Forge Ember",
+    tedmond: "Umber Parchment",
+    asetra: "Sealed Balance",
+    freya: "Pine & Dragon Gold",
+    niharo: "Ember Flame",
+    isaac: "Chronicle Teal",
+    story: "SCU Story File",
+  };
+  var PDF_LIGHT = {
+    aariz: 1,
+    zaan: 1,
+    issabela: 1,
+    alistair: 1,
+    tedmond: 1,
+    asetra: 1,
+    freya: 1,
+  };
+  function pdfOn() {
+    try {
+      return window.localStorage && window.localStorage.getItem(PDF_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+  function setPdfOn(on) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(PDF_KEY, on ? "1" : "0");
+    } catch (e) {}
+  }
+  function pdfThemeFor(n) {
+    var k = nz(n);
+    if (/\baariz\b/.test(k)) return "aariz";
+    if (/\bzaan\b/.test(k)) return "zaan";
+    if (/\bissabela\b|\bisabella\b|\bzaynab\b/.test(k)) return "issabela";
+    if (/\balistair\b/.test(k)) return "alistair";
+    if (/\bkhalid\b|\bkelvan\b/.test(k)) return "khalid";
+    if (/\bsilas\b/.test(k)) return "silas";
+    if (/\bdorian\b/.test(k)) return "dorian";
+    if (/\bagnus\b|\baltan\b/.test(k)) return "agnus";
+    if (/\beldrich\b/.test(k)) return "eldrich";
+    if (/\baeric\b|\bvalenheart\b/.test(k)) return "aeric";
+    if (/\btedmond\b/.test(k)) return "tedmond";
+    if (/\basetra\b|\bjessy\b/.test(k)) return "asetra";
+    if (/\bfreya\b/.test(k)) return "freya";
+    if (/\bniharo\b/.test(k)) return "niharo";
+    if (/\bisaac\b/.test(k)) return "isaac";
+    return "story";
+  }
+  function applyPdfMode(sh, root, n) {
+    if (!sh) return;
+    var on = pdfOn();
+    var theme = pdfThemeFor(n);
+    var label = PDF_LABELS[theme] || PDF_LABELS.story;
+    sh.classList.toggle("cxf-pdf", on);
+    if (on) {
+      sh.dataset.pdfTheme = theme;
+      sh.dataset.pdfTone = PDF_LIGHT[theme] ? "light" : "dark";
+    } else {
+      delete sh.dataset.pdfTheme;
+      delete sh.dataset.pdfTone;
+    }
+    var btn = root && root.querySelector("[data-cxf-pdf]");
+    if (btn) {
+      btn.setAttribute("aria-pressed", String(on));
+      btn.title = on
+        ? "PDF Edition: " + label + " (tap for default Astrolabe view)"
+        : "Switch to PDF Edition (" + label + ")";
+      var st = btn.querySelector(".cxf-pdf-st");
+      if (st) st.textContent = on ? "On" : "Off";
+    }
+    var crumb = root && root.querySelector(".cxf-crumb");
+    if (crumb) {
+      if (on) crumb.dataset.pdf = label;
+      else delete crumb.dataset.pdf;
+    }
+  }
 
   /* ---------- data helpers (Codex globals + the app feed) ---------- */
   function g(fn, fb) {
@@ -965,7 +1052,12 @@
     var bar =
       '<div class="cxf-bar"><span class="cxf-bk"></span><span class="cxf-crumb">Codex folio' +
       (num > 0 ? " · Nº " + num : "") +
-      '</span><span></span></div>';
+      '</span><span class="cxf-bar-r"><button type="button" class="cxf-pdf-tog" data-cxf-pdf aria-pressed="false" aria-label="Toggle PDF Edition dossier style">' +
+      '<i class="cxf-pdf-dot" aria-hidden="true"></i>' +
+      '<span class="cxf-pdf-lbl">PDF Edition</span>' +
+      '<span class="cxf-pdf-lbl-s" aria-hidden="true">PDF</span>' +
+      '<span class="cxf-pdf-st">Off</span>' +
+      "</button></span></div>";
     var abs = unseen ? [] : abilitiesOf(n, dossier);
     var links = unseen ? [] : lineageOf(n);
     var pi = unseen ? null : powerIndex(dossier);
@@ -1157,6 +1249,7 @@
     if (grip) grip.remove();
     sh.appendChild(root);
     sh.classList.add("cxf");
+    applyPdfMode(sh, root, n);
     sh.scrollTop = 0;
     cur = { n: n, abs: abs, d: dossier, sel: -1 };
     wire(root, n);
@@ -1256,6 +1349,12 @@
   function wire(root, n) {
     root.addEventListener("click", function (e) {
       var t = e.target;
+      var pf = t.closest("[data-cxf-pdf]");
+      if (pf) {
+        setPdfOn(!pdfOn());
+        applyPdfMode($id("sheet"), root, n);
+        return;
+      }
       var tb = t.closest("[data-cxft]");
       if (tb) {
         selectTab(root, tb.dataset.cxft, false);
@@ -1355,7 +1454,13 @@
   var sheet = $id("sheet");
   if (sheet && window.MutationObserver)
     new MutationObserver(function () {
-      sheet.classList.toggle("cxf", !!sheet.querySelector(":scope > .cxf-root"));
+      var has = !!sheet.querySelector(":scope > .cxf-root");
+      sheet.classList.toggle("cxf", has);
+      if (!has) {
+        sheet.classList.remove("cxf-pdf");
+        delete sheet.dataset.pdfTheme;
+        delete sheet.dataset.pdfTone;
+      }
     }).observe(sheet, { childList: true });
 
   if (typeof renderChar === "function") {
@@ -1368,7 +1473,12 @@
       } catch (e) {
         if (window.console) console.warn("[codex] folio skipped", e);
         var sh = $id("sheet");
-        if (sh) sh.classList.remove("cxf");
+        if (sh) {
+          sh.classList.remove("cxf");
+          sh.classList.remove("cxf-pdf");
+          delete sh.dataset.pdfTheme;
+          delete sh.dataset.pdfTone;
+        }
       }
     };
   }

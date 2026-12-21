@@ -2372,6 +2372,20 @@
    "leaves": []
   },
   {
+   "name": "Covenant Mind Alteration",
+   "branch": "Mind and Dream",
+   "tier": "Laws",
+   "desc": "Memory and mind alteration techniques advanced by Stitch and wielded by Alt David to lead the Covenant and recreate his lost family.",
+   "holders": [
+    "Alt David",
+    "Stitch"
+   ],
+   "leaves": [
+    "Memory Alteration",
+    "Mind Alteration"
+   ]
+  },
+  {
    "name": "Dagger Portals",
    "branch": "Space",
    "tier": "Laws",
@@ -3290,6 +3304,21 @@
     "Saya"
    ],
    "leaves": []
+  },
+  {
+   "name": "Al-Ahd Combat Arts",
+   "branch": "Blade Arts",
+   "tier": "Skills",
+   "desc": "Daggers, sword, chain; silent kills — the Al-Ahd commander’s combat discipline.",
+   "holders": [
+    "Issabela"
+   ],
+   "leaves": [
+    "Daggers",
+    "Sword",
+    "Chain",
+    "Silent Kills"
+   ]
   },
   {
    "name": "Shishōjutsu",
