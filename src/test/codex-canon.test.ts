@@ -11,7 +11,7 @@ import {
 
 describe("Codex canon shared by every UI style", () => {
   it("is exported from the Codex page (cast, ability holders, bonds)", () => {
-    expect(codexCanon.cast).toHaveLength(170);
+    expect(codexCanon.cast).toHaveLength(176);
     expect(codexCanon.groups.length).toBeGreaterThan(50);
     expect(codexCanon.bonds.length).toBeGreaterThan(50);
   });
