@@ -1082,6 +1082,11 @@
       '<div class="cxf-bar"><span class="cxf-bk"></span><span class="cxf-crumb">Codex folio' +
       (num > 0 ? " · Nº " + num : "") +
       '</span><span class="cxf-bar-r">' +
+      '<button type="button" class="cxf-silk-tog" data-cxf-silk aria-pressed="false" aria-label="Toggle character Silk Theme">' +
+      '<i class="cxf-silk-dot" aria-hidden="true"></i>' +
+      '<span class="cxf-silk-lbl">Silk</span>' +
+      '<span class="cxf-silk-st">Off</span>' +
+      "</button>" +
       '<button type="button" class="cxf-pdf-tog" data-cxf-pdf aria-pressed="false" aria-label="Toggle PDF Edition dossier style">' +
       '<i class="cxf-pdf-dot" aria-hidden="true"></i>' +
       '<span class="cxf-pdf-lbl">PDF Edition</span>' +
@@ -1341,6 +1346,9 @@
     sh.appendChild(root);
     sh.classList.add("cxf");
     applyPdfMode(sh, root, n);
+    if (window.__codexSilk && typeof window.__codexSilk.apply === "function") {
+      window.__codexSilk.apply(sh, root, n);
+    }
     sh.scrollTop = 0;
     cur = { n: n, abs: abs, d: dossier, sel: -1 };
     wire(root, n);
@@ -1454,6 +1462,12 @@
         }
         return;
       }
+      var skt = t.closest("[data-cxf-silk]");
+      if (skt && window.__codexSilk) {
+        window.__codexSilk.setOn(!window.__codexSilk.isOn());
+        window.__codexSilk.apply($id("sheet"), root, n);
+        return;
+      }
       var pf = t.closest("[data-cxf-pdf]");
       if (pf) {
         setPdfOn(!pdfOn());
@@ -1565,6 +1579,9 @@
         sheet.classList.remove("cxf-pdf");
         delete sheet.dataset.pdfTheme;
         delete sheet.dataset.pdfTone;
+        if (window.__codexSilk && typeof window.__codexSilk.clear === "function") {
+          window.__codexSilk.clear(sheet);
+        }
       }
     }).observe(sheet, { childList: true });
 
@@ -1583,6 +1600,9 @@
           sh.classList.remove("cxf-pdf");
           delete sh.dataset.pdfTheme;
           delete sh.dataset.pdfTone;
+          if (window.__codexSilk && typeof window.__codexSilk.clear === "function") {
+            window.__codexSilk.clear(sh);
+          }
         }
       }
     };

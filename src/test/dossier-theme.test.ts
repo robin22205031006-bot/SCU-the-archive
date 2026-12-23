@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import {
+  clampDossierTheme,
+  hexToRgb01,
+  normalizeHex,
+  resolveDossierTheme,
+  SIGNATURE_DOSSIER_THEMES,
+} from "@/lib/dossier-theme";
+
+describe("dossier-theme", () => {
+  it("resolves signature themes for flagship heroes and villains", () => {
+    const nytheris = resolveDossierTheme({ name: "Nytheris" });
+    expect(nytheris.worldStyle).toBe("nature");
+    expect(nytheris.motifStyle).toBe("vines");
+    expect(nytheris.alignment).toBe("hero");
+
+    const zayn = resolveDossierTheme({ name: "Zayn" });
+    expect(zayn.worldStyle).toBe("lightning");
+    expect(zayn.motifStyle).toBe("shards");
+
+    const ethan = resolveDossierTheme({ name: "Ethan Thorne" });
+    expect(ethan.alignment).toBe("hero");
+    expect(ethan.worldStyle).toBe("wind");
+    expect(ethan.primary).toBe(SIGNATURE_DOSSIER_THEMES["ethan thorne"].primary);
+
+    const khalid = resolveDossierTheme({ name: "Khalid" });
+    expect(khalid.alignment).toBe("villain");
+    expect(khalid.motifStyle).toBe("embers");
+  });
+
+  it("derives deterministic custom themes for unlisted characters", () => {
+    const a = resolveDossierTheme({ name: "Original Wanderer", element: "ice", group: "others" });
+    const b = resolveDossierTheme({ name: "Original Wanderer", element: "ice", group: "others" });
+    expect(a).toEqual(b);
+    expect(a.motifStyle).toBe("shards");
+    expect(a.alignment).toBe("hero");
+
+    const v = resolveDossierTheme({
+      name: "Unknown Warlord",
+      role: "Main Antagonist",
+      style: "umbra",
+    });
+    expect(v.alignment).toBe("villain");
+    expect(v.primary).toBe("#7a2c4a");
+  });
+
+  it("normalizes, converts, and clamps unsafe token values", () => {
+    expect(normalizeHex("#abc", "#000000")).toBe("#aabbcc");
+    expect(normalizeHex("not-a-color", "#123456")).toBe("#123456");
+    const [r, g, b] = hexToRgb01("#ff8000");
+    expect(r).toBeCloseTo(1, 2);
+    expect(g).toBeCloseTo(0.502, 2);
+    expect(b).toBeCloseTo(0, 2);
+
+    const clamped = clampDossierTheme({
+      primary: "bad",
+      secondary: "#fff",
+      glow: "#0f0",
+      ink: "#111",
+      waveSpeed: 9,
+      waveAmp: -2,
+      motifStyle: "sigils",
+      alignment: "hero",
+    });
+    expect(clamped.waveSpeed).toBe(1.6);
+    expect(clamped.waveAmp).toBe(0.25);
+    expect(clamped.secondary).toBe("#ffffff");
+  });
+});

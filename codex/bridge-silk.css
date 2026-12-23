@@ -1,0 +1,323 @@
+/* SCU Codex: opt-in per-character Living Ability Silk Theme styles.
+ * Eye-soothing, GPU-composited transform/opacity motion only; paused under data-motion="off" or reduced motion. */
+
+.cxf-bar-r {
+  gap: 6px;
+}
+.cxf-silk-tog {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c1, #d8b56c) 45%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 78%, transparent);
+  color: var(--ink);
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.16s ease;
+}
+.cxf-silk-tog:hover {
+  border-color: var(--c1, #d8b56c);
+}
+.cxf-silk-tog:active {
+  transform: scale(0.96);
+}
+.cxf-silk-tog:focus-visible {
+  outline: 2px solid var(--c1, #d8b56c);
+  outline-offset: 2px;
+}
+.cxf-silk-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.7;
+  flex: none;
+}
+.cxf-silk-st {
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--muted);
+}
+.cxf-silk-tog[aria-pressed="true"] {
+  border-color: var(--sk-s, var(--c1, #d8b56c));
+  background: color-mix(in srgb, var(--sk-p, var(--c1, #d8b56c)) 24%, var(--panel, #0d121d));
+}
+.cxf-silk-tog[aria-pressed="true"] .cxf-silk-dot {
+  background: var(--sk-g, var(--c1, #d8b56c));
+  opacity: 1;
+  box-shadow: 0 0 8px var(--sk-g, var(--c1, #d8b56c));
+}
+.cxf-silk-tog[aria-pressed="true"] .cxf-silk-st {
+  background: var(--sk-g, var(--c1, #d8b56c));
+  color: #091114;
+}
+
+/* Zero-overlap mobile top bar */
+@media (max-width: 640px) {
+  .cxf-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 50px 4px 0;
+  }
+  .cxf-crumb {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    justify-self: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cxf-bar-r {
+    gap: 5px;
+  }
+  .cxf-silk-tog,
+  .cxf-pdf-tog {
+    min-height: 34px;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 0.64rem;
+  }
+  .cxf-silk-st,
+  .cxf-pdf-st {
+    display: none;
+  }
+}
+
+/* Full-page living symbolic sanctuary */
+#sheet.cxf.cxf-silk {
+  background: var(--sk-ink, #090d16) !important;
+  color: #f5f0e8;
+}
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] {
+  color: #241910;
+}
+.cxsk-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.cxsk-fg {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+.cxsk-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(66% 48% at 50% 14%, color-mix(in srgb, var(--sk-g, #8ce89f) 22%, transparent), transparent 72%),
+    radial-gradient(58% 50% at 8% 82%, color-mix(in srgb, var(--sk-p, #2d9658) 28%, transparent), transparent 70%),
+    radial-gradient(58% 50% at 92% 76%, color-mix(in srgb, var(--sk-s, #f6d7df) 18%, transparent), transparent 70%),
+    radial-gradient(125% 95% at 50% 50%, transparent 46%, rgba(0, 0, 0, 0.5) 100%);
+  animation: cxskBreathe 10s ease-in-out infinite alternate;
+}
+@keyframes cxskBreathe {
+  0% { opacity: 0.86; transform: scale(1); }
+  100% { opacity: 1; transform: scale(1.03); }
+}
+.cxsk-rib {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  height: 100%;
+  width: clamp(54px, 14vw, 180px);
+  display: block;
+}
+.cxsk-rib-l {
+  left: 0;
+}
+.cxsk-rib-r {
+  right: 0;
+}
+.cxsk-world {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cxsk-stage.cxsk-css-fb .cxsk-rib-l {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sk-p) 44%, transparent), transparent);
+}
+.cxsk-stage.cxsk-css-fb .cxsk-rib-r {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--sk-p) 44%, transparent), transparent);
+}
+
+/* Calm translucent dossier boxes with living botanical/elemental corner accents */
+#sheet.cxf.cxf-silk > .cxf-root {
+  position: relative;
+  z-index: 1;
+}
+#sheet.cxf.cxf-silk .cxf-front,
+#sheet.cxf.cxf-silk .cxf-p {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--sk-s, #a3f7d8) 22%, transparent);
+  background: color-mix(in srgb, var(--sk-ink, #090d16) 72%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding-inline: clamp(14px, 3vw, 26px);
+  box-shadow: 0 12px 38px -18px color-mix(in srgb, var(--sk-g, #8ce89f) 32%, transparent);
+}
+#sheet.cxf.cxf-silk[data-silk-world="lightning"] .cxf-front,
+#sheet.cxf.cxf-silk[data-silk-world="lightning"] .cxf-p {
+  animation: cxskRimPulse 6.5s ease-in-out infinite alternate;
+}
+@keyframes cxskRimPulse {
+  0% { border-color: color-mix(in srgb, var(--sk-s) 18%, transparent); }
+  100% { border-color: color-mix(in srgb, var(--sk-g) 44%, transparent); }
+}
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxf-front,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxf-p {
+  background: color-mix(in srgb, var(--pdf-bg, #f4ece0) 84%, transparent);
+  border-color: color-mix(in srgb, var(--sk-p, #8f5f24) 28%, transparent);
+}
+#sheet.cxf.cxf-silk .cxf-front {
+  margin-top: 6px;
+  padding-top: 16px;
+  padding-bottom: 18px;
+}
+
+/* Living corner sprigs/arcs on every dossier box */
+.cxsk-box-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.cxsk-c {
+  position: absolute;
+  width: clamp(66px, 11vw, 108px);
+  height: clamp(66px, 11vw, 108px);
+  opacity: 0.72;
+  display: block;
+}
+.cxsk-c svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cxsk-c.tl {
+  top: -4px;
+  left: -4px;
+  transform-origin: 10% 10%;
+  animation: cxskCornerA 8.5s ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+}
+.cxsk-c.br {
+  bottom: -4px;
+  right: -4px;
+  transform: rotate(180deg);
+  transform-origin: 50% 50%;
+  animation: cxskCornerB 10.5s ease-in-out infinite alternate;
+  animation-delay: var(--d, 0.8s);
+}
+@keyframes cxskCornerA {
+  0% { transform: rotate(-2.5deg) translate3d(0, 0, 0); }
+  100% { transform: rotate(3deg) translate3d(2px, 2px, 0); }
+}
+@keyframes cxskCornerB {
+  0% { transform: rotate(177deg) translate3d(0, 0, 0); }
+  100% { transform: rotate(183deg) translate3d(-2px, -2px, 0); }
+}
+/* Leaf waving, flower blooming, and soft lightning pulse inside box ornaments */
+.cxsk-leaf {
+  transform-origin: 35% 70%;
+  animation: cxskLeafWave 5.4s ease-in-out infinite alternate;
+}
+.cxsk-leaf.b {
+  animation-duration: 6.8s;
+  animation-delay: 0.7s;
+}
+.cxsk-leaf.c {
+  animation-duration: 7.4s;
+  animation-delay: 1.4s;
+}
+@keyframes cxskLeafWave {
+  0% { transform: rotate(-5deg); }
+  100% { transform: rotate(6deg); }
+}
+.cxsk-bloom {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: cxskBloomBreath 6.2s ease-in-out infinite alternate;
+}
+@keyframes cxskBloomBreath {
+  0% { transform: scale(0.84) rotate(-6deg); opacity: 0.72; }
+  100% { transform: scale(1.08) rotate(8deg); opacity: 1; }
+}
+.cxsk-arc {
+  animation: cxskArcSoft 4.2s ease-in-out infinite alternate;
+}
+.cxsk-arc.b {
+  animation-delay: 0.9s;
+}
+@keyframes cxskArcSoft {
+  0% { opacity: 0.25; }
+  100% { opacity: 0.88; }
+}
+
+/* Keep box content cleanly above corner ornaments */
+#sheet.cxf.cxf-silk .cxf-front > :not(.cxsk-box-fx),
+#sheet.cxf.cxf-silk .cxf-p > :not(.cxsk-box-fx) {
+  position: relative;
+  z-index: 1;
+}
+
+.cxsk-badge {
+  margin: 4px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sk-s, #f6d7df) 38%, transparent);
+  background: color-mix(in srgb, var(--sk-p, #2d9658) 24%, transparent);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sk-s, #f6d7df);
+}
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-badge {
+  color: #2c1e12;
+  background: color-mix(in srgb, var(--sk-p, #8f5f24) 16%, transparent);
+}
+
+html[data-motion="off"] .cxsk-wash,
+html[data-motion="off"] .cxsk-c,
+html[data-motion="off"] .cxsk-leaf,
+html[data-motion="off"] .cxsk-bloom,
+html[data-motion="off"] .cxsk-arc,
+html[data-motion="off"] #sheet.cxf.cxf-silk .cxf-front,
+html[data-motion="off"] #sheet.cxf.cxf-silk .cxf-p {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cxsk-wash,
+  .cxsk-c,
+  .cxsk-leaf,
+  .cxsk-bloom,
+  .cxsk-arc,
+  #sheet.cxf.cxf-silk .cxf-front,
+  #sheet.cxf.cxf-silk .cxf-p {
+    animation: none !important;
+  }
+}

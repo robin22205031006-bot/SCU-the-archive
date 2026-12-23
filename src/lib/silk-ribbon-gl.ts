@@ -1,0 +1,358 @@
+/**
+ * 2D WebGL fragment-shader silk/energy ribbon controller.
+ * - Pinned at the chosen attachment edge (left, right, top, or bottom)
+ * - Multi-octave low-frequency sine + value-noise ripples for silky flag motion
+ * - Smooth feathered alpha fade at free edges (never hard clipping)
+ * - Clamped delta-time, damped easing, 30 fps cap, IntersectionObserver + visibility pause
+ * - Never calls WEBGL_lose_context in cleanup (avoids white flashes on re-mount)
+ */
+
+import { hexToRgb01, type DossierTheme } from "./dossier-theme";
+
+export type RibbonSide = "left" | "right" | "top" | "bottom";
+
+export interface SilkRibbonOptions {
+  side: RibbonSide;
+  theme: DossierTheme;
+  /** Disable animation loop and render a single calm frame. */
+  reducedMotion?: boolean;
+  /** Max frames per second (defaults to 30 for silky battery-friendly playback). */
+  fpsCap?: number;
+}
+
+export interface SilkRibbonController {
+  isWebGL: boolean;
+  setTheme: (theme: DossierTheme) => void;
+  setReducedMotion: (reduced: boolean) => void;
+  setVisible: (visible: boolean) => void;
+  resize: () => void;
+  destroy: () => void;
+}
+
+const VERT_SRC = `
+attribute vec2 a_pos;
+varying vec2 v_uv;
+void main() {
+  v_uv = a_pos * 0.5 + 0.5;
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}
+`;
+
+const FRAG_SRC = `
+precision mediump float;
+varying vec2 v_uv;
+uniform float u_time;
+uniform float u_side;
+uniform float u_speed;
+uniform float u_amp;
+uniform float u_villain;
+uniform vec3 u_primary;
+uniform vec3 u_secondary;
+uniform vec3 u_glow;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float amp = 0.5;
+  for (int i = 0; i < 3; i++) {
+    v += amp * noise(p);
+    p *= 2.03;
+    amp *= 0.48;
+  }
+  return v;
+}
+
+void main() {
+  // Remap coordinates so u = 0 is the pinned attachment edge, u = 1 is the free flowing edge,
+  // and v runs along the length of the ribbon (0..1).
+  float u = v_uv.x;
+  float v = v_uv.y;
+  if (u_side < 0.5) {        // left pinned
+    u = v_uv.x; v = v_uv.y;
+  } else if (u_side < 1.5) { // right pinned
+    u = 1.0 - v_uv.x; v = v_uv.y;
+  } else if (u_side < 2.5) { // top pinned
+    u = 1.0 - v_uv.y; v = v_uv.x;
+  } else {                   // bottom pinned
+    u = v_uv.y; v = v_uv.x;
+  }
+
+  float t = u_time * u_speed;
+  // Pin amplitude to 0 at u = 0, expanding organically toward the free edge.
+  float pin = smoothstep(0.0, 0.78, u);
+  float wave1 = sin(v * 5.2 - t * 1.15 + u * 2.1) * 0.14;
+  float wave2 = sin(v * 10.6 - t * 1.72 + u * 3.4) * 0.055;
+  float n = (fbm(vec2(v * 3.4 - t * 0.36, u * 2.6 + t * 0.18)) - 0.5) * 0.24;
+  float ripple = (wave1 + wave2 + n) * pin * u_amp;
+
+  // Dual overlapping silk streams so the border reads like layered cloth / ink ribbons.
+  float edgeA = 0.56 + 0.12 * sin(v * 3.14159) + ripple;
+  float edgeB = 0.36 + 0.10 * sin(v * 4.4 + 1.2) + ripple * 1.18;
+
+  float silkA = 1.0 - smoothstep(edgeA - 0.34, edgeA + 0.26, u);
+  float silkB = 1.0 - smoothstep(edgeB - 0.24, edgeB + 0.22, u);
+  float endFade = smoothstep(0.0, 0.09, v) * smoothstep(1.0, 0.91, v);
+
+  // Crest sheen along the undulating fold.
+  float fold = 0.5 + 0.5 * sin(v * 7.8 - t * 1.4 + ripple * 6.0);
+  float rim = smoothstep(edgeA - 0.18, edgeA - 0.01, u) * (1.0 - smoothstep(edgeA - 0.01, edgeA + 0.11, u));
+  float rim2 = smoothstep(edgeB - 0.14, edgeB - 0.01, u) * (1.0 - smoothstep(edgeB - 0.01, edgeB + 0.09, u));
+
+  // Ink-wash texture darkening slightly for villains, luminous silk for heroes.
+  float inkTex = mix(0.86, 1.06, fbm(vec2(v * 6.0 - t * 0.2, u * 4.0)));
+  vec3 col = mix(u_primary, u_secondary, clamp(fold * 0.52 + silkB * 0.24, 0.0, 1.0)) * inkTex;
+  col += u_glow * (rim * 0.55 + rim2 * 0.38) * (0.85 + 0.25 * u_villain);
+
+  // Soft outer vignette fade so ribbons never touch the opposite boundary with a hard edge.
+  float alpha = max(silkA * 0.62, silkB * 0.44);
+  alpha *= endFade * (1.0 - smoothstep(0.76, 1.0, u));
+  alpha = clamp(alpha, 0.0, 0.78);
+
+  gl_FragColor = vec4(col * alpha, alpha);
+}
+`;
+
+function sideToFloat(side: RibbonSide): number {
+  switch (side) {
+    case "left":
+      return 0;
+    case "right":
+      return 1;
+    case "top":
+      return 2;
+    case "bottom":
+      return 3;
+  }
+}
+
+function compileShader(
+  gl: WebGLRenderingContext,
+  type: number,
+  source: string,
+): WebGLShader | null {
+  const sh = gl.createShader(type);
+  if (!sh) return null;
+  gl.shaderSource(sh, source);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    gl.deleteShader(sh);
+    return null;
+  }
+  return sh;
+}
+
+export function createSilkRibbonController(
+  canvas: HTMLCanvasElement,
+  options: SilkRibbonOptions,
+): SilkRibbonController {
+  let theme = options.theme;
+  let reduced = Boolean(options.reducedMotion);
+  let visible = true;
+  let docVisible = typeof document !== "undefined" ? !document.hidden : true;
+  let destroyed = false;
+  let rafId = 0;
+  let lastFrameMs = 0;
+  let elapsed = Math.random() * 12;
+  const minFrameMs = 1000 / Math.max(12, Math.min(60, options.fpsCap ?? 30));
+
+  let gl: WebGLRenderingContext | null = null;
+  try {
+    gl = canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: true,
+      powerPreference: "low-power",
+    });
+  } catch {
+    gl = null;
+  }
+
+  let program: WebGLProgram | null = null;
+  let buffer: WebGLBuffer | null = null;
+  let uniforms: Record<string, WebGLUniformLocation | null> = {};
+
+  if (gl) {
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (vs && fs) {
+      program = gl.createProgram();
+      if (program) {
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          gl.deleteProgram(program);
+          program = null;
+        }
+      }
+    }
+    if (program) {
+      gl.useProgram(program);
+      buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+        gl.STATIC_DRAW,
+      );
+      const aPos = gl.getAttribLocation(program, "a_pos");
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+      uniforms = {
+        time: gl.getUniformLocation(program, "u_time"),
+        side: gl.getUniformLocation(program, "u_side"),
+        speed: gl.getUniformLocation(program, "u_speed"),
+        amp: gl.getUniformLocation(program, "u_amp"),
+        villain: gl.getUniformLocation(program, "u_villain"),
+        primary: gl.getUniformLocation(program, "u_primary"),
+        secondary: gl.getUniformLocation(program, "u_secondary"),
+        glow: gl.getUniformLocation(program, "u_glow"),
+      };
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
+  }
+
+  const isWebGL = Boolean(gl && program);
+
+  function resize() {
+    if (destroyed) return;
+    const rect = canvas.getBoundingClientRect();
+    const scale = 0.65; // silky soft half-res keeps GPU usage tiny on phones
+    const w = Math.max(2, Math.round(rect.width * scale));
+    const h = Math.max(2, Math.round(rect.height * scale));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    if (gl && isWebGL) gl.viewport(0, 0, w, h);
+  }
+
+  function renderFrame() {
+    if (!gl || !program || destroyed) return;
+    gl.useProgram(program);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const [pr, pg, pb] = hexToRgb01(theme.primary);
+    const [sr, sg, sb] = hexToRgb01(theme.secondary);
+    const [gr, gg, gb] = hexToRgb01(theme.glow);
+    gl.uniform1f(uniforms.time ?? null, elapsed);
+    gl.uniform1f(uniforms.side ?? null, sideToFloat(options.side));
+    gl.uniform1f(uniforms.speed ?? null, theme.waveSpeed);
+    gl.uniform1f(uniforms.amp ?? null, theme.waveAmp);
+    gl.uniform1f(uniforms.villain ?? null, theme.alignment === "villain" ? 1 : 0);
+    gl.uniform3f(uniforms.primary ?? null, pr, pg, pb);
+    gl.uniform3f(uniforms.secondary ?? null, sr, sg, sb);
+    gl.uniform3f(uniforms.glow ?? null, gr, gg, gb);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  function tick(now: number) {
+    if (destroyed || reduced || !visible || !docVisible) {
+      rafId = 0;
+      return;
+    }
+    if (now - lastFrameMs >= minFrameMs) {
+      const dt = lastFrameMs ? Math.min(0.05, Math.max(0, (now - lastFrameMs) / 1000)) : 0.016;
+      lastFrameMs = now;
+      elapsed += dt;
+      renderFrame();
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startLoop() {
+    if (!isWebGL || destroyed) return;
+    if (reduced || !visible || !docVisible) {
+      stopLoop();
+      renderFrame();
+      return;
+    }
+    if (!rafId) {
+      lastFrameMs = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function onVisibility() {
+    docVisible = !document.hidden;
+    startLoop();
+  }
+
+  let io: IntersectionObserver | null = null;
+  if (typeof IntersectionObserver !== "undefined") {
+    io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries[0];
+        visible = hit ? hit.isIntersecting : true;
+        startLoop();
+      },
+      { threshold: 0.01 },
+    );
+    io.observe(canvas);
+  }
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibility);
+  }
+
+  resize();
+  renderFrame();
+  startLoop();
+
+  return {
+    isWebGL,
+    setTheme(next: DossierTheme) {
+      theme = next;
+      renderFrame();
+    },
+    setReducedMotion(next: boolean) {
+      reduced = next;
+      startLoop();
+    },
+    setVisible(next: boolean) {
+      visible = next;
+      startLoop();
+    },
+    resize,
+    destroy() {
+      destroyed = true;
+      stopLoop();
+      if (io) io.disconnect();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+      if (gl && program) {
+        if (buffer) gl.deleteBuffer(buffer);
+        gl.deleteProgram(program);
+      }
+    },
+  };
+}
