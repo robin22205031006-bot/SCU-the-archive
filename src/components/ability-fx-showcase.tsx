@@ -545,9 +545,9 @@ export function AbilityFxShowcase({
                 to="/abilities"
                 search={{ tab: "fx", ability: def.key }}
                 onClick={() => onOpenChange(false)}
-                className="text-xs text-[#5a6378] underline-offset-4 hover:text-[#161923] hover:underline dark:text-[#98a2bc] dark:hover:text-[#eaf0ff]"
+                className="text-xs font-medium text-[#5e42b8] underline-offset-4 hover:underline dark:text-[#b79cff]"
               >
-                Open Ability FX index →
+                Open matching Codex Plate →
               </Link>
             )}
             <Link

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FxChains, FxLibrary, FxSimulator } from "@/components/ability-fx-library";
+import { CodexFxStage } from "@/components/codex-fx/codex-fx-stage";
 import { hydrateAbilityRegistry } from "@/hooks/use-ability-registry";
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { abilityDef } from "@/lib/abilities";
@@ -12,6 +13,7 @@ import {
 } from "@/context/AbilityContext";
 
 const TABS = [
+  { id: "codex", label: "Codex Plates (31 / 122)" },
   { id: "library", label: "Index" },
   { id: "chains", label: "Ascension chains" },
   { id: "sim", label: "Combat simulator" },
@@ -85,7 +87,7 @@ function CodexAstrolabeCrest({ animated }: { animated: boolean }) {
 function AbilityFxPanelBody({ initialAbility }: { initialAbility?: string | undefined }) {
   const ctx = useAbilityContext();
   const { motionActive } = useAppMotion();
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("library");
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("codex");
   const [simKey, setSimKey] = useState<string | undefined>(() =>
     initialAbility ? abilityDef(initialAbility).key : ctx.abilityKey,
   );
@@ -181,7 +183,9 @@ function AbilityFxPanelBody({ initialAbility }: { initialAbility?: string | unde
           exit={motionActive ? { opacity: 0, y: -4 } : undefined}
           transition={{ duration: motionActive ? 0.24 : 0, ease: CODEX_EASE }}
         >
-          {tab === "library" ? (
+          {tab === "codex" ? (
+            <CodexFxStage initialAbility={initialAbility} onSimulate={openSimulator} />
+          ) : tab === "library" ? (
             <FxLibrary initialAbility={initialAbility} onSimulate={openSimulator} />
           ) : tab === "chains" ? (
             <FxChains onSimulate={openSimulator} />
