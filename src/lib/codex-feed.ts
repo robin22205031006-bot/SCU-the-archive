@@ -106,7 +106,7 @@ export interface CodexFeedGroup {
   aka?: string[] | undefined;
   desc?: string | undefined;
   status?: string | undefined;
-  locked?: Array<"desc" | "aka"> | undefined;
+  locked?: Array<"name" | "desc" | "aka" | "status"> | undefined;
   members: string[];
   /** Characters whose records name this group (src/lib/story-dossier.ts), not memberships. */
   named?: string[] | undefined;
@@ -826,9 +826,11 @@ export function buildCodexFeed({
         .map((a) => a.trim())
         .filter((a) => a && a.toLowerCase() !== name.toLowerCase());
       const desc = clip(g.description, 2400) || undefined;
-      const glk: Array<"desc" | "aka"> = [];
+      const glk: Array<"name" | "desc" | "aka" | "status"> = [];
+      if ((g.locked_fields ?? []).includes("name")) glk.push("name");
       if ((g.locked_fields ?? []).includes("description") && desc) glk.push("desc");
       if ((g.locked_fields ?? []).includes("alias") && aka.length) glk.push("aka");
+      if ((g.locked_fields ?? []).includes("status") && g.status) glk.push("status");
       groupOut.push({
         name: clip(name, 80),
         kind: g.kind,

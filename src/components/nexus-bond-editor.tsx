@@ -12,13 +12,16 @@ import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog";
 
 export const BOND_KINDS = [
   "ally",
+  "best_friend",
   "rival",
+  "enemy",
   "mentor",
   "commands",
   "kin",
   "parent",
   "sibling",
   "spouse",
+  "lover",
   "ancestor",
 ] as const;
 

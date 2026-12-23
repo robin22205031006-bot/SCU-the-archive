@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { seriesSeasonNames } from "@/lib/series-seasons";
 import { readDossier } from "@/lib/nexus-season";
+import { mergeTimelineWithCodex, type CodexStoryEdits } from "@/lib/story-dataset";
 import {
   seasonTitlesInput,
   deleteSeriesInput,
@@ -227,25 +228,35 @@ export const askSeriesLore = createServerFn({ method: "POST" })
       const names = seriesSeasonNames(series);
       if (data.season !== null && data.season > names.length)
         return { answer: "", sources: [], error: "Choose an existing season." };
-      const [entities, notes, timeline, memberships, episodes] = await Promise.all([
-        sb.from("entities").select("id, name, stats"),
-        sb.from("lore_notes").select("entity_id, text, source"),
-        sb
-          .from("timeline_events")
-          .select("title, series, era, description, source")
-          .order("sort_order"),
-        sb
-          .from("series_characters")
-          .select("character_id, role_in_series")
-          .eq("series_id", series.id),
-        sb.from("episodes").select("title, series, body").eq("status", "published"),
-      ]);
+      const [entities, notes, timeline, memberships, episodes, seriesList, editsRow] =
+        await Promise.all([
+          sb.from("entities").select("id, name, stats"),
+          sb.from("lore_notes").select("entity_id, text, source"),
+          sb.from("timeline_events").select("*").order("sort_order"),
+          sb
+            .from("series_characters")
+            .select("character_id, role_in_series")
+            .eq("series_id", series.id),
+          sb.from("episodes").select("title, series, body").eq("status", "published"),
+          sb.from("series").select("title, description, season_names, season_count"),
+          sb.from("app_settings").select("value").eq("key", "codex_edits").maybeSingle(),
+        ]);
       if (entities.error || notes.error || timeline.error || memberships.error || episodes.error)
         return {
           answer: "",
           sources: [],
           error: "Existing lore could not be loaded. Please try again.",
         };
+      const rawEdits = editsRow.data?.value;
+      const edits =
+        rawEdits && typeof rawEdits === "object" && !Array.isArray(rawEdits)
+          ? (rawEdits as CodexStoryEdits)
+          : null;
+      const mergedTimeline = mergeTimelineWithCodex(
+        timeline.data ?? [],
+        edits,
+        seriesList.data ?? [],
+      );
       const evidence: LoreEvidence[] = [];
       const byId = new Map((entities.data ?? []).map((e) => [e.id, e]));
       if (data.season === null && series.description)
@@ -275,7 +286,7 @@ export const askSeriesLore = createServerFn({ method: "POST" })
             text: text.slice(0, 6000),
           });
       }
-      for (const event of timeline.data ?? []) {
+      for (const event of mergedTimeline) {
         const text = scopeLoreText(
           `${event.series ?? ""} ${event.era ?? ""} ${event.title}: ${event.description}`,
           series.title,

@@ -1594,7 +1594,6 @@ function ClassicDossier() {
             }
           }}
           onSaved={() => {
-            void qc.invalidateQueries({ queryKey: ["entity", e.id] });
             void invalidateArchive(qc);
           }}
         />

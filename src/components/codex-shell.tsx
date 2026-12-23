@@ -279,14 +279,20 @@ const abilityRanksQuery = {
   },
 };
 
+function imgFingerprint(img: string | undefined): string {
+  if (!img) return "0";
+  return `${img.length}:${img.slice(0, 24)}:${img.slice(-24)}`;
+}
+
 /** What the Codex merges at boot: any change here means the frame should refresh automatically. */
 function bootSignature(f: CodexFeed): string {
   const parts: string[] = [];
   for (const c of f.characters)
     parts.push(
-      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.aliases.join(",")}|${c.desc ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.tier?.label ?? ""}|${c.image ? c.image.length : 0}|${(c.abilities ?? []).join(",")}`,
+      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.aliases.join(",")}|${c.desc ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.tier?.label ?? ""}|${imgFingerprint(c.image)}|${(c.abilities ?? []).join(",")}|${(c.locked ?? []).join(",")}`,
     );
-  for (const ev of f.events ?? []) parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.desc ?? ""}`);
+  for (const ev of f.events ?? [])
+    parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.series ?? ""}|${ev.desc ?? ""}`);
   for (const a of f.abilities)
     parts.push(
       `${a.name}|${a.tier ?? ""}|${a.color ?? ""}|${a.desc ?? ""}|${a.holders.join(",")}|${a.group ?? ""}|${a.branch ?? ""}|${a.sector ?? ""}|${a.sub ?? ""}|${a.emblem ?? ""}|${a.sorted ? 1 : 0}`,
@@ -298,13 +304,18 @@ function bootSignature(f: CodexFeed): string {
     );
   for (const g of f.groups ?? [])
     parts.push(
-      `g|${g.name}|${g.kind}|${(g.aka ?? []).join(",")}|${g.desc ?? ""}|${g.status ?? ""}|${g.members.join(",")}|${(g.named ?? []).join(",")}`,
+      `g|${g.name}|${g.kind}|${(g.aka ?? []).join(",")}|${g.desc ?? ""}|${g.status ?? ""}|${g.members.join(",")}|${(g.named ?? []).join(",")}|${(g.locked ?? []).join(",")}`,
     );
   for (const b of f.bonds ?? []) parts.push(`b|${b.a}|${b.rel}|${b.b}|${b.label ?? ""}`);
   for (const p of f.atlas?.pins ?? [])
     parts.push(`pin|${p.id}|${p.name}|${p.era ?? ""}|${p.report ?? ""}`);
   for (const [n, rk] of Object.entries(f.ranks ?? {}))
-    parts.push(`rk|${n}|${JSON.stringify(rk.base)}`);
+    parts.push(`rk|${n}|${JSON.stringify(rk.base)}|${JSON.stringify(rk.seasons)}`);
+  for (const t of f.ties ?? [])
+    parts.push(`tie|${t.a}|${t.c}|${t.s}|${t.n ?? ""}|${t.l}`);
+  if (f.chains) parts.push(`ch|${JSON.stringify(f.chains)}`);
+  if (f.masked) parts.push(`mk|${JSON.stringify(f.masked)}`);
+  if (f.seal) parts.push(`sl|${f.seal.at ?? ""}|${f.seal.applies ? 1 : 0}`);
   let h = 5381;
   const str = parts.join("\n");
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
@@ -316,9 +327,10 @@ function structuralSignature(f: CodexFeed): string {
   const parts: string[] = [];
   for (const c of f.characters)
     parts.push(
-      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${c.image ? c.image.length : 0}|${(c.abilities ?? []).join(",")}`,
+      `${c.name}|${c.codex ?? ""}|${c.realName ?? ""}|${c.bloodline ?? ""}|${c.title ?? ""}|${c.text ?? ""}|${c.status ?? ""}|${imgFingerprint(c.image)}|${(c.abilities ?? []).join(",")}|${(c.locked ?? []).join(",")}`,
     );
-  for (const ev of f.events ?? []) parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.desc ?? ""}`);
+  for (const ev of f.events ?? [])
+    parts.push(`ev|${ev.title}|${ev.era ?? ""}|${ev.series ?? ""}|${ev.desc ?? ""}`);
   for (const a of f.abilities)
     parts.push(
       `ab|${a.name}|${a.holders.join(",")}|${a.branch ?? ""}|${a.sector ?? ""}|${a.sub ?? ""}|${a.emblem ?? ""}|${a.sorted ? 1 : 0}`,
@@ -330,9 +342,11 @@ function structuralSignature(f: CodexFeed): string {
     );
   for (const g of f.groups ?? [])
     parts.push(
-      `g|${g.name}|${g.kind}|${(g.aka ?? []).join(",")}|${g.desc ?? ""}|${g.status ?? ""}|${g.members.join(",")}|${(g.named ?? []).join(",")}`,
+      `g|${g.name}|${g.kind}|${(g.aka ?? []).join(",")}|${g.desc ?? ""}|${g.status ?? ""}|${g.members.join(",")}|${(g.named ?? []).join(",")}|${(g.locked ?? []).join(",")}`,
     );
   for (const b of f.bonds ?? []) parts.push(`b|${b.a}|${b.rel}|${b.b}|${b.label ?? ""}`);
+  if (f.masked) parts.push(`mk|${JSON.stringify(f.masked)}`);
+  if (f.seal) parts.push(`sl|${f.seal.at ?? ""}|${f.seal.applies ? 1 : 0}`);
   let h = 5381;
   const str = parts.join("\n");
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
@@ -646,7 +660,9 @@ export function CodexStage() {
             alias: edit.title?.trim().slice(0, 400) || null,
             description: edit.abil?.trim().slice(0, 8000) ?? "",
             stats,
-            locked_fields: ["alias", "description"],
+            locked_fields: Object.keys(stats).length
+              ? ["alias", "description", "stats"]
+              : ["alias", "description"],
           });
           if (error) throw error;
           await invalidateArchive(qc);
@@ -700,16 +716,8 @@ export function CodexStage() {
         const stored = await saveCodexEdits(edits);
         ownEdits.current = JSON.stringify(stored);
         qc.setQueryData(codexEditsQuery.queryKey, stored);
-        await Promise.all([
-          qc.invalidateQueries({ queryKey: ["timeline"] }),
-          qc.invalidateQueries({ queryKey: ["entities"] }),
-          qc.invalidateQueries({ queryKey: ["entity"] }),
-          qc.invalidateQueries({ queryKey: ["series"] }),
-          qc.invalidateQueries({ queryKey: ["series-characters"] }),
-          qc.invalidateQueries({ queryKey: ["entity-links"] }),
-          qc.invalidateQueries({ queryKey: ["search-index"] }),
-          qc.invalidateQueries({ queryKey: ["nexus-series-abilities"] }),
-        ]);
+        await invalidateArchive(qc);
+        broadcastSync("settings");
         return { ok: true, changed: true, message: "Codex edits saved for every style." };
       } catch (e) {
         return {
@@ -1071,7 +1079,7 @@ export function CodexStage() {
         const previous = qc.getQueryData(codexCardsQuery.queryKey) as CodexCards | undefined;
         const stored = await saveCodexCards(next);
         qc.setQueryData(codexCardsQuery.queryKey, stored);
-        void qc.invalidateQueries({ queryKey: codexCardsQuery.queryKey });
+        await invalidateArchive(qc);
         if (previous) {
           // the frame repaints from the cards query, so restoring the query restores the cards
           toastWithUndo(
@@ -1079,7 +1087,7 @@ export function CodexStage() {
             async () => {
               const back = await saveCodexCards(previous);
               qc.setQueryData(codexCardsQuery.queryKey, back);
-              void qc.invalidateQueries({ queryKey: codexCardsQuery.queryKey });
+              await invalidateArchive(qc);
             },
             { undone: "Card look restored" },
           );
@@ -1793,6 +1801,8 @@ export function CodexStage() {
       /* frame navigating */
     }
     const needsReload = nextStruct !== structSig.current || editsMoved;
+    if (editsMoved) bootEdits.current = editsNow;
+    structSig.current = nextStruct;
     if (!needsReload) return;
     if (!visible) {
       reloadFrame(feed);

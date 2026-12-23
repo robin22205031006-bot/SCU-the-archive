@@ -57,6 +57,86 @@ export const RELATIONSHIP_LABELS: Record<string, string> = {
 export const REL_TYPES = ["commands", "ally", "rival", "mentor", "kin"] as const;
 export type RelType = (typeof REL_TYPES)[number];
 
+/** Canonical directional/symmetric relation choices stored in `entity_relations`. */
+export const ENTITY_RELATION_OPTIONS = [
+  { value: "parent:out", label: "is Parent of", rel: "parent", direction: "out" },
+  { value: "parent:in", label: "is Child of", rel: "parent", direction: "in" },
+  { value: "mentor:out", label: "is Mentor of", rel: "mentor", direction: "out" },
+  { value: "mentor:in", label: "is Student of", rel: "mentor", direction: "in" },
+  { value: "ancestor:out", label: "is Ancestor of", rel: "ancestor", direction: "out" },
+  { value: "ancestor:in", label: "is Descendant of", rel: "ancestor", direction: "in" },
+  { value: "sibling", label: "Sibling", rel: "sibling", direction: "sym" },
+  { value: "spouse", label: "Spouse", rel: "spouse", direction: "sym" },
+  { value: "lover", label: "Lover", rel: "lover", direction: "sym" },
+  { value: "ally", label: "Ally", rel: "ally", direction: "sym" },
+  { value: "best_friend", label: "Best Friend", rel: "best_friend", direction: "sym" },
+  { value: "rival", label: "Rival", rel: "rival", direction: "sym" },
+  { value: "enemy", label: "Enemy", rel: "enemy", direction: "sym" },
+] as const;
+export type EntityRelationOptionValue = (typeof ENTITY_RELATION_OPTIONS)[number]["value"];
+
+/** Convert a directional UI choice into the canonical `(source_id, target_id, rel)` row. */
+export function resolveEntityRelationEdge(
+  selfId: string,
+  targetId: string,
+  choice: string,
+): { source_id: string; target_id: string; rel: string } {
+  const opt = ENTITY_RELATION_OPTIONS.find((o) => o.value === choice);
+  if (!opt) return { source_id: selfId, target_id: targetId, rel: choice };
+  if (opt.direction === "in") return { source_id: targetId, target_id: selfId, rel: opt.rel };
+  return { source_id: selfId, target_id: targetId, rel: opt.rel };
+}
+
+const SYMMETRIC_REL_LABELS: Record<string, { single: string; group: string }> = {
+  sibling: { single: "Sibling", group: "Siblings" },
+  spouse: { single: "Spouse", group: "Spouses" },
+  lover: { single: "Lover", group: "Lovers" },
+  ally: { single: "Ally", group: "Allies" },
+  best_friend: { single: "Best Friend", group: "Best Friends" },
+  rival: { single: "Rival", group: "Rivals" },
+  enemy: { single: "Enemy", group: "Enemies" },
+  kin: { single: "Kin", group: "Kin" },
+  contract: { single: "Contract", group: "Contracts" },
+};
+
+/** Describe an `entity_relations` edge relative to `selfId` with consistent direction labels. */
+export function describeEntityRelation(
+  row: Pick<EntityRelation, "source_id" | "target_id" | "rel" | "label">,
+  selfId: string,
+): { otherId: string; directionLabel: string; groupLabel: string; detailLabel: string | null } {
+  const isSource = row.source_id === selfId;
+  const otherId = isSource ? row.target_id : row.source_id;
+  const rel = row.rel.trim().toLowerCase();
+  const detailLabel = row.label?.trim() || null;
+
+  if (rel === "parent") {
+    return isSource
+      ? { otherId, directionLabel: "is Parent of", groupLabel: "Children", detailLabel }
+      : { otherId, directionLabel: "is Child of", groupLabel: "Parents", detailLabel };
+  }
+  if (rel === "mentor") {
+    return isSource
+      ? { otherId, directionLabel: "is Mentor of", groupLabel: "Students", detailLabel }
+      : { otherId, directionLabel: "is Student of", groupLabel: "Mentors", detailLabel };
+  }
+  if (rel === "ancestor") {
+    return isSource
+      ? { otherId, directionLabel: "is Ancestor of", groupLabel: "Descendants", detailLabel }
+      : { otherId, directionLabel: "is Descendant of", groupLabel: "Ancestors", detailLabel };
+  }
+  if (rel === "commands") {
+    return isSource
+      ? { otherId, directionLabel: "Commands", groupLabel: "Commands", detailLabel }
+      : { otherId, directionLabel: "Serves under", groupLabel: "Serves under", detailLabel };
+  }
+  const sym = SYMMETRIC_REL_LABELS[rel];
+  if (sym) {
+    return { otherId, directionLabel: sym.single, groupLabel: sym.group, detailLabel };
+  }
+  const fallback = RELATIONSHIP_LABELS[rel] ?? rel.replace(/_/g, " ");
+  return { otherId, directionLabel: fallback, groupLabel: fallback, detailLabel };
+}
+
 /** Kinds that can act as the "group" side of a membership link. */
 export const GROUP_LINK_KINDS: Entity["kind"][] = ["organization", "clan", "bloodline", "faction"];
 

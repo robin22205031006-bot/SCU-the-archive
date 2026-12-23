@@ -23,11 +23,8 @@ import {
   type PlacementRow,
   type PlacementSeries,
 } from "@/lib/series-placement";
-import {
-  renameArchiveSeries,
-  refreshSeriesViews,
-  saveSharedSeriesEdits,
-} from "@/lib/series-writes";
+import { invalidateArchive } from "@/lib/archive-sync";
+import { renameArchiveSeries, saveSharedSeriesEdits } from "@/lib/series-writes";
 import { toastWithUndo } from "@/lib/undo-toast";
 import { useServerFn } from "@tanstack/react-start";
 import { saveSeasonTitles } from "@/lib/series-lore.functions";
@@ -121,8 +118,13 @@ function PlacementBody() {
       toastWithUndo(
         `${keys.length === 1 ? "1 event" : `${keys.length} events`} placed ${target.s ? `in ${where}` : where}`,
         async () => {
-          const now = await readCodexEdits();
-          await saveSharedSeriesEdits(qc, restorePlacements(now, previous));
+          try {
+            const now = await readCodexEdits();
+            await saveSharedSeriesEdits(qc, restorePlacements(now, previous));
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Could not restore the placement.");
+            throw err;
+          }
         },
         { undone: "Placement restored" },
       );
@@ -328,6 +330,8 @@ function SeriesNames({
       return;
     }
     setBusy(true);
+    let archiveChanged = false;
+    const secondaryWarnings: string[] = [];
     try {
       const fresh = await readCodexEdits();
       const freshList = placementSeriesList(fresh, archive);
@@ -336,23 +340,38 @@ function SeriesNames({
         next = renameSeason(next, placementSeriesList(next), cur.id, z.n, seasons[i] ?? "");
       });
       const twin = archive.find((a) => seriesKey(a.title) === seriesKey(cur.name));
-      if (twin && twin.title !== name.trim()) await renameArchiveSeries(twin.id, name);
-      // archive season titles (admins) follow; a refusal keeps the Codex names and says so
+      if (twin && twin.title !== name.trim()) {
+        await renameArchiveSeries(twin.id, name);
+        archiveChanged = true;
+      }
+      // archive season titles (admins) follow; a refusal keeps the Codex names and warns clearly
       const titles = twin
         ? planSeasonTitles(
             seriesSeasonNames(twin),
             cur.seasons.map((z, i) => ({ n: z.n, name: seasons[i] ?? "" })),
           )
         : null;
-      if (twin && titles)
-        await saveTitles({ data: { seriesId: twin.id, titles } }).catch((e: unknown) =>
-          toast.error(e instanceof Error ? e.message : "Archive season titles were not changed."),
-        );
+      if (twin && titles) {
+        try {
+          await saveTitles({ data: { seriesId: twin.id, titles } });
+          archiveChanged = true;
+        } catch (e: unknown) {
+          secondaryWarnings.push(
+            e instanceof Error ? e.message : "Archive season titles were not changed.",
+          );
+        }
+      }
       await saveSharedSeriesEdits(qc, next);
-      await refreshSeriesViews(qc);
-      toast.success(`${name.trim()} saved for every style`);
+      if (secondaryWarnings.length > 0) {
+        toast.warning(
+          `${name.trim()} saved in Codex edits, but archive season titles were not updated: ${secondaryWarnings.join(" ")}`,
+        );
+      } else {
+        toast.success(`${name.trim()} saved for every style`);
+      }
       setOpen(null);
     } catch (e) {
+      if (archiveChanged) await invalidateArchive(qc);
       toast.error(e instanceof Error ? e.message : "The series could not be renamed.");
     } finally {
       setBusy(false);

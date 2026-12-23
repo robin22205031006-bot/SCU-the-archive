@@ -175,10 +175,7 @@ export function AdminSyncCheck() {
   }, [q.data]);
 
   const handleConflictResolved = async () => {
-    await Promise.all([
-      invalidateArchive(qc),
-      qc.invalidateQueries({ queryKey: ["search-index"] }),
-    ]);
+    await invalidateArchive(qc);
     await q.refetch();
   };
 
@@ -191,14 +188,7 @@ export function AdminSyncCheck() {
     try {
       const res = await applySyncFixes((msg) => setProgress(msg));
       setApplyResult(res);
-      await Promise.all([
-        invalidateArchive(qc),
-        qc.invalidateQueries({ queryKey: ["timeline"] }),
-        qc.invalidateQueries({ queryKey: ["app-settings", "codex_edits"] }),
-        qc.invalidateQueries({ queryKey: ["app-settings", "codex_cards"] }),
-        qc.invalidateQueries({ queryKey: ["notes"] }),
-        qc.invalidateQueries({ queryKey: ["search-index"] }),
-      ]);
+      await invalidateArchive(qc);
       await q.refetch();
       if (res.totalErrors > 0) {
         toast.warning(

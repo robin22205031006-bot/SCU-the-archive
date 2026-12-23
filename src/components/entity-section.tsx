@@ -1094,8 +1094,7 @@ function DetailOverlay({
                         if (error) toast.error(error.message);
                         else {
                           toast.success("Season note saved");
-                          void qc.invalidateQueries({ queryKey: ["character-series", e.id] });
-                          void invalidateArchive(qc);
+                          await invalidateArchive(qc);
                         }
                       }}
                     />
@@ -2147,8 +2146,7 @@ export function EntitySection({
         sfx.remove();
         toast.success(`${deleting.name} deleted`);
         if (open?.id === deleting.id) setOpen(null);
-        void invalidateArchive(qc);
-        qc.invalidateQueries({ queryKey: ["search-index"] });
+        await invalidateArchive(qc);
         qc.removeQueries({ queryKey: ["notes", deleting.id] });
         setDeleting(null);
       }

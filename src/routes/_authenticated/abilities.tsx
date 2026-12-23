@@ -520,7 +520,7 @@ function AbilitiesHub() {
                   if (targetSector !== sector) setSector(targetSector);
                   if (tier !== "all" && tier !== addedDef.tier) setTier(addedDef.tier);
                 }
-                void qc.invalidateQueries({ queryKey: ["app-settings"] });
+                void invalidateArchive(qc);
               }}
             />
           </MotionSection>
@@ -536,7 +536,7 @@ function AbilitiesHub() {
                 const nextSector = abilitySector({ ...editingDef, tier: nextTier });
                 if (nextSector !== sector) setSector(nextSector);
                 if (tier !== "all" && nextTier !== tier) setTier(nextTier);
-                void qc.invalidateQueries({ queryKey: ["app-settings"] });
+                void invalidateArchive(qc);
               }}
             />
           </MotionSection>

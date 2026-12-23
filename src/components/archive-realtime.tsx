@@ -17,12 +17,14 @@ export const REALTIME_STORY_TABLES = [
   "entities",
   "character_abilities",
   "entity_relations",
+  "character_relationships",
   "entity_memberships",
   "series",
   "series_characters",
   "timeline_events",
   "lore_notes",
   "map_locations",
+  "artifacts",
   "app_settings",
 ] as const;
 

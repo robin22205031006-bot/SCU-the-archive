@@ -27,7 +27,6 @@ import {
   deleteSeries,
   saveSeasonTitles,
 } from "@/lib/series-lore.functions";
-import { SERIES_ORDER_KEY } from "@/lib/series-order";
 import { followArchiveSeriesInCodex } from "@/lib/series-writes";
 import type { Series } from "@/lib/series";
 import { sfx } from "@/lib/scu-audio";
@@ -49,12 +48,7 @@ export function SeriesTools({ series, onDeleted }: { series: Series; onDeleted?:
       await runDeleteSeries({ data: { seriesId: series.id } });
       sfx.remove();
       toast.success(`${series.title} deleted`);
-      await Promise.all([
-        invalidateArchive(qc),
-        qc.invalidateQueries({ queryKey: ["character-series"] }),
-        qc.invalidateQueries({ queryKey: ["app-settings", SERIES_ORDER_KEY] }),
-        qc.invalidateQueries({ queryKey: ["app-settings", "series_styles"] }),
-      ]);
+      await invalidateArchive(qc);
       setConfirmDelete(false);
       onDeleted?.();
     } catch (error) {
@@ -117,17 +111,31 @@ function SeasonTitleEditor({ series, onClose }: { series: Series; onClose: () =>
     try {
       const previous = seriesSeasonNames(series);
       await save({ data: { seriesId: series.id, titles } });
-      await qc.invalidateQueries({ queryKey: ["series"] });
       // The Codex's saved series list shows the same season titles.
-      await followArchiveSeriesInCodex(qc, series.title, { seasonNames: titles }).catch(() =>
-        toast.error("Saved, but the Codex season titles could not follow it."),
-      );
+      try {
+        await followArchiveSeriesInCodex(qc, series.title, { seasonNames: titles });
+      } catch (syncErr) {
+        toast.warning(
+          syncErr instanceof Error
+            ? `Saved to archive, but Codex sync failed: ${syncErr.message}`
+            : "Saved to archive, but the Codex season titles could not follow it.",
+        );
+      }
+      await invalidateArchive(qc);
       toastWithUndo(
         "Season titles saved",
         async () => {
           await save({ data: { seriesId: series.id, titles: previous } });
-          await qc.invalidateQueries({ queryKey: ["series"] });
-          await followArchiveSeriesInCodex(qc, series.title, { seasonNames: previous });
+          try {
+            await followArchiveSeriesInCodex(qc, series.title, { seasonNames: previous });
+          } catch (syncErr) {
+            toast.warning(
+              syncErr instanceof Error
+                ? `Restored in archive, but Codex sync failed: ${syncErr.message}`
+                : "Restored in archive, but the Codex season titles could not follow it.",
+            );
+          }
+          await invalidateArchive(qc);
         },
         { undone: "Season titles restored" },
       );
@@ -148,6 +156,15 @@ function SeasonTitleEditor({ series, onClose }: { series: Series; onClose: () =>
       });
       sfx.remove();
       setTitles(res.season_names);
+      try {
+        await followArchiveSeriesInCodex(qc, series.title, { seasonNames: res.season_names });
+      } catch (syncErr) {
+        toast.warning(
+          syncErr instanceof Error
+            ? `Season deleted, but Codex sync failed: ${syncErr.message}`
+            : "Season deleted, but the Codex season list could not follow it.",
+        );
+      }
       await invalidateArchive(qc);
       toast.success(`${res.removedTitle} deleted`);
       setConfirmSeason(null);

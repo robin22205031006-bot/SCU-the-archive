@@ -50,8 +50,6 @@ export function AdminContradictions({ conflicts }: { conflicts: ConflictRow[] })
   const [customText, setCustomText] = useState("");
 
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["admin-conflicts"] });
-    void qc.invalidateQueries({ queryKey: ["notes"] });
     void invalidateArchive(qc);
   };
 

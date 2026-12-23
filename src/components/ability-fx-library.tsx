@@ -11,7 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAbilityHolders, useAllHubAbilities } from "@/hooks/use-ability-registry";
-import { useAbilityLineages, abilityLineagesQuery } from "@/hooks/use-ability-lineages";
+import { useAbilityLineages } from "@/hooks/use-ability-lineages";
+import { invalidateArchive } from "@/lib/archive-sync";
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { useProgressiveList } from "@/hooks/use-progressive-list";
 import {
@@ -362,7 +363,7 @@ export function FxChains({ onSimulate }: { onSimulate?: ((key: string) => void) 
       toast.error(`Could not save chains: ${error.message}`);
       return;
     }
-    await qc.invalidateQueries({ queryKey: abilityLineagesQuery.queryKey });
+    await invalidateArchive(qc);
     setDraft(null);
     toast.success("Ascension chains saved");
   };

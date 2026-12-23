@@ -1,5 +1,8 @@
 import { ensureArchiveCard } from "@/lib/story-writes";
 import { invalidateArchive } from "@/lib/archive-sync";
+import { broadcastSync } from "@/lib/realtime-sync";
+import { isCodexRelation } from "@/lib/codex-canon";
+import { isCanonOnlyId } from "@/lib/story-dataset";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload, X } from "lucide-react";
@@ -16,13 +19,14 @@ import type { Json } from "@/integrations/supabase/types";
 import { sfx } from "@/lib/scu-audio";
 import {
   CHARACTER_STATUSES,
+  ENTITY_RELATION_OPTIONS,
   GROUP_LINK_KINDS,
   GROUP_STATUSES,
-  RELATIONSHIP_LABELS,
-  RELATIONSHIP_TYPES,
-  characterRelationshipsQuery,
+  describeEntityRelation,
   entitiesQuery,
+  entityRelationsQuery,
   fileToDataUrl,
+  resolveEntityRelationEdge,
   type Entity,
 } from "@/lib/entities";
 import { COMBAT_STATS, getCombatStats, splitStats, type CombatStats } from "@/lib/combat-stats";
@@ -51,6 +55,11 @@ const FIELDS = [
   "sketches",
   "abilities",
   "character_tier",
+  "animation_style",
+  "theme_color",
+  "accent_glow",
+  "theme_song_url",
+  "card_theme",
   "parent_id",
 ] as const;
 
@@ -129,7 +138,8 @@ export function EntityDialog({
   const [avatars3d, setAvatars3d] = useState<Avatar3dEntry[]>(() => readCharacter3dAvatars(entity));
   const [uploading3d, setUploading3d] = useState(false);
   const [relTarget, setRelTarget] = useState("");
-  const [relType, setRelType] = useState<string>(RELATIONSHIP_TYPES[0]);
+  const [relType, setRelType] = useState<string>(ENTITY_RELATION_OPTIONS[0].value);
+  const [relLabel, setRelLabel] = useState("");
   const isAdmin = useIsAdmin();
   const [sketchUrl, setSketchUrl] = useState("");
   const [saving, setSaving] = useState(false);
@@ -167,10 +177,13 @@ export function EntityDialog({
     ...entitiesQuery(GROUP_LINK_KINDS),
     enabled: open && !isChar,
   });
-  const { data: rels } = useQuery({
-    ...characterRelationshipsQuery(entity?.id ?? ""),
+  const { data: allRels } = useQuery({
+    ...entityRelationsQuery,
     enabled: open && isChar && !!entity,
   });
+  const rels = entity
+    ? (allRels ?? []).filter((r) => r.source_id === entity.id || r.target_id === entity.id)
+    : [];
   const { data: charCandidates } = useQuery({
     ...entitiesQuery(["character"]),
     enabled: open && isChar && !!entity,
@@ -178,26 +191,54 @@ export function EntityDialog({
 
   const addRelationship = async () => {
     if (!entity || !relTarget || !relType) return;
-    const { error } = await supabase.from("character_relationships").insert({
-      character_id_1: entity.id,
-      character_id_2: relTarget,
-      relationship_type: relType,
-    });
+    let selfId = entity.id;
+    let otherId = relTarget;
+    try {
+      selfId = await ensureArchiveCard(entity.id);
+      if (isCanonOnlyId(relTarget)) otherId = await ensureArchiveCard(relTarget);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not prepare archive cards.");
+      return;
+    }
+    if (selfId === otherId) {
+      toast.error("Choose a different character.");
+      return;
+    }
+    const edge = resolveEntityRelationEdge(selfId, otherId, relType);
+    const { error } = await supabase
+      .from("entity_relations")
+      .upsert(
+        {
+          source_id: edge.source_id,
+          target_id: edge.target_id,
+          rel: edge.rel,
+          label: relLabel.trim() || null,
+        },
+        { onConflict: "source_id,target_id,rel" },
+      );
     if (error) {
       toast.error(error.message);
       return;
     }
     sfx.add();
+    toast.success("Relationship saved");
     setRelTarget("");
-    qc.invalidateQueries({ queryKey: ["char-relationships"] });
+    setRelLabel("");
+    await invalidateArchive(qc);
+    broadcastSync("entities");
   };
 
   const removeRelationship = async () => {
     if (!isAdmin || !deletingRel || deletingRelBusy) return;
+    if (isCodexRelation({ id: deletingRel.id })) {
+      toast.error("Codex canon links cannot be deleted here.");
+      setDeletingRel(null);
+      return;
+    }
     setDeletingRelBusy(true);
     try {
       const { error } = await supabase
-        .from("character_relationships")
+        .from("entity_relations")
         .delete()
         .eq("id", deletingRel.id);
       if (error) toast.error(error.message);
@@ -205,7 +246,8 @@ export function EntityDialog({
         sfx.remove();
         toast.success("Relationship removed");
         setDeletingRel(null);
-        qc.invalidateQueries({ queryKey: ["char-relationships"] });
+        await invalidateArchive(qc);
+        broadcastSync("entities");
       }
     } finally {
       setDeletingRelBusy(false);
@@ -277,8 +319,9 @@ export function EntityDialog({
     if (entity) {
       const changed = FIELDS.filter(
         (f) =>
+          f in row &&
           JSON.stringify((entity as unknown as Record<string, unknown>)[f] ?? "") !==
-          JSON.stringify((row as unknown as Record<string, unknown>)[f] ?? ""),
+            JSON.stringify((row as unknown as Record<string, unknown>)[f] ?? ""),
       );
       // a canon-only card (no archive row yet) gets its archive row on the first staff edit
       let targetId = entity.id;
@@ -307,8 +350,8 @@ export function EntityDialog({
     if (entity) sfx.click();
     else sfx.add();
     toast.success(entity ? "Saved" : "Created");
-    void invalidateArchive(qc);
-    qc.invalidateQueries({ queryKey: ["search-index"] });
+    await invalidateArchive(qc);
+    broadcastSync("entities");
     onSaved?.({ ...(entity ? { id: entity.id } : {}), category: row.category });
     onOpenChange(false);
   };
@@ -770,28 +813,29 @@ export function EntityDialog({
           {isChar && entity && (
             <div className="grid gap-2 rounded-xl border border-white/10 bg-secondary/30 p-4">
               <Label>Relationships &amp; lineage</Label>
-              {(rels ?? []).length > 0 && (
+              {rels.length > 0 && (
                 <ul className="grid gap-1">
-                  {(rels ?? []).map((r) => {
-                    const otherId =
-                      r.character_id_1 === entity.id ? r.character_id_2 : r.character_id_1;
-                    const other = (charCandidates ?? []).find((c) => c.id === otherId);
+                  {rels.map((r) => {
+                    const meta = describeEntityRelation(r, entity.id);
+                    const other = (charCandidates ?? []).find((c) => c.id === meta.otherId);
+                    const otherName = other?.name ?? meta.otherId.slice(0, 8);
                     return (
                       <li key={r.id} className="flex items-center gap-2 text-xs">
-                        <span className="flex-1 truncate">
-                          {other?.name ?? otherId.slice(0, 8)}
-                        </span>
-                        <span className="text-muted-foreground">
-                          {RELATIONSHIP_LABELS[r.relationship_type] ?? r.relationship_type}
-                        </span>
-                        {isAdmin && (
+                        <span className="text-muted-foreground">{meta.directionLabel}</span>
+                        <span className="flex-1 truncate font-medium">{otherName}</span>
+                        {meta.detailLabel && (
+                          <span className="rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                            {meta.detailLabel}
+                          </span>
+                        )}
+                        {isAdmin && !isCodexRelation(r) && (
                           <button
                             aria-label="Remove relationship"
                             className="text-muted-foreground hover:text-destructive"
                             onClick={() =>
                               setDeletingRel({
                                 id: r.id,
-                                label: other?.name ?? otherId.slice(0, 8),
+                                label: otherName,
                               })
                             }
                           >
@@ -803,48 +847,50 @@ export function EntityDialog({
                   })}
                 </ul>
               )}
-              <div className="flex gap-2">
-                <select
-                  className="h-9 flex-1 rounded-md border bg-background px-2 text-xs"
-                  value={relTarget}
-                  onChange={(e) => setRelTarget(e.target.value)}
-                  aria-label="Related character"
-                >
-                  <option value="">Link a character…</option>
-                  {(charCandidates ?? [])
-                    .filter(
-                      (c) =>
-                        c.id !== entity.id &&
-                        !(rels ?? []).some(
-                          (r) => r.character_id_1 === c.id || r.character_id_2 === c.id,
-                        ),
-                    )
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
+              <div className="grid gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    className="h-9 min-w-[140px] flex-1 rounded-md border bg-background px-2 text-xs"
+                    value={relTarget}
+                    onChange={(e) => setRelTarget(e.target.value)}
+                    aria-label="Related character"
+                  >
+                    <option value="">Link a character…</option>
+                    {(charCandidates ?? [])
+                      .filter((c) => c.id !== entity.id)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                  </select>
+                  <select
+                    className="h-9 rounded-md border bg-background px-2 text-xs"
+                    value={relType}
+                    onChange={(e) => setRelType(e.target.value)}
+                    aria-label="Relationship type"
+                  >
+                    {ENTITY_RELATION_OPTIONS.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
                       </option>
                     ))}
-                </select>
-                <select
-                  className="h-9 rounded-md border bg-background px-2 text-xs"
-                  value={relType}
-                  onChange={(e) => setRelType(e.target.value)}
-                  aria-label="Relationship type"
-                >
-                  {RELATIONSHIP_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {RELATIONSHIP_LABELS[t]}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={!relTarget}
-                  onClick={() => void addRelationship()}
-                >
-                  Add
-                </Button>
+                  </select>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!relTarget}
+                    onClick={() => void addRelationship()}
+                  >
+                    Add
+                  </Button>
+                </div>
+                <Input
+                  value={relLabel}
+                  onChange={(e) => setRelLabel(e.target.value)}
+                  placeholder="Label (optional: Mother, Father, Son, Daughter…)"
+                  className="h-8 text-xs"
+                />
               </div>
             </div>
           )}

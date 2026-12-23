@@ -5,9 +5,9 @@ import { motion } from "framer-motion";
 import { ArrowLeftRight, ExternalLink, Link2, Network, Users } from "lucide-react";
 import { toast } from "sonner";
 import {
-  characterRelationshipsQuery,
+  describeEntityRelation,
   entitiesQuery,
-  RELATIONSHIP_LABELS,
+  entityRelationsQuery,
   type Entity,
 } from "@/lib/entities";
 import { ArchiveSkeleton } from "@/components/archive-skeleton";
@@ -193,7 +193,7 @@ function ComparePage() {
     ((a && !left && rawChars.some((c) => c.id === a)) ||
       (b && !right && rawChars.some((c) => c.id === b)));
 
-  const { data: leftRels } = useQuery(characterRelationshipsQuery(left?.id ?? ""));
+  const { data: allRels } = useQuery(entityRelationsQuery);
 
   const set = (key: "a" | "b", id: string) =>
     navigate({ search: (prev: CompareSearch) => ({ ...prev, [key]: id || undefined }) });
@@ -226,13 +226,13 @@ function ComparePage() {
   );
 
   const directDbBonds = useMemo(() => {
-    if (!left || !right || !leftRels?.length) return [];
-    return leftRels.filter(
+    if (!left || !right || !allRels?.length) return [];
+    return allRels.filter(
       (r) =>
-        (r.character_id_1 === left.id && r.character_id_2 === right.id) ||
-        (r.character_id_1 === right.id && r.character_id_2 === left.id),
+        (r.source_id === left.id && r.target_id === right.id) ||
+        (r.source_id === right.id && r.target_id === left.id),
     );
-  }, [left, right, leftRels]);
+  }, [left, right, allRels]);
 
   const leftAff = useMemo(() => dossierAffiliations(left), [left]);
   const rightAff = useMemo(() => dossierAffiliations(right), [right]);
@@ -807,14 +807,18 @@ function ComparePage() {
                       Recorded bonds
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {directDbBonds.map((rel) => (
-                        <span
-                          key={rel.id}
-                          className="rounded-full border border-accent/60 bg-accent/10 px-3 py-1 text-xs text-foreground"
-                        >
-                          {RELATIONSHIP_LABELS[rel.relationship_type] ?? rel.relationship_type}
-                        </span>
-                      ))}
+                      {directDbBonds.map((rel) => {
+                        const meta = describeEntityRelation(rel, left.id);
+                        return (
+                          <span
+                            key={rel.id}
+                            className="rounded-full border border-accent/60 bg-accent/10 px-3 py-1 text-xs text-foreground"
+                          >
+                            {meta.directionLabel}
+                            {meta.detailLabel ? ` (${meta.detailLabel})` : ""}
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

@@ -28,7 +28,20 @@ import { MangaChapterBanner, MangaThoughtBox } from "@/components/manga-primitiv
 import { HankoStamp } from "@/components/manga-emblem";
 import { sfx } from "@/lib/scu-audio";
 import { CANON_EVENT_PREFIX, isCanonOnlyId } from "@/lib/story-dataset";
-import { codexEditsQuery } from "@/lib/codex-edits";
+import { codexEditsQuery, readCodexEdits } from "@/lib/codex-edits";
+import { invalidateArchive } from "@/lib/archive-sync";
+import { broadcastSync } from "@/lib/realtime-sync";
+import { seriesQuery } from "@/lib/series";
+import {
+  archiveEventEra,
+  hasSavedPlacement,
+  placeEvents,
+  placementOf,
+  placementSeriesList,
+  seriesKey,
+  type Placement,
+} from "@/lib/series-placement";
+import { saveSharedSeriesEdits } from "@/lib/series-writes";
 import {
   computeReaderSeal,
   readerShieldOption,
@@ -63,6 +76,7 @@ export function Timeline() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery(timelineQuery);
   const { data: groups } = useQuery(entitiesQuery(GROUP_LINK_KINDS));
+  const { data: seriesCatalogue = [] } = useQuery(seriesQuery);
   const { data: codexEdits = null } = useQuery(codexEditsQuery);
   const [shieldPreset, setShieldPreset] = useReaderShield();
   const [showArchiveExtras, setShowArchiveExtras] = useArchiveExtrasPref();
@@ -205,18 +219,72 @@ export function Timeline() {
   }, [events]);
 
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["timeline"] });
-    qc.invalidateQueries({ queryKey: ["search-index"] });
+    void invalidateArchive(qc);
+    broadcastSync("entities");
+  };
+
+  const syncEventPlacement = async (
+    oldTitle: string,
+    newTitle: string,
+    nextSeriesName: string,
+    eraText: string,
+  ) => {
+    const current = (await readCodexEdits()) ?? {};
+    let nextEdits = { ...current };
+    let changed = false;
+    if (oldTitle && newTitle && oldTitle !== newTitle) {
+      const prevMap: Record<string, Placement> = {
+        ...((current.evSer as Record<string, Placement> | undefined) ?? {}),
+      };
+      if (prevMap[oldTitle]) {
+        if (!prevMap[newTitle]) prevMap[newTitle] = prevMap[oldTitle];
+        delete prevMap[oldTitle];
+        nextEdits = { ...nextEdits, evSer: prevMap };
+        changed = true;
+      }
+    }
+    const list = placementSeriesList(nextEdits, seriesCatalogue);
+    const placedBefore = hasSavedPlacement(nextEdits, newTitle);
+    if (!nextSeriesName) {
+      if (placedBefore) {
+        nextEdits = placeEvents(nextEdits, list, [newTitle], { s: "", n: null });
+        changed = true;
+      }
+    } else {
+      const hit = list.find((item) => seriesKey(item.name) === seriesKey(nextSeriesName));
+      if (hit) {
+        const curPlacement = placementOf(
+          {
+            key: newTitle,
+            era: archiveEventEra({ era: eraText, series: nextSeriesName }),
+            when: "",
+          },
+          nextEdits,
+          list,
+        );
+        if (!placedBefore || curPlacement.s !== hit.id) {
+          nextEdits = placeEvents(nextEdits, list, [newTitle], {
+            s: hit.id,
+            n: curPlacement.s === hit.id ? curPlacement.n : null,
+          });
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      await saveSharedSeriesEdits(qc, nextEdits);
+    }
   };
 
   const add = async () => {
-    if (!f.title.trim()) return;
+    const cleanTitle = f.title.trim();
+    if (!cleanTitle) return;
     const nextEra = f.era.trim();
     const nextSeries = f.series.trim();
     const { data: inserted, error } = await supabase
       .from("timeline_events")
       .insert({
-        title: f.title,
+        title: cleanTitle,
         era: nextEra || null,
         series: nextSeries || null,
         impact: Math.min(10, Math.max(1, f.impact)),
@@ -229,6 +297,17 @@ export function Timeline() {
       toast.error(error.message);
       return;
     }
+    if (nextSeries) {
+      try {
+        await syncEventPlacement(cleanTitle, cleanTitle, nextSeries, nextEra);
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? `Event added, but series placement failed: ${err.message}`
+            : "Event added, but Codex series placement could not be updated.",
+        );
+      }
+    }
     // place the new event: shift everything after the chosen position
     const list = (data ?? []).filter((x) => !isCanonOnlyId(x.id)).map((x) => x.id);
     const at =
@@ -236,7 +315,7 @@ export function Timeline() {
     list.splice(at, 0, (inserted as { id: string }).id);
     await writeOrder(list);
     sfx.add();
-    toast.success(`Added "${f.title}"`);
+    toast.success(`Added "${cleanTitle}"`);
     if (series !== "all" && nextSeries !== series) setSeries(nextSeries || "all");
     if (era !== "all" && nextEra !== era) setEra(nextEra || "all");
     setF(EMPTY_FORM);
@@ -282,12 +361,15 @@ export function Timeline() {
 
   const saveEdit = async () => {
     if (!editing || !f.title.trim()) return;
+    const oldTitle = editing.title.trim();
+    const newTitle = f.title.trim();
+    const prevSeries = (editing.series ?? "").trim();
     const nextEra = f.era.trim();
     const nextSeries = f.series.trim();
     const { error } = await supabase
       .from("timeline_events")
       .update({
-        title: f.title,
+        title: newTitle,
         era: nextEra || null,
         series: nextSeries || null,
         impact: Math.min(10, Math.max(1, f.impact)),
@@ -298,8 +380,19 @@ export function Timeline() {
       toast.error(error.message);
       return;
     }
+    if (oldTitle !== newTitle || prevSeries !== nextSeries) {
+      try {
+        await syncEventPlacement(oldTitle, newTitle, nextSeries, nextEra);
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? `Event updated, but series placement failed: ${err.message}`
+            : "Event updated, but Codex series placement could not be updated.",
+        );
+      }
+    }
     sfx.click();
-    toast.success(`Updated "${f.title}"`);
+    toast.success(`Updated "${newTitle}"`);
     if (series !== "all" && nextSeries !== series) setSeries(nextSeries || "all");
     if (era !== "all" && nextEra !== era) setEra(nextEra || "all");
     setEditing(null);
@@ -309,6 +402,11 @@ export function Timeline() {
 
   const del = async () => {
     if (!isAdmin || !deletingEvent || deletingBusy) return;
+    if (isCanonOnlyId(deletingEvent.id)) {
+      toast.error("Codex Chronicle events cannot be deleted here.");
+      setDeletingEvent(null);
+      return;
+    }
     setDeletingBusy(true);
     try {
       const { error } = await supabase.from("timeline_events").delete().eq("id", deletingEvent.id);

@@ -5,6 +5,8 @@ import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { resolveArchiveBackend } from "../../archive-backend";
 import { loreQuestionsBlocked } from "./series-lore";
+import { mergeTimelineWithCodex, type CodexStoryEdits } from "./story-dataset";
+import { applySealToTimeline, computeSeal, sanitizeSpoilerSettings } from "./spoiler-settings";
 import {
   AI_BOX_ROLES,
   GEMINI_CHAT_MODELS,
@@ -150,12 +152,14 @@ export const askLore = createServerFn({ method: "POST" })
     const canReadVault = staff === true;
 
     {
-      const [e, n, t] = await Promise.all([
+      const [e, n, t, serRes, settingsRes] = await Promise.all([
         sb
           .from("entities")
           .select("id, kind, name, alias, role, status, category, description, stats"),
         sb.from("lore_notes").select("entity_id, text"),
-        sb.from("timeline_events").select("title, era, series, description").order("sort_order"),
+        sb.from("timeline_events").select("*").order("sort_order"),
+        sb.from("series").select("title, description, season_names, season_count"),
+        sb.from("app_settings").select("key, value").in("key", ["codex_edits", "spoiler_mask"]),
       ]);
       if (!e.error && !n.error && !t.error) {
         const notes = new Map<string, string[]>();
@@ -164,6 +168,18 @@ export const askLore = createServerFn({ method: "POST" })
           list.push(note.text);
           notes.set(note.entity_id, list);
         }
+        const rawEdits = (settingsRes.data ?? []).find((r) => r.key === "codex_edits")?.value;
+        const edits =
+          rawEdits && typeof rawEdits === "object" && !Array.isArray(rawEdits)
+            ? (rawEdits as CodexStoryEdits)
+            : null;
+        const rawSpoiler = (settingsRes.data ?? []).find((r) => r.key === "spoiler_mask")?.value;
+        const spoiler = sanitizeSpoilerSettings(rawSpoiler ?? null);
+        const seal = !canReadVault && spoiler.seal ? computeSeal(spoiler.seal, edits) : null;
+        const mergedTimeline = applySealToTimeline(
+          mergeTimelineWithCodex(t.data ?? [], edits, serRes.data ?? []),
+          seal,
+        );
         lore = [
           "ARCHIVE ENTRIES:",
           ...(e.data ?? []).map(
@@ -171,7 +187,7 @@ export const askLore = createServerFn({ method: "POST" })
               `- ${x.name}${x.alias ? ` (${x.alias})` : ""} [${x.kind}${x.category ? `, ${x.category}` : ""}, ${x.status}]${x.role ? ` — ${x.role}` : ""}: ${x.description} ${JSON.stringify(x.stats)} ${(notes.get(x.id) ?? []).join(" ")}`,
           ),
           "TIMELINE:",
-          ...(t.data ?? []).map(
+          ...mergedTimeline.map(
             (x) =>
               `- ${[x.era, x.series].filter(Boolean).join(" / ")} ${x.title}: ${x.description}`,
           ),

@@ -1,6 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import { mergeCharacterCards } from "../lib/character-card-merge";
 import { ENTITY_SUMMARY_COLUMNS, withEntitySummaryDefaults, type Entity } from "@/lib/entities";
+import { readCodexEdits } from "@/lib/codex-edits";
+import { activeSealView } from "@/lib/spoiler-runtime";
+import { applySealToTimeline } from "@/lib/spoiler-settings";
+import { mergeTimelineWithCodex } from "@/lib/story-dataset";
 
 export const scuCache = {
   async getCharacters() {
@@ -48,10 +52,22 @@ export const scuCache = {
   async getTimeline() {
     if (navigator.onLine) {
       try {
-        const { data, error } = await supabase.from("timeline_events").select("*");
+        const [{ data, error }, edits, seal, catalogue] = await Promise.all([
+          supabase.from("timeline_events").select("*").order("sort_order"),
+          readCodexEdits(),
+          activeSealView(),
+          supabase
+            .from("series")
+            .select("title, description, season_names, season_count")
+            .then((r) => r.data ?? []),
+        ]);
         if (!error && data) {
-          localStorage.setItem("scu_timeline_cache", JSON.stringify(data));
-          return data;
+          const merged = applySealToTimeline(
+            mergeTimelineWithCodex(data, edits, catalogue),
+            seal,
+          );
+          localStorage.setItem("scu_timeline_cache", JSON.stringify(merged));
+          return merged;
         }
       } catch (err) {
         console.warn("Network query failed, reading offline cache:", err);

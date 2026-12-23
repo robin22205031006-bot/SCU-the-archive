@@ -1147,9 +1147,8 @@ export function NexusDossier({
             seasonLabel={seasonLabel}
             seriesCards={editorSeries}
             onSeasonChange={selectSeason}
-            onSaved={() => {
-              void qc.invalidateQueries({ queryKey: ["entity", e.id] });
-              void invalidateArchive(qc);
+            onSaved={async () => {
+              await invalidateArchive(qc);
             }}
           />
         )}
@@ -1615,19 +1614,23 @@ export function SeasonEditor({
       }
 
       const syncedEntityRoleText = formatEmblemRolesText(syncedGlobalRoles, fresh.role);
+      const nextLocked = new Set([...(fresh.locked_fields ?? []), "stats"]);
       const entityPatch: Record<string, unknown> = {
         stats: freshStats as never,
-        locked_fields: [...new Set([...(fresh.locked_fields ?? []), "stats"])],
-        ...(syncedEntityRoleText || syncedGlobalRoles.length > 0
-          ? { role: syncedEntityRoleText || null }
-          : {}),
       };
+      if (syncedEntityRoleText || syncedGlobalRoles.length > 0) {
+        entityPatch["role"] = syncedEntityRoleText || null;
+        nextLocked.add("role");
+      }
       if (key === "all") {
         entityPatch["status"] = nextStatus;
+        nextLocked.add("status");
         if (formattedRoleText || form.role) {
           entityPatch["role"] = syncedEntityRoleText || form.role;
+          nextLocked.add("role");
         }
       }
+      entityPatch["locked_fields"] = [...nextLocked];
 
       const { error: writeError } = await supabase
         .from("entities")

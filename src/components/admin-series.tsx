@@ -25,7 +25,6 @@ import {
 } from "@/lib/series";
 import { seriesSeasonNames } from "@/lib/series-seasons";
 import { deleteSeason, deleteSeries } from "@/lib/series-lore.functions";
-import { SERIES_ORDER_KEY } from "@/lib/series-order";
 import { CARD_THEMES } from "./ability-canvas";
 import { sfx } from "@/lib/scu-audio";
 
@@ -138,12 +137,20 @@ function SeriesFormDialog({
       if (error) throw error;
       sfx.add();
       toast.success(series ? "Series updated" : "Series created");
-      void invalidateArchive(qc);
       // The Codex's saved series list follows the new name and season titles in every style.
-      if (series)
-        void followArchiveSeriesInCodex(qc, series.title, { title: payload.title }).catch(() =>
-          toast.error("Saved, but the Codex series list could not follow it."),
+      try {
+        await followArchiveSeriesInCodex(qc, series ? series.title : payload.title, {
+          title: payload.title,
+          seasonNames: payload.season_names,
+        });
+      } catch (syncErr) {
+        toast.warning(
+          syncErr instanceof Error
+            ? `Saved to archive, but Codex sync failed: ${syncErr.message}`
+            : "Saved to archive, but the Codex series list could not follow it.",
         );
+      }
+      await invalidateArchive(qc);
       onOpenChange(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "The series could not be saved.");
@@ -354,8 +361,7 @@ function AddCharacterDialog({
       if (error) throw error;
       sfx.add();
       toast.success(`Added ${c.name} to ${series.title}`);
-      void invalidateArchive(qc);
-      qc.invalidateQueries({ queryKey: ["character-series"] });
+      await invalidateArchive(qc);
       onOpenChange(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not add the character.");
@@ -423,7 +429,7 @@ function SeriesMembers({ series }: { series: Series }) {
   const update = async (row: SeriesCharacter, patch: Partial<SeriesCharacter>) => {
     const { error } = await supabase.from("series_characters").update(patch).eq("id", row.id);
     if (error) toast.error(error.message);
-    else void invalidateArchive(qc);
+    else await invalidateArchive(qc);
   };
 
   const remove = async () => {
@@ -435,7 +441,6 @@ function SeriesMembers({ series }: { series: Series }) {
       sfx.remove();
       toast.success(`Removed ${removing.name} from ${series.title}`);
       await invalidateArchive(qc);
-      qc.invalidateQueries({ queryKey: ["character-series"] });
       setRemoving(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not remove character.");
@@ -651,12 +656,7 @@ export function AdminSeries() {
       sfx.remove();
       toast.success(`${deleting.title} deleted`);
       if (expanded === deleting.id) setExpanded(null);
-      await Promise.all([
-        invalidateArchive(qc),
-        qc.invalidateQueries({ queryKey: ["character-series"] }),
-        qc.invalidateQueries({ queryKey: ["app-settings", SERIES_ORDER_KEY] }),
-        qc.invalidateQueries({ queryKey: ["app-settings", "series_styles"] }),
-      ]);
+      await invalidateArchive(qc);
       setDeleting(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "The series could not be deleted.");
@@ -669,11 +669,22 @@ export function AdminSeries() {
     if (!isAdmin || !deletingSeason || deletingBusy) return;
     setDeletingBusy(true);
     try {
-      await runDeleteSeason({
+      const res = await runDeleteSeason({
         data: { seriesId: deletingSeason.series.id, season: deletingSeason.season },
       });
       sfx.remove();
       toast.success(`${deletingSeason.name} deleted`);
+      try {
+        await followArchiveSeriesInCodex(qc, deletingSeason.series.title, {
+          seasonNames: res.season_names,
+        });
+      } catch (syncErr) {
+        toast.warning(
+          syncErr instanceof Error
+            ? `Season deleted, but Codex sync failed: ${syncErr.message}`
+            : "Season deleted, but the Codex season list could not follow it.",
+        );
+      }
       await invalidateArchive(qc);
       setDeletingSeason(null);
     } catch (err) {

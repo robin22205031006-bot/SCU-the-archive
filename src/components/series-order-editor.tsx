@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { seriesQuery } from "@/lib/series";
+import { invalidateArchive } from "@/lib/archive-sync";
 import {
   completeOrder,
   SERIES_ORDER_KEY,
@@ -56,7 +57,7 @@ export function SeriesOrderEditor() {
       toast.error("Couldn't save the timeline order.");
       return;
     }
-    await qc.invalidateQueries({ queryKey: ["app-settings", SERIES_ORDER_KEY] });
+    await invalidateArchive(qc);
     toast.success("Timeline order saved — Journey charts updated.");
   };
   return (

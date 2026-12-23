@@ -29,7 +29,7 @@ import {
 import { useIsAdmin } from "@/hooks/use-admin";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidateArchive } from "@/lib/archive-sync";
-import { CODEX_EDITS_KEY, readCodexEdits } from "@/lib/codex-edits";
+import { readCodexEdits } from "@/lib/codex-edits";
 import { analyzeLore, applySmartLore } from "@/lib/ingest.functions";
 import {
   buildSmartIngestPlan,
@@ -251,11 +251,7 @@ function SmartIngestPage() {
 
       await Promise.all([
         invalidateArchive(qc),
-        qc.invalidateQueries({ queryKey: ["notes"] }),
-        qc.invalidateQueries({ queryKey: ["timeline"] }),
-        qc.invalidateQueries({ queryKey: ["app-settings", CODEX_EDITS_KEY] }),
         qc.invalidateQueries({ queryKey: ["admin"] }),
-        qc.invalidateQueries({ queryKey: ["admin-conflicts"] }),
       ]);
 
       setLastResult(result);

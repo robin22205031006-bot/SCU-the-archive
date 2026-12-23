@@ -6,26 +6,27 @@ import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import {
   childEntitiesQuery,
-  characterRelationshipsQuery,
+  describeEntityRelation,
+  ENTITY_RELATION_OPTIONS,
   entityByIdQuery,
-  RELATIONSHIP_LABELS,
-  RELATIONSHIP_TYPES,
-  type CharacterRelationship,
+  entityRelationsQuery,
+  type EntityRelation,
   ENTITY_SUMMARY_COLUMNS,
   withEntitySummaryDefaults,
   type Entity,
 } from "@/lib/entities";
+import { invalidateArchive } from "@/lib/archive-sync";
+import { isCodexRelation } from "@/lib/codex-canon";
+import { broadcastSync } from "@/lib/realtime-sync";
 import { sfx } from "@/lib/scu-audio";
 import { GroupGenreEmblem } from "@/components/group-emblem";
 
-function useRelatedEntities(rels: CharacterRelationship[] | undefined, selfId: string) {
+function useRelatedEntities(rels: EntityRelation[] | undefined, selfId: string) {
   const ids = useMemo(
     () =>
       [
         ...new Set(
-          (rels ?? []).map((r) =>
-            r.character_id_1 === selfId ? r.character_id_2 : r.character_id_1,
-          ),
+          (rels ?? []).map((r) => (r.source_id === selfId ? r.target_id : r.source_id)),
         ),
       ].sort(),
     [rels, selfId],
@@ -46,7 +47,7 @@ function useRelatedEntities(rels: CharacterRelationship[] | undefined, selfId: s
   });
 }
 
-/** Dossier panel: typed relationships grouped by tag, with quick links. */
+/** Dossier panel: typed directional relationships grouped by tag, with quick links. */
 export function CharacterRelationships({
   entity,
   isAdmin,
@@ -57,29 +58,41 @@ export function CharacterRelationships({
   onOpen: (e: Entity) => void;
 }) {
   const qc = useQueryClient();
-  const { data: rels } = useQuery(characterRelationshipsQuery(entity.id));
+  const { data: allRels } = useQuery(entityRelationsQuery);
+  const rels = useMemo(
+    () => (allRels ?? []).filter((r) => r.source_id === entity.id || r.target_id === entity.id),
+    [allRels, entity.id],
+  );
   const { data: targets } = useRelatedEntities(rels, entity.id);
   const [deletingRel, setDeletingRel] = useState<{
-    rel: CharacterRelationship;
+    rel: EntityRelation;
     otherName: string;
   } | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
   const rows = useMemo(() => {
     const byId = new Map((targets ?? []).map((t) => [t.id, t]));
-    return (rels ?? [])
+    return rels
       .map((r) => {
-        const otherId = r.character_id_1 === entity.id ? r.character_id_2 : r.character_id_1;
-        const other = byId.get(otherId);
-        return other ? { rel: r, other } : null;
+        const meta = describeEntityRelation(r, entity.id);
+        const other = byId.get(meta.otherId);
+        return other ? { rel: r, other, meta } : null;
       })
-      .filter((x): x is { rel: CharacterRelationship; other: Entity } => !!x);
+      .filter(
+        (
+          x,
+        ): x is {
+          rel: EntityRelation;
+          other: Entity;
+          meta: ReturnType<typeof describeEntityRelation>;
+        } => !!x,
+      );
   }, [rels, targets, entity.id]);
 
   const grouped = useMemo(() => {
-    const map = new Map<string, { rel: CharacterRelationship; other: Entity }[]>();
+    const map = new Map<string, typeof rows>();
     for (const r of rows) {
-      const k = RELATIONSHIP_LABELS[r.rel.relationship_type] ?? r.rel.relationship_type;
+      const k = r.meta.groupLabel;
       map.set(k, [...(map.get(k) ?? []), r]);
     }
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
@@ -87,10 +100,15 @@ export function CharacterRelationships({
 
   const remove = async () => {
     if (!isAdmin || !deletingRel || deletingBusy) return;
+    if (isCodexRelation(deletingRel.rel)) {
+      toast.info("This tie comes from the Codex canon, so it is read-only here.");
+      setDeletingRel(null);
+      return;
+    }
     setDeletingBusy(true);
     try {
       const { error } = await supabase
-        .from("character_relationships")
+        .from("entity_relations")
         .delete()
         .eq("id", deletingRel.rel.id);
       if (error) toast.error(error.message);
@@ -98,7 +116,8 @@ export function CharacterRelationships({
         sfx.remove();
         toast.success("Relationship removed");
         setDeletingRel(null);
-        qc.invalidateQueries({ queryKey: ["char-relationships"] });
+        await invalidateArchive(qc);
+        broadcastSync("entities");
       }
     } finally {
       setDeletingBusy(false);
@@ -116,7 +135,7 @@ export function CharacterRelationships({
         <div key={label}>
           <p className="mb-1 text-[10px] uppercase tracking-widest text-accent">{label}</p>
           <div className="grid gap-1.5">
-            {items.map(({ rel, other }) => (
+            {items.map(({ rel, other, meta }) => (
               <div
                 key={rel.id}
                 className="flex items-center gap-3 rounded-xl bg-secondary/40 px-3 py-2"
@@ -127,10 +146,10 @@ export function CharacterRelationships({
                 >
                   <span className="block truncate font-medium">{other.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {[other.kind, other.status].filter(Boolean).join(" · ")}
+                    {[meta.detailLabel, other.kind, other.status].filter(Boolean).join(" · ")}
                   </span>
                 </button>
-                {isAdmin && (
+                {isAdmin && !isCodexRelation(rel) && (
                   <button
                     aria-label={`Remove relationship with ${other.name}`}
                     onClick={() => setDeletingRel({ rel, otherName: other.name })}
@@ -220,4 +239,4 @@ export function OrgHierarchy({ entity, onOpen }: { entity: Entity; onOpen: (e: E
   );
 }
 
-export { RELATIONSHIP_TYPES };
+export { ENTITY_RELATION_OPTIONS };

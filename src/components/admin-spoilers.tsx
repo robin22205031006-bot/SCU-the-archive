@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Switch } from "@/components/ui/switch";
 import { codexEditsQuery } from "@/lib/codex-edits";
+import { invalidateArchive } from "@/lib/archive-sync";
 import { resetSealRuntime } from "@/lib/spoiler-runtime";
 import { saveSpoilerSettings, SPOILER_QUERY_KEY, useSpoilerSettings } from "@/lib/spoiler-mask";
 import {
@@ -47,8 +48,7 @@ export function AdminSpoilers() {
       const value = await saveSpoilerSettings(draft);
       qc.setQueryData(SPOILER_QUERY_KEY, value);
       resetSealRuntime();
-      for (const queryKey of [["entities"], ["entity"], ["timeline"], ["app-settings"]])
-        void qc.invalidateQueries({ queryKey });
+      await invalidateArchive(qc);
       toast.success("Spoiler settings saved for every interface");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "The spoiler settings could not be saved.");

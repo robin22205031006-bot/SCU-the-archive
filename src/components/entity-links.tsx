@@ -20,6 +20,8 @@ import {
   type EntityMembership,
 } from "@/lib/entities";
 import { sfx } from "@/lib/scu-audio";
+import { mergeLocks } from "@/lib/lore-merge";
+import { isCanonOnlyId } from "@/lib/story-dataset";
 import { GroupGenreEmblem } from "@/components/group-emblem";
 import { RoleEmblemStrip, RoleMultiPicker } from "@/components/role-emblem";
 import { resolveEntityEmblemRoles, type EmblemRoleLabel } from "@/lib/role-emblems";
@@ -28,6 +30,30 @@ import { NamedAlongside } from "@/components/story-dossier-panel";
 import { useDossierVariant } from "@/hooks/use-dossier-variant";
 
 const MEMBERSHIP_STATUSES = ["Current", "Former"];
+
+/** Records `"memberships"` in the group entity's `locked_fields` so canon sync won't overwrite manual edits. */
+async function lockGroupMemberships(groupId: string): Promise<void> {
+  if (!groupId || isCanonOnlyId(groupId)) return;
+  const { data: fresh, error: readErr } = await supabase
+    .from("entities")
+    .select("locked_fields")
+    .eq("id", groupId)
+    .maybeSingle();
+  if (readErr) {
+    toast.warning(`Membership saved, but could not lock group memberships: ${readErr.message}`);
+    return;
+  }
+  if (!fresh) return;
+  const nextLocks = mergeLocks(fresh.locked_fields, ["memberships"]);
+  if (nextLocks.length === (fresh.locked_fields ?? []).length) return;
+  const { error: upErr } = await supabase
+    .from("entities")
+    .update({ locked_fields: nextLocks })
+    .eq("id", groupId);
+  if (upErr) {
+    toast.warning(`Membership saved, but could not lock group memberships: ${upErr.message}`);
+  }
+}
 
 interface LinkedRow {
   membership: EntityMembership;
@@ -99,9 +125,11 @@ function LinkEntityDialog({
         status: "Current",
       });
       if (error) throw error;
+      const groupId = entityIsCharacter ? target.id : entity.id;
+      await lockGroupMemberships(groupId);
       sfx.add();
       toast.success(`Linked ${target.name} to ${entity.name}`);
-      void invalidateArchive(qc);
+      await invalidateArchive(qc);
       onOpenChange(false);
     } catch (err) {
       const detail =
@@ -210,7 +238,10 @@ export function EntityLinks({
   const updateStatus = async (m: EntityMembership, status: string) => {
     const { error } = await supabase.from("entity_memberships").update({ status }).eq("id", m.id);
     if (error) toast.error(error.message);
-    else void invalidateArchive(qc);
+    else {
+      await lockGroupMemberships(m.group_id);
+      await invalidateArchive(qc);
+    }
   };
 
   const remove = async () => {
@@ -223,10 +254,11 @@ export function EntityLinks({
         .eq("id", deletingRow.membership.id);
       if (error) toast.error(error.message);
       else {
+        await lockGroupMemberships(deletingRow.membership.group_id);
         sfx.remove();
         toast.success("Link removed");
         setDeletingRow(null);
-        void invalidateArchive(qc);
+        await invalidateArchive(qc);
       }
     } finally {
       setDeletingBusy(false);

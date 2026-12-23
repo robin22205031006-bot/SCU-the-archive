@@ -113,7 +113,6 @@ export function MergeEntityDialog({
         `Merged "${entity.name}" into "${target.name}" — ${moved} lore note(s) transferred.`,
       );
       await invalidateArchive(qc);
-      qc.invalidateQueries({ queryKey: ["notes"] });
       qc.removeQueries({ queryKey: ["notes", entity.id] });
       onOpenChange(false);
     } catch (err) {

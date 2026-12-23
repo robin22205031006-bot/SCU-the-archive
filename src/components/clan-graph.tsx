@@ -19,6 +19,7 @@ import {
 } from "@/lib/entities";
 import { getCombatStats } from "@/lib/combat-stats";
 import { invalidateArchive } from "@/lib/archive-sync";
+import { broadcastSync } from "@/lib/realtime-sync";
 import { useIsManga } from "@/hooks/use-ui-mode";
 import { GroupGenreEmblem } from "@/components/group-emblem";
 
@@ -247,8 +248,8 @@ export function ClanGraph() {
     }
     toast.success("Link added");
     setLinkForm({ source: "", target: "", rel: "ally", label: "" });
-    qc.invalidateQueries({ queryKey: ["entity-relations"] });
-    void invalidateArchive(qc);
+    await invalidateArchive(qc);
+    broadcastSync("entities");
   };
 
   const removeLink = async (id: string) => {
@@ -259,8 +260,8 @@ export function ClanGraph() {
     const { error } = await supabase.from("entity_relations").delete().eq("id", id);
     if (error) toast.error(error.message);
     else {
-      qc.invalidateQueries({ queryKey: ["entity-relations"] });
-      void invalidateArchive(qc);
+      await invalidateArchive(qc);
+      broadcastSync("entities");
     }
   };
 

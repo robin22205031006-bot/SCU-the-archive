@@ -130,10 +130,7 @@ function Admin() {
           toast.warning(`…and ${warns.length - 5} more sync notices`, { duration: 8000 });
       }
       await invalidateArchive(qc);
-      qc.invalidateQueries({ queryKey: ["notes"] });
-      qc.invalidateQueries({ queryKey: ["timeline"] });
-      qc.invalidateQueries({ queryKey: ["admin"] });
-      qc.invalidateQueries({ queryKey: ["admin-conflicts"] });
+      await qc.invalidateQueries({ queryKey: ["admin"] });
     } catch (err) {
       console.error("SYNC ERROR DETAILS:", err);
       toast.error(err instanceof Error ? err.message : `${label} failed.`);

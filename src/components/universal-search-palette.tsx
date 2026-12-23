@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   Clock,
@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/command";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-admin";
-import { mergeCharacterCards } from "@/lib/entities";
+import { mergeCharacterCards, timelineQuery } from "@/lib/entities";
 import { useUIFeedback } from "@/hooks/use-ui-feedback";
 import {
   readPins,
@@ -76,18 +76,19 @@ export function UniversalSearchPalette({
   const nav = useNavigate();
   const { data: user } = useSession();
   const { triggerClick: playClick } = useUIFeedback();
+  const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ["search-index", user?.id],
     staleTime: 120_000,
     enabled: open && !!user,
     queryFn: async () => {
-      const [e, t, d, n] = await Promise.all([
+      const [e, events, d, n] = await Promise.all([
         supabase.from("entities").select("id, name, alias, kind"),
-        supabase.from("timeline_events").select("id, title, era"),
+        qc.fetchQuery(timelineQuery),
         supabase.from("vault_documents").select("id, title"),
         supabase.from("lore_notes").select("entity_id, text"),
       ]);
-      for (const result of [e, t, d, n]) if (result.error) throw result.error;
+      for (const result of [e, d, n]) if (result.error) throw result.error;
       const rawEntities = (e.data ?? []) as Array<{
         id: string;
         name: string;
@@ -96,7 +97,7 @@ export function UniversalSearchPalette({
       }>;
       return {
         entities: mergeCharacterCards(rawEntities as never) as unknown as typeof rawEntities,
-        events: t.data ?? [],
+        events,
         docs: d.data ?? [],
         notes: n.data ?? [],
       };

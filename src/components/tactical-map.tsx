@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { mapLocationsQuery, parseSentinels, type MapLocation } from "@/lib/map";
+import { invalidateArchive } from "@/lib/archive-sync";
 import { sfx } from "@/lib/scu-audio";
 import { useIsManga } from "@/hooks/use-ui-mode";
 
@@ -64,7 +65,7 @@ export function TacticalMap() {
     [],
   );
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ["map-locations"] });
+  const refresh = () => invalidateArchive(qc);
 
   const startEdit = (pin: MapLocation | "new") => {
     setEditing(pin);

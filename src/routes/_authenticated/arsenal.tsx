@@ -20,6 +20,7 @@ import {
 } from "@/lib/artifacts";
 import { entitiesQuery } from "@/lib/entities";
 import { seriesQuery } from "@/lib/series";
+import { invalidateArchive } from "@/lib/archive-sync";
 import { uploadModel3d } from "@/lib/models-3d";
 import { useIsManga } from "@/hooks/use-ui-mode";
 import { MangaChapterBanner, MangaThoughtBox } from "@/components/manga-primitives";
@@ -201,7 +202,7 @@ function ArsenalPage() {
     toast.success("Saved");
     if (cat !== "all" && v.category !== cat) setCat(v.category);
     setEdit(null);
-    qc.invalidateQueries({ queryKey: ["artifacts"] });
+    await invalidateArchive(qc);
   };
   const remove = async () => {
     if (!canDelete || !deletingArtifact || deletingBusy) return;
@@ -215,7 +216,7 @@ function ArsenalPage() {
       if (focusId === deletingArtifact.id) setFocusId(null);
       toast.success(`Deleted ${deletingArtifact.name}`);
       setDeletingArtifact(null);
-      qc.invalidateQueries({ queryKey: ["artifacts"] });
+      await invalidateArchive(qc);
     } finally {
       setDeletingBusy(false);
     }

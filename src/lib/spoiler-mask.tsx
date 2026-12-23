@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useIsStaff } from "@/hooks/use-admin";
 import { useReaderView } from "@/lib/role-view";
+import { invalidateArchive } from "@/lib/archive-sync";
 import { readSpoilerSettings, resetSealRuntime, SPOILER_SETTINGS_KEY } from "@/lib/spoiler-runtime";
 import {
   sanitizeSpoilerSettings,
@@ -110,8 +111,7 @@ export function SealSync() {
     if (prev.current === sig) return;
     prev.current = sig;
     resetSealRuntime();
-    for (const queryKey of [["entities"], ["entity"], ["timeline"]])
-      void qc.invalidateQueries({ queryKey });
+    void invalidateArchive(qc);
   }, [sig, qc]);
   return null;
 }

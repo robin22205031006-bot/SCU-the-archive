@@ -143,10 +143,6 @@ function Vault() {
           onStage: () => {},
           refresh: async () => {
             await invalidateArchive(qc);
-            await Promise.all([
-              qc.invalidateQueries({ queryKey: ["notes"] }),
-              qc.invalidateQueries({ queryKey: ["timeline"] }),
-            ]);
           },
         });
         toast.success(`Synced: ${r.created} added, ${r.updated} updated, ${r.events} events`, {
