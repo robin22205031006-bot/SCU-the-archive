@@ -49,6 +49,7 @@ import { ArchiveRealtime } from "@/components/archive-realtime";
 import { SealSync } from "@/lib/spoiler-mask";
 import { ReaderViewChip } from "@/components/role-view-switch";
 import { AnnouncementBanner } from "@/components/announcement-banner";
+import { SiteDefaultsSync } from "@/components/site-defaults-sync";
 import { MotionConfig } from "framer-motion";
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { useCardSpotlight } from "@/hooks/use-card-spotlight";
@@ -291,6 +292,7 @@ function RootContent({ offline }: { offline: boolean }) {
         <LayoutModeEffects />
         <ArchiveRealtime />
         <SealSync />
+        <SiteDefaultsSync />
         {!codexCovers && <ReadingProgress />}
         {!codexCovers && <FloatingNav />}
         <Suspense fallback={null}>{mode === "classic" && <WelcomeVfx />}</Suspense>

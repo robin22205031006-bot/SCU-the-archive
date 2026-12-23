@@ -2349,7 +2349,9 @@
         var len = Math.hypot(t.x, t.y);
         var ang = (Math.atan2(t.y, t.x) * 180) / Math.PI;
         return (
-          '<i style="--bc:' +
+          '<i data-n="' +
+          escH(n) +
+          '" style="--bc:' +
           (TYPE_COL[t.type] || BOND_COL[t.ring] || "var(--c1)") +
           ";--len:" +
           len.toFixed(1) +
@@ -2361,6 +2363,7 @@
         );
       })
       .join("");
+    stage.classList.remove("cxo-hv");
     paintBondPanel();
   }
   function paintBondPanel() {
@@ -2444,12 +2447,50 @@
       '<div class="row"><button type="button" class="btn" data-cxodossier="' +
       escH(n) +
       '">Open dossier</button></div>';
+    if (!reduced()) {
+      p.style.animation = "none";
+      void p.offsetWidth;
+      p.style.animation = "";
+    }
+  }
+  function setOrreryHover(stage, name) {
+    if (!stage) return;
+    var spokes = stage.querySelectorAll(".cxo-links i");
+    if (!name || name === bondsCenter) {
+      stage.classList.remove("cxo-hv");
+      spokes.forEach(function (i) {
+        i.classList.remove("on");
+      });
+      return;
+    }
+    stage.classList.add("cxo-hv");
+    spokes.forEach(function (i) {
+      i.classList.toggle("on", i.dataset.n === name);
+    });
   }
   function mountBonds() {
     var stage = $id("cxo");
     if (!stage) return;
     oNodes = {};
     layoutBonds(null);
+    stage.addEventListener("pointerover", function (ev) {
+      var nd = ev.target && ev.target.closest ? ev.target.closest("[data-cxon]") : null;
+      if (nd) setOrreryHover(stage, nd.dataset.cxon);
+    });
+    stage.addEventListener("pointerout", function (ev) {
+      var nd = ev.target && ev.target.closest ? ev.target.closest("[data-cxon]") : null;
+      if (!nd) return;
+      var to = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest("[data-cxon]") : null;
+      if (!to) setOrreryHover(stage, null);
+    });
+    stage.addEventListener("focusin", function (ev) {
+      var nd = ev.target && ev.target.closest ? ev.target.closest("[data-cxon]") : null;
+      if (nd) setOrreryHover(stage, nd.dataset.cxon);
+    });
+    stage.addEventListener("focusout", function (ev) {
+      var to = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest("[data-cxon]") : null;
+      if (!to) setOrreryHover(stage, null);
+    });
     var q = $id("cxoQ");
     if (q)
       q.addEventListener("change", function () {

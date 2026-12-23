@@ -64,8 +64,11 @@ export function AdminSiteCustomize() {
   const save = async () => {
     setBusy("save");
     try {
+      const defaultsChanged =
+        !saved || d.defaultUiMode !== saved.defaultUiMode || d.defaultTheme !== saved.defaultTheme;
       const value = sanitizeSitePublic({
         ...d,
+        defaultsVersion: defaultsChanged ? Date.now().toString(36) : saved.defaultsVersion,
         announcement: { ...d.announcement, id: announcementId(d.announcement.text) },
       });
       const savedNext = await saveAppSetting<SitePublicSettings & Record<string, unknown>>(
@@ -183,7 +186,11 @@ export function AdminSiteCustomize() {
         </fieldset>
 
         <fieldset className="grid gap-3 rounded-xl border border-border p-4">
-          <legend className="px-1 text-sm">Defaults &amp; Accents (new visitors)</legend>
+          <legend className="px-1 text-sm">Defaults &amp; Accents</legend>
+          <p className="text-xs text-muted-foreground">
+            Saving a new default UI style or theme updates all visitors on their next load; they can
+            still switch afterward.
+          </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs">
               <span className="text-muted-foreground">Default UI style</span>

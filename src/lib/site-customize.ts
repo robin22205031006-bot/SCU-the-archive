@@ -19,6 +19,8 @@ export interface SitePublicSettings {
   tagline: string;
   defaultUiMode: DefaultUiMode;
   defaultTheme: DefaultColorTheme;
+  /** Bumped when an admin changes defaultUiMode/defaultTheme so visitors pick up the new default once. */
+  defaultsVersion: string;
   perStyleAccents: Partial<Record<DefaultUiMode, string>>;
   featuredCharacterIds: string[];
   announcement: {
@@ -40,6 +42,7 @@ export const DEFAULT_SITE_PUBLIC: SitePublicSettings = {
     "Serialized Index — characters, bloodlines, cursed weapons, and five eras of canon chronology.",
   defaultUiMode: "classic",
   defaultTheme: "dark",
+  defaultsVersion: "",
   perStyleAccents: {},
   featuredCharacterIds: [],
   announcement: { enabled: false, id: "", text: "", tone: "info", linkTo: "", linkLabel: "" },
@@ -98,6 +101,7 @@ export function sanitizeSitePublic(value: unknown): SitePublicSettings {
     tagline: clip(v["tagline"], 200, DEFAULT_SITE_PUBLIC.tagline),
     defaultUiMode,
     defaultTheme,
+    defaultsVersion: clip(v["defaultsVersion"], 40, ""),
     perStyleAccents,
     featuredCharacterIds,
     announcement: {

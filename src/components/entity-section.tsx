@@ -628,7 +628,7 @@ function DetailOverlay({
         className="pointer-events-none absolute inset-0 opacity-[0.05]"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
+            "linear-gradient(color-mix(in oklab, var(--foreground) 50%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--foreground) 50%, transparent) 1px, transparent 1px)",
           backgroundSize: "48px 48px",
         }}
       />
@@ -640,9 +640,12 @@ function DetailOverlay({
           "bottom-3 right-3 border-b border-r",
         ] as const
       ).map((pos) => (
-        <span key={pos} className={`pointer-events-none absolute h-5 w-5 border-white/25 ${pos}`} />
+        <span
+          key={pos}
+          className={`pointer-events-none absolute h-5 w-5 border-border/60 ${pos}`}
+        />
       ))}
-      <span className="pointer-events-none absolute left-4 top-4 font-mono text-[9px] uppercase tracking-widest text-white/30">
+      <span className="pointer-events-none absolute left-4 top-4 font-mono text-[9px] uppercase tracking-widest text-muted-foreground/60">
         SCU // {e.name.slice(0, 12).toUpperCase()} —{" "}
         {String(Math.max(seasonIdx + 1, 1)).padStart(2, "0")} /{" "}
         {String(Math.max(seasons.length, 1)).padStart(2, "0")}
@@ -652,13 +655,13 @@ function DetailOverlay({
         onClick={(ev) => ev.stopPropagation()}
       >
         {/* Column 1 — series & season accordion carousel */}
-        <aside className="hidden h-full flex-col border-r border-white/10 bg-black/40 p-3 lg:flex">
+        <aside className="hidden h-full flex-col border-r border-border/50 bg-card/75 p-3 lg:flex">
           <p className="mb-3 px-1 font-display text-lg tracking-widest text-accent">SCU</p>
           <div ref={railRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
             {/* Overview thumb */}
             <button
               onClick={() => setSeasonIdx(-1)}
-              className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-all ${seasonIdx === -1 ? "border-accent/70 bg-white/10" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
+              className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-all ${seasonIdx === -1 ? "border-accent/70 bg-secondary/80" : "border-border/50 bg-secondary/40 hover:bg-secondary/70"}`}
               style={
                 seasonIdx === -1
                   ? {
@@ -708,10 +711,10 @@ function DetailOverlay({
                 else setSeasonIdx(-1);
               };
               return (
-                <div key={s.id} className="overflow-hidden rounded-lg border border-white/10">
+                <div key={s.id} className="overflow-hidden rounded-lg border border-border/50">
                   <button
                     onClick={() => setOpenSeries(open ? null : s.id)}
-                    className={`flex w-full items-center gap-2 p-2 text-left transition-all ${open ? "bg-white/10" : "bg-white/5 hover:bg-white/10"}`}
+                    className={`flex w-full items-center gap-2 p-2 text-left transition-all ${open ? "bg-secondary/80" : "bg-secondary/40 hover:bg-secondary/70"}`}
                     style={{
                       borderLeft: `3px solid hsl(${hue} 85% 60%)`,
                       ...(open ? { boxShadow: `0 0 14px hsl(${hue} 85% 60% / .3)` } : {}),
@@ -749,7 +752,7 @@ function DetailOverlay({
                     </span>
                   </button>
                   {open && (
-                    <div className="grid gap-0.5 border-t border-white/10 bg-black/30 p-1.5">
+                    <div className="grid gap-0.5 border-t border-border/50 bg-background/55 p-1.5">
                       <button
                         onClick={() => {
                           setCtxSeason(null);
@@ -784,7 +787,7 @@ function DetailOverlay({
             })}
           </div>
           {/* SCROLL track */}
-          <div className="mt-2 flex flex-col items-center gap-0.5 border-t border-white/10 pt-2 text-white/40">
+          <div className="mt-2 flex flex-col items-center gap-0.5 border-t border-border/50 pt-2 text-muted-foreground/70">
             <button
               aria-label="Scroll up"
               onClick={() => railRef.current?.scrollBy({ top: -120, behavior: "smooth" })}
@@ -804,10 +807,10 @@ function DetailOverlay({
         </aside>
         {/* Mobile season chips fallback */}
         {seasons.length > 0 && (
-          <div className="flex gap-1.5 overflow-x-auto border-b border-white/10 px-4 py-2 lg:hidden">
+          <div className="flex gap-1.5 overflow-x-auto border-b border-border/50 px-4 py-2 lg:hidden">
             <button
               onClick={() => setSeasonIdx(-1)}
-              className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === -1 ? "bg-accent text-accent-foreground" : "bg-white/10 text-muted-foreground"}`}
+              className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === -1 ? "bg-accent text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
             >
               Overview
             </button>
@@ -815,7 +818,7 @@ function DetailOverlay({
               <button
                 key={r.id}
                 onClick={() => setSeasonIdx(i)}
-                className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === i ? "bg-accent text-accent-foreground" : "bg-white/10 text-muted-foreground"}`}
+                className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === i ? "bg-accent text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
               >
                 {r.series?.title}
               </button>
@@ -934,7 +937,7 @@ function DetailOverlay({
           </div>
           {e.kind === "character" &&
             (e.alias || bloodline || realName || gender || weapons.length > 0 || alterEntity) && (
-              <div className="relative grid gap-2 rounded-xl border border-white/10 bg-black/75 p-4 sm:grid-cols-3">
+              <div className="relative grid gap-2 rounded-xl border border-border/60 bg-card/85 p-4 sm:grid-cols-3">
                 {e.alias && (
                   <div>
                     <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -976,7 +979,7 @@ function DetailOverlay({
                       {weapons.map((w) => (
                         <span
                           key={w}
-                          className="rounded border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-200"
+                          className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-200"
                         >
                           {w}
                         </span>
@@ -1012,7 +1015,7 @@ function DetailOverlay({
               return (
                 <div
                   data-spoiler="char"
-                  className="rounded-xl border border-white/10 bg-black/75 p-4"
+                  className="rounded-xl border border-border/60 bg-card/85 p-4"
                 >
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <span
@@ -1029,7 +1032,7 @@ function DetailOverlay({
                     )}
                     {r.status && (
                       <StatusTooltip label={r.status}>
-                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
+                        <span className="rounded-full bg-secondary/80 px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
                           {r.status}
                         </span>
                       </StatusTooltip>
@@ -1078,7 +1081,7 @@ function DetailOverlay({
                   )}
                   {isAdmin && (
                     <input
-                      className="mt-3 h-7 w-full rounded-md border border-white/15 bg-black/40 px-2 text-xs"
+                      className="mt-3 h-7 w-full rounded-md border border-border/60 bg-background/70 px-2 text-xs text-foreground"
                       placeholder="Season role / story note…"
                       defaultValue={r.role_in_series ?? ""}
                       onBlur={async (ev) => {
@@ -1108,7 +1111,7 @@ function DetailOverlay({
             </>
           )}
           {dossierTab === "lore" && combat && (
-            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-secondary/20 p-4">
+            <div className="relative overflow-hidden rounded-xl border border-border/60 bg-secondary/25 p-4">
               <AbilityCardCanvas
                 abilities={e.abilities}
                 theme={e.card_theme}
@@ -1131,7 +1134,7 @@ function DetailOverlay({
               return (
                 <div
                   data-spoiler="char"
-                  className="rounded-xl border border-white/10 bg-secondary/20 p-4"
+                  className="rounded-xl border border-border/60 bg-secondary/25 p-4"
                 >
                   <div className="grid gap-4">
                     {ABILITY_SECTOR_ORDER.map((sec) => {
@@ -1480,11 +1483,11 @@ function DetailOverlay({
                     />
                   </div>
                 ) : e.kind !== "character" ? (
-                  <div className="grid h-full w-full place-items-center bg-black/30">
+                  <div className="grid h-full w-full place-items-center bg-secondary/35">
                     <GroupGenreEmblem entity={e} variant="crest" size="lg" />
                   </div>
                 ) : (
-                  <div className="grid h-full w-full place-items-center bg-black/30 font-display text-7xl text-muted-foreground/40">
+                  <div className="grid h-full w-full place-items-center bg-secondary/35 font-display text-7xl text-muted-foreground/40">
                     {e.name[0]}
                   </div>
                 )
@@ -1492,7 +1495,7 @@ function DetailOverlay({
             />
           </div>
           <nav
-            className="absolute right-0 top-0 flex h-full w-12 flex-col items-stretch gap-1 border-l border-white/10 bg-black/50 py-4"
+            className="absolute right-0 top-0 flex h-full w-12 flex-col items-stretch gap-1 border-l border-border/50 bg-card/75 py-4 backdrop-blur-sm"
             aria-label="Dossier sections"
           >
             {(
@@ -1518,7 +1521,9 @@ function DetailOverlay({
                   <span
                     className="absolute left-0 top-1/2 h-8 w-[3px] -translate-y-1/2 rounded-r transition-all"
                     style={{
-                      background: active ? accent : "rgba(255,255,255,.15)",
+                      background: active
+                        ? accent
+                        : "color-mix(in oklab, var(--foreground) 15%, transparent)",
                       boxShadow: active ? `0 0 10px ${accent}` : undefined,
                     }}
                   />
@@ -1526,13 +1531,15 @@ function DetailOverlay({
                     className="text-[10px] font-bold uppercase tracking-[0.2em] transition-colors"
                     style={{
                       writingMode: "vertical-rl",
-                      color: active ? accent : "rgba(255,255,255,.45)",
+                      color: active
+                        ? accent
+                        : "color-mix(in oklab, var(--foreground) 48%, transparent)",
                     }}
                   >
                     {label}
                   </span>
                   <span
-                    className="pointer-events-none absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full border border-white/15 bg-black/60 text-[8px] text-muted-foreground transition-colors group-hover:text-foreground"
+                    className="pointer-events-none absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full border border-border/60 bg-card/85 text-[8px] text-muted-foreground transition-colors group-hover:text-foreground"
                     style={active ? { borderColor: accent, color: accent } : {}}
                   >
                     {i + 1}

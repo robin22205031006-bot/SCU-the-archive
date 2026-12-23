@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Gauge, Zap } from "lucide-react";
+import { Radio } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ABILITY_GROUP_LABELS, abilityDef, normalizeAbilityKey } from "@/lib/abilities";
@@ -16,7 +16,6 @@ import {
 import { useAbilityLineages } from "@/hooks/use-ability-lineages";
 import { Link } from "@tanstack/react-router";
 import { AbilityFxCanvas } from "@/components/ability-fx-canvas";
-import { AbilityRankPips } from "@/components/ability-rank-pips";
 import { AbilityRankEmblem, AbilityRankProgressionStrip } from "@/components/ability-rank-emblem";
 import { AbilityHoldersChips } from "@/components/ability-holders-chips";
 import { AbilityImpactOverlay } from "@/components/ability-impact-overlay";
@@ -25,16 +24,17 @@ import { useAbilityHolders, useAbilityRegistryVersion } from "@/hooks/use-abilit
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { useSpoilerMask } from "@/lib/spoiler-mask";
 import {
-  triggerAbilityRankUpHaptic,
-  triggerLegendaryRankUpConfetti,
-} from "@/lib/ability-celebration";
-import {
   isHighTierAbility,
   useOptionalAbilityContext,
   type AbilityImpactState,
 } from "@/context/AbilityContext";
 
-/** Expanded Nexus ability showcase: cel FX, rank 1-5 scaling, season wielders, AbilityImpact, and upgrade lineage playback. */
+const CODEX_EASE = [0.2, 0.8, 0.2, 1] as const;
+
+/**
+ * Codex-styled ability inspection sheet: serene astrolabe stage, uncluttered control strip
+ * cleanly below the canvas, rank I–V scaling, wielder/season context, and ascension playback.
+ */
 export function AbilityFxShowcase({
   name,
   initialRank,
@@ -70,7 +70,7 @@ export function AbilityFxShowcase({
   const impactTimerRef = useRef<number | null>(null);
   const impactSeqRef = useRef(0);
 
-  const triggerLocalOrCtxImpact = useCallback(
+  const triggerPulse = useCallback(
     (
       key: string,
       rank: AbilityEmblemRank,
@@ -108,7 +108,7 @@ export function AbilityFxShowcase({
       impactTimerRef.current = window.setTimeout(() => {
         setLocalImpact(null);
         impactTimerRef.current = null;
-      }, 1400);
+      }, 1500);
     },
     [ctx],
   );
@@ -135,11 +135,9 @@ export function AbilityFxShowcase({
       ctx.selectAbility(defInit.key, {
         rank: nextRank,
         entityId: null,
-        triggerImpact: isHighTierAbility(defInit.tier, nextRank),
+        triggerImpact: false,
         trackUsage: false,
       });
-    } else if (isHighTierAbility(defInit.tier, nextRank)) {
-      triggerLocalOrCtxImpact(defInit.key, nextRank);
     }
     // Intentionally sync on modal open or target prop change
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -147,7 +145,7 @@ export function AbilityFxShowcase({
 
   const activeKey = ctx ? ctx.abilityKey : current;
   const activeRank: AbilityEmblemRank = ctx ? ctx.rank : localRank;
-  const boosted = ctx ? ctx.boosted : localBoosted;
+  const amplified = ctx ? ctx.boosted : localBoosted;
   const fps = ctx ? ctx.fps : localFps;
   const performanceMode = ctx ? ctx.performanceMode : localPerformanceMode;
   const selectedEntityId = ctx ? ctx.selectedEntityId : localWielderId;
@@ -185,13 +183,11 @@ export function AbilityFxShowcase({
       if (ctx) {
         ctx.selectAbility(stepDef.key, {
           rank: r,
-          triggerImpact: isHighTierAbility(stepDef.tier, r),
+          triggerImpact: false,
         });
-      } else {
-        triggerLocalOrCtxImpact(stepDef.key, r);
       }
     },
-    [ctx, triggerLocalOrCtxImpact],
+    [ctx],
   );
 
   useEffect(() => {
@@ -204,28 +200,14 @@ export function AbilityFxShowcase({
     const id = window.setTimeout(() => {
       const nextStep = lineage.steps[i + 1]!;
       selectStep(nextStep);
-    }, 2600);
+    }, 2400);
     return () => window.clearTimeout(id);
   }, [ascending, lineage, def.key, selectStep]);
 
   const handleRankSelect = (nextRank: AbilityEmblemRank) => {
-    const prevRank = activeRank;
     setLocalRank(nextRank);
     if (ctx) {
-      ctx.setRank(nextRank, { triggerImpact: nextRank >= 4 });
-    } else {
-      if (nextRank > prevRank) {
-        triggerAbilityRankUpHaptic(nextRank, {
-          previousRank: prevRank,
-          abilityKey: def.key,
-        });
-      }
-      if (prevRank < 5 && nextRank === 5) {
-        triggerLegendaryRankUpConfetti({ accentColor: def.color });
-      }
-      if (nextRank >= 4 || isHighTierAbility(def.tier, nextRank)) {
-        triggerLocalOrCtxImpact(def.key, nextRank);
-      }
+      ctx.setRank(nextRank, { triggerImpact: false });
     }
   };
 
@@ -235,45 +217,163 @@ export function AbilityFxShowcase({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         escapeCloses
-        className="max-h-[92dvh] w-[min(96vw,44rem)] max-w-none overflow-y-auto border-accent/40 bg-background/95 p-4 sm:p-6"
+        className="max-h-[92dvh] w-[min(96vw,44rem)] max-w-none overflow-y-auto rounded-[24px] border-[#c9d0e2] bg-white p-5 text-[#161923] dark:border-[#262c3e] dark:bg-[#11141d] dark:text-[#eaf0ff] sm:p-6"
       >
-        <DialogTitle className="flex flex-wrap items-center gap-2.5 text-xl">
-          <AbilityRankEmblem
-            ability={def.key}
-            rank={activeRank}
-            size="sm"
-            showRankCorner
-            onRankChange={handleRankSelect}
-          />
-          <span>{def.label}</span>
-          <AbilityRankPips rank={activeRank} showLabel className="ml-auto" />
-        </DialogTitle>
-        <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>
-            {def.tier} tier · {ABILITY_GROUP_LABELS[def.group]} · power {recipe.power}/8
-          </span>
-          <span>·</span>
-          <span>
-            {combat.role} (reach ≈ {combat.meters} m)
-          </span>
-        </DialogDescription>
-        <div className="grid gap-2 text-sm">
-          {def.description && <p className="text-foreground">{def.description}</p>}
-          {recipe.note && recipe.note !== def.description && (
-            <p className="text-xs text-muted-foreground">FX signature: {recipe.note}</p>
-          )}
-          <div className="pt-0.5">
-            <AbilityHoldersChips abilityKey={def.key} />
+        <div className="grid gap-4">
+          <div className="flex items-start gap-3 pr-8">
+            <AbilityRankEmblem
+              ability={def.key}
+              rank={activeRank}
+              size="sm"
+              showRankCorner
+              onRankChange={handleRankSelect}
+            />
+            <div className="grid gap-0.5">
+              <DialogTitle className="font-[family-name:'Cormorant_Garamond',Georgia,serif] text-3xl font-semibold leading-tight text-[#161923] dark:text-[#f3eeff]">
+                {def.label}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-[#5a6378] dark:text-[#98a2bc]">
+                {def.tier} · {ABILITY_GROUP_LABELS[def.group]} · Power {recipe.power}/8 ·{" "}
+                {combat.role} (≈ {combat.meters} m)
+              </DialogDescription>
+            </div>
           </div>
 
-          {/* Interactive Mastery Rank 1-5 morph selector */}
-          <div className="grid gap-2 rounded-xl border border-border/80 bg-card/50 px-3 py-2.5">
+          <div className="relative aspect-square w-full overflow-hidden rounded-[20px] border border-[#c9d0e2] bg-[#090b11] dark:border-[#262c3e]">
+            {motionActive ? (
+              <AnimatePresence mode="sync" initial={false}>
+                <motion.div
+                  key={`${def.key}-${activeRank}`}
+                  className="absolute inset-0"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.28, ease: CODEX_EASE }}
+                >
+                  <AbilityFxCanvas
+                    recipe={recipe}
+                    rank={activeRank}
+                    impactActive={impactOnThisCanvas}
+                    label={`${def.label} astrolabe animation`}
+                    boosted={amplified}
+                    fps={fps}
+                    performanceMode={performanceMode}
+                  />
+                </motion.div>
+              </AnimatePresence>
+            ) : (
+              <div className="absolute inset-0" data-motion-state="minimal-off">
+                <AbilityFxCanvas
+                  recipe={recipe}
+                  rank={activeRank}
+                  impactActive={impactOnThisCanvas}
+                  label={`${def.label} astrolabe animation`}
+                  boosted={amplified}
+                  fps={fps}
+                  performanceMode={performanceMode}
+                />
+              </div>
+            )}
+
+            {impactOnThisCanvas && <AbilityImpactOverlay impact={activeImpact} />}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c9d0e2] bg-[#f3f5fb] px-3 py-2.5 dark:border-[#262c3e] dark:bg-[#090b11]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  triggerPulse(def.key, activeRank, {
+                    force: true,
+                    characterName: !holdersMasked ? ctx?.selectedEntity?.name : undefined,
+                  })
+                }
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#6b4fc4]/50 bg-[#6b4fc4]/10 px-3 text-xs font-medium text-[#5e42b8] transition-colors hover:bg-[#6b4fc4]/18 dark:border-[#b79cff]/50 dark:bg-[#b79cff]/14 dark:text-[#eadfff] dark:hover:bg-[#b79cff]/24"
+                title="Trigger a Codex resonance pulse"
+              >
+                <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+                Pulse
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={amplified}
+                onClick={() => {
+                  if (ctx) ctx.setBoosted((b) => !b);
+                  else setLocalBoosted((b) => !b);
+                }}
+                className={`h-8 rounded-full border px-3 text-xs font-medium transition-colors ${
+                  amplified
+                    ? "border-[#6b4fc4] bg-[#6b4fc4]/15 text-[#5e42b8] dark:border-[#eadfff]/70 dark:bg-[#eadfff]/16 dark:text-[#f3eeff]"
+                    : "border-[#c9d0e2] text-[#5a6378] hover:text-[#161923] dark:border-[#262c3e] dark:text-[#98a2bc] dark:hover:text-[#eaf0ff]"
+                }`}
+              >
+                {amplified ? "Amplified" : "Amplify"}
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={performanceMode}
+                onClick={() => {
+                  if (ctx) ctx.setPerformanceMode((p) => !p);
+                  else setLocalPerformanceMode((p) => !p);
+                }}
+                className={`h-8 rounded-full border px-3 text-xs font-medium transition-colors ${
+                  performanceMode
+                    ? "border-[#6b4fc4] bg-[#6b4fc4]/15 text-[#5e42b8] dark:border-[#b79cff] dark:bg-[#b79cff]/16 dark:text-[#eadfff]"
+                    : "border-[#c9d0e2] text-[#5a6378] hover:text-[#161923] dark:border-[#262c3e] dark:text-[#98a2bc] dark:hover:text-[#eaf0ff]"
+                }`}
+              >
+                {performanceMode ? "Quiet FX: On" : "Quiet FX"}
+              </button>
+            </div>
+
+            <div className="inline-flex items-center rounded-full border border-[#c9d0e2] bg-white p-0.5 font-mono text-[11px] dark:border-[#262c3e] dark:bg-[#11141d]">
+              {([24, 30, 60] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => {
+                    if (ctx) ctx.setFps(f);
+                    else setLocalFps(f);
+                  }}
+                  className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                    fps === f
+                      ? "bg-[linear-gradient(135deg,#b79cff,#eadfff)] font-semibold text-[#0a0c12]"
+                      : "text-[#5a6378] dark:text-[#98a2bc]"
+                  }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(def.description || recipe.note) && (
+            <div className="grid gap-1.5 text-sm">
+              {def.description && (
+                <p className="leading-relaxed text-[#161923] dark:text-[#eaf0ff]">
+                  {def.description}
+                </p>
+              )}
+              {recipe.note && recipe.note !== def.description && (
+                <p className="text-xs text-[#5a6378] dark:text-[#98a2bc]">
+                  Visual motif: {recipe.note}
+                </p>
+              )}
+              <div className="pt-1">
+                <AbilityHoldersChips abilityKey={def.key} />
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-2.5 rounded-2xl border border-[#c9d0e2] bg-[#f3f5fb]/75 p-3.5 dark:border-[#262c3e] dark:bg-[#171b27]/70">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-                Mastery Rank ({ABILITY_RANK_META[activeRank].shortTitle})
+              <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#5a6378] dark:text-[#98a2bc]">
+                Mastery rank · {ABILITY_RANK_META[activeRank].shortTitle}
               </span>
               <div
-                className="flex items-center gap-1"
+                className="inline-flex items-center gap-0.5 rounded-full border border-[#c9d0e2] bg-white p-0.5 dark:border-[#262c3e] dark:bg-[#090b11]"
                 role="group"
                 aria-label="Mastery rank 1 to 5"
               >
@@ -287,19 +387,11 @@ export function AbilityFxShowcase({
                       onClick={() => handleRankSelect(r)}
                       aria-pressed={selected}
                       title={meta.label}
-                      className={`rounded-lg border px-2 py-0.5 font-mono text-xs font-bold transition ${
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-medium transition-colors ${
                         selected
-                          ? "bg-accent/20 text-foreground"
-                          : "border-border/70 text-muted-foreground hover:text-foreground"
+                          ? "bg-[linear-gradient(135deg,#b79cff,#eadfff)] text-[#0a0c12]"
+                          : "text-[#5a6378] hover:text-[#161923] dark:text-[#98a2bc] dark:hover:text-[#eaf0ff]"
                       }`}
-                      style={
-                        selected
-                          ? {
-                              borderColor: meta.ringColor,
-                              boxShadow: `0 0 10px ${meta.ringColor}66`,
-                            }
-                          : undefined
-                      }
                     >
                       {meta.roman}
                     </button>
@@ -315,13 +407,12 @@ export function AbilityFxShowcase({
             />
           </div>
 
-          {/* Spoiler-guarded wielder & season progression selector */}
           {!holdersMasked && wielders.length > 0 && (
-            <div className="grid gap-1.5 rounded-xl border border-border/80 bg-card/40 px-3 py-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                  Inspect wielder rank:
-                </span>
+            <div className="grid gap-2 rounded-2xl border border-[#c9d0e2] bg-[#f3f5fb]/75 p-3.5 dark:border-[#262c3e] dark:bg-[#171b27]/70">
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#5a6378] dark:text-[#98a2bc]">
+                Wielders &amp; season rank
+              </p>
+              <div className="flex flex-wrap gap-1.5">
                 {wielders.map((w) => {
                   const assigned = ctx?.resolveCharacterRank(w.id, def.key);
                   const isSel = selectedEntityId === w.id;
@@ -331,27 +422,22 @@ export function AbilityFxShowcase({
                       type="button"
                       onClick={() => {
                         setLocalWielderId(w.id);
-                        if (ctx) {
-                          ctx.selectWielder(isSel ? null : w.id);
-                        }
+                        if (ctx) ctx.selectWielder(isSel ? null : w.id);
                       }}
-                      className={`rounded-full border px-2.5 py-0.5 text-xs transition ${
+                      className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                         isSel
-                          ? "border-accent bg-accent/20 font-medium text-foreground"
-                          : "border-border text-muted-foreground hover:text-foreground"
+                          ? "border-[#6b4fc4] bg-[#6b4fc4]/12 font-medium text-[#5e42b8] dark:border-[#b79cff] dark:bg-[#b79cff]/18 dark:text-[#eadfff]"
+                          : "border-[#c9d0e2] bg-white text-[#434b5f] hover:border-[#6b4fc4]/60 dark:border-[#262c3e] dark:bg-[#090b11] dark:text-[#c7d0e6] dark:hover:border-[#b79cff]/60"
                       }`}
                     >
                       {w.name}
-                      {assigned ? ` · Lv.${ABILITY_RANK_META[assigned].roman}` : ""}
+                      {assigned ? ` · ${ABILITY_RANK_META[assigned].roman}` : ""}
                     </button>
                   );
                 })}
               </div>
               {selectedEntityId && selectedProgression.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                    Season journey:
-                  </span>
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
                   {selectedProgression.map((step, idx) => {
                     const isActiveStep =
                       ctx?.selectedSeriesId === step.seriesId &&
@@ -359,24 +445,28 @@ export function AbilityFxShowcase({
                       activeRank === step.level;
                     return (
                       <span key={step.id} className="inline-flex items-center gap-1">
-                        {idx > 0 && <span className="text-muted-foreground">→</span>}
+                        {idx > 0 && (
+                          <span aria-hidden="true" className="text-[#98a2bc]">
+                            →
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
                             ctx?.setSeasonScope(step.seriesId, step.seasonNumber);
                             ctx?.setRank(step.level, {
-                              triggerImpact: step.level >= 4,
+                              triggerImpact: false,
                               celebrateOnApex: false,
                             });
                           }}
-                          className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ${
                             isActiveStep
-                              ? "border-accent bg-accent/20 text-foreground"
-                              : "border-border/80 bg-background/60 text-muted-foreground hover:text-foreground"
+                              ? "border-[#6b4fc4] bg-[#6b4fc4]/12 text-[#5e42b8] dark:border-[#b79cff] dark:bg-[#b79cff]/16 dark:text-[#eadfff]"
+                              : "border-[#c9d0e2] text-[#5a6378] dark:border-[#262c3e] dark:text-[#98a2bc]"
                           }`}
                         >
                           {step.seriesId ? step.seriesTitle : "Base"}
-                          {step.seasonNumber != null ? ` S${step.seasonNumber}` : ""} · Lv.
+                          {step.seasonNumber != null ? ` S${step.seasonNumber}` : ""} ·{" "}
                           {ABILITY_RANK_META[clampDbAbilityLevel(step.level)].roman}
                         </button>
                       </span>
@@ -386,216 +476,89 @@ export function AbilityFxShowcase({
               )}
             </div>
           )}
-        </div>
-        <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-border bg-card/40">
-          {motionActive ? (
-            <AnimatePresence mode="sync" initial={false}>
-              <motion.div
-                key={`${def.key}-${activeRank}`}
-                className="absolute inset-0"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 1.04 }}
-                transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
-              >
-                <AbilityFxCanvas
-                  recipe={recipe}
-                  rank={activeRank}
-                  impactActive={impactOnThisCanvas}
-                  label={`${def.label} animation`}
-                  boosted={boosted}
-                  fps={fps}
-                  performanceMode={performanceMode}
-                />
-              </motion.div>
-            </AnimatePresence>
-          ) : (
-            <div className="absolute inset-0" data-motion-state="minimal-off">
-              <AbilityFxCanvas
-                recipe={recipe}
-                rank={activeRank}
-                impactActive={impactOnThisCanvas}
-                label={`${def.label} animation`}
-                boosted={boosted}
-                fps={fps}
-                performanceMode={performanceMode}
-              />
+
+          {lineage && (
+            <div className="grid gap-2.5 border-t border-[#c9d0e2]/70 pt-3.5 dark:border-[#262c3e]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#5a6378] dark:text-[#98a2bc]">
+                  {lineage.label}
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    selectStep(lineage.steps[0]!);
+                    setAscending(true);
+                  }}
+                  disabled={ascending}
+                >
+                  {ascending ? "Stepping…" : "Play lineage"}
+                </Button>
+              </div>
+              <ol className="flex flex-wrap items-center gap-1.5">
+                {lineage.steps.map((k, i) => {
+                  const d = abilityDef(k);
+                  const active = d.key === def.key;
+                  return (
+                    <li key={k} className="flex items-center gap-1.5">
+                      {i > 0 && (
+                        <span aria-hidden="true" className="text-[#98a2bc]">
+                          →
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAscending(false);
+                          selectStep(k);
+                        }}
+                        aria-current={active ? "step" : undefined}
+                        className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                          active
+                            ? "border-[#6b4fc4] bg-[#6b4fc4]/12 font-medium text-[#5e42b8] dark:border-[#b79cff] dark:bg-[#b79cff]/18 dark:text-[#eadfff]"
+                            : "border-[#c9d0e2] text-[#5a6378] hover:text-[#161923] dark:border-[#262c3e] dark:text-[#98a2bc] dark:hover:text-[#eaf0ff]"
+                        }`}
+                      >
+                        {d.label}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
           )}
 
-          {impactOnThisCanvas && <AbilityImpactOverlay impact={activeImpact} />}
-
-          <div className="absolute left-3 top-3 flex items-center gap-2">
-            <span
-              className="rounded-full border border-border bg-background/80 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest backdrop-blur"
-              style={{ color: recipe.palette[0] }}
-            >
-              Rank {ABILITY_RANK_META[activeRank].roman} · Power {recipe.power}/8
-              {performanceMode && activeRank > 3 ? " · Perf Cap III" : ""}
-            </span>
-          </div>
-
-          {/* AbilityImpact, Overdrive, Performance Mode and FPS overlay controls */}
-          <div className="absolute right-3 top-3 flex flex-wrap items-center justify-end gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                triggerLocalOrCtxImpact(def.key, activeRank, {
-                  force: true,
-                  characterName: !holdersMasked ? ctx?.selectedEntity?.name : undefined,
-                })
-              }
-              className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm transition ${
-                impactOnThisCanvas
-                  ? "border-accent bg-accent/30 text-foreground shadow-[0_0_12px_rgba(255,255,255,0.35)]"
-                  : "border-border/80 bg-background/70 text-muted-foreground hover:border-accent hover:text-foreground"
-              }`}
-              title="Trigger AbilityImpact burst state"
-            >
-              <Zap className="h-3 w-3 text-accent" aria-hidden="true" />
-              <span>AbilityImpact</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (ctx) {
-                  ctx.setBoosted((b) => !b);
-                } else {
-                  setLocalBoosted((b) => !b);
-                }
-              }}
-              className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm transition ${
-                boosted
-                  ? "border-amber-400 bg-amber-500/25 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.5)]"
-                  : "border-border/80 bg-background/70 text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span
-                className={`size-1.5 rounded-full ${boosted ? "animate-ping bg-amber-400" : "bg-zinc-500"}`}
-              />
-              <span>{boosted ? "BOOST: OVERDRIVE" : "Boost"}</span>
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={performanceMode}
-              onClick={() => {
-                if (ctx) {
-                  ctx.setPerformanceMode((p) => !p);
-                } else {
-                  setLocalPerformanceMode((p) => !p);
-                }
-              }}
-              title="Cap high-rank FX complexity and frame rate for smoother low-end rendering"
-              className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm transition ${
-                performanceMode
-                  ? "border-emerald-400 bg-emerald-500/25 text-emerald-200"
-                  : "border-border/80 bg-background/70 text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Gauge className="h-3 w-3" aria-hidden="true" />
-              <span>{performanceMode ? "Perf Mode: On" : "Perf Mode"}</span>
-            </button>
-
-            <div className="flex items-center rounded-full border border-border/80 bg-background/70 p-0.5 font-mono text-[10px] backdrop-blur-sm">
-              {([24, 30, 60] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => {
-                    if (ctx) ctx.setFps(f);
-                    else setLocalFps(f);
-                  }}
-                  className={`rounded-full px-1.5 py-0.5 ${fps === f ? "bg-accent font-bold text-accent-foreground" : "text-muted-foreground"}`}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        {lineage && (
-          <div className="grid gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                {lineage.label}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#c9d0e2]/70 pt-3.5 dark:border-[#262c3e]">
+            {onSimulate ? (
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  selectStep(lineage.steps[0]!);
-                  setAscending(true);
+                  onSimulate(def.key);
+                  onOpenChange(false);
                 }}
-                disabled={ascending}
               >
-                {ascending ? "Ascending…" : "Play ascension"}
+                Open in Combat simulator →
               </Button>
-            </div>
-            <ol className="flex flex-wrap items-center gap-1.5">
-              {lineage.steps.map((k, i) => {
-                const d = abilityDef(k);
-                const active = d.key === def.key;
-                return (
-                  <li key={k} className="flex items-center gap-1.5">
-                    {i > 0 && (
-                      <span aria-hidden className="text-muted-foreground">
-                        →
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAscending(false);
-                        selectStep(k);
-                      }}
-                      aria-current={active ? "step" : undefined}
-                      className={`rounded-full border px-2.5 py-1 text-xs transition ${active ? "border-accent text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
-                      style={
-                        active
-                          ? { boxShadow: `0 0 12px ${abilityFxRecipe(k, activeRank).palette[0]}` }
-                          : undefined
-                      }
-                    >
-                      {d.label}
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          {onSimulate ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                onSimulate(def.key);
-                onOpenChange(false);
-              }}
-            >
-              Open in Combat simulator →
-            </Button>
-          ) : (
+            ) : (
+              <Link
+                to="/abilities"
+                search={{ tab: "fx", ability: def.key }}
+                onClick={() => onOpenChange(false)}
+                className="text-xs text-[#5a6378] underline-offset-4 hover:text-[#161923] hover:underline dark:text-[#98a2bc] dark:hover:text-[#eaf0ff]"
+              >
+                Open Ability FX index →
+              </Link>
+            )}
             <Link
               to="/abilities"
-              search={{ tab: "fx", ability: def.key }}
+              search={{ tab: "action", ability: def.key }}
               onClick={() => onOpenChange(false)}
-              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              className="text-xs font-medium text-[#5e42b8] underline-offset-4 hover:underline dark:text-[#b79cff]"
             >
-              Open the Ability FX library and combat simulator →
+              Test in Ability in Action →
             </Link>
-          )}
-          <Link
-            to="/abilities"
-            search={{ tab: "action", ability: def.key }}
-            onClick={() => onOpenChange(false)}
-            className="text-xs font-medium text-accent underline-offset-4 hover:underline"
-          >
-            Test in Ability in Action →
-          </Link>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
