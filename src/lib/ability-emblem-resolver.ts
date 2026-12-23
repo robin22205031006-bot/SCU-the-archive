@@ -622,7 +622,7 @@ const SEMANTIC_RULES: readonly SemanticRule[] = [
     pattern:
       /\bmartial\b|hand[\s_-]*to[\s_-]*hand|kung[\s_-]*fu|jiu[\s_-]*jitsu|karate|boxer|brawling/i,
     custom: "martial-yin",
-    nexusArt: "combat",
+    nexusArt: "sword",
   },
   {
     pattern: /\bsurvivor\b|survivalist|endurance|grit|resilient/i,
@@ -653,7 +653,7 @@ const SEMANTIC_RULES: readonly SemanticRule[] = [
   {
     pattern: /combat[\s_-]*specialist|frontline[\s_-]*fighter/i,
     custom: "role-combat",
-    nexusArt: "combat",
+    nexusArt: "sword",
   },
   {
     pattern: /\btactician\b|field[\s_-]*tactician/i,
@@ -754,17 +754,17 @@ const SEMANTIC_RULES: readonly SemanticRule[] = [
   {
     pattern: /corrosive[\s_-]*mist|controlled[\s_-]*acidity/i,
     custom: "corrosive-mist",
-    nexusArt: "poison",
+    nexusArt: "alchemy",
   },
   {
     pattern: /creeping[\s_-]*blight|venenum|venom[\s_-]*hollow/i,
     custom: "blight-spore",
-    nexusArt: "poison",
+    nexusArt: "alchemy",
   },
   {
     pattern: /toxin[\s_-]*blood/i,
     custom: "toxin-blood",
-    nexusArt: "poison",
+    nexusArt: "alchemy",
   },
   {
     pattern: /sword[\s_-]*master|swordsman|kenjutsu/i,

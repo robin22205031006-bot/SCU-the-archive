@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ExplorerRouteImport } from './routes/explorer'
 import { Route as InstallRouteImport } from './routes/install'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as McpInfoRouteImport } from './routes/mcp-info'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAbilitiesRouteImport } from './routes/_authenticated/abilities'
 import { Route as AuthenticatedAbilityActionRouteImport } from './routes/_authenticated/ability-action'
@@ -70,6 +71,11 @@ const InstallRoute = InstallRouteImport.update({
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpInfoRoute = McpInfoRouteImport.update({
+  id: '/mcp-info',
+  path: '/mcp-info',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/explorer': typeof ExplorerRoute
   '/install': typeof InstallRoute
   '/mcp': typeof McpRoute
+  '/mcp-info': typeof McpInfoRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/abilities': typeof AuthenticatedAbilitiesRoute
   '/ability-action': typeof AuthenticatedAbilityActionRoute
@@ -250,6 +257,7 @@ export interface FileRoutesByTo {
   '/explorer': typeof ExplorerRoute
   '/install': typeof InstallRoute
   '/mcp': typeof McpRoute
+  '/mcp-info': typeof McpInfoRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/abilities': typeof AuthenticatedAbilitiesRoute
   '/ability-action': typeof AuthenticatedAbilityActionRoute
@@ -286,6 +294,7 @@ export interface FileRoutesById {
   '/explorer': typeof ExplorerRoute
   '/install': typeof InstallRoute
   '/mcp': typeof McpRoute
+  '/mcp-info': typeof McpInfoRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/abilities': typeof AuthenticatedAbilitiesRoute
   '/_authenticated/ability-action': typeof AuthenticatedAbilityActionRoute
@@ -322,6 +331,7 @@ export interface FileRouteTypes {
     | '/explorer'
     | '/install'
     | '/mcp'
+    | '/mcp-info'
     | '/.well-known/oauth-protected-resource'
     | '/abilities'
     | '/ability-action'
@@ -356,6 +366,7 @@ export interface FileRouteTypes {
     | '/explorer'
     | '/install'
     | '/mcp'
+    | '/mcp-info'
     | '/.well-known/oauth-protected-resource'
     | '/abilities'
     | '/ability-action'
@@ -391,6 +402,7 @@ export interface FileRouteTypes {
     | '/explorer'
     | '/install'
     | '/mcp'
+    | '/mcp-info'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/abilities'
     | '/_authenticated/ability-action'
@@ -427,6 +439,7 @@ export interface RootRouteChildren {
   ExplorerRoute: typeof ExplorerRoute
   InstallRoute: typeof InstallRoute
   McpRoute: typeof McpRoute
+  McpInfoRoute: typeof McpInfoRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
 }
@@ -473,6 +486,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp-info': {
+      id: '/mcp-info'
+      path: '/mcp-info'
+      fullPath: '/mcp-info'
+      preLoaderRoute: typeof McpInfoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -733,6 +753,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExplorerRoute: ExplorerRoute,
   InstallRoute: InstallRoute,
   McpRoute: McpRoute,
+  McpInfoRoute: McpInfoRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
