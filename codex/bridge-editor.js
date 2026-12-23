@@ -1743,7 +1743,9 @@
       "</nav>" +
       '<div class="cxed-body"><p class="cxed-note">Loading full archive record…</p></div>' +
       '<footer class="cxed-ft"><span class="cxed-status" data-cxed-status role="status"></span>' +
-      '<div class="cxed-row"><button type="button" class="cxed-btn ghost sm" data-cxed-close>Done</button></div></footer>' +
+      '<div class="cxed-row">' +
+      '<button type="button" class="cxed-btn ghost sm" data-cxed-health>Health</button>' +
+      '<button type="button" class="cxed-btn ghost sm" data-cxed-close>Done</button></div></footer>' +
       "</div>";
     document.body.appendChild(ov);
     activeOv = ov;
@@ -1777,8 +1779,235 @@
     }
   });
 
+  function computeArchiveHealth() {
+    var f = feed() || {};
+    var api = window.__codexApi || {};
+    var castNames = typeof api.getCastNames === "function" ? api.getCastNames() : [];
+    if (!castNames.length && f.dossiers) castNames = Object.keys(f.dossiers);
+    var dossiers = f.dossiers || {};
+    var stories = f.story || {};
+    var nameMap = window.__codexNameMap || {};
+    var rels = Array.isArray(f.relations) ? f.relations : [];
+    var relSet = {};
+    rels.forEach(function (r) {
+      if (r.a) {
+        relSet[nz(r.a)] = 1;
+        if (nameMap[r.a]) relSet[nz(nameMap[r.a])] = 1;
+      }
+      if (r.b) {
+        relSet[nz(r.b)] = 1;
+        if (nameMap[r.b]) relSet[nz(nameMap[r.b])] = 1;
+      }
+    });
+    var portraits = window.__codexPortrait || {};
+    var buckets = {
+      portrait: [],
+      story: [],
+      stats: [],
+      abilities: [],
+      bonds: [],
+    };
+    castNames.forEach(function (nm) {
+      var k = nz(nm);
+      var ds = dossiers[nm] && dossiers[nm].seasons ? dossiers[nm].seasons : [];
+      var hasPortrait = !!portraits[nm];
+      var st = stories[nm];
+      if (!st) {
+        for (var appNm in nameMap) {
+          if (nameMap[appNm] === nm && stories[appNm]) {
+            st = stories[appNm];
+            break;
+          }
+        }
+      }
+      var hasStory = !!(st && (st.summary || (st.sections && st.sections.length)));
+      var hasStats = ds.some(function (s) {
+        return (s.stats || []).some(function (x) {
+          return Number(x.value || 0) > 0;
+        });
+      });
+      var hasAb = typeof api.getHold === "function" && api.getHold(nm).length > 0;
+      if (!hasAb) {
+        hasAb = ds.some(function (s) {
+          return s.abilities && s.abilities.length > 0;
+        });
+      }
+      var hasBond = !!relSet[k];
+      if (!hasPortrait) buckets.portrait.push(nm);
+      if (!hasStory) buckets.story.push(nm);
+      if (!hasStats) buckets.stats.push(nm);
+      if (!hasAb) buckets.abilities.push(nm);
+      if (!hasBond) buckets.bonds.push(nm);
+    });
+    return { total: castNames.length, buckets: buckets };
+  }
+
+  function openHealthModal(initialBucket) {
+    if (!isStaff()) return false;
+    if (activeOv) closeEditor();
+    var health = computeArchiveHealth();
+    var picked = initialBucket || "stats";
+    var META = [
+      { id: "portrait", label: "Missing portrait", tab: "look" },
+      { id: "story", label: "Missing story", tab: "dossier" },
+      { id: "stats", label: "No stats", tab: "stats" },
+      { id: "abilities", label: "No abilities", tab: "powers" },
+      { id: "bonds", label: "No bonds", tab: "bonds" },
+    ];
+    var ov = document.createElement("div");
+    ov.className = "cxed-ov";
+    ov.id = "cxed-ov";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", "Archive Health and Quick Create");
+    function draw() {
+      var curMeta =
+        META.find(function (m) {
+          return m.id === picked;
+        }) || META[0];
+      var list = health.buckets[curMeta.id] || [];
+      ov.innerHTML =
+        '<div class="cxed-dlg">' +
+        '<header class="cxed-hd"><div class="cxed-hd-id"><small class="cxed-eyebrow">Staff Tools</small><h3 class="cxed-title">Archive Health</h3></div>' +
+        '<button type="button" class="cxed-x" data-cxed-close aria-label="Close">&times;</button></header>' +
+        '<div class="cxed-body">' +
+        '<div class="cxed-sec"><h4>Quick create</h4>' +
+        '<div class="cxed-row">' +
+        '<button type="button" class="cxed-btn sm" data-cxed-new="char">+ Character</button>' +
+        '<button type="button" class="cxed-btn sm ghost" data-cxed-new="org">+ Organization</button>' +
+        '<button type="button" class="cxed-btn sm ghost" data-cxed-new="event">+ Event</button>' +
+        (isAdmin() && window.__codexCards && window.__codexCards.create
+          ? '<button type="button" class="cxed-btn sm ghost" data-cxed-new="ab">+ Ability</button>'
+          : "") +
+        "</div></div>" +
+        '<div class="cxed-sec"><h4>Completeness (' +
+        health.total +
+        " characters)</h4>" +
+        '<div class="cxed-hq-grid">' +
+        META.map(function (m) {
+          return (
+            '<button type="button" class="cxed-hq-card' +
+            (picked === m.id ? " on" : "") +
+            '" data-cxed-hb="' +
+            m.id +
+            '"><b>' +
+            health.buckets[m.id].length +
+            "</b><span>" +
+            esc(m.label) +
+            "</span></button>"
+          );
+        }).join("") +
+        "</div></div>" +
+        '<div class="cxed-sec"><h4>' +
+        esc(curMeta.label) +
+        " (" +
+        list.length +
+        ")</h4>" +
+        (list.length
+          ? '<div class="cxed-hq-list">' +
+            list
+              .slice(0, 60)
+              .map(function (nm) {
+                return (
+                  '<button type="button" class="cxed-chip sm" data-cxed-jump="' +
+                  esc(nm) +
+                  '" data-cxed-jtab="' +
+                  curMeta.tab +
+                  '">' +
+                  esc(nm) +
+                  "</button>"
+                );
+              })
+              .join("") +
+            "</div>" +
+            (list.length > 60
+              ? '<p class="cxed-note">Showing first 60 of ' + list.length + ".</p>"
+              : "")
+          : '<p class="cxed-note">All characters look complete in this category.</p>') +
+        "</div></div>" +
+        '<footer class="cxed-ft"><span class="cxed-status">Tap any character to jump straight to that tab.</span>' +
+        '<div class="cxed-row"><button type="button" class="cxed-btn ghost sm" data-cxed-close>Done</button></div></footer>' +
+        "</div>";
+    }
+    draw();
+    document.body.appendChild(ov);
+    activeOv = ov;
+    requestAnimationFrame(function () {
+      ov.classList.add("on");
+    });
+    ov.addEventListener("click", function (e) {
+      if (e.target === ov) return closeEditor();
+      var b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.cxedClose !== undefined) return closeEditor();
+      if (b.dataset.cxedHb) {
+        picked = b.dataset.cxedHb;
+        draw();
+        return;
+      }
+      if (b.dataset.cxedJump) {
+        var jn = b.dataset.cxedJump;
+        var jt = b.dataset.cxedJtab || "identity";
+        closeEditor();
+        openCharEditor(jn, jt);
+        return;
+      }
+      if (b.dataset.cxedNew) {
+        var kind = b.dataset.cxedNew;
+        var api = window.__codexApi || {};
+        closeEditor();
+        if (kind === "char" && typeof api.editChar === "function") api.editChar(null);
+        else if (kind === "org" && typeof api.editOrg === "function") api.editOrg(null);
+        else if (kind === "event" && typeof api.editEvent === "function") api.editEvent(null);
+        else if (kind === "ab" && window.__codexCards && window.__codexCards.create) {
+          window.__codexCards.create();
+        }
+      }
+    });
+    return true;
+  }
+
+  document.addEventListener("click", function (e) {
+    var hb = e.target && e.target.closest ? e.target.closest("[data-cxed-health]") : null;
+    if (hb) {
+      e.preventDefault();
+      e.stopPropagation();
+      openHealthModal();
+    }
+  });
+
+  function injectAdminHealthBar() {
+    if (!isStaff()) return;
+    var dp = $id("dpage");
+    if (!dp || dp.querySelector(".cxed-hq-bar")) return;
+    var h = computeArchiveHealth();
+    var bar = document.createElement("div");
+    bar.className = "cxed-hq-bar";
+    bar.innerHTML =
+      '<div class="cxed-hq-bar-meta"><b>Archive Health</b><small>' +
+      h.buckets.portrait.length +
+      " no portrait · " +
+      h.buckets.stats.length +
+      " no stats · " +
+      h.buckets.bonds.length +
+      " no bonds</small></div>" +
+      '<button type="button" class="cxf-ed-btn" data-cxed-health>Open checklist</button>';
+    dp.insertBefore(bar, dp.firstChild);
+  }
+  if (window.MutationObserver && document.body) {
+    var _hqTimer = null;
+    new MutationObserver(function () {
+      if (_hqTimer) return;
+      _hqTimer = setTimeout(function () {
+        _hqTimer = null;
+        injectAdminHealthBar();
+      }, 120);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   // Expose globally for bridge-folio.js and __codexHasActiveEdit.
   window.__codexOpenCharEditor = openCharEditor;
+  window.__codexOpenHealth = openHealthModal;
   window.__codexCharEditorOpen = function () {
     return !!activeOv;
   };

@@ -31,6 +31,13 @@
       null;
     return !!(h && h.staff && h.getCharacterRecord);
   };
+  var isAdminHost = function () {
+    var h =
+      (window.parent && window.parent !== window && window.parent.__SCU_CODEX_HOST__) ||
+      window.__SCU_CODEX_HOST__ ||
+      null;
+    return !!(h && h.admin);
+  };
   var nz = function (x) {
     return window.__codexNorm
       ? window.__codexNorm(x)
@@ -691,10 +698,22 @@
             .join("") +
           "</div></div>"
         : "") +
-      (a.key
-        ? '<div class="row"><button class="btn ghost" data-go="' +
-          esc(a.key) +
-          '">Open in the ability tree</button></div>'
+      (a.key || isStaffHost()
+        ? '<div class="row">' +
+          (a.key
+            ? '<button type="button" class="btn ghost" data-go="' +
+              esc(a.key) +
+              '">Open in the ability tree</button>'
+            : "") +
+          (a.key && isAdminHost() && window.__codexCards && window.__codexCards.open
+            ? '<button type="button" class="btn ghost" data-cxf-abed="' +
+              esc(a.key) +
+              '">Edit ability</button>'
+            : "") +
+          (isStaffHost()
+            ? '<button type="button" class="btn ghost" data-cxf-edit="powers">Edit rank</button>'
+            : "") +
+          "</div>"
         : "") +
       "</article>"
     );
@@ -905,7 +924,9 @@
           TYPE_COL[t] +
           '"><small>' +
           TYPE_NAME[t] +
-          '</small><div class="chips">' +
+          '<span class="cxf-lg-cnt">' +
+          groups[t].length +
+          '</span></small><div class="chips">' +
           groups[t]
             .map(function (l) {
               return (
@@ -1189,7 +1210,36 @@
       var head = function (el) {
         return ((el.querySelector("h4") || {}).textContent || "").trim();
       };
-      // Astrolabe: the season dossier
+      // Astrolabe: quick stat bar overview + season dossier
+      var statBars = "";
+      if (dossier && dossier.seasons && dossier.seasons.length && !masked("series")) {
+        var latestSeason = dossier.seasons[dossier.seasons.length - 1];
+        var stRows = (latestSeason.stats || []).filter(function (s) {
+          return Number(s.value || 0) > 0;
+        });
+        if (stRows.length) {
+          statBars =
+            '<div class="cxf-statbars" data-cxmask="series"><div class="cxf-statbars-hd"><small>' +
+            esc(latestSeason.label || "Base") +
+            ' stats</small><button type="button" class="cxf-ed-btn" data-cxvs="1">Compare</button></div>' +
+            '<div class="cxf-sb-grid">' +
+            stRows
+              .map(function (s) {
+                var v = Math.max(0, Math.min(100, Number(s.value || 0)));
+                return (
+                  '<div class="cxf-sb"><span>' +
+                  esc(s.label || s.key) +
+                  "</span><b>" +
+                  v +
+                  '</b><div class="cxf-sb-trk"><i style="width:' +
+                  v +
+                  '%"></i></div></div>'
+                );
+              })
+              .join("") +
+            "</div></div>";
+        }
+      }
       var cxd = sh.querySelector(":scope > .cxd");
       if (staffEd) {
         panes.astro.insertAdjacentHTML(
@@ -1197,6 +1247,7 @@
           '<div class="cxf-ch-act"><span></span><button type="button" class="cxf-ed-btn" data-cxf-edit="dossier">Edit season</button></div>',
         );
       }
+      if (statBars) panes.astro.insertAdjacentHTML("beforeend", statBars);
       if (cxd) {
         panes.astro.insertAdjacentHTML(
           "beforeend",
@@ -1393,6 +1444,13 @@
       if (eb) {
         if (typeof window.__codexOpenCharEditor === "function") {
           window.__codexOpenCharEditor(n, eb.dataset.cxfEdit || "identity");
+        }
+        return;
+      }
+      var abed = t.closest("[data-cxf-abed]");
+      if (abed) {
+        if (window.__codexCards && typeof window.__codexCards.open === "function") {
+          window.__codexCards.open("ab", abed.dataset.cxfAbed);
         }
         return;
       }

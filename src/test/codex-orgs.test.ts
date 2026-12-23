@@ -75,6 +75,6 @@ describe("cross-UI org unification (codex-orgs)", () => {
     expect(branchForAbility("Lightning Bolt").id).toBe("lightning");
     expect(branchForAbility("Pyromancy", "fire magic", "element").id).toBe("fire");
     expect(branchForAbility("Shadow Step", null, "art").id).toBe("assassin");
-    expect(branchForAbility("Weird Unknown", null, "role").id).toBe("soldier");
+    expect(branchForAbility("Weird Unknown", null, "role").id).toBe("role_combat");
   });
 });

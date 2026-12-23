@@ -375,4 +375,9 @@ html[data-motion="off"] .cxa-flow {
 .cxe-emb-prev .gs { fill: none; stroke: var(--c1, #93B6FF); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
 .cxe-emb-prev .gt { fill: none; stroke: var(--c2, #EEF4FF); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 
-
+/* Defer offscreen banner rows in long Cast/Ability lists for faster mobile scrolling */
+.grid > .cxb:not(.cxs-top),
+.lst > .cxb:not(.cxs-top) {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 76px;
+}

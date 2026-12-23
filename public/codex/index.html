@@ -3395,7 +3395,7 @@ const _render6=render;render=function(){_render6();setTimeout(fitHit,80);};
 applyPrefs();applyReader();try{routeFromHash();}catch(e){if(window.console)console.warn("[codex] start page skipped",e);tab="home";}
 
 $("bMenu").onclick=openMenu2;
-try{const _cxOrigStAt=stAt;stAt=function(n,pp){if(pp===undefined&&typeof window.__codexShieldCut==="function"){const sh=window.__codexShieldCut(EV);if(sh<Infinity){const p=S.pos==null?sh:Math.min(S.pos,sh);return _cxOrigStAt(n,p);}}return _cxOrigStAt(n,pp);};if(typeof primaryKey==="function"){const _cxOrigPK=primaryKey;window.__codexOrigPrimaryKey=_cxOrigPK;primaryKey=function(n){if(typeof window.__codexMainKey==="function"){try{const mk=window.__codexMainKey(n);if(mk)return mk;}catch(err){}}return _cxOrigPK(n);};}window.__codexMOT=typeof MOT!=="undefined"?MOT:null;window.__codexPickMotif=typeof pickMotif==="function"?pickMotif:null;window.__codexClearEmblemCache=function(){try{Object.keys(EC).forEach(function(k){delete EC[k];});}catch(err){}};window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,origStAt:_cxOrigStAt,editChar:typeof editChar==="function"?editChar:null,editStatus:typeof editStatus==="function"?editStatus:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,EV:EV,ERAS:ERAS,EVC:EVC,getTab:function(){return tab;},getPos:function(){return S.pos;},getCe:function(){return S.ce;},setCe:function(i){S.ce=i;},render:function(){try{render.keep=false;}catch(err){}render();},setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
+try{const _cxOrigStAt=stAt;stAt=function(n,pp){if(pp===undefined&&typeof window.__codexShieldCut==="function"){const sh=window.__codexShieldCut(EV);if(sh<Infinity){const p=S.pos==null?sh:Math.min(S.pos,sh);return _cxOrigStAt(n,p);}}return _cxOrigStAt(n,pp);};if(typeof primaryKey==="function"){const _cxOrigPK=primaryKey;window.__codexOrigPrimaryKey=_cxOrigPK;primaryKey=function(n){if(typeof window.__codexMainKey==="function"){try{const mk=window.__codexMainKey(n);if(mk)return mk;}catch(err){}}return _cxOrigPK(n);};}window.__codexMOT=typeof MOT!=="undefined"?MOT:null;window.__codexPickMotif=typeof pickMotif==="function"?pickMotif:null;window.__codexClearEmblemCache=function(){try{Object.keys(EC).forEach(function(k){delete EC[k];});}catch(err){}};window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,origStAt:_cxOrigStAt,editChar:typeof editChar==="function"?editChar:null,editOrg:typeof editOrg==="function"?editOrg:null,editEvent:typeof editEvent==="function"?editEvent:null,editStatus:typeof editStatus==="function"?editStatus:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,EV:EV,ERAS:ERAS,EVC:EVC,getCastNames:function(){return typeof CASTN!=="undefined"?CASTN.slice():[];},getHold:function(n){return typeof HOLD!=="undefined"?(HOLD[n]||[]):[];},getTab:function(){return tab;},getPos:function(){return S.pos;},getCe:function(){return S.ce;},setCe:function(i){S.ce=i;},render:function(){try{render.keep=false;}catch(err){}render();},setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
 render();
 })();
 </script>
@@ -4536,7 +4536,12 @@ html[data-motion="off"] .cxa-flow {
 .cxe-emb-prev .gs { fill: none; stroke: var(--c1, #93B6FF); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
 .cxe-emb-prev .gt { fill: none; stroke: var(--c2, #EEF4FF); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 
-
+/* Defer offscreen banner rows in long Cast/Ability lists for faster mobile scrolling */
+.grid > .cxb:not(.cxs-top),
+.lst > .cxb:not(.cxs-top) {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 76px;
+}
 
 /* ===== Codex live gradient + cinematic cards ===== */
 #cxGrad {
@@ -8769,6 +8774,175 @@ html[data-motion="off"] .cxed-dlg {
   .cxed-ov,
   .cxed-dlg {
     transition: none;
+  }
+}
+
+/* Folio stat overview bar strip & relationship group counts */
+.cxf-statbars {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #d8b56c) 26%, transparent);
+  background: color-mix(in srgb, var(--panel, #0d111d) 72%, transparent);
+  display: grid;
+  gap: 8px;
+}
+.cxf-statbars-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cxf-statbars-hd small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+.cxf-sb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+@media (max-width: 520px) {
+  .cxf-sb-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+}
+.cxf-sb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 8px;
+  align-items: center;
+}
+.cxf-sb > span {
+  font-size: 11.5px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cxf-sb > b {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--c1, #d8b56c);
+}
+.cxf-sb-trk {
+  grid-column: 1 / -1;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  overflow: hidden;
+}
+.cxf-sb-trk > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--c1, #d8b56c), var(--c2, #7fa8dc));
+}
+.cxf-lg-cnt {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sc, #7fa8dc) 45%, transparent);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.88;
+}
+
+/* Codex Archive Health & Quick Create hub */
+.cxed-hq-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--gold, #d8b56c) 35%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 82%, transparent);
+}
+.cxed-hq-bar-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cxed-hq-bar-meta b {
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+.cxed-hq-bar-meta small {
+  font-size: 11px;
+  opacity: 0.72;
+}
+.cxed-hq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.cxed-hq-card {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ed-line);
+  background: var(--ed-surface);
+  color: var(--ed-ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.cxed-hq-card:hover,
+.cxed-hq-card.on {
+  border-color: var(--ed-acc);
+  background: color-mix(in srgb, var(--ed-acc) 16%, transparent);
+}
+.cxed-hq-card b {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ed-acc);
+  font-variant-numeric: tabular-nums;
+}
+.cxed-hq-card span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ed-mut);
+}
+.cxed-hq-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Mobile-safe spacing for built-in Codex edit modal (Orgs, Events, Series, Status) */
+#cxe .modal,
+#cxe > div {
+  max-height: min(92dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 720px) {
+  #cxe .btn,
+  #cxe button {
+    min-height: 42px;
+  }
+  .cxf-abd .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cxf-abd .row .btn {
+    flex: 1 1 auto;
+    min-height: 42px;
+    justify-content: center;
   }
 }
 
@@ -16491,6 +16665,13 @@ try {
       null;
     return !!(h && h.staff && h.getCharacterRecord);
   };
+  var isAdminHost = function () {
+    var h =
+      (window.parent && window.parent !== window && window.parent.__SCU_CODEX_HOST__) ||
+      window.__SCU_CODEX_HOST__ ||
+      null;
+    return !!(h && h.admin);
+  };
   var nz = function (x) {
     return window.__codexNorm
       ? window.__codexNorm(x)
@@ -17151,10 +17332,22 @@ try {
             .join("") +
           "</div></div>"
         : "") +
-      (a.key
-        ? '<div class="row"><button class="btn ghost" data-go="' +
-          esc(a.key) +
-          '">Open in the ability tree</button></div>'
+      (a.key || isStaffHost()
+        ? '<div class="row">' +
+          (a.key
+            ? '<button type="button" class="btn ghost" data-go="' +
+              esc(a.key) +
+              '">Open in the ability tree</button>'
+            : "") +
+          (a.key && isAdminHost() && window.__codexCards && window.__codexCards.open
+            ? '<button type="button" class="btn ghost" data-cxf-abed="' +
+              esc(a.key) +
+              '">Edit ability</button>'
+            : "") +
+          (isStaffHost()
+            ? '<button type="button" class="btn ghost" data-cxf-edit="powers">Edit rank</button>'
+            : "") +
+          "</div>"
         : "") +
       "</article>"
     );
@@ -17365,7 +17558,9 @@ try {
           TYPE_COL[t] +
           '"><small>' +
           TYPE_NAME[t] +
-          '</small><div class="chips">' +
+          '<span class="cxf-lg-cnt">' +
+          groups[t].length +
+          '</span></small><div class="chips">' +
           groups[t]
             .map(function (l) {
               return (
@@ -17649,7 +17844,36 @@ try {
       var head = function (el) {
         return ((el.querySelector("h4") || {}).textContent || "").trim();
       };
-      // Astrolabe: the season dossier
+      // Astrolabe: quick stat bar overview + season dossier
+      var statBars = "";
+      if (dossier && dossier.seasons && dossier.seasons.length && !masked("series")) {
+        var latestSeason = dossier.seasons[dossier.seasons.length - 1];
+        var stRows = (latestSeason.stats || []).filter(function (s) {
+          return Number(s.value || 0) > 0;
+        });
+        if (stRows.length) {
+          statBars =
+            '<div class="cxf-statbars" data-cxmask="series"><div class="cxf-statbars-hd"><small>' +
+            esc(latestSeason.label || "Base") +
+            ' stats</small><button type="button" class="cxf-ed-btn" data-cxvs="1">Compare</button></div>' +
+            '<div class="cxf-sb-grid">' +
+            stRows
+              .map(function (s) {
+                var v = Math.max(0, Math.min(100, Number(s.value || 0)));
+                return (
+                  '<div class="cxf-sb"><span>' +
+                  esc(s.label || s.key) +
+                  "</span><b>" +
+                  v +
+                  '</b><div class="cxf-sb-trk"><i style="width:' +
+                  v +
+                  '%"></i></div></div>'
+                );
+              })
+              .join("") +
+            "</div></div>";
+        }
+      }
       var cxd = sh.querySelector(":scope > .cxd");
       if (staffEd) {
         panes.astro.insertAdjacentHTML(
@@ -17657,6 +17881,7 @@ try {
           '<div class="cxf-ch-act"><span></span><button type="button" class="cxf-ed-btn" data-cxf-edit="dossier">Edit season</button></div>',
         );
       }
+      if (statBars) panes.astro.insertAdjacentHTML("beforeend", statBars);
       if (cxd) {
         panes.astro.insertAdjacentHTML(
           "beforeend",
@@ -17853,6 +18078,13 @@ try {
       if (eb) {
         if (typeof window.__codexOpenCharEditor === "function") {
           window.__codexOpenCharEditor(n, eb.dataset.cxfEdit || "identity");
+        }
+        return;
+      }
+      var abed = t.closest("[data-cxf-abed]");
+      if (abed) {
+        if (window.__codexCards && typeof window.__codexCards.open === "function") {
+          window.__codexCards.open("ab", abed.dataset.cxfAbed);
         }
         return;
       }
@@ -22847,7 +23079,9 @@ try {
       "</nav>" +
       '<div class="cxed-body"><p class="cxed-note">Loading full archive record…</p></div>' +
       '<footer class="cxed-ft"><span class="cxed-status" data-cxed-status role="status"></span>' +
-      '<div class="cxed-row"><button type="button" class="cxed-btn ghost sm" data-cxed-close>Done</button></div></footer>' +
+      '<div class="cxed-row">' +
+      '<button type="button" class="cxed-btn ghost sm" data-cxed-health>Health</button>' +
+      '<button type="button" class="cxed-btn ghost sm" data-cxed-close>Done</button></div></footer>' +
       "</div>";
     document.body.appendChild(ov);
     activeOv = ov;
@@ -22881,8 +23115,235 @@ try {
     }
   });
 
+  function computeArchiveHealth() {
+    var f = feed() || {};
+    var api = window.__codexApi || {};
+    var castNames = typeof api.getCastNames === "function" ? api.getCastNames() : [];
+    if (!castNames.length && f.dossiers) castNames = Object.keys(f.dossiers);
+    var dossiers = f.dossiers || {};
+    var stories = f.story || {};
+    var nameMap = window.__codexNameMap || {};
+    var rels = Array.isArray(f.relations) ? f.relations : [];
+    var relSet = {};
+    rels.forEach(function (r) {
+      if (r.a) {
+        relSet[nz(r.a)] = 1;
+        if (nameMap[r.a]) relSet[nz(nameMap[r.a])] = 1;
+      }
+      if (r.b) {
+        relSet[nz(r.b)] = 1;
+        if (nameMap[r.b]) relSet[nz(nameMap[r.b])] = 1;
+      }
+    });
+    var portraits = window.__codexPortrait || {};
+    var buckets = {
+      portrait: [],
+      story: [],
+      stats: [],
+      abilities: [],
+      bonds: [],
+    };
+    castNames.forEach(function (nm) {
+      var k = nz(nm);
+      var ds = dossiers[nm] && dossiers[nm].seasons ? dossiers[nm].seasons : [];
+      var hasPortrait = !!portraits[nm];
+      var st = stories[nm];
+      if (!st) {
+        for (var appNm in nameMap) {
+          if (nameMap[appNm] === nm && stories[appNm]) {
+            st = stories[appNm];
+            break;
+          }
+        }
+      }
+      var hasStory = !!(st && (st.summary || (st.sections && st.sections.length)));
+      var hasStats = ds.some(function (s) {
+        return (s.stats || []).some(function (x) {
+          return Number(x.value || 0) > 0;
+        });
+      });
+      var hasAb = typeof api.getHold === "function" && api.getHold(nm).length > 0;
+      if (!hasAb) {
+        hasAb = ds.some(function (s) {
+          return s.abilities && s.abilities.length > 0;
+        });
+      }
+      var hasBond = !!relSet[k];
+      if (!hasPortrait) buckets.portrait.push(nm);
+      if (!hasStory) buckets.story.push(nm);
+      if (!hasStats) buckets.stats.push(nm);
+      if (!hasAb) buckets.abilities.push(nm);
+      if (!hasBond) buckets.bonds.push(nm);
+    });
+    return { total: castNames.length, buckets: buckets };
+  }
+
+  function openHealthModal(initialBucket) {
+    if (!isStaff()) return false;
+    if (activeOv) closeEditor();
+    var health = computeArchiveHealth();
+    var picked = initialBucket || "stats";
+    var META = [
+      { id: "portrait", label: "Missing portrait", tab: "look" },
+      { id: "story", label: "Missing story", tab: "dossier" },
+      { id: "stats", label: "No stats", tab: "stats" },
+      { id: "abilities", label: "No abilities", tab: "powers" },
+      { id: "bonds", label: "No bonds", tab: "bonds" },
+    ];
+    var ov = document.createElement("div");
+    ov.className = "cxed-ov";
+    ov.id = "cxed-ov";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", "Archive Health and Quick Create");
+    function draw() {
+      var curMeta =
+        META.find(function (m) {
+          return m.id === picked;
+        }) || META[0];
+      var list = health.buckets[curMeta.id] || [];
+      ov.innerHTML =
+        '<div class="cxed-dlg">' +
+        '<header class="cxed-hd"><div class="cxed-hd-id"><small class="cxed-eyebrow">Staff Tools</small><h3 class="cxed-title">Archive Health</h3></div>' +
+        '<button type="button" class="cxed-x" data-cxed-close aria-label="Close">&times;</button></header>' +
+        '<div class="cxed-body">' +
+        '<div class="cxed-sec"><h4>Quick create</h4>' +
+        '<div class="cxed-row">' +
+        '<button type="button" class="cxed-btn sm" data-cxed-new="char">+ Character</button>' +
+        '<button type="button" class="cxed-btn sm ghost" data-cxed-new="org">+ Organization</button>' +
+        '<button type="button" class="cxed-btn sm ghost" data-cxed-new="event">+ Event</button>' +
+        (isAdmin() && window.__codexCards && window.__codexCards.create
+          ? '<button type="button" class="cxed-btn sm ghost" data-cxed-new="ab">+ Ability</button>'
+          : "") +
+        "</div></div>" +
+        '<div class="cxed-sec"><h4>Completeness (' +
+        health.total +
+        " characters)</h4>" +
+        '<div class="cxed-hq-grid">' +
+        META.map(function (m) {
+          return (
+            '<button type="button" class="cxed-hq-card' +
+            (picked === m.id ? " on" : "") +
+            '" data-cxed-hb="' +
+            m.id +
+            '"><b>' +
+            health.buckets[m.id].length +
+            "</b><span>" +
+            esc(m.label) +
+            "</span></button>"
+          );
+        }).join("") +
+        "</div></div>" +
+        '<div class="cxed-sec"><h4>' +
+        esc(curMeta.label) +
+        " (" +
+        list.length +
+        ")</h4>" +
+        (list.length
+          ? '<div class="cxed-hq-list">' +
+            list
+              .slice(0, 60)
+              .map(function (nm) {
+                return (
+                  '<button type="button" class="cxed-chip sm" data-cxed-jump="' +
+                  esc(nm) +
+                  '" data-cxed-jtab="' +
+                  curMeta.tab +
+                  '">' +
+                  esc(nm) +
+                  "</button>"
+                );
+              })
+              .join("") +
+            "</div>" +
+            (list.length > 60
+              ? '<p class="cxed-note">Showing first 60 of ' + list.length + ".</p>"
+              : "")
+          : '<p class="cxed-note">All characters look complete in this category.</p>') +
+        "</div></div>" +
+        '<footer class="cxed-ft"><span class="cxed-status">Tap any character to jump straight to that tab.</span>' +
+        '<div class="cxed-row"><button type="button" class="cxed-btn ghost sm" data-cxed-close>Done</button></div></footer>' +
+        "</div>";
+    }
+    draw();
+    document.body.appendChild(ov);
+    activeOv = ov;
+    requestAnimationFrame(function () {
+      ov.classList.add("on");
+    });
+    ov.addEventListener("click", function (e) {
+      if (e.target === ov) return closeEditor();
+      var b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.cxedClose !== undefined) return closeEditor();
+      if (b.dataset.cxedHb) {
+        picked = b.dataset.cxedHb;
+        draw();
+        return;
+      }
+      if (b.dataset.cxedJump) {
+        var jn = b.dataset.cxedJump;
+        var jt = b.dataset.cxedJtab || "identity";
+        closeEditor();
+        openCharEditor(jn, jt);
+        return;
+      }
+      if (b.dataset.cxedNew) {
+        var kind = b.dataset.cxedNew;
+        var api = window.__codexApi || {};
+        closeEditor();
+        if (kind === "char" && typeof api.editChar === "function") api.editChar(null);
+        else if (kind === "org" && typeof api.editOrg === "function") api.editOrg(null);
+        else if (kind === "event" && typeof api.editEvent === "function") api.editEvent(null);
+        else if (kind === "ab" && window.__codexCards && window.__codexCards.create) {
+          window.__codexCards.create();
+        }
+      }
+    });
+    return true;
+  }
+
+  document.addEventListener("click", function (e) {
+    var hb = e.target && e.target.closest ? e.target.closest("[data-cxed-health]") : null;
+    if (hb) {
+      e.preventDefault();
+      e.stopPropagation();
+      openHealthModal();
+    }
+  });
+
+  function injectAdminHealthBar() {
+    if (!isStaff()) return;
+    var dp = $id("dpage");
+    if (!dp || dp.querySelector(".cxed-hq-bar")) return;
+    var h = computeArchiveHealth();
+    var bar = document.createElement("div");
+    bar.className = "cxed-hq-bar";
+    bar.innerHTML =
+      '<div class="cxed-hq-bar-meta"><b>Archive Health</b><small>' +
+      h.buckets.portrait.length +
+      " no portrait · " +
+      h.buckets.stats.length +
+      " no stats · " +
+      h.buckets.bonds.length +
+      " no bonds</small></div>" +
+      '<button type="button" class="cxf-ed-btn" data-cxed-health>Open checklist</button>';
+    dp.insertBefore(bar, dp.firstChild);
+  }
+  if (window.MutationObserver && document.body) {
+    var _hqTimer = null;
+    new MutationObserver(function () {
+      if (_hqTimer) return;
+      _hqTimer = setTimeout(function () {
+        _hqTimer = null;
+        injectAdminHealthBar();
+      }, 120);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   // Expose globally for bridge-folio.js and __codexHasActiveEdit.
   window.__codexOpenCharEditor = openCharEditor;
+  window.__codexOpenHealth = openHealthModal;
   window.__codexCharEditorOpen = function () {
     return !!activeOv;
   };
