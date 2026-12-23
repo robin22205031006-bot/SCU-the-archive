@@ -16,9 +16,16 @@ export function ThemeDrawer({
   open,
   onOpenChange,
   triggerClassName = "",
-}: { open?: boolean; onOpenChange?: (o: boolean) => void; triggerClassName?: string } = {}) {
+  hideTrigger,
+}: {
+  open?: boolean;
+  onOpenChange?: (o: boolean) => void;
+  triggerClassName?: string;
+  hideTrigger?: boolean;
+} = {}) {
   const [localOpen, setLocalOpen] = useState(false);
   const controlled = open !== undefined;
+  const shouldHideTrigger = hideTrigger ?? controlled;
   const isOpen = controlled ? open : localOpen;
   const setOpen = (o: boolean) => {
     if (!controlled) setLocalOpen(o);
@@ -29,18 +36,20 @@ export function ThemeDrawer({
   if (isOpen && !mounted) setMounted(true);
   return (
     <>
-      <button
-        type="button"
-        aria-label="Appearance"
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        onClick={() => setOpen(true)}
-        onPointerEnter={preload}
-        onFocus={preload}
-        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-accent hover:glow-ring ${triggerClassName}`}
-      >
-        <Palette className="h-3.5 w-3.5" />
-      </button>
+      {!shouldHideTrigger && (
+        <button
+          type="button"
+          aria-label="Appearance"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          onClick={() => setOpen(true)}
+          onPointerEnter={preload}
+          onFocus={preload}
+          className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-accent hover:glow-ring ${triggerClassName}`}
+        >
+          <Palette className="h-3.5 w-3.5" />
+        </button>
+      )}
       {mounted && (
         <Suspense fallback={null}>
           <ThemeDrawerImpl hideTrigger open={isOpen} onOpenChange={setOpen} />

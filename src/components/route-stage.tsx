@@ -16,10 +16,10 @@ const OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const steps4 = (t: number) => (t >= 1 ? 1 : Math.floor(t * 4) / 4);
 
 const ENTRANCES: Record<string, Entrance> = {
-  classic: { initial: { opacity: 0, y: 10 }, duration: 0.28, ease: OUT },
-  nexus: { initial: { opacity: 0, y: 14, scale: 0.985 }, duration: 0.3, ease: OUT },
-  manga: { initial: { opacity: 0, x: -18 }, duration: 0.24, ease: steps4 },
-  codex: { initial: { opacity: 0, scale: 0.98 }, duration: 0.28, ease: OUT },
+  classic: { initial: { opacity: 0, y: 8 }, duration: 0.2, ease: OUT },
+  nexus: { initial: { opacity: 0, y: 10, scale: 0.99 }, duration: 0.22, ease: OUT },
+  manga: { initial: { opacity: 0, x: -14 }, duration: 0.18, ease: steps4 },
+  codex: { initial: { opacity: 0, scale: 0.99 }, duration: 0.2, ease: OUT },
 };
 
 export function RouteStage({

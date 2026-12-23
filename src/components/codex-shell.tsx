@@ -1766,9 +1766,9 @@ export function CodexStage() {
       boot();
       return;
     }
-    // Wait for the archive so its extra characters and abilities are merged at boot; a very
-    // slow archive still opens the Codex, and the late data syncs automatically (below).
-    const t = window.setTimeout(boot, 8000);
+    // Wait briefly for the archive so extra characters/abilities merge at boot; a slow
+    // archive still opens the Codex quickly, and late data syncs automatically (below).
+    const t = window.setTimeout(boot, 2000);
     return () => window.clearTimeout(t);
   }, [enabled, settled, feed, mounted]);
 
@@ -1833,8 +1833,15 @@ export function CodexStage() {
     }
   }, [mounted, loaded, tab]);
 
-  // The page underneath must not scroll while the Codex covers it.
+  // Pause hidden Codex WebGL/weather work and unlock background page scroll cleanly.
   useEffect(() => {
+    const win = frameRef.current?.contentWindow as
+      (Window & { __codexSetVisible?: (v: boolean) => void }) | null | undefined;
+    try {
+      win?.__codexSetVisible?.(visible);
+    } catch {
+      /* frame not ready */
+    }
     if (!visible) return;
     const html = document.documentElement;
     const prev = html.style.overflow;
@@ -1842,7 +1849,7 @@ export function CodexStage() {
     return () => {
       html.style.overflow = prev;
     };
-  }, [visible]);
+  }, [visible, loaded]);
 
   if (!enabled) return null;
   return (

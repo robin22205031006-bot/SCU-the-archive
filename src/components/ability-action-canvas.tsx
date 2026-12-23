@@ -633,13 +633,23 @@ export function AbilityActionCanvas({
         c.textAlign = "left";
       }
       c.setTransform(1, 0, 0, 1, 0, 0);
-      if (playing && !reduce) raf = requestAnimationFrame(draw);
+      if (playing && !reduce && !document.hidden) raf = requestAnimationFrame(draw);
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (playing && !reduce && !raf) {
+        raf = requestAnimationFrame(draw);
+      }
     };
     image.onload = () => {
       if (!playing || reduce) raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
+    document.addEventListener("visibilitychange", onVisibility);
+    if (!document.hidden) raf = requestAnimationFrame(draw);
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       image.onload = null;
       cancelAnimationFrame(raf);
     };

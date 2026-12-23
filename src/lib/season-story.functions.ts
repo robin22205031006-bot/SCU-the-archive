@@ -56,38 +56,14 @@ export const draftSeasonStory = createServerFn({ method: "POST" })
       const promptInput = `Character: ${ent.data.name}${ent.data.alias ? ` (${ent.data.alias})` : ""}\nSeries: ${ser.data.title}\nSeason: ${seasonName}\nEvidence:\n${evidence}`;
 
       let story = "";
-      if (process.env["LOVABLE_API_KEY"]) {
-        const { generateResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
-        try {
-          const res = await generateResponse({
-            model: "openai/gpt-6-astra",
-            instructions,
-            input: promptInput,
-          });
-          for (const item of res.output ?? [])
-            if (item.type === "message")
-              for (const c of item.content) if (c.type === "output_text") story += c.text;
-        } catch (error) {
-          if (error instanceof GatewayError) {
-            console.error("season story gateway", error.code, error.ids);
-            if (error.httpStatus === 402)
-              return { story: "", error: "AI credits need topping up." };
-            if (error.httpStatus === 429)
-              return { story: "", error: "Too many requests — wait a moment and retry." };
-          }
-        }
-      }
-
-      if (!story.trim()) {
-        try {
-          const { generateGemini, pickGeminiKey } = await import("./gemini.server");
-          story = await generateGemini(pickGeminiKey("admin"), {
-            contents: [{ role: "user", parts: [{ text: promptInput }] }],
-            config: { systemInstruction: instructions },
-          });
-        } catch {
-          return { story: "", error: "The draft couldn't be written right now. Please retry." };
-        }
+      try {
+        const { generateGemini, pickGeminiKey } = await import("./gemini.server");
+        story = await generateGemini(pickGeminiKey("admin"), {
+          contents: [{ role: "user", parts: [{ text: promptInput }] }],
+          config: { systemInstruction: instructions },
+        });
+      } catch {
+        return { story: "", error: "The draft couldn't be written right now. Please retry." };
       }
 
       const pick = (label: string) =>

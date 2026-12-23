@@ -316,19 +316,28 @@ export function AbilityFxCanvas({
     ro?.observe(cv);
     const io =
       typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(([e]) => {
-            const was = visible;
-            visible = !!e?.isIntersecting;
-            if (visible && !was && playing && !reduce) raf = requestAnimationFrame(draw);
-          })
+        ? new IntersectionObserver(
+            ([e]) => {
+              const was = visible;
+              visible = !!e?.isIntersecting;
+              if (visible && !was && (playing || last === -1) && !document.hidden && !raf)
+                raf = requestAnimationFrame(draw);
+            },
+            { rootMargin: "140px" },
+          )
         : null;
     io?.observe(cv);
     const draw = (now: number) => {
-      if (!visible) return; // paused off-screen; resumed by the observer
-      const dpr = Math.min(fxCaps.maxDpr, window.devicePixelRatio || 1);
+      if (!visible || document.hidden) {
+        raf = 0;
+        return;
+      } // paused off-screen or while tab hidden
+      const dprCap = playing ? fxCaps.maxDpr : Math.min(fxCaps.maxDpr, 1.5);
+      const dpr = Math.min(dprCap, window.devicePixelRatio || 1);
       const w = ro ? cssW : cv.clientWidth,
         h = ro ? cssH : cv.clientHeight;
       if (w === 0 || h === 0) {
+        raf = 0;
         if (playing && !reduce) raf = requestAnimationFrame(draw);
         return;
       }
@@ -339,7 +348,7 @@ export function AbilityFxCanvas({
       const frame = Math.floor(
         ((now - start) / 1000) * (effectiveBoosted ? effectiveFps * 1.25 : effectiveFps),
       );
-      if (frame !== last || !playing || reduce || isImpacting) {
+      if (frame !== last || (!playing && last === -1) || (reduce && last === -1) || isImpacting) {
         last = frame;
         const t =
           ((reduce || !playing ? (2.9 * resolvedRecipe.tempo) / 1.6 : frame / effectiveFps) /
@@ -462,10 +471,20 @@ export function AbilityFxCanvas({
           c.globalAlpha = 1;
         }
       }
-      if (playing && !reduce) raf = requestAnimationFrame(draw);
+      if (playing && !reduce && !document.hidden) raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (visible && playing && !reduce && !raf) {
+        raf = requestAnimationFrame(draw);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    if (!document.hidden) raf = requestAnimationFrame(draw);
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(raf);
       io?.disconnect();
       ro?.disconnect();

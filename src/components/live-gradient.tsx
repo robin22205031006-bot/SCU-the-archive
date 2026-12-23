@@ -86,8 +86,11 @@ export function LiveGradient({
     g.uniform3fv(u("b"), cb);
     g.uniform3fv(u("c"), cc);
     const size = () => {
-      const w = Math.max(1, Math.round(window.innerWidth * 0.5));
-      const h = Math.max(1, Math.round(window.innerHeight * 0.5));
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
+      const scale = Math.min(0.5, 640 / vw);
+      const w = Math.max(1, Math.round(vw * scale));
+      const h = Math.max(1, Math.round(vh * scale));
       if (cv.width !== w || cv.height !== h) {
         cv.width = w;
         cv.height = h;
@@ -100,21 +103,19 @@ export function LiveGradient({
     const draw = (now: number) => {
       g.uniform2f(u("r"), cv.width, cv.height);
       g.uniform1f(u("t"), movingRef.current ? (now - t0) / 1000 : 9);
-      g.clearColor(0, 0, 0, 0);
-      g.clear(g.COLOR_BUFFER_BIT);
       g.drawArrays(g.TRIANGLES, 0, 3);
     };
     const loop = (now: number) => {
       raf = 0;
       if (document.hidden) return;
-      if (now - last > 33) {
+      if (now - last > 40) {
         last = now;
         draw(now);
       }
       if (movingRef.current) raf = requestAnimationFrame(loop);
     };
     const kick = () => {
-      if (!raf) raf = requestAnimationFrame(loop);
+      if (!document.hidden && movingRef.current && !raf) raf = requestAnimationFrame(loop);
     };
     size();
     draw(performance.now());
@@ -126,10 +127,8 @@ export function LiveGradient({
     };
     window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", kick);
-    const poll = window.setInterval(kick, 1000);
     return () => {
       cancelAnimationFrame(raf);
-      window.clearInterval(poll);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", kick);
       // Free GL objects but keep the context: a re-run of this effect (React strict mode,

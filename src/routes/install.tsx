@@ -1,173 +1,118 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MotionPage, MotionSection } from "@/components/app-motion";
 import { getInstallGuide } from "@/lib/install-guide.functions";
-import { MotionPage, MotionPresence, MotionSection } from "@/components/app-motion";
 
 export const Route = createFileRoute("/install")({
   head: () => ({
     meta: [
-      { title: "Install the app — Sentinels Cinematic Universe" },
-      {
-        name: "description",
-        content: "Get personalized steps to install the Sentinels lore archive on your device.",
-      },
-      { property: "og:title", content: "Install the app — Sentinels Cinematic Universe" },
-      {
-        property: "og:description",
-        content: "Get personalized steps to install the Sentinels lore archive on your device.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: "Install App — SCU Archive" },
+      { name: "description", content: "Install SCU - The Archive on your phone or desktop." },
     ],
   }),
   component: InstallPage,
 });
 
-const DEVICES = [
-  "Android phone",
-  "iPhone",
-  "iPad",
-  "Android tablet",
-  "Windows PC",
-  "Mac",
-  "Chromebook",
-  "Linux",
-];
-const BROWSERS = ["Chrome", "Safari", "Edge", "Firefox", "Samsung Internet", "Other / not sure"];
-const GOALS = [
-  "Icon on home screen",
-  "Android install file (APK)",
-  "Desktop app window",
-  "Not sure — suggest the best",
-];
-
-const selectCls =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
-
 function InstallPage() {
-  const run = useServerFn(getInstallGuide);
-  const [device, setDevice] = useState(DEVICES[0]!);
-  const [browser, setBrowser] = useState(BROWSERS[0]!);
-  const [goal, setGoal] = useState(GOALS[0]!);
+  const fetchGuide = useServerFn(getInstallGuide);
+  const [device, setDevice] = useState("Android");
+  const [browser, setBrowser] = useState("Chrome");
+  const [goal, setGoal] = useState("Install on home screen");
   const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
     setBusy(true);
     setError("");
     setSteps("");
     try {
-      const r = await run({ data: { device, browser, goal, notes } });
-      if (r.error) setError(r.error);
-      else setSteps(r.steps);
+      const res = await fetchGuide({ data: { device, browser, goal, notes } });
+      if (res.error) setError(res.error);
+      else setSteps(res.steps);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("Could not generate install instructions right now.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <MotionPage className="mx-auto max-w-2xl px-4 pb-24 pt-24 sm:pt-28">
+    <MotionPage as="main" className="mx-auto max-w-2xl px-4 pb-24 pt-28 sm:px-6">
       <MotionSection>
-        <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Install</p>
-        <h1 className="mt-2 font-serif text-4xl text-foreground">Take the archive with you</h1>
-        <p className="mt-3 text-muted-foreground">
-          Tell us about your device and we'll write install steps just for you.
+        <p className="font-mono text-xs uppercase tracking-[0.25em] text-accent">Web App</p>
+        <h1 className="mt-2 flex items-center gap-3 text-4xl font-semibold glow-text">
+          <Download className="h-8 w-8 text-primary" aria-hidden="true" />
+          Install SCU Archive
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Add the archive to your home screen or desktop for quick access. Choose your device below
+          for step-by-step instructions.
         </p>
       </MotionSection>
 
-      <MotionSection delay={0.05}>
-        <form
-          onSubmit={submit}
-          className="mt-8 space-y-5 rounded-lg border border-border bg-card p-6"
-        >
-          <div className="space-y-2">
-            <Label htmlFor="device">Device</Label>
-            <select
-              id="device"
-              className={selectCls}
+      <MotionSection delay={0.05} className="glass mt-8 rounded-2xl p-6">
+        <form onSubmit={onSubmit} className="grid gap-4">
+          <div className="grid gap-1.5">
+            <Label htmlFor="install-device">Device</Label>
+            <Input
+              id="install-device"
               value={device}
               onChange={(e) => setDevice(e.target.value)}
-            >
-              {DEVICES.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="browser">Browser</Label>
-            <select
-              id="browser"
-              className={selectCls}
-              value={browser}
-              onChange={(e) => setBrowser(e.target.value)}
-            >
-              {BROWSERS.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="goal">What would you like?</Label>
-            <select
-              id="goal"
-              className={selectCls}
-              value={goal}
-              onChange={(e) => setGoal(e.target.value)}
-            >
-              {GOALS.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="notes">Anything else? (optional)</Label>
-            <Textarea
-              id="notes"
-              maxLength={500}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. older phone, low storage, I don't see an install button…"
+              placeholder="Android, iPhone, Windows, macOS..."
             />
           </div>
-          <Button type="submit" disabled={busy} className="w-full">
-            {busy ? "Writing your steps…" : "Get my install steps"}
+          <div className="grid gap-1.5">
+            <Label htmlFor="install-browser">Browser</Label>
+            <Input
+              id="install-browser"
+              value={browser}
+              onChange={(e) => setBrowser(e.target.value)}
+              placeholder="Chrome, Safari, Edge, Firefox..."
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="install-goal">Goal</Label>
+            <Input
+              id="install-goal"
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="install-notes">Notes (optional)</Label>
+            <Textarea
+              id="install-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Any issues you ran into..."
+            />
+          </div>
+          <Button type="submit" disabled={busy}>
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Get install steps
           </Button>
         </form>
-      </MotionSection>
 
-      <MotionPresence initial={false}>
         {error && (
-          <MotionSection key="install-error">
-            <p role="alert" className="mt-6 text-sm text-destructive">
-              {error}
-            </p>
-          </MotionSection>
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {error}
+          </p>
         )}
         {steps && (
-          <MotionSection
-            key="install-steps"
-            as="section"
-            className="mt-6 rounded-lg border border-border bg-card p-6"
-          >
-            <div aria-live="polite">
-              <h2 className="font-serif text-2xl text-foreground">Your steps</h2>
-              <div className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
-                {steps}
-              </div>
-            </div>
-          </MotionSection>
+          <pre className="mt-4 whitespace-pre-wrap rounded-xl border border-border bg-secondary/40 p-4 font-sans text-sm leading-relaxed">
+            {steps}
+          </pre>
         )}
-      </MotionPresence>
+      </MotionSection>
     </MotionPage>
   );
 }

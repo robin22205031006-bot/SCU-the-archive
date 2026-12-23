@@ -1,5 +1,6 @@
 // Admin-controlled typography engine. Settings live in app_settings['ui_typography']
 // (public read, admin write) and are applied as CSS variables on <html>.
+import { isAllowedGoogleFontUrl } from "@/lib/app-settings-save";
 
 export type SectionKey = "characters" | "organizations" | "series" | "timeline";
 
@@ -183,7 +184,8 @@ export function loadTypographyFonts(s: TypographySettings): void {
     if (isGoogleFont(name)) ensureStylesheet(googleFontHref(name));
   }
   for (const f of s.customFonts) {
-    if (f.url.trim()) ensureStylesheet(f.url.trim());
+    const trimmed = f.url.trim();
+    if (trimmed && isAllowedGoogleFontUrl(trimmed)) ensureStylesheet(trimmed);
   }
 }
 

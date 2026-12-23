@@ -10,10 +10,17 @@ export const SITE_PUBLIC_KEY = "site_public";
 
 export type AnnouncementTone = "info" | "event" | "warning";
 
+export type DefaultUiMode = "classic" | "nexus" | "codex" | "minimal" | "manga";
+export type DefaultColorTheme = "dark" | "light" | "system";
+
 export interface SitePublicSettings {
   siteTitle: string;
   kicker: string;
   tagline: string;
+  defaultUiMode: DefaultUiMode;
+  defaultTheme: DefaultColorTheme;
+  perStyleAccents: Partial<Record<DefaultUiMode, string>>;
+  featuredCharacterIds: string[];
   announcement: {
     enabled: boolean;
     /** Changes whenever the message changes, so a new announcement shows again. */
@@ -31,11 +38,18 @@ export const DEFAULT_SITE_PUBLIC: SitePublicSettings = {
   kicker: "The Archive",
   tagline:
     "Serialized Index — characters, bloodlines, cursed weapons, and five eras of canon chronology.",
+  defaultUiMode: "classic",
+  defaultTheme: "dark",
+  perStyleAccents: {},
+  featuredCharacterIds: [],
   announcement: { enabled: false, id: "", text: "", tone: "info", linkTo: "", linkLabel: "" },
 };
 
 const clip = (v: unknown, max: number, fallback: string) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : fallback;
+
+const VALID_MODES = new Set<DefaultUiMode>(["classic", "nexus", "codex", "minimal", "manga"]);
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 /** Validates stored JSON: clips lengths, enforces enums and app-internal links only. */
 export function sanitizeSitePublic(value: unknown): SitePublicSettings {
@@ -46,10 +60,46 @@ export function sanitizeSitePublic(value: unknown): SitePublicSettings {
   const tone = a["tone"] === "event" || a["tone"] === "warning" ? a["tone"] : "info";
   const link = typeof a["linkTo"] === "string" ? a["linkTo"].trim() : "";
   const text = clip(a["text"], 240, "");
+
+  const rawMode = v["defaultUiMode"];
+  const defaultUiMode: DefaultUiMode =
+    typeof rawMode === "string" && VALID_MODES.has(rawMode as DefaultUiMode)
+      ? (rawMode as DefaultUiMode)
+      : DEFAULT_SITE_PUBLIC.defaultUiMode;
+
+  const rawTheme = v["defaultTheme"];
+  const defaultTheme: DefaultColorTheme =
+    rawTheme === "light" || rawTheme === "system" ? rawTheme : "dark";
+
+  const rawAccents =
+    v["perStyleAccents"] && typeof v["perStyleAccents"] === "object"
+      ? (v["perStyleAccents"] as Record<string, unknown>)
+      : {};
+  const perStyleAccents: Partial<Record<DefaultUiMode, string>> = {};
+  for (const mode of VALID_MODES) {
+    const val = rawAccents[mode];
+    if (typeof val === "string" && HEX_COLOR.test(val.trim())) {
+      perStyleAccents[mode] = val.trim().toLowerCase();
+    }
+  }
+
+  const rawFeatured = Array.isArray(v["featuredCharacterIds"]) ? v["featuredCharacterIds"] : [];
+  const featuredCharacterIds = Array.from(
+    new Set(
+      rawFeatured
+        .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+        .map((x) => x.trim().slice(0, 80)),
+    ),
+  ).slice(0, 8);
+
   return {
     siteTitle: clip(v["siteTitle"], 60, DEFAULT_SITE_PUBLIC.siteTitle),
     kicker: clip(v["kicker"], 40, DEFAULT_SITE_PUBLIC.kicker),
     tagline: clip(v["tagline"], 200, DEFAULT_SITE_PUBLIC.tagline),
+    defaultUiMode,
+    defaultTheme,
+    perStyleAccents,
+    featuredCharacterIds,
     announcement: {
       enabled: a["enabled"] === true && text.length > 0,
       id: clip(a["id"], 40, text ? announcementId(text) : ""),

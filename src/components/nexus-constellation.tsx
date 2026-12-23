@@ -179,7 +179,7 @@ export function NexusConstellation() {
     io.observe(c);
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
-      if (!visible) return;
+      if (!visible || document.hidden) return;
       const dpr = Math.min(devicePixelRatio || 1, 2),
         w = c.clientWidth,
         h = c.clientHeight;

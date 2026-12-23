@@ -689,7 +689,7 @@
     if (pending) return;
     var real = recs.some(function (r) {
       var t = r.target && r.target.nodeType === 1 ? r.target : r.target && r.target.parentElement;
-      return !(t && t.closest && t.closest(".cxb-bg,.cxa-blade,.cxf-wrap,.cxe,.cxs-head,.cxs-main,.cxe-pen"));
+      return !(t && t.closest && t.closest(".cxb-bg,.cxa-blade,.cxf-wrap,.cxe,.cxs-head,.cxs-main,.cxe-pen,#cxGrad,#caFx,.ca-card,.ca-detail"));
     });
     if (!real) return;
     pending = true;

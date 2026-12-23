@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog";
+import { EntityGridSkeleton } from "@/components/route-skeleton";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -934,7 +935,7 @@ export function SeriesPage({ embedded = false }: { embedded?: boolean } = {}) {
           )}
 
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading…</p>
+            <EntityGridSkeleton />
           ) : list.length === 0 ? (
             isManga ? (
               <MangaThoughtBox label="NO VOLUMES">

@@ -38,6 +38,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { openAbilityAssign } from "@/lib/ability-assign-open";
 import { invalidateArchive } from "@/lib/archive-sync";
+import { saveAppSetting } from "@/lib/app-settings-save";
 import {
   ABILITY_SECTOR_DESCRIPTIONS,
   ABILITY_SECTOR_JP,
@@ -1959,14 +1960,13 @@ function EditAbilityForm({
           };
       if (reset || Object.keys(override).length === 0) removeAbilityOverride(def.key);
       else saveAbilityOverride(def.key, override);
-      // Mirror overrides map to app_settings so other devices see the same ranks.
-      const all = getAbilityOverrides();
-      const { error } = await supabase.from("app_settings").upsert({
-        key: OVERRIDES_SETTINGS_KEY,
-        value: all as unknown as NonNullable<Json>,
-        updated_at: new Date().toISOString(),
+      // Merge into latest server overrides map so edits on other devices are never wiped.
+      await saveAppSetting<Record<string, unknown>>(OVERRIDES_SETTINGS_KEY, (current) => {
+        const next = { ...current };
+        if (reset || Object.keys(override).length === 0) delete next[def.key];
+        else next[def.key] = override;
+        return next;
       });
-      if (error) throw error;
       toast.success(
         reset ? `"${def.label}" reset to registry defaults.` : `"${label || def.label}" updated.`,
       );

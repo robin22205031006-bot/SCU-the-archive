@@ -115,7 +115,7 @@ export const Route = createFileRoute("/_authenticated/character")({
     ],
   }),
   errorComponent: ({ error }) => (
-    <div className="grid min-h-screen place-items-center bg-[#020408] p-8 text-center">
+    <div className="grid min-h-screen place-items-center bg-background p-8 text-center">
       <div>
         <p className="font-display text-xl text-accent">Dossier failed to load</p>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
@@ -131,7 +131,7 @@ export const Route = createFileRoute("/_authenticated/character")({
     </div>
   ),
   notFoundComponent: () => (
-    <div className="grid min-h-screen place-items-center bg-[#020408] p-8 text-center">
+    <div className="grid min-h-screen place-items-center bg-background p-8 text-center">
       <div>
         <p className="font-display text-xl text-accent">Character not found</p>
         <Link
@@ -252,7 +252,7 @@ function CompareJourney({
     })),
   ];
   return (
-    <div className="mb-4 rounded-lg border border-white/10 bg-white/5 p-3">
+    <div className="mb-4 rounded-lg border border-border/70 bg-card/60 p-3">
       {picked.map((p) => (
         <CompareRowsLoader
           key={p}
@@ -268,7 +268,7 @@ function CompareJourney({
             aria-label="Add a character to the journey comparison"
             value=""
             onChange={(ev) => ev.target.value && setPicked((p) => [...p, ev.target.value])}
-            className="rounded border border-white/15 bg-black/60 px-2 py-1 text-[11px] normal-case tracking-normal"
+            className="rounded border border-border bg-background/80 px-2 py-1 text-[11px] normal-case tracking-normal"
           >
             <option value="">+ Add character</option>
             {others
@@ -285,7 +285,7 @@ function CompareJourney({
         {lines.map((l, i) => (
           <span
             key={l.name + i}
-            className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-0.5"
+            className="flex items-center gap-1 rounded-full bg-secondary/70 px-2 py-0.5"
           >
             <span
               className="h-2 w-2 rounded-full"
@@ -564,7 +564,7 @@ function ClassicDossier() {
 
   if (entityError) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#020408] p-8 text-center">
+      <div className="grid min-h-screen place-items-center bg-background p-8 text-center">
         <div>
           <p className="font-display text-xl text-accent">Dossier failed to load</p>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
@@ -583,13 +583,13 @@ function ClassicDossier() {
   if (!e) {
     if (!id)
       return (
-        <div className="grid min-h-screen place-items-center bg-[#020408] text-sm text-muted-foreground">
+        <div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">
           No character selected.
         </div>
       );
     if (entityLoaded)
       return (
-        <div className="grid min-h-screen place-items-center bg-[#020408] p-8 text-center">
+        <div className="grid min-h-screen place-items-center bg-background p-8 text-center">
           <div>
             <p className="font-display text-xl text-accent">Character not found</p>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
@@ -615,10 +615,10 @@ function ClassicDossier() {
 
   return (
     // Full viewport height (not `fixed`): the page-transition wrapper's transform would collapse a fixed box to zero height.
-    <div className="relative grid h-dvh w-full grid-rows-[auto_1fr] overflow-hidden bg-[#020408] text-foreground">
+    <div className="relative grid h-dvh w-full grid-rows-[auto_1fr] overflow-hidden bg-background text-foreground">
       <ElementalWallpaper element={element} enabled={animOn} />
       {/* TOP HEADER */}
-      <header className="scu-hdr relative z-20 flex items-center justify-between gap-2 border-b border-white/10 bg-black/60 px-3 py-2 backdrop-blur-xl sm:px-4">
+      <header className="scu-hdr relative z-20 flex items-center justify-between gap-2 border-b border-border/60 bg-background/75 px-3 py-2 backdrop-blur-md sm:px-4">
         <Link to="/" className="shrink-0 font-display text-sm tracking-[0.3em] text-accent">
           SCU
         </Link>
@@ -639,12 +639,12 @@ function ClassicDossier() {
             role="switch"
             aria-checked={animOn}
             onClick={() => setAnimationsEnabled(!animOn)}
-            className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground"
+            className="flex items-center gap-2 rounded-full border border-border/70 bg-secondary/60 px-2.5 py-1 text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground"
           >
             <span className="hidden sm:inline">Cinematic Animations</span>
             <span className="sm:hidden">FX</span>
             <span
-              className={`relative h-3.5 w-7 rounded-full transition-colors ${animOn ? "bg-accent" : "bg-white/20"}`}
+              className={`relative h-3.5 w-7 rounded-full transition-colors ${animOn ? "bg-accent" : "bg-muted-foreground/30"}`}
             >
               <span
                 className={`absolute top-0.5 h-2.5 w-2.5 rounded-full bg-background transition-all ${animOn ? "left-4" : "left-0.5"}`}
@@ -655,7 +655,7 @@ function ClassicDossier() {
             <button
               aria-label="Edit season dossier"
               onClick={() => setEditingSeason(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-[10px] uppercase tracking-wider text-accent hover:bg-accent/15"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-secondary/60 px-2.5 text-[10px] uppercase tracking-wider text-accent hover:bg-accent/15"
             >
               <Pencil className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Edit</span>
@@ -681,7 +681,7 @@ function ClassicDossier() {
           </Link>
         </div>
       </header>
-      <div className="relative z-20 border-b border-white/5 bg-black/40 px-4 py-1.5 backdrop-blur-sm">
+      <div className="relative z-20 border-b border-border/50 bg-background/60 px-4 py-1.5 backdrop-blur-sm">
         <LoreBreadcrumb
           className="mb-0 border-0 bg-transparent px-0 py-0"
           segments={[
@@ -709,7 +709,7 @@ function ClassicDossier() {
         className="pointer-events-none absolute inset-0 z-10 opacity-[0.05]"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
+            "linear-gradient(color-mix(in oklab, var(--foreground) 50%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--foreground) 50%, transparent) 1px, transparent 1px)",
           backgroundSize: "48px 48px",
         }}
       />
@@ -723,10 +723,10 @@ function ClassicDossier() {
       ).map((pos) => (
         <span
           key={pos}
-          className={`pointer-events-none absolute z-10 h-5 w-5 border-white/25 ${pos}`}
+          className={`pointer-events-none absolute z-10 h-5 w-5 border-foreground/25 ${pos}`}
         />
       ))}
-      <span className="pointer-events-none absolute left-4 top-[4.5rem] z-10 font-mono text-[9px] uppercase tracking-widest text-white/30">
+      <span className="pointer-events-none absolute left-4 top-[4.5rem] z-10 font-mono text-[9px] uppercase tracking-widest text-foreground/35">
         SCU // {e.name.slice(0, 12).toUpperCase()} · {ELEMENT_LABEL[element].toUpperCase()} —{" "}
         {String(Math.max(seasonIdx + 1, 1)).padStart(2, "0")} /{" "}
         {String(Math.max(seasons.length, 1)).padStart(2, "0")}
@@ -735,14 +735,14 @@ function ClassicDossier() {
       {/* 3-COLUMN GRID */}
       <main className="relative grid min-h-0 grid-cols-1 min-[860px]:grid-cols-[240px_minmax(0,1fr)_clamp(150px,22vw,350px)]">
         {/* LEFT — series & season accordion */}
-        <aside className="hidden min-h-0 flex-col border-r border-white/10 bg-black/50 p-3 min-[860px]:flex">
+        <aside className="hidden min-h-0 flex-col border-r border-border/60 bg-card/65 p-3 backdrop-blur-sm min-[860px]:flex">
           {/* Character switcher */}
           <label className="mb-2 block">
             <span className="mb-1 block text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
               Character
             </span>
             <select
-              className="w-full rounded-md border border-white/15 bg-black/60 px-2 py-1.5 text-xs"
+              className="w-full rounded-md border border-border bg-background/80 px-2 py-1.5 text-xs"
               value={id ?? ""}
               onChange={(ev) => void nav({ to: "/character", search: { e: ev.target.value } })}
             >
@@ -765,10 +765,10 @@ function ClassicDossier() {
                   : ["Overview"];
               const memberIdx = seasons.findIndex((r) => g.match.test(r.series?.title ?? ""));
               return (
-                <div key={g.key} className="overflow-hidden rounded-lg border border-white/10">
+                <div key={g.key} className="overflow-hidden rounded-lg border border-border/60">
                   <button
                     onClick={() => setOpenSeries(open ? null : g.key)}
-                    className={`flex w-full items-center gap-2 p-2 text-left ${open ? "bg-white/10" : "bg-white/5 hover:bg-white/10"}`}
+                    className={`flex w-full items-center gap-2 p-2 text-left transition-colors ${open ? "bg-secondary/80" : "bg-secondary/40 hover:bg-secondary/75"}`}
                     style={{ borderLeft: `3px solid hsl(${hue} 85% 60%)` }}
                   >
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-secondary text-[9px] uppercase text-muted-foreground">
@@ -795,7 +795,7 @@ function ClassicDossier() {
                     </span>
                   </button>
                   {open && (
-                    <div className="grid gap-0.5 border-t border-white/10 bg-black/30 p-1.5">
+                    <div className="grid gap-0.5 border-t border-border/60 bg-background/50 p-1.5">
                       <button
                         onClick={() => {
                           setCtxSeason(null);
@@ -839,7 +839,7 @@ function ClassicDossier() {
               );
             })}
           </div>
-          <div className="mt-2 flex flex-col items-center gap-0.5 border-t border-white/10 pt-2 text-white/40">
+          <div className="mt-2 flex flex-col items-center gap-0.5 border-t border-border/60 pt-2 text-muted-foreground">
             <button
               aria-label="Previous character"
               onClick={() => stepChar(-1)}
@@ -899,7 +899,7 @@ function ClassicDossier() {
               )}
               {resolvedMeta?.status && (
                 <StatusTooltip label={resolvedMeta.status}>
-                  <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
+                  <span className="rounded-full border border-border bg-secondary/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
                     {resolvedMeta.status}
                   </span>
                 </StatusTooltip>
@@ -919,7 +919,7 @@ function ClassicDossier() {
                 .map((t) => (
                   <span
                     key={t}
-                    className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-foreground/80"
+                    className="rounded-full border border-border/70 bg-secondary/50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-foreground/85"
                   >
                     {t}
                   </span>
@@ -927,7 +927,7 @@ function ClassicDossier() {
               {(resolvedMeta?.weapons ?? []).map((w) => (
                 <span
                   key={w}
-                  className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-200"
+                  className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-200"
                 >
                   {w}
                 </span>
@@ -936,7 +936,7 @@ function ClassicDossier() {
                 <button
                   type="button"
                   onClick={() => setEditingRoles((v) => !v)}
-                  className="rounded-full border border-white/20 bg-white/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent hover:bg-accent/15"
+                  className="rounded-full border border-border bg-secondary/60 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent hover:bg-accent/15"
                 >
                   {editingRoles ? "Done roles" : "+ Roles"}
                 </button>
@@ -980,7 +980,7 @@ function ClassicDossier() {
                     setCtxSeason(null);
                     abilityCtx?.setSeasonScope(null, null);
                   }}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === -1 ? "bg-accent text-accent-foreground" : "bg-white/10 text-muted-foreground"}`}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === -1 ? "bg-accent text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
                 >
                   Overview
                 </button>
@@ -993,7 +993,7 @@ function ClassicDossier() {
                       setCtxSeason(null);
                       abilityCtx?.setSeasonScope(r.series_id ?? null, null);
                     }}
-                    className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === i ? "bg-accent text-accent-foreground" : "bg-white/10 text-muted-foreground"}`}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === i ? "bg-accent text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
                   >
                     {r.series?.title}
                   </button>
@@ -1012,7 +1012,7 @@ function ClassicDossier() {
                     sfx.pop();
                     setTab(t);
                   }}
-                  className={`rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider ${tab === t ? "bg-accent text-accent-foreground" : "bg-white/10 text-muted-foreground"}`}
+                  className={`rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider ${tab === t ? "bg-accent text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
                 >
                   {label.split(" /")[0]}
                 </button>
@@ -1021,7 +1021,7 @@ function ClassicDossier() {
 
             {/* Season intel */}
             {activeSeason && (
-              <div className="mt-4 rounded-xl border border-white/10 bg-black/50 p-4 backdrop-blur-sm">
+              <div className="mt-4 rounded-xl border border-border/60 bg-card/75 p-4 backdrop-blur-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   {resolvedRoles.length > 0 ? (
                     <RoleEmblemStrip roles={resolvedRoles} masked={masked} size="xs" showLabels />
@@ -1034,7 +1034,7 @@ function ClassicDossier() {
                   )}
                   {activeSeason.status && (
                     <StatusTooltip label={activeSeason.status}>
-                      <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
+                      <span className="rounded-full bg-secondary/70 px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
                         {activeSeason.status}
                       </span>
                     </StatusTooltip>
@@ -1051,14 +1051,14 @@ function ClassicDossier() {
               key={`${id}-${tab}`}
               initial={animOn ? { opacity: 0, y: 12 } : false}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: "easeOut" }}
-              whileHover={animOn ? { scale: 1.005 } : {}}
-              className="relative mt-6 rounded-2xl border border-white/10 bg-black/50 p-5 backdrop-blur-xl will-change-transform"
+              transition={{ duration: 0.28, ease: "easeOut" }}
+              whileHover={animOn ? { scale: 1.004 } : {}}
+              className="relative mt-6 rounded-2xl border border-border/70 bg-card/80 p-5 backdrop-blur-md will-change-transform"
               style={
                 animOn
                   ? {
                       borderColor: `color-mix(in oklab, ${accent} 45%, transparent)`,
-                      boxShadow: `0 0 24px -6px ${accent}, inset 0 0 0 1px rgba(255,255,255,.04)`,
+                      boxShadow: `0 0 24px -6px ${accent}, inset 0 0 0 1px color-mix(in oklab, var(--foreground) 4%, transparent)`,
                     }
                   : {}
               }
@@ -1149,7 +1149,7 @@ function ClassicDossier() {
                                 if (!list.length) return null;
                                 return (
                                   <section key={sec} data-sector={sec} className="grid gap-2">
-                                    <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1">
+                                    <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1">
                                       <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
                                         {ABILITY_SECTOR_LABELS[sec]}
                                       </h3>
@@ -1210,7 +1210,7 @@ function ClassicDossier() {
                       )}
 
                       {abilityProgression.length > 0 && (
-                        <div className="rounded-xl border border-white/10 bg-black/40 p-3">
+                        <div className="rounded-xl border border-border/60 bg-background/55 p-3">
                           <div className="mb-2 flex items-center justify-between gap-2">
                             <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
                               Season Mastery Progression
@@ -1228,7 +1228,7 @@ function ClassicDossier() {
                               return (
                                 <div
                                   key={group.canonKey}
-                                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2"
+                                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-secondary/40 px-2.5 py-2"
                                 >
                                   <div className="flex items-center gap-2">
                                     <span
@@ -1278,7 +1278,7 @@ function ClassicDossier() {
                                             className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] transition ${
                                               activeStep
                                                 ? "border-accent bg-accent/20 text-accent"
-                                                : "border-white/15 bg-black/40 text-muted-foreground hover:border-white/30 hover:text-foreground"
+                                                : "border-border/70 bg-background/60 text-muted-foreground hover:border-foreground/30 hover:text-foreground"
                                             }`}
                                           >
                                             <span>
@@ -1360,7 +1360,7 @@ function ClassicDossier() {
                   {seasons.map((r) => (
                     <div
                       key={r.id}
-                      className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2 text-xs"
                     >
                       <span className="font-medium">{r.series?.title}</span>
                       <span className="text-muted-foreground">
@@ -1403,7 +1403,7 @@ function ClassicDossier() {
                 />
               )}
               {tab === "progress" && abilityProgression.length > 0 && (
-                <div className="mb-4 rounded-xl border border-white/10 bg-black/40 p-3">
+                <div className="mb-4 rounded-xl border border-border/60 bg-background/55 p-3">
                   <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
                     Ability Mastery Across Seasons
                   </p>
@@ -1413,7 +1413,7 @@ function ClassicDossier() {
                       return (
                         <div
                           key={group.canonKey}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/45 px-3 py-2 text-xs"
                         >
                           <span className="font-medium text-foreground">{def.label}</span>
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -1422,7 +1422,7 @@ function ClassicDossier() {
                                 {sIdx > 0 && (
                                   <span className="text-[10px] text-muted-foreground">→</span>
                                 )}
-                                <span className="inline-flex items-center gap-1 rounded border border-white/15 bg-black/50 px-1.5 py-0.5 text-[10px]">
+                                <span className="inline-flex items-center gap-1 rounded border border-border/70 bg-card/70 px-1.5 py-0.5 text-[10px]">
                                   <span>
                                     {step.seriesId
                                       ? `${step.seriesTitle.replace(/^The\s+/i, "")} ${step.seasonLabel}`
@@ -1444,7 +1444,7 @@ function ClassicDossier() {
                   {seasons.map((r, i) => (
                     <li
                       key={r.id}
-                      className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2"
+                      className="flex items-center gap-2 rounded-lg bg-secondary/45 px-3 py-2"
                     >
                       <span
                         className="h-2 w-2 rounded-full"
@@ -1488,7 +1488,7 @@ function ClassicDossier() {
                 height={640}
                 src={e.image_url}
                 alt={e.name}
-                className="relative h-[92%] w-auto max-w-full object-contain object-bottom [mask-image:linear-gradient(to_top,black_55%,transparent_98%)]"
+                className="relative h-[92%] w-auto max-w-full origin-bottom object-contain object-bottom transition-transform duration-500 ease-out will-change-transform hover:scale-[1.04] motion-reduce:transition-none motion-reduce:hover:scale-100 [mask-image:linear-gradient(to_top,black_55%,transparent_98%)]"
               />
             </div>
           ) : (
@@ -1506,9 +1506,11 @@ function ClassicDossier() {
                   initial={animOn ? { opacity: 0, scale: 0.92 } : false}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.4, ease: "easeOut" }}
-                  className="relative grid h-48 w-48 place-items-center rounded-full border bg-black/45 shadow-2xl"
+                  className="relative grid h-48 w-48 place-items-center rounded-full border bg-card/70 shadow-2xl backdrop-blur-sm"
                   style={{
-                    borderColor: customLook?.c2 ? `${customLook.c2}99` : "rgba(255,255,255,0.18)",
+                    borderColor: customLook?.c2
+                      ? `${customLook.c2}99`
+                      : "color-mix(in oklab, var(--foreground) 18%, transparent)",
                     boxShadow: `0 0 60px ${accent}33`,
                   }}
                 >
@@ -1518,7 +1520,7 @@ function ClassicDossier() {
             )
           )}
           <nav
-            className="absolute right-0 top-0 flex h-full w-12 flex-col border-l border-white/10 bg-black/50"
+            className="absolute right-0 top-0 flex h-full w-12 flex-col border-l border-border/60 bg-card/70 backdrop-blur-sm"
             aria-label="Sections"
           >
             {TABS.map(([t, label], i) => (
@@ -1534,7 +1536,10 @@ function ClassicDossier() {
                 <span
                   className="absolute left-0 top-1/2 h-8 w-[3px] -translate-y-1/2 rounded-r transition-all"
                   style={{
-                    background: tab === t ? accent : "rgba(255,255,255,.15)",
+                    background:
+                      tab === t
+                        ? accent
+                        : "color-mix(in oklab, var(--foreground) 18%, transparent)",
                     boxShadow: tab === t ? `0 0 10px ${accent}` : undefined,
                   }}
                 />
@@ -1542,12 +1547,15 @@ function ClassicDossier() {
                   className="text-[9px] font-bold uppercase tracking-[0.2em]"
                   style={{
                     writingMode: "vertical-rl",
-                    color: tab === t ? accent : "rgba(255,255,255,.45)",
+                    color:
+                      tab === t
+                        ? accent
+                        : "color-mix(in oklab, var(--foreground) 50%, transparent)",
                   }}
                 >
                   {label}
                 </span>
-                <span className="absolute right-1 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/60 text-[8px] text-muted-foreground">
+                <span className="absolute right-1 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full border border-border/70 bg-background/75 text-[8px] text-muted-foreground">
                   {i + 1}
                 </span>
               </button>

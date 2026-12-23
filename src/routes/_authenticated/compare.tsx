@@ -257,6 +257,15 @@ function ComparePage() {
     return new Set((left.abilities ?? []).filter((ab) => rSet.has(ab)));
   }, [left, right]);
 
+  const leftDossier = useMemo(() => (left ? readStoryDossier(left) : null), [left]);
+  const rightDossier = useMemo(() => (right ? readStoryDossier(right) : null), [right]);
+  const hasDossierSnap = Boolean(
+    leftDossier?.summary ||
+      rightDossier?.summary ||
+      leftDossier?.sections.some((s) => s.key === "origin" || s.key === "quotes") ||
+      rightDossier?.sections.some((s) => s.key === "origin" || s.key === "quotes"),
+  );
+
   const copyShareUrl = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -272,7 +281,7 @@ function ComparePage() {
   const panelClass = isManga
     ? "manga-panel border-[3px] border-foreground bg-card"
     : nexus
-      ? "rounded-2xl border border-cyan-400/35 bg-slate-950/70 shadow-[0_0_24px_rgba(56,189,248,0.12)] backdrop-blur-md"
+      ? "rounded-2xl border border-cyan-400/35 bg-slate-950/85 shadow-[0_0_24px_rgba(56,189,248,0.12)] sm:bg-slate-950/70 sm:backdrop-blur-md"
       : "rounded-xl border border-border bg-card/40";
 
   return (
@@ -591,8 +600,20 @@ function ComparePage() {
                       </p>
                       <div className="grid grid-cols-2 gap-2.5">
                         {[
-                          { id: left.id, v: s.l, lead: (s.l ?? -1) > (s.r ?? -1) },
-                          { id: right.id, v: s.r, lead: (s.r ?? -1) > (s.l ?? -1) },
+                          {
+                            id: left.id,
+                            v: s.l,
+                            lead: (s.l ?? -1) > (s.r ?? -1),
+                            diff:
+                              s.l !== undefined && s.r !== undefined && s.l > s.r ? s.l - s.r : 0,
+                          },
+                          {
+                            id: right.id,
+                            v: s.r,
+                            lead: (s.r ?? -1) > (s.l ?? -1),
+                            diff:
+                              s.r !== undefined && s.l !== undefined && s.r > s.l ? s.r - s.l : 0,
+                          },
                         ].map((side) =>
                           side.v === undefined ? (
                             <span key={side.id} className="text-xs text-muted-foreground">
@@ -609,9 +630,14 @@ function ComparePage() {
                                 />
                               </div>
                               <span
-                                className={`w-7 text-right text-xs tabular-nums ${side.lead ? "font-semibold text-accent" : "text-foreground"}`}
+                                className={`shrink-0 text-right text-xs tabular-nums ${side.lead ? "font-semibold text-accent" : "text-foreground"}`}
                               >
                                 {side.v}
+                                {side.diff > 0 && (
+                                  <span className="ml-0.5 text-[10px] opacity-80">
+                                    +{side.diff}
+                                  </span>
+                                )}
                               </span>
                             </div>
                           ),
@@ -696,6 +722,58 @@ function ComparePage() {
                   </tbody>
                 </table>
               </div>
+
+              {hasDossierSnap && (
+                <section
+                  aria-label="Dossier snapshot"
+                  data-testid="compare-dossier-snapshot"
+                  className={`grid gap-4 p-4 sm:p-5 ${panelClass}`}
+                >
+                  <h2 className="border-b border-border/60 pb-2.5 text-base font-medium">
+                    Dossier snapshot
+                  </h2>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {[
+                      { e: left, d: leftDossier },
+                      { e: right, d: rightDossier },
+                    ].map(({ e, d }) => {
+                      const origin = d?.sections.find((s) => s.key === "origin");
+                      const quote = d?.sections.find((s) => s.key === "quotes")?.items[0];
+                      return (
+                        <div key={e.id} className="grid content-start gap-2 text-xs leading-relaxed">
+                          <Link
+                            to="/character"
+                            search={{ e: e.id }}
+                            className="inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:text-accent"
+                          >
+                            {e.name}
+                            <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                          </Link>
+                          {d?.summary && (
+                            <p className="line-clamp-4 text-foreground/85">{d.summary}</p>
+                          )}
+                          {origin && (
+                            <p className="line-clamp-3 text-muted-foreground">
+                              <span className="font-semibold uppercase tracking-wider text-foreground/80">
+                                Origin:{" "}
+                              </span>
+                              {origin.text}
+                            </p>
+                          )}
+                          {quote && (
+                            <blockquote className="border-l-2 border-accent/60 pl-2.5 italic text-foreground/80">
+                              {quote}
+                            </blockquote>
+                          )}
+                          {!d?.summary && !origin && !quote && (
+                            <p className="text-muted-foreground">No dossier excerpt yet.</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
               <section
                 aria-label="Relationship links"
@@ -1028,7 +1106,7 @@ function StatRow({
   const max = maxScale ?? Math.max(l ?? 0, r ?? 0, 1);
   const leftLead = (l ?? -1) > (r ?? -1);
   const rightLead = (r ?? -1) > (l ?? -1);
-  const bar = (v: number | undefined, lead: boolean) =>
+  const bar = (v: number | undefined, other: number | undefined, lead: boolean) =>
     v === undefined ? (
       "—"
     ) : (
@@ -1041,8 +1119,11 @@ function StatRow({
             transition={motionActive ? { duration, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
           />
         </div>
-        <span className={`w-8 text-right tabular-nums ${lead ? "font-semibold text-accent" : ""}`}>
+        <span className={`shrink-0 text-right tabular-nums ${lead ? "font-semibold text-accent" : ""}`}>
           {v}
+          {lead && other !== undefined && v > other && (
+            <span className="ml-1 text-[10px] opacity-80">+{v - other}</span>
+          )}
         </span>
       </div>
     );
@@ -1054,8 +1135,8 @@ function StatRow({
       >
         {label.replace(/_/g, " ")}
       </th>
-      <td className="p-3">{bar(l, leftLead)}</td>
-      <td className="p-3">{bar(r, rightLead)}</td>
+      <td className="p-3">{bar(l, r, leftLead)}</td>
+      <td className="p-3">{bar(r, l, rightLead)}</td>
     </tr>
   );
 }

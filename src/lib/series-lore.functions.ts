@@ -309,52 +309,18 @@ export const askSeriesLore = createServerFn({ method: "POST" })
         .slice(0, 70000)}`;
 
       let answer = "";
-      if (process.env["LOVABLE_API_KEY"]) {
-        const { generateResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
-        try {
-          const response = await generateResponse({
-            model: "openai/gpt-6-astra",
-            instructions,
-            input: promptInput,
-            max_output_tokens: 1500,
-          });
-          for (const item of response.output ?? [])
-            if (item.type === "message")
-              for (const content of item.content)
-                if (content.type === "output_text") answer += content.text;
-        } catch (error) {
-          if (error instanceof GatewayError) {
-            console.error("series lore gateway", error.code, error.ids);
-            if (error.httpStatus === 402)
-              return {
-                answer: "",
-                sources: [],
-                error: "AI credits need replenishing before more questions can be answered.",
-              };
-            if (error.httpStatus === 429)
-              return {
-                answer: "",
-                sources: [],
-                error: "Too many questions right now. Please wait before trying again.",
-              };
-          }
-        }
-      }
-
-      if (!answer.trim()) {
-        try {
-          const { generateGemini, pickGeminiKey } = await import("./gemini.server");
-          answer = await generateGemini(pickGeminiKey("chat"), {
-            contents: [{ role: "user", parts: [{ text: promptInput }] }],
-            config: { systemInstruction: instructions, maxOutputTokens: 1500 },
-          });
-        } catch {
-          return {
-            answer: "",
-            sources: [],
-            error: "Lore answers are unavailable right now. Your question has been kept.",
-          };
-        }
+      try {
+        const { generateGemini, pickGeminiKey } = await import("./gemini.server");
+        answer = await generateGemini(pickGeminiKey("chat"), {
+          contents: [{ role: "user", parts: [{ text: promptInput }] }],
+          config: { systemInstruction: instructions, maxOutputTokens: 1500 },
+        });
+      } catch {
+        return {
+          answer: "",
+          sources: [],
+          error: "Lore answers are unavailable right now. Your question has been kept.",
+        };
       }
 
       if (!answer.trim())

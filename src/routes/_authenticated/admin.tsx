@@ -19,7 +19,6 @@ import { AdminSeries } from "@/components/admin-series";
 import { AdminTypography } from "@/components/admin-typography";
 import { AdminSiteCustomize } from "@/components/admin-site-customize";
 import { AdminNavVisibility } from "@/components/admin-nav-visibility";
-import { AdminAppearance } from "@/components/admin-appearance";
 import { AdminNexusWallpapers } from "@/components/admin-nexus-wallpapers";
 import { AdminAudio } from "@/components/admin-audio";
 import { AdminContradictions } from "@/components/admin-contradictions";
@@ -376,13 +375,8 @@ function Admin() {
         </AdminAccordion>
       )}
       {isAdmin && (
-        <AdminAccordion title="Typography & Theme">
+        <AdminAccordion title="Typography & Appearance">
           <AdminTypography />
-        </AdminAccordion>
-      )}
-      {isAdmin && (
-        <AdminAccordion title="Appearance Options">
-          <AdminAppearance />
         </AdminAccordion>
       )}
       {isAdmin && (

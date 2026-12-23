@@ -161,18 +161,44 @@ export function StoryDossierPanel({
   const resolve = useCharacterResolver();
   if (!dossier) return null;
   const look = LOOK[variant];
+  const sectionDomId = (key: string) =>
+    `dossier-${entity.id.replace(/[^a-zA-Z0-9_-]/g, "")}-${key}`;
+  const jumpChip =
+    variant === "manga"
+      ? "border border-foreground px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase hover:bg-foreground hover:text-background"
+      : variant === "minimal"
+        ? "text-xs underline text-muted-foreground hover:text-foreground"
+        : variant === "nexus"
+          ? "rounded-sm border border-accent/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground hover:border-accent hover:text-accent"
+          : "rounded-full border border-border/70 bg-background/60 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:border-accent hover:text-accent";
   return (
     <section data-spoiler="char" aria-label={`${entity.name} story dossier`} className={look.box}>
-      {variant === "minimal" ? (
-        <h3 className={look.title}>{title}</h3>
-      ) : (
-        <p className={look.title}>{title}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {variant === "minimal" ? (
+          <h3 className={look.title}>{title}</h3>
+        ) : (
+          <p className={look.title}>{title}</p>
+        )}
+        {entity.kind === "character" && (
+          <Link to="/compare" search={{ a: entity.id }} className={jumpChip}>
+            Compare
+          </Link>
+        )}
+      </div>
+      {dossier.sections.length >= 3 && (
+        <nav aria-label="Dossier sections" className="flex flex-wrap gap-1.5">
+          {dossier.sections.map((s) => (
+            <a key={s.key} href={`#${sectionDomId(s.key)}`} className={jumpChip}>
+              {s.label}
+            </a>
+          ))}
+        </nav>
       )}
       {showSummary && dossier.summary && (
         <p className={`whitespace-pre-line ${look.body}`}>{dossier.summary}</p>
       )}
       {dossier.sections.map((s) => (
-        <div key={s.key} className="grid gap-1.5">
+        <div key={s.key} id={sectionDomId(s.key)} className="grid scroll-mt-24 gap-1.5">
           <h4 className={look.label}>{s.label}</h4>
           <SectionBody section={s} variant={variant} resolve={resolve} selfId={entity.id} />
         </div>

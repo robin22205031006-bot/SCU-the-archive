@@ -26,31 +26,6 @@ export const getInstallGuide = createServerFn({ method: "POST" })
       `then one line of troubleshooting tips. No more than 10 steps. Plain text only, no markdown symbols like ** or #. Never invent features.`;
     const promptInput = `Device: ${data.device}\nBrowser: ${data.browser || "unknown"}\nWhat they want: ${data.goal || "install on home screen"}\nExtra notes: ${data.notes || "none"}`;
 
-    if (process.env["LOVABLE_API_KEY"]) {
-      const { generateResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
-      try {
-        const res = await generateResponse({
-          model: "openai/gpt-6-astra",
-          instructions,
-          input: promptInput,
-          max_output_tokens: 900,
-        });
-        let text = "";
-        for (const item of res.output ?? []) {
-          if (item.type === "message") {
-            for (const c of item.content) if (c.type === "output_text") text += c.text;
-          }
-        }
-        if (text.trim()) return { steps: text.trim() };
-      } catch (e) {
-        if (e instanceof GatewayError) {
-          console.error("install guide gateway error", e.code, e.ids);
-          if (e.code === "rate_limited")
-            return { steps: "", error: "Too many requests right now — please wait a moment." };
-        } else console.error("install guide error", e);
-      }
-    }
-
     try {
       const { generateGemini, pickGeminiKey } = await import("./gemini.server");
       const text = await generateGemini(pickGeminiKey("chat"), {

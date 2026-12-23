@@ -66,7 +66,7 @@ export async function generateGemini(
     httpOptions: { headers: { "User-Agent": "aistudio-build" } },
   });
   // Primary model first, fallback second; retry transient overload (503/429).
-  const models = ["gemini-3.5-flash", "gemini-3.8-flash"];
+  const models = ["gemini-helium", "gemini-4-hydrogen"];
   for (const model of models) {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {

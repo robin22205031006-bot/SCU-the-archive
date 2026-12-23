@@ -4,10 +4,9 @@ import { SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
 import { useTypography } from "@/hooks/use-typography";
 import { CARD_EFFECTS, UI_MODES, type TypographySettings } from "@/lib/typography";
-import type { Json } from "@/integrations/supabase/types";
+import { saveAppSetting } from "@/lib/app-settings-save";
 
 const FONT_SIZE_STEPS = 10;
 
@@ -31,12 +30,21 @@ export function AdminAppearance() {
   const save = async () => {
     setSaving(true);
     try {
-      const { error } = await supabase.from("app_settings").upsert({
-        key: "ui_typography",
-        value: s as unknown as NonNullable<Json>,
-        updated_at: new Date().toISOString(),
-      });
-      if (error) throw error;
+      const patch: Partial<TypographySettings> = {
+        uiMode: s.uiMode,
+        cardEffect: s.cardEffect,
+        density: s.density,
+        cardRadius: s.cardRadius,
+        baseScale: s.baseScale,
+        smoothMotion: s.smoothMotion,
+        boldFocus: s.boldFocus,
+        brightness: s.brightness,
+        contrast: s.contrast,
+        saturation: s.saturation,
+        hue: s.hue,
+        glow: s.glow,
+      };
+      await saveAppSetting<TypographySettings & Record<string, unknown>>("ui_typography", patch);
       toast.success("Appearance saved — applied instantly.");
       setDraft(null);
       reload();

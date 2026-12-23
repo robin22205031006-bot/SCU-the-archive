@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Megaphone, RotateCcw, Save } from "lucide-react";
+import { Loader2, Megaphone, RotateCcw, Save, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import { saveAppSetting } from "@/lib/app-settings-save";
 import {
   announcementId,
   DEFAULT_SITE_PUBLIC,
@@ -16,8 +16,12 @@ import {
   sitePublicQuery,
   splitTitle,
   type AnnouncementTone,
+  type DefaultColorTheme,
+  type DefaultUiMode,
   type SitePublicSettings,
 } from "@/lib/site-customize";
+import { entitiesQuery } from "@/lib/entities";
+import { VISUAL_UI_MODES } from "@/hooks/use-ui-mode";
 
 const TONES: Array<[AnnouncementTone, string]> = [
   ["info", "Info"],
@@ -31,14 +35,27 @@ const TONES: Array<[AnnouncementTone, string]> = [
  */
 export function AdminSiteCustomize() {
   const qc = useQueryClient();
-  const { data: saved, isFetched } = useQuery(sitePublicQuery);
+  const { data: rawSaved, isFetched } = useQuery(sitePublicQuery);
+  const saved = rawSaved ? sanitizeSitePublic(rawSaved) : undefined;
+  const { data: characters = [] } = useQuery(entitiesQuery(["character"]));
   const [draft, setDraft] = useState<SitePublicSettings | null>(null);
+  const [charQuery, setCharQuery] = useState("");
   const [busy, setBusy] = useState<"save" | "reset" | null>(null);
   const [confirmKind, setConfirmKind] = useState<"discard" | "reset" | null>(null);
+  const charById = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters]);
+  const filteredChars = useMemo(() => {
+    const q = charQuery.trim().toLowerCase();
+    const list = q
+      ? characters.filter(
+          (c) => c.name.toLowerCase().includes(q) || (c.alias ?? "").toLowerCase().includes(q),
+        )
+      : characters;
+    return list.slice(0, 60);
+  }, [characters, charQuery]);
   useEffect(() => {
     if (isFetched && saved && !draft) setDraft(saved);
   }, [isFetched, saved, draft]);
-  const d = draft ?? saved ?? DEFAULT_SITE_PUBLIC;
+  const d = draft ? sanitizeSitePublic(draft) : (saved ?? DEFAULT_SITE_PUBLIC);
   const set = (patch: Partial<SitePublicSettings>) => setDraft({ ...d, ...patch });
   const setA = (patch: Partial<SitePublicSettings["announcement"]>) =>
     setDraft({ ...d, announcement: { ...d.announcement, ...patch } });
@@ -51,14 +68,12 @@ export function AdminSiteCustomize() {
         ...d,
         announcement: { ...d.announcement, id: announcementId(d.announcement.text) },
       });
-      const { error } = await supabase.from("app_settings").upsert({
-        key: SITE_PUBLIC_KEY,
-        value: value as unknown as NonNullable<Json>,
-        updated_at: new Date().toISOString(),
-      });
-      if (error) throw error;
-      qc.setQueryData(sitePublicQuery.queryKey, value);
-      setDraft(value);
+      const savedNext = await saveAppSetting<SitePublicSettings & Record<string, unknown>>(
+        SITE_PUBLIC_KEY,
+        () => value as SitePublicSettings & Record<string, unknown>,
+      );
+      qc.setQueryData(sitePublicQuery.queryKey, savedNext);
+      setDraft(savedNext);
       toast.success("Site settings saved. Visitors see them within a minute.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save site settings.");
@@ -165,6 +180,157 @@ export function AdminSiteCustomize() {
             Links must stay inside the archive (start with “/”). Readers can dismiss the banner; a
             new message shows again.
           </p>
+        </fieldset>
+
+        <fieldset className="grid gap-3 rounded-xl border border-border p-4">
+          <legend className="px-1 text-sm">Defaults &amp; Accents (new visitors)</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs">
+              <span className="text-muted-foreground">Default UI style</span>
+              <select
+                value={d.defaultUiMode}
+                onChange={(e) => set({ defaultUiMode: e.target.value as DefaultUiMode })}
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              >
+                {VISUAL_UI_MODES.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs">
+              <span className="text-muted-foreground">Default theme</span>
+              <select
+                value={d.defaultTheme}
+                onChange={(e) => set({ defaultTheme: e.target.value as DefaultColorTheme })}
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              >
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="system">System</option>
+              </select>
+            </label>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {VISUAL_UI_MODES.map((m) => {
+              const color = d.perStyleAccents[m.id];
+              return (
+                <label key={m.id} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-muted-foreground">{m.label}</span>
+                  <span className="flex items-center gap-1">
+                    <input
+                      type="color"
+                      aria-label={`${m.label} accent color`}
+                      value={color ?? "#f59e0b"}
+                      onChange={(e) =>
+                        set({
+                          perStyleAccents: {
+                            ...d.perStyleAccents,
+                            [m.id]: e.target.value,
+                          },
+                        })
+                      }
+                      className="h-7 w-9 cursor-pointer rounded border border-border bg-background p-0.5"
+                    />
+                    {color && (
+                      <button
+                        type="button"
+                        className="text-[10px] text-muted-foreground hover:text-foreground"
+                        onClick={() => {
+                          const next = { ...d.perStyleAccents };
+                          delete next[m.id];
+                          set({ perStyleAccents: next });
+                        }}
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset className="grid gap-2.5 rounded-xl border border-border p-4">
+          <legend className="px-1 text-sm">
+            Featured characters ({d.featuredCharacterIds.length}/8)
+          </legend>
+          <p className="text-xs text-muted-foreground">
+            Shown in the Spotlight grid on the home page. Search to pick from all{" "}
+            {characters.length} characters.
+          </p>
+          {d.featuredCharacterIds.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pb-1">
+              {d.featuredCharacterIds.map((id) => {
+                const c = charById.get(id);
+                return (
+                  <span
+                    key={id}
+                    className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent/15 px-2.5 py-1 text-xs font-medium text-foreground"
+                  >
+                    {c?.name ?? id}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${c?.name ?? id} from featured`}
+                      onClick={() =>
+                        set({
+                          featuredCharacterIds: d.featuredCharacterIds.filter((x) => x !== id),
+                        })
+                      }
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              aria-label="Search featured characters"
+              placeholder="Search characters by name or alias…"
+              value={charQuery}
+              onChange={(e) => setCharQuery(e.target.value)}
+              className="h-8 pl-8 text-xs"
+            />
+          </div>
+          <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto pt-1">
+            {filteredChars.map((c) => {
+              const selected = d.featuredCharacterIds.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={!selected && d.featuredCharacterIds.length >= 8}
+                  onClick={() =>
+                    set({
+                      featuredCharacterIds: selected
+                        ? d.featuredCharacterIds.filter((id) => id !== c.id)
+                        : [...d.featuredCharacterIds, c.id],
+                    })
+                  }
+                  className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                    selected
+                      ? "border-accent bg-accent/15 text-foreground"
+                      : "border-border text-muted-foreground hover:border-accent/50 disabled:opacity-40"
+                  }`}
+                >
+                  {c.name}
+                </button>
+              );
+            })}
+            {filteredChars.length === 0 && (
+              <p className="py-2 text-xs text-muted-foreground">No matching characters found.</p>
+            )}
+          </div>
         </fieldset>
 
         <div className="flex flex-wrap gap-2">

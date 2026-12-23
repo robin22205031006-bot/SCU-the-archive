@@ -88,17 +88,19 @@ export function NexusChrome() {
       <NexusFxLayer>{null}</NexusFxLayer>
       {!hud && (
         <header
-          className={`nexus-command scu-hdr fixed z-40 flex min-w-0 items-center gap-1.5 sm:gap-2 rounded-2xl border border-cyan-400/35 bg-slate-950/90 p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl ${pathname === "/character" ? "bottom-4 right-4" : "left-4 right-4 top-4"}`}
+          className={`nexus-command scu-hdr fixed z-40 flex min-w-0 items-center gap-1 rounded-2xl border border-cyan-400/35 bg-slate-950/92 px-2 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-md sm:gap-2 sm:p-2.5 ${pathname === "/character" ? "bottom-3 right-3 max-w-[calc(100vw-1.5rem)] sm:bottom-4 sm:right-4 sm:max-w-[calc(100vw-2rem)]" : "left-3 right-3 top-3 sm:left-4 sm:right-4 sm:top-4"}`}
         >
           {pathname !== "/character" && (
             <Link
               to="/"
               onClick={(e) => playClick(e)}
               aria-label="SCU Nexus home"
-              className="mr-auto flex min-w-0 items-center gap-2 font-mono text-xs tracking-widest text-cyan-300 transition-colors hover:text-amber-300"
+              className="mr-auto hidden shrink-0 items-center gap-2 font-mono text-xs tracking-widest text-cyan-300 transition-colors hover:text-amber-300 sm:flex"
             >
-              <Compass className="h-5 w-5 shrink-0 animate-[spin_25s_linear_infinite]" />
-              <span className="hidden truncate sm:inline">SCU / NEXUS</span>
+              <Compass
+                className={`h-5 w-5 shrink-0 ${moving ? "animate-[spin_25s_linear_infinite]" : ""}`}
+              />
+              <span className="truncate">SCU / NEXUS</span>
               <span
                 aria-hidden="true"
                 className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]"
@@ -116,15 +118,15 @@ export function NexusChrome() {
               setOpen((v) => !v);
             }}
             title="Navigation"
-            className="hover:bg-nexus-glow/20 hover:text-nexus-fg transition-colors"
+            className="mr-auto shrink-0 transition-colors hover:bg-nexus-glow/20 hover:text-nexus-fg sm:mr-0"
           >
             {open ? <X /> : <Compass />}
           </Button>
           <HeaderUiModeSelect variant="nexus" />
           {/* Below 400px the layout select lives in the Nexus menu; below sm the visual theme
               select lives in the Appearance drawer (palette). */}
-          <LayoutModeSelect variant="nexus" className="max-[400px]:hidden" />
-          <HeaderThemeSelect variant="nexus" className="hidden sm:inline-flex" />
+          <LayoutModeSelect variant="nexus" className="shrink-0 max-[400px]:hidden" />
+          <HeaderThemeSelect variant="nexus" className="hidden shrink-0 sm:inline-flex" />
           <Button
             variant="ghost"
             size="icon"
@@ -134,7 +136,7 @@ export function NexusChrome() {
               playClick(e);
               setThemeOpen(true);
             }}
-            className="hover:bg-nexus-glow/20 hover:text-nexus-fg transition-colors"
+            className="shrink-0 transition-colors hover:bg-nexus-glow/20 hover:text-nexus-fg"
           >
             <Palette />
           </Button>
@@ -150,7 +152,7 @@ export function NexusChrome() {
             className="h-9 shrink-0 gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/10 px-2.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 hover:text-white"
           >
             <Search className="h-4 w-4" />
-            <span className="hidden min-[380px]:inline">Search</span>
+            <span className="hidden min-[460px]:inline">Search</span>
           </Button>
           <Button
             variant="ghost"
@@ -218,8 +220,8 @@ export function NexusChrome() {
             initial={{ opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.97 }}
-            transition={{ duration: moving ? 0.18 : 0, ease: [0.16, 1, 0.3, 1] }}
-            className={`fixed inset-x-4 z-50 max-h-[70dvh] overflow-y-auto rounded-2xl border border-cyan-400/40 bg-slate-950/95 p-4 shadow-[0_16px_40px_rgba(0,0,0,0.72)] ${pathname === "/character" ? "bottom-20" : "top-20"}`}
+            transition={{ duration: moving ? 0.16 : 0, ease: [0.16, 1, 0.3, 1] }}
+            className={`fixed inset-x-3 z-50 max-h-[72dvh] overflow-y-auto overscroll-contain rounded-2xl border border-cyan-400/40 bg-slate-950/96 p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.72)] will-change-transform sm:inset-x-4 sm:p-4 ${pathname === "/character" ? "bottom-[4.5rem] sm:bottom-20" : "top-[4.25rem] sm:top-20"}`}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/20 pb-3">
               <span className="font-mono text-[10px] uppercase tracking-widest text-cyan-300/80">

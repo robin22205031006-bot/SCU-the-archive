@@ -1,4 +1,13 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -11,7 +20,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useIsAdmin } from "@/hooks/use-admin";
 import { useAbilityHolders, useAllHubAbilities } from "@/hooks/use-ability-registry";
-import { abilityLineagesQuery, useAbilityLineages } from "@/hooks/use-ability-lineages";
+import { useAbilityLineages, abilityLineagesQuery } from "@/hooks/use-ability-lineages";
+import { useProgressiveList } from "@/hooks/use-progressive-list";
 import {
   ABILITY_GROUP_LABELS,
   TIER_ORDER,
@@ -80,7 +90,7 @@ const FxCard = memo(function FxCard({
       onMouseLeave={() => setHot(false)}
       onFocus={() => setHot(true)}
       onBlur={() => setHot(false)}
-      className="scu-tactile group flex flex-col overflow-hidden rounded-2xl border border-border bg-card/50 text-left transition hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="scu-tactile group flex touch-manipulation flex-col overflow-hidden rounded-2xl border border-border bg-card/50 text-left transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [contain:layout_style]"
     >
       <div className="relative aspect-square w-full bg-background/60">
         <AbilityFxCanvas
@@ -97,7 +107,7 @@ const FxCard = memo(function FxCard({
         >
           <Icon className="h-4 w-4" />
         </span>
-        <span className="pointer-events-none absolute bottom-2 left-2 rounded-full border border-border/70 bg-background/80 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
+        <span className="pointer-events-none absolute bottom-2 left-2 rounded-full border border-border/70 bg-background/90 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
           {ABILITY_GROUP_LABELS[d.group]}
         </span>
       </div>
@@ -140,6 +150,7 @@ export function FxLibrary({
   const { holdersMap, canonNamesMap } = useAbilityHolders();
   const holdersMasked = useSpoilerMask("abilities");
   const [q, setQ] = useState("");
+  const deferredQ = useDeferredValue(q);
   const [tier, setTier] = useState<"all" | AbilityTier>("all");
   const [group, setGroup] = useState<"all" | AbilityGroup>("all");
   const [previewRank, setPreviewRank] = useState<AbilityEmblemRank | undefined>(undefined);
@@ -163,8 +174,16 @@ export function FxLibrary({
     [ctx, previewRank],
   );
 
+  const recipeNotes = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const d of allDefs) {
+      map.set(d.key, abilityFxRecipe(d.key).note.toLowerCase());
+    }
+    return map;
+  }, [allDefs]);
+
   const defs = useMemo(() => {
-    const needle = q.trim().toLowerCase();
+    const needle = deferredQ.trim().toLowerCase();
     return allDefs
       .filter((d) => {
         if (tier !== "all" && d.tier !== tier) return false;
@@ -175,7 +194,7 @@ export function FxLibrary({
           d.tier.toLowerCase().includes(needle) ||
           ABILITY_GROUP_LABELS[d.group].toLowerCase().includes(needle) ||
           (d.description ?? "").toLowerCase().includes(needle) ||
-          abilityFxRecipe(d.key).note.toLowerCase().includes(needle)
+          (recipeNotes.get(d.key) ?? "").includes(needle)
         ) {
           return true;
         }
@@ -195,7 +214,17 @@ export function FxLibrary({
         (a, b) =>
           TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier) || a.label.localeCompare(b.label),
       );
-  }, [allDefs, tier, group, q, holdersMasked, holdersMap, canonNamesMap]);
+  }, [allDefs, tier, group, deferredQ, holdersMasked, holdersMap, canonNamesMap, recipeNotes]);
+
+  const {
+    visible: visibleDefs,
+    sentinelRef,
+    done,
+  } = useProgressiveList(defs, {
+    initial: 16,
+    step: 16,
+    resetKey: `${deferredQ}|${tier}|${group}|${previewRank ?? "auto"}`,
+  });
 
   return (
     <section className="grid gap-4">
@@ -269,8 +298,8 @@ export function FxLibrary({
           {defs.length} abilities · hover to play, tap to inspect FX &amp; context
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {defs.map((d) => (
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
+        {visibleDefs.map((d) => (
           <FxCard
             key={d.key}
             k={d.key}
@@ -280,6 +309,15 @@ export function FxLibrary({
           />
         ))}
       </div>
+      {!done && (
+        <div
+          ref={sentinelRef}
+          aria-live="polite"
+          className="flex items-center justify-center py-4 font-mono text-[11px] uppercase tracking-widest text-muted-foreground"
+        >
+          Showing {visibleDefs.length} of {defs.length} · Scroll for more
+        </div>
+      )}
       <AbilityFxShowcase
         name={open ?? "lightning"}
         initialRank={previewRank}

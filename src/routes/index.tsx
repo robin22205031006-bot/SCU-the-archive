@@ -1,333 +1,256 @@
-import { lazy, Suspense } from "react";
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { UiStylePicker } from "@/components/ui-style-picker";
-import { useUiStyle } from "@/lib/ui-style";
-import { useActiveGenre, useIsManga } from "@/hooks/use-ui-mode";
-import { NexusExplorer } from "@/components/nexus-explorer";
-import { MangaChapterBanner, MangaPanel, MangaSpeechBubble } from "@/components/manga-primitives";
-import { GenreCardFrame } from "@/components/genre-decorations";
-import { getGenreThemeMeta } from "@/lib/genre-themes";
-import { MANGA_SCALE } from "@/lib/manga-scale";
-import { HankoStamp } from "@/components/manga-emblem";
-import { Button } from "@/components/ui/button";
-import { MotionCard, MotionPage, MotionSection } from "@/components/app-motion";
-import { SectionBoundary } from "@/components/section-boundary";
-import { ArrowRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { DEFAULT_SITE_PUBLIC, sitePublicQuery, splitTitle } from "@/lib/site-customize";
-
-const LazySeriesPage = lazy(async () => {
-  try {
-    const mod = await import("@/components/series-page");
-    return { default: mod.SeriesPage };
-  } catch (firstError) {
-    await new Promise((r) => setTimeout(r, 250));
-    try {
-      const mod = await import("@/components/series-page");
-      return { default: mod.SeriesPage };
-    } catch {
-      throw firstError;
-    }
-  }
-});
-
-function SeriesSection() {
-  return (
-    <SectionBoundary label="Series">
-      <Suspense
-        fallback={
-          <div role="status" aria-live="polite" className="py-6 motion-safe:animate-pulse">
-            <span className="sr-only">Loading series…</span>
-            <div aria-hidden="true" className="h-8 w-40 rounded bg-muted" />
-            <div aria-hidden="true" className="mt-3 h-24 w-full rounded-xl bg-muted/60" />
-          </div>
-        }
-      >
-        <LazySeriesPage embedded />
-      </Suspense>
-    </SectionBoundary>
-  );
-}
+import { ArrowRight, BookOpen, Clock, Shield, Sparkles, Swords, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { MotionPage, MotionSection } from "@/components/app-motion";
+import { sanitizeSitePublic, sitePublicQuery, splitTitle } from "@/lib/site-customize";
+import { entitiesQuery } from "@/lib/entities";
+import { useUiMode, VISUAL_UI_MODES } from "@/hooks/use-ui-mode";
+import { MangaChapterBanner } from "@/components/manga-primitives";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { title: "Sentinels Cinematic Universe — The Archive" },
+      { title: "SCU - The Archive" },
       {
         name: "description",
         content:
-          "Characters, orders, bloodlines and the timeline of the Sentinels Cinematic Universe.",
-      },
-      { property: "og:title", content: "Sentinels Cinematic Universe — The Archive" },
-      {
-        property: "og:description",
-        content: "Characters, orders, bloodlines and the timeline of the SCU.",
+          "The interactive archive and lore explorer for the Sentinels Cinematic Universe (SCU).",
       },
     ],
   }),
-  component: Index,
+  component: HomePage,
 });
 
-const sections = [
+const SECTORS = [
   {
-    to: "/characters",
-    n: "01",
-    t: "Characters",
-    d: "Dossiers of every sentinel, ally and adversary.",
+    to: "/characters" as const,
+    code: "01",
+    label: "Characters",
+    desc: "Browse dossiers, codenames, affiliations, and story arcs.",
+    icon: Users,
   },
   {
-    to: "/abilities",
-    n: "02",
-    t: "Abilities",
-    d: "The master registry of powers, tiers and who wields them.",
+    to: "/abilities" as const,
+    code: "02",
+    label: "Abilities",
+    desc: "Explore powers, lineages, ranks, and combat motifs.",
+    icon: Swords,
   },
   {
-    to: "/series",
-    n: "03",
-    t: "Series",
-    d: "Story arcs, episodes and where every character appears.",
+    to: "/timeline" as const,
+    code: "03",
+    label: "Timeline",
+    desc: "Trace canon events across eras and series.",
+    icon: Clock,
   },
-  { to: "/archive", n: "04", t: "Archive", d: "Orgs, clans, graph and the full canon timeline." },
-  { to: "/orgs", n: "05", t: "Orgs & Bloodlines", d: "Orders, clans, factions and lineages." },
-  { to: "/timeline", n: "06", t: "Timeline", d: "The history of the universe, in order." },
-] as const;
+  {
+    to: "/series" as const,
+    code: "04",
+    label: "Series",
+    desc: "Inspect seasons, sagas, and roster placements.",
+    icon: BookOpen,
+  },
+  {
+    to: "/orgs" as const,
+    code: "05",
+    label: "Orgs & Bloodlines",
+    desc: "Factions, clans, orders, and ancestral trees.",
+    icon: Shield,
+  },
+  {
+    to: "/ai" as const,
+    code: "06",
+    label: "AI Box",
+    desc: "Ask archive-grounded questions across the SCU canon.",
+    icon: Sparkles,
+  },
+];
 
-function Index() {
-  const isManga = useIsManga();
-  const activeGenre = useActiveGenre();
-  const uiStyle = useUiStyle();
-  const nexus = !isManga && uiStyle === "nexus";
-  // Admin-editable branding (Admin → Customize site); defaults keep today's text.
-  const { data: site = DEFAULT_SITE_PUBLIC } = useQuery(sitePublicQuery);
-  const [titleLead, titleRest] = splitTitle(site.siteTitle);
-  const resolvedGenre = activeGenre ?? "manga-ink";
-  const genreMeta = getGenreThemeMeta(resolvedGenre);
+function HomePage() {
+  const { mode, setMode } = useUiMode();
+  const { data: rawSite } = useQuery(sitePublicQuery);
+  const site = useMemo(() => sanitizeSitePublic(rawSite), [rawSite]);
+  const { data: characters = [] } = useQuery({
+    ...entitiesQuery(["character"]),
+    enabled: site.featuredCharacterIds.length > 0,
+  });
 
-  if (isManga)
-    return (
-      <MotionPage as="main" className="mx-auto max-w-6xl px-3 pb-24 pt-5 sm:px-5">
-        <MotionSection>
-          <MangaChapterBanner
-            chapter={`ISSUE #01 // ${genreMeta.shortLabel.toUpperCase()}`}
-            jp={genreMeta.jpLabel}
-            title={site.siteTitle}
-            subtitle={site.tagline}
-            stamp="第一巻"
-          />
-        </MotionSection>
+  const featured = useMemo(() => {
+    if (!site.featuredCharacterIds.length || !characters.length) return [];
+    const byId = new Map(characters.map((c) => [c.id, c]));
+    return site.featuredCharacterIds
+      .map((id) => byId.get(id))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c));
+  }, [site.featuredCharacterIds, characters]);
 
-        <MotionSection delay={0.04}>
-          <MangaPanel caption="EDITION STYLE // 表示切替" badge="INTERFACE" className="mb-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                Select reading layout:
-              </span>
-              <UiStylePicker />
-            </div>
-          </MangaPanel>
-        </MotionSection>
+  const [lead, rest] = splitTitle(site.siteTitle);
+  const isManga = mode === "manga";
+  const isNexus = mode === "nexus";
+  const customAccent = site.perStyleAccents[mode];
 
-        <section
-          aria-label="Serialized chapter directory"
-          className={`manga-spread-grid grid grid-cols-1 ${MANGA_SCALE.grid} sm:grid-cols-2 lg:grid-cols-3`}
-        >
-          {sections.map((s, idx) => (
-            <MotionCard key={s.to} index={idx}>
-              <Link
-                to={s.to}
-                data-plate={s.n}
-                className={`manga-panel manga-panel-hover manga-plate ${MANGA_SCALE.card} group relative flex h-full flex-col justify-between overflow-hidden border-2 border-border bg-card transition-transform hover:-translate-y-0.5 ${
-                  idx % 2 === 1 ? "manga-halftone" : ""
-                }`}
-              >
-                <GenreCardFrame theme={resolvedGenre} compact />
-                <span className="absolute -right-7 top-2.5 rotate-45 border-y border-border bg-primary px-7 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-primary-foreground">
-                  CH.{s.n}
-                </span>
-                <div className="relative">
-                  <span
-                    className={`inline-block border border-border bg-foreground px-1.5 py-0.5 font-mono ${MANGA_SCALE.meta} font-bold uppercase tracking-widest text-background`}
-                  >
-                    PLATE #{s.n}
-                  </span>
-                  <h2
-                    className={`mt-2 font-display ${MANGA_SCALE.cardTitle} uppercase tracking-wide group-hover:text-primary`}
-                  >
-                    {s.t}
-                  </h2>
-                  <p
-                    className={`mt-1 border-l-2 border-border/50 pl-2 ${MANGA_SCALE.body} text-muted-foreground`}
-                  >
-                    {s.d}
-                  </p>
-                </div>
-                <div className="relative mt-3 flex items-center justify-between border-t border-border/25 pt-2 font-mono text-[9px] font-bold uppercase tracking-widest">
-                  <span>ENTER SECTOR</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                </div>
-              </Link>
-            </MotionCard>
-          ))}
-        </section>
-
-        {/* embedded Series page: drop its own page gutter so it lines up with the plates */}
-        <MotionSection
-          delay={0.08}
-          className="mt-8 [&_.series-embedded]:max-w-none [&_.series-embedded]:px-0"
-        >
-          <SeriesSection />
-        </MotionSection>
-
-        <MotionSection as="footer" delay={0.12} className="mt-10 grid gap-4 md:grid-cols-2">
-          <MangaPanel caption="COLOPHON & CREDITS // 奥付" badge="STAFF">
-            <ul className="space-y-1 font-mono text-xs text-muted-foreground">
-              <li>
-                <span className="font-bold text-foreground">DEVELOPER</span> — Robin (SCU Archives
-                engineering)
-              </li>
-              <li>
-                <span className="font-bold text-foreground">ADMIN</span> — zananrobin@gmail.com
-              </li>
-              <li>
-                <span className="font-bold text-foreground">EDITORS</span> — Lore ingestion &amp;
-                canon review team
-              </li>
-              <li>
-                <span className="font-bold text-foreground">CONTRIBUTORS</span> — The SCU fandom
-                archivists
-              </li>
-            </ul>
-          </MangaPanel>
-          <div className="flex flex-col justify-between gap-3">
-            <MangaSpeechBubble speaker="ARCHIVE SEAL // 記録">
-              <p className="font-serif text-sm italic sm:text-base">
-                “In the silence between heartbeats, the Sentinel remembers.”
-              </p>
-            </MangaSpeechBubble>
-            <div className="flex items-center justify-between border border-border bg-card px-3.5 py-2">
-              <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                Season 5: The Last Archive awakens when all five seals align.
-              </span>
-              <HankoStamp kanji="五印" label="CANON" tilt={-4} />
-            </div>
-          </div>
-        </MotionSection>
-      </MotionPage>
-    );
-  if (nexus)
-    return (
-      <MotionPage as="main" className="mx-auto max-w-6xl px-4 pb-24 pt-28 sm:px-5">
-        <MotionSection className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <h2 className="text-sm">UI Style</h2>
-          <UiStylePicker />
-        </MotionSection>
-        <MotionSection as="header" delay={0.04} className="mb-10">
-          <p className="text-xs text-accent">SCU / NEXUS</p>
-          <h1 className="mt-3 break-words text-4xl font-medium sm:text-5xl">{site.siteTitle}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{site.tagline}</p>
-        </MotionSection>
-        <NexusExplorer
-          label="Archive sectors"
-          records={sections.map((s) => ({
-            id: s.to,
-            title: s.t,
-            group: s.to === "/series" || s.to === "/timeline" ? "Chronicle" : "Lore",
-            subtitle: s.d,
-            section: s,
-          }))}
-          renderDetail={({ section: s }) => (
-            <div className="grid gap-5">
-              <h2 className="text-3xl">{s.t}</h2>
-              <Button asChild>
-                <Link to={s.to}>
-                  Open {s.t}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-          )}
-        />
-        <MotionSection delay={0.08} className="mt-12">
-          <SeriesSection />
-        </MotionSection>
-      </MotionPage>
-    );
   return (
     <MotionPage
       as="main"
-      className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-5 pb-20 pt-32"
+      className={`mx-auto max-w-6xl px-4 pb-24 sm:px-6 ${isManga ? "pt-8" : "pt-28"}`}
+      style={customAccent ? ({ "--accent": customAccent } as React.CSSProperties) : undefined}
     >
-      <MotionSection>
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <h2 className="text-sm">UI Style</h2>
-          <UiStylePicker />
-        </div>
-        <p className="text-[11px] uppercase tracking-[0.3em] text-accent">{site.kicker}</p>
-        <h1 className="mt-4 text-6xl font-medium leading-[0.95] sm:text-8xl">
-          {titleLead}
-          {titleRest && (
-            <>
-              <br />
-              <em className="text-muted-foreground">{titleRest}</em>
-            </>
-          )}
-        </h1>
-        <p className="mt-4 max-w-2xl text-sm text-muted-foreground">{site.tagline}</p>
-      </MotionSection>
-      <div className="home-index mt-16 grid border-b sm:grid-cols-3">
-        {sections.map((s, idx) => (
-          <MotionCard key={s.to} index={idx} className="home-index-cell border-t">
-            <Link to={s.to} className="home-index-link group relative block h-full py-6 sm:px-6">
-              <span className="flex items-center justify-between text-xs text-muted-foreground">
-                <span className="tabular-nums">{s.n}</span>
-                <span aria-hidden="true" className="home-index-arrow text-accent">
-                  →
-                </span>
-              </span>
-              <h2 className="mt-2 text-3xl transition-colors group-hover:text-accent">{s.t}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{s.d}</p>
-              <span aria-hidden="true" className="home-index-rule" />
-            </Link>
-          </MotionCard>
-        ))}
-      </div>
-      <MotionSection delay={0.08} className="mt-16">
-        <SeriesSection />
+      {/* Style picker above H1 per roadmap Visual 2 */}
+      <MotionSection className="mb-8 flex flex-wrap items-center justify-center gap-1.5">
+        {VISUAL_UI_MODES.map((m) => {
+          const active = mode === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setMode(m.id)}
+              aria-pressed={active}
+              className={`scu-tactile px-3 py-1.5 text-xs font-medium transition-colors ${
+                isManga
+                  ? `manga-ink-btn font-mono uppercase ${active ? "bg-foreground text-background" : "bg-card text-foreground"}`
+                  : `rounded-full border ${active ? "border-accent bg-accent/15 text-foreground" : "border-border text-muted-foreground hover:border-accent/50 hover:text-foreground"}`
+              }`}
+            >
+              {m.label}
+            </button>
+          );
+        })}
       </MotionSection>
 
-      <MotionSection as="footer" delay={0.12} className="mt-20 border-t border-border pt-8">
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div>
-            <h3 className="text-[11px] uppercase tracking-[0.25em] text-accent">Credits</h3>
-            <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
-              <li>
-                <span className="text-foreground">Developer</span> — Robin (SCU Archives
-                engineering)
-              </li>
-              <li>
-                <span className="text-foreground">Admin</span> — zananrobin@gmail.com
-              </li>
-              <li>
-                <span className="text-foreground">Editors</span> — Lore ingestion &amp; canon review
-                team
-              </li>
-              <li>
-                <span className="text-foreground">Contributors</span> — The SCU fandom archivists
-              </li>
-            </ul>
-          </div>
-          <div className="flex flex-col justify-end">
-            <p className="font-display text-lg italic text-muted-foreground">
-              “In the silence between heartbeats, the Sentinel remembers.”
+      {/* Style-aware hero reading live site_public branding */}
+      <MotionSection delay={0.03}>
+        {isManga ? (
+          <MangaChapterBanner
+            chapter={site.kicker.toUpperCase()}
+            jp="記録庫"
+            title={site.siteTitle}
+            subtitle={site.tagline}
+            stamp="正史"
+          />
+        ) : (
+          <div className="text-center">
+            <p className="font-mono text-xs uppercase tracking-[0.3em] text-accent">
+              {site.kicker}
             </p>
-            <p className="mt-2 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
-              SCU Easter Egg — Season 5: The Last Archive awakens when all five seals align.
+            <h1 className="mt-4 text-5xl font-semibold tracking-tight glow-text sm:text-6xl lg:text-7xl">
+              <span className={isNexus ? "text-primary" : ""}>{lead}</span>
+              {rest ? (
+                <>
+                  {" "}
+                  <span className="font-normal opacity-90">{rest}</span>
+                </>
+              ) : null}
+            </h1>
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              {site.tagline}
             </p>
           </div>
+        )}
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Button
+            asChild
+            size="lg"
+            className={`scu-tactile ${isManga ? "manga-ink-btn rounded-none font-mono uppercase" : ""}`}
+          >
+            <Link to="/characters">
+              Open Archive
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className={`scu-tactile ${isManga ? "manga-ink-btn rounded-none font-mono uppercase" : ""}`}
+          >
+            <Link to="/auth">Sign in</Link>
+          </Button>
         </div>
       </MotionSection>
+
+      {/* Sector grid with distinct per-style borders */}
+      <MotionSection delay={0.06} className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {SECTORS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              data-plate={isManga ? item.code : undefined}
+              className={`scu-tactile group relative flex flex-col gap-3 overflow-hidden p-6 transition-colors ${
+                isManga
+                  ? "manga-panel manga-plate bg-card text-card-foreground"
+                  : isNexus
+                    ? "nexus-card-holo rounded-2xl hover:border-primary/60"
+                    : "glass rounded-2xl hover:border-primary/50"
+              }`}
+            >
+              {!isManga && <div className="scu-spotlight" aria-hidden="true" />}
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2">
+                  <Icon
+                    className={`h-5 w-5 ${isManga ? "text-foreground" : "text-primary"}`}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                    {item.code}
+                  </span>
+                </span>
+                <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground" />
+              </div>
+              <h2 className="text-xl font-medium">{item.label}</h2>
+              <p className="text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+            </Link>
+          );
+        })}
+      </MotionSection>
+
+      {/* Featured cast (configured in Admin → Customize) */}
+      {featured.length > 0 && (
+        <MotionSection delay={0.09} className="mt-16">
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent">
+                Spotlight
+              </p>
+              <h2 className="mt-1 text-3xl font-medium">Featured Characters</h2>
+            </div>
+            <Link
+              to="/characters"
+              className="text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"
+            >
+              View all →
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featured.map((c) => (
+              <Link
+                key={c.id}
+                to="/character"
+                search={{ e: c.id }}
+                className={`scu-tactile flex flex-col overflow-hidden p-4 ${
+                  isManga ? "manga-panel" : isNexus ? "nexus-card-holo rounded-2xl" : "glass rounded-2xl"
+                }`}
+              >
+                {c.image_url ? (
+                  <img
+                    src={c.image_url}
+                    alt={c.name}
+                    loading="lazy"
+                    className={`mb-3 aspect-[4/3] w-full object-cover ${isManga ? "border border-foreground manga-portrait-ink" : "rounded-xl"}`}
+                  />
+                ) : null}
+                <h3 className="text-lg font-medium">{c.name}</h3>
+                {(c.alias || c.role) && (
+                  <p className="mt-0.5 text-xs text-muted-foreground">{c.alias || c.role}</p>
+                )}
+              </Link>
+            ))}
+          </div>
+        </MotionSection>
+      )}
     </MotionPage>
   );
 }

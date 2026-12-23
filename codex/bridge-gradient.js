@@ -20,8 +20,9 @@
   function isLight() {
     return doc.documentElement.dataset.lightweight === "on";
   }
+  var hostVisible = true;
   function still() {
-    return reducedNow || doc.documentElement.dataset.motion === "off" || isLight();
+    return !hostVisible || reducedNow || doc.documentElement.dataset.motion === "off" || isLight();
   }
   function hex(c, fb) {
     c = String(c || "").trim();
@@ -91,9 +92,11 @@
         ta = ca.slice(),
         tb = cb.slice();
       var size = function () {
-        var s = 0.5;
-        var w = Math.max(1, Math.round(innerWidth * s)),
-          h = Math.max(1, Math.round(innerHeight * s));
+        var vw = Math.max(1, innerWidth),
+          vh = Math.max(1, innerHeight);
+        var s = Math.min(0.5, 640 / vw);
+        var w = Math.max(1, Math.round(vw * s)),
+          h = Math.max(1, Math.round(vh * s));
         if (cv.width !== w || cv.height !== h) {
           cv.width = w;
           cv.height = h;
@@ -123,26 +126,24 @@
             ? 1
             : 0,
         );
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
       var loop = function (now) {
         raf = 0;
-        if (doc.hidden || isLight()) {
+        if (doc.hidden || !hostVisible || isLight()) {
           cv.style.display = isLight() ? "none" : "";
           return;
         }
         cv.style.display = "";
-        if (now - last > 33) {
+        if (now - last > 40) {
           last = now;
           draw(now);
         }
         if (!still()) raf = requestAnimationFrame(loop);
       };
       var kick = function () {
-        if (isLight()) {
-          cv.style.display = "none";
+        if (isLight() || !hostVisible) {
+          if (isLight()) cv.style.display = "none";
           if (raf) {
             cancelAnimationFrame(raf);
             raf = 0;
@@ -151,6 +152,19 @@
         }
         cv.style.display = "";
         if (!raf) raf = requestAnimationFrame(loop);
+      };
+      window.__codexSetVisible = function (v) {
+        hostVisible = !!v;
+        if (typeof window.__codexAtlasSetVisible === "function")
+          window.__codexAtlasSetVisible(hostVisible);
+        if (hostVisible) {
+          read();
+          draw(performance.now());
+          kick();
+        } else if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
       };
       size();
       read();
@@ -177,14 +191,6 @@
         attributes: true,
         attributeFilter: ["style", "data-motion", "data-lightweight", "class"],
       });
-      setInterval(function () {
-        if (isLight()) {
-          cv.style.display = "none";
-          return;
-        }
-        read();
-        if (still()) draw(performance.now());
-      }, 1200);
     }
   }
   if (!gl) cv.classList.add("cx-grad-css");
@@ -226,7 +232,7 @@
   }
   var pend = false;
   new MutationObserver(function () {
-    if (pend) return;
+    if (pend || (typeof tab !== "undefined" && tab !== "cast")) return;
     pend = true;
     requestAnimationFrame(function () {
       pend = false;

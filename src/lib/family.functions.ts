@@ -59,38 +59,14 @@ export const draftFamilyLinks = createServerFn({ method: "POST" })
     const promptInput = `Known characters: ${list.map((p) => p.name).join(", ")}\nEvidence:\n${evidence}`;
 
     let text = "";
-    if (process.env["LOVABLE_API_KEY"]) {
-      const { generateResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
-      try {
-        const res = await generateResponse({
-          model: "openai/gpt-6-astra",
-          instructions,
-          input: promptInput,
-        });
-        for (const item of res.output ?? [])
-          if (item.type === "message")
-            for (const c of item.content) if (c.type === "output_text") text += c.text;
-      } catch (error) {
-        if (error instanceof GatewayError) {
-          console.error("family draft gateway", error.code, error.ids);
-          if (error.httpStatus === 402)
-            return { proposals: [], error: "AI credits need topping up." };
-          if (error.httpStatus === 429)
-            return { proposals: [], error: "Too many requests — wait a moment and retry." };
-        }
-      }
-    }
-
-    if (!text.trim()) {
-      try {
-        const { generateGemini, pickGeminiKey } = await import("./gemini.server");
-        text = await generateGemini(pickGeminiKey("admin"), {
-          contents: [{ role: "user", parts: [{ text: promptInput }] }],
-          config: { systemInstruction: instructions },
-        });
-      } catch {
-        return { proposals: [], error: "Couldn't read the PDFs right now. Please retry." };
-      }
+    try {
+      const { generateGemini, pickGeminiKey } = await import("./gemini.server");
+      text = await generateGemini(pickGeminiKey("admin"), {
+        contents: [{ role: "user", parts: [{ text: promptInput }] }],
+        config: { systemInstruction: instructions },
+      });
+    } catch {
+      return { proposals: [], error: "Couldn't read the PDFs right now. Please retry." };
     }
 
     const flat = evidence.replace(/\s+/g, " ").toLowerCase();

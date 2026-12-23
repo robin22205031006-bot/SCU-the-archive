@@ -83,7 +83,7 @@ import {
   resolveAssignedAbilityRank,
   tierToIntrinsicRank,
 } from "@/lib/ability-rank";
-import { abilityDef, sortAbilities } from "@/lib/abilities";
+import { ABILITY_GROUP_LABELS, abilityDef, sortAbilities } from "@/lib/abilities";
 import {
   ABILITY_SECTOR_LABELS,
   ABILITY_SECTOR_ORDER,
@@ -2715,9 +2715,29 @@ export function EntitySection({
               {isLoading ? (
                 <EntityGridSkeleton />
               ) : list.length === 0 ? (
-                <p className="py-16 text-center text-sm text-muted-foreground">
-                  {data?.length ? "No matches." : "Nothing in the archive yet."}
-                </p>
+                <div className="flex flex-col items-center gap-3 py-16 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    {data?.length ? "No matches for the current filters." : "Nothing in the archive yet."}
+                  </p>
+                  {data?.length ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setQ("");
+                        setCat("all");
+                        setStatusFilter("all");
+                        setRoleFilter("all");
+                        setGenderFilter("all");
+                        setCastGroup("all");
+                        setRosterSeriesId("");
+                        setRosterSeason(1);
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  ) : null}
+                </div>
               ) : viewMode === "showcase" ? (
                 <ShowcaseView
                   list={gridList}

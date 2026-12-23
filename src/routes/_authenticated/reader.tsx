@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import {
   characterLinksQuery,
@@ -108,8 +109,8 @@ function Reader() {
 
   if (isLoading)
     return (
-      <main className="mx-auto max-w-3xl px-4 pb-24 pt-32 text-sm text-muted-foreground">
-        Loading…
+      <main className="mx-auto max-w-3xl px-4 pb-24 pt-28">
+        <ArchiveSkeleton />
       </main>
     );
   if (!entity) {

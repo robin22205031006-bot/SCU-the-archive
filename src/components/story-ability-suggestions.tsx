@@ -54,7 +54,7 @@ export function StoryAbilitySuggestions() {
   const isMinimal = !isManga && uiStyle === "minimal";
   const isStaff = useIsStaff();
   const masked = useSpoilerMask("abilities");
-  const { data: entities = [] } = useQuery(entitiesQuery());
+  const { data: entities = [] } = useQuery(entitiesQuery(["character"]));
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | SuggestionStatus>("unmapped");

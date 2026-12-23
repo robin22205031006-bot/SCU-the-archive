@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
   Clock,
+  Compass,
   FileLock,
   Home,
   MonitorSmartphone,
@@ -11,7 +12,10 @@ import {
   Sparkles,
   Star,
   Users,
+  X,
+  Zap,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   CommandDialog,
   CommandEmpty,
@@ -37,7 +41,9 @@ import { LAYOUT_MODES, readLayoutMode, setLayoutMode, type LayoutMode } from "@/
 const PAGES = [
   { to: "/", label: "Home", icon: Home },
   { to: "/characters", label: "Characters", icon: Users },
+  { to: "/abilities", label: "Abilities & FX", icon: Zap },
   { to: "/compare", label: "Compare characters", icon: Users },
+  { to: "/atlas", label: "Atlas Map", icon: Compass },
   { to: "/orgs", label: "Orgs & Bloodlines", icon: Shield },
   { to: "/timeline", label: "Timeline", icon: Clock },
   { to: "/fandom", label: "Fandom", icon: Sparkles },
@@ -72,7 +78,7 @@ export function UniversalSearchPalette({
   const { triggerClick: playClick } = useUIFeedback();
   const { data } = useQuery({
     queryKey: ["search-index", user?.id],
-    staleTime: 60_000,
+    staleTime: 120_000,
     enabled: open && !!user,
     queryFn: async () => {
       const [e, t, d, n] = await Promise.all([
@@ -97,7 +103,15 @@ export function UniversalSearchPalette({
     },
   });
 
-  const entityName = new Map((data?.entities ?? []).map((e) => [e.id, e.name]));
+  const { entityName, entitiesById } = useMemo(() => {
+    const names = new Map<string, string>();
+    const byId = new Map<string, { id: string; name: string; kind: string }>();
+    for (const e of data?.entities ?? []) {
+      names.set(e.id, e.name);
+      byId.set(e.id, e);
+    }
+    return { entityName: names, entitiesById: byId };
+  }, [data?.entities]);
   const goEntity = (e: { id: string; name: string; kind: string }) => {
     playClick();
     setOpen(false);
@@ -157,7 +171,13 @@ export function UniversalSearchPalette({
                   onSelect={() => {
                     playClick();
                     const title = document.title.replace(/\s*[|·—-]\s*SCU.*$/i, "").trim() || here;
-                    setPins(togglePin(here, title));
+                    const next = togglePin(here, title);
+                    setPins(next);
+                    toast.success(
+                      next.some((p) => p.path === here)
+                        ? `Pinned ${title}`
+                        : `Unpinned ${title}`,
+                    );
                   }}
                 >
                   <Star
@@ -176,11 +196,25 @@ export function UniversalSearchPalette({
                     nav({ to: r.path as never });
                   }}
                 >
-                  <Star className="mr-2 h-3.5 w-3.5 fill-current text-accent" />
-                  {r.title}
-                  <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
+                  <Star className="mr-2 h-3.5 w-3.5 shrink-0 fill-current text-accent" />
+                  <span className="truncate">{r.title}</span>
+                  <span className="ml-auto hidden truncate pl-3 text-xs text-muted-foreground sm:inline">
                     {r.path}
                   </span>
+                  <button
+                    type="button"
+                    aria-label={`Unpin ${r.title}`}
+                    title={`Unpin ${r.title}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playClick();
+                      setPins(togglePin(r.path, r.title));
+                      toast.success(`Unpinned ${r.title}`);
+                    }}
+                    className="ml-2 grid h-6 w-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -252,7 +286,7 @@ export function UniversalSearchPalette({
                       key={`${n.entity_id}-${i}`}
                       value={`${name} ${n.text}`}
                       onSelect={() => {
-                        const ent = data.entities.find((x) => x.id === n.entity_id);
+                        const ent = entitiesById.get(n.entity_id);
                         if (ent) goEntity(ent);
                       }}
                     >

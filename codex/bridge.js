@@ -404,7 +404,7 @@
     });
     return items.slice(0, 16);
   }
-  function wheelHTML(s) {
+  function wheelHTML(s, prev, cmp) {
     var base = s.stats.length ? s.stats : s.profiles && s.profiles[0] ? s.profiles[0].stats : [];
     if (!base.length) return "";
     var n = base.length;
@@ -415,6 +415,7 @@
       })
       .join("");
     var spokes = "";
+    var ghostPetals = "";
     var petals = "";
     var labels = "";
     base.forEach(function (x, i) {
@@ -426,6 +427,14 @@
         '" y2="' +
         (R * Math.sin(rad)).toFixed(1) +
         '"/>';
+      ghostPetals +=
+        '<g transform="rotate(' +
+        ang.toFixed(2) +
+        ')" data-gk="' +
+        escH(x.key) +
+        '">' +
+        '<path class="cxw-gh-petal" d="M0 -22 L 10.5 -52 L 0 -100 L -10.5 -52 Z"/>' +
+        '<circle class="cxw-gh-tip" r="3.2" cy="-22"/></g>';
       petals +=
         '<g transform="rotate(' +
         ang.toFixed(2) +
@@ -475,13 +484,18 @@
       })
       .join("");
     return (
-      '<div class="cxw" data-n="' +
+      '<div class="cxw' +
+      (cmp && prev ? " cmp" : "") +
+      '" data-n="' +
       n +
       '">' +
       '<div class="cxw-stage"><svg class="cxw-svg" viewBox="-140 -140 280 280" role="img" aria-label="Stat wheel">' +
       '<g class="cxw-spin">' +
       rings +
       spokes +
+      "</g>" +
+      '<g class="cxw-ghost-layer" aria-hidden="true">' +
+      ghostPetals +
       "</g>" +
       petals +
       '<circle class="cxw-hub" r="21"/>' +
@@ -699,14 +713,18 @@
                 : "Power stats haven’t been recorded for this character yet.") +
               "</p>"
             : "") +
-          wheelHTML(s) +
+          wheelHTML(s, prev, cmp) +
           '<div class="cxd-stats' +
           (cmp && prev ? " cmp" : "") +
           '">' +
           gauges +
           "</div>" +
-          (prev && cmp
-            ? '<div class="cxd-vsr"><span>Against</span><div class="xseg cxd-vs" role="group" aria-label="Compare against">' +
+          (prev
+            ? '<div class="cxd-vsw' +
+              (cmp ? " open" : "") +
+              '" aria-hidden="' +
+              String(!cmp) +
+              '"><div class="cxd-vsr"><span>Against</span><div class="xseg cxd-vs" role="group" aria-label="Compare against"><span class="cxd-vs-lens" aria-hidden="true"></span>' +
               d.seasons
                 .map(function (x, j) {
                   if (j === i) return "";
@@ -717,13 +735,15 @@
                     (j === ci ? "on" : "") +
                     '" aria-pressed="' +
                     (j === ci) +
+                    '" tabindex="' +
+                    (cmp ? 0 : -1) +
                     '">' +
                     escH(x.label) +
                     "</button>"
                   );
                 })
                 .join("") +
-              "</div></div>"
+              "</div></div></div>"
             : "") +
           (prev
             ? '<p class="note cxd-cmpn">' +
@@ -795,7 +815,14 @@
         : "")
     );
   }
-  function animateGauges(root, st) {
+  function restartAnim(el, cls) {
+    if (!el || reduced()) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+  function animateGauges(root, st, cmp) {
+    st.ghVals = st.ghVals || {};
     root.querySelectorAll(".cxg").forEach(function (g) {
       var k = g.dataset.k;
       var v = +g.dataset.v || 0;
@@ -815,13 +842,26 @@
       g._sp = sp;
       sp.to(v);
       st.vals[k] = v;
-      if (pv != null) ghw.style.transform = "translateX(" + (pv - 100) + "%)";
+      var ghFrom = st.ghVals[k] != null ? st.ghVals[k] : pv != null && !cmp ? pv : 0;
+      var ghSp = new Spring(
+        ghFrom,
+        function (x) {
+          var p = Math.max(0, Math.min(108, x));
+          ghw.style.transform = "translateX(" + (p - 100).toFixed(3) + "%)";
+        },
+        { k: 165, c: 19 },
+      );
+      g._ghSp = ghSp;
+      if (pv != null) {
+        ghSp.to(pv);
+        st.ghVals[k] = pv;
+      }
     });
   }
-  /** Rune wheel + profile carousel: one selection drives petals, gauges and the index with springs. */
-  function wireWheel(panel, season, st) {
+  /** Rune wheel + profile carousel: one selection drives petals, ghost marks, gauges and the index with springs. */
+  function wireWheel(panel, season, prev, cmp, st) {
     var root = panel.querySelector(".cxw");
-    if (!root) return;
+    if (!root) return null;
     var items = profileItems(season);
     var box = panel.querySelector(".cxd-stats");
     var pi = panel.querySelector("[data-pi]");
@@ -829,7 +869,9 @@
     var cap = root.querySelector(".cxc-cap");
     var avgT = root.querySelector(".cxw-avg");
     var petals = {};
+    var ghostPetals = {};
     st.pet = st.pet || {};
+    st.ghPet = st.ghPet || {};
     root.querySelectorAll("g[data-k]").forEach(function (g) {
       var k = g.dataset.k;
       var path = g.querySelector(".cxw-petal");
@@ -846,15 +888,48 @@
         { k: 150, c: 17 },
       );
     });
+    root.querySelectorAll("g[data-gk]").forEach(function (g) {
+      var k = g.dataset.gk;
+      var path = g.querySelector(".cxw-gh-petal");
+      var tip = g.querySelector(".cxw-gh-tip");
+      ghostPetals[k] = new Spring(
+        st.ghPet[k] || 0,
+        function (v) {
+          var p = Math.max(0, Math.min(1.08, v / 100));
+          path.style.transform =
+            "scale(" + (0.55 + 0.45 * Math.min(1, p)).toFixed(4) + "," + p.toFixed(4) + ")";
+          tip.style.transform = "translateY(" + (-78 * p).toFixed(2) + "px)";
+          tip.style.opacity = p < 0.02 ? "0" : "1";
+        },
+        { k: 140, c: 18 },
+      );
+    });
     var cur = 0;
     var avgSp = new Spring(
-      0,
+      st.avg != null ? st.avg : 0,
       function (v) {
-        avgT.textContent = String(Math.round(v));
+        var r = String(Math.round(v));
+        avgT.textContent = r;
+        if (pi) pi.textContent = r;
       },
       { k: 160, c: 20 },
     );
-    var apply = function (idx, focus) {
+    var applyGhost = function (targetSeason, show) {
+      var stats = targetSeason && targetSeason.stats ? targetSeason.stats : null;
+      Object.keys(ghostPetals).forEach(function (k) {
+        if (!show || !stats) {
+          if (!show && st.ghPet[k] == null) ghostPetals[k].to(0);
+          return;
+        }
+        var m = stats.find(function (x) {
+          return x.key === k;
+        });
+        var v = m ? m.value : 0;
+        ghostPetals[k].to(v);
+        st.ghPet[k] = v;
+      });
+    };
+    var apply = function (idx, focus, silent) {
       cur = idx;
       var it = items[idx];
       var vals = it.stats || null;
@@ -874,6 +949,8 @@
       });
       var avg = Math.round(sum / Math.max(1, count));
       avgSp.to(avg);
+      st.avg = avg;
+      root.classList.toggle("prof", idx > 0);
       if (box) {
         box.classList.toggle("prof", idx > 0);
         box.querySelectorAll(".cxg").forEach(function (g) {
@@ -887,8 +964,8 @@
           st.vals[g.dataset.k] = v;
         });
       }
-      if (pi) pi.textContent = String(avg);
       cap.innerHTML = "<b>" + escH(it.name) + "</b><small>" + escH(it.sub) + "</small>";
+      if (!silent) restartAnim(cap, "sw");
       root.querySelectorAll(".cxc-i").forEach(function (b, j) {
         b.setAttribute("aria-selected", String(j === idx));
         b.tabIndex = j === idx ? 0 : -1;
@@ -905,17 +982,17 @@
     };
     root.addEventListener("click", function (e) {
       var a = e.target.closest("[data-cxa]");
-      if (a) return apply(Math.max(0, Math.min(items.length - 1, cur + +a.dataset.cxa)), false);
+      if (a) return apply(Math.max(0, Math.min(items.length - 1, cur + +a.dataset.cxa)), false, false);
       var b = e.target.closest("[data-cxp]");
-      if (b) apply(+b.dataset.cxp, false);
+      if (b) apply(+b.dataset.cxp, false, +b.dataset.cxp === cur);
     });
     track.addEventListener("keydown", function (e) {
       var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-      if (e.key === "Home") return apply(0, true);
-      if (e.key === "End") return apply(items.length - 1, true);
+      if (e.key === "Home") return apply(0, true, false);
+      if (e.key === "End") return apply(items.length - 1, true, false);
       if (d) {
         e.preventDefault();
-        apply(Math.max(0, Math.min(items.length - 1, cur + d)), true);
+        apply(Math.max(0, Math.min(items.length - 1, cur + d)), true, false);
       }
     });
     // Start from the character profile; keep the carousel hint when there is only one stop.
@@ -932,8 +1009,56 @@
       petals[k].to(v);
       st.pet[k] = v;
     });
-    avgSp.to(Math.round(sum0 / Math.max(1, Object.keys(petals).length)));
+    var avg0 = Math.round(sum0 / Math.max(1, Object.keys(petals).length));
+    avgSp.to(avg0);
+    st.avg = avg0;
+    applyGhost(prev, !!(cmp && prev));
     if (items.length < 2) root.classList.add("solo");
+    return {
+      setCompare: function (nextPrev, nextCmp) {
+        var active = !!(nextCmp && nextPrev);
+        root.classList.toggle("cmp", active);
+        applyGhost(nextPrev, active);
+      },
+    };
+  }
+  function placeVsLens(vsBar, st, instant) {
+    if (!vsBar) return;
+    var lens = vsBar.querySelector(".cxd-vs-lens");
+    var on = vsBar.querySelector(".on");
+    if (!lens || !on) return;
+    var x = on.offsetLeft;
+    var w = on.offsetWidth;
+    if (!w) return;
+    if (!st.vsX || instant) {
+      st.vsX = new Spring(
+        x,
+        function (v) {
+          st._vsx = v;
+          lens.style.transform =
+            "translateX(" + v.toFixed(2) + "px) scaleX(" + ((st._vsw || w) / 80).toFixed(4) + ")";
+        },
+        { k: 260, c: 26 },
+      );
+      st.vsW = new Spring(
+        w,
+        function (v) {
+          st._vsw = v;
+          lens.style.transform =
+            "translateX(" + (st._vsx || x).toFixed(2) + "px) scaleX(" + (v / 80).toFixed(4) + ")";
+        },
+        { k: 260, c: 26 },
+      );
+      return;
+    }
+    st.vsX.to(x);
+    st.vsW.to(w);
+    var left = x - vsBar.clientWidth / 2 + w / 2;
+    try {
+      vsBar.scrollTo({ left: left, behavior: reduced() ? "auto" : "smooth" });
+    } catch (e) {
+      vsBar.scrollLeft = left;
+    }
   }
   function placeLens(rail, st, instant) {
     var lens = rail.querySelector(".cxr-lens");
@@ -980,7 +1105,13 @@
     var st = dState[name] || (dState[name] = { i: d.seasons.length - 1, cmp: false, vals: {} });
     if (st.i >= d.seasons.length) st.i = d.seasons.length - 1;
     st.lx = null;
+    st.vsX = null;
+    st.vsW = null;
     st.vals = {};
+    st.ghVals = {};
+    st.pet = {};
+    st.ghPet = {};
+    st.avg = null;
     var anchor = sheet.querySelector(".desc") || sheet.querySelector(".sh-top");
     if (!anchor) return;
     var html =
@@ -1018,8 +1149,71 @@
     if (top && top.getAttribute("style")) root.setAttribute("style", top.getAttribute("style"));
     var rail = root.querySelector(".cxr");
     var panel = root.querySelector(".cxd-panel");
+    var updateCompare = function (instant) {
+      var ci = cmpIndex(d, st.i, st);
+      var prev = ci == null ? null : d.seasons[ci];
+      var active = !!(st.cmp && prev);
+      var box = panel.querySelector(".cxd-stats");
+      if (box) {
+        box.classList.toggle("cmp", active);
+        box.querySelectorAll(".cxg").forEach(function (g) {
+          var k = g.dataset.k;
+          var v = +g.dataset.v || 0;
+          var pv = null;
+          if (prev) {
+            var pm = prev.stats.find(function (y) {
+              return y.key === k;
+            });
+            pv = pm ? pm.value : null;
+          }
+          g.dataset.pv = pv == null ? "" : String(pv);
+          if (pv != null && g._ghSp) {
+            g._ghSp.to(pv);
+            st.ghVals[k] = pv;
+          }
+          var dlEl = g.querySelector(".cxg-d");
+          if (dlEl) {
+            var dl = pv == null ? "" : v - pv;
+            var dTxt = dl === "" ? "" : dl > 0 ? "+" + dl : dl < 0 ? "−" + Math.abs(dl) : "±0";
+            dlEl.className = "cxg-d " + (dl > 0 ? "up" : dl < 0 ? "dn" : "eq");
+            dlEl.textContent = dTxt;
+            if (active && dl !== "") restartAnim(dlEl, "pop");
+          }
+        });
+      }
+      var vsw = panel.querySelector(".cxd-vsw");
+      var vsBar = panel.querySelector(".cxd-vs");
+      if (vsw) {
+        vsw.classList.toggle("open", active);
+        vsw.setAttribute("aria-hidden", String(!active));
+        vsw.querySelectorAll("[data-cxvs]").forEach(function (b) {
+          var isOn = +b.dataset.cxvs === ci;
+          b.classList.toggle("on", isOn);
+          b.setAttribute("aria-pressed", String(isOn));
+          b.tabIndex = active ? 0 : -1;
+        });
+        if (active && vsBar) placeVsLens(vsBar, st, !!instant);
+      }
+      var cmpn = panel.querySelector(".cxd-cmpn");
+      if (cmpn && prev) {
+        cmpn.textContent = active
+          ? "Ghost marks show " + prev.series + " · " + prev.label + "."
+          : "Turn on compare to measure this season against any other.";
+        restartAnim(cmpn, "sw");
+      }
+      panel.querySelectorAll(".cxtr-pt").forEach(function (pt) {
+        pt.classList.toggle("vs", +pt.dataset.cxtrend === ci);
+      });
+      if (panel._wheelCtrl) panel._wheelCtrl.setCompare(prev, active);
+    };
     var paint = function (dir, quiet) {
       var y0 = window.scrollY;
+      var ci = cmpIndex(d, st.i, st);
+      var prev = ci == null ? null : d.seasons[ci];
+      st.vsX = null;
+      st.vsW = null;
+      st._vsx = null;
+      st._vsw = null;
       panel.innerHTML = panelHTML(d, st.i, st.cmp);
       panel.classList.remove("in-l", "in-r", "in");
       if (!quiet) {
@@ -1057,8 +1251,17 @@
         st.trY = ty;
       }
       if (quiet) window.scrollTo(window.scrollX, y0);
-      animateGauges(panel, st);
-      wireWheel(panel, d.seasons[st.i], st);
+      animateGauges(panel, st, st.cmp && !!prev);
+      panel._wheelCtrl = wireWheel(panel, d.seasons[st.i], prev, st.cmp, st);
+      var vsBar = panel.querySelector(".cxd-vs");
+      if (vsBar) {
+        placeVsLens(vsBar, st, true);
+        if (st.cmp) {
+          requestAnimationFrame(function () {
+            placeVsLens(vsBar, st, true);
+          });
+        }
+      }
     };
     var select = function (i, focus) {
       if (i < 0 || i >= d.seasons.length || i === st.i) return;
@@ -1090,13 +1293,15 @@
       cmpBtn.onclick = function () {
         st.cmp = !st.cmp;
         cmpBtn.setAttribute("aria-pressed", String(st.cmp));
-        paint(0, true);
+        updateCompare(!st.vsX);
       };
     root.addEventListener("click", function (e) {
       var vs = e.target.closest("[data-cxvs]");
       if (vs) {
-        st.cmpTo = +vs.dataset.cxvs;
-        paint(0, true);
+        var next = +vs.dataset.cxvs;
+        if (next === st.cmpTo) return;
+        st.cmpTo = next;
+        updateCompare(false);
         return;
       }
       var tp = e.target.closest("[data-cxtrend]");
@@ -1397,9 +1602,174 @@
       })
       .join("");
   }
-  function storyHTML(n) {
+  function firstSentence(txt, maxLen) {
+    var s = String(txt || "").replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    var m = s.match(/^(.+?[.!?])(\s|$)/);
+    var out = m ? m[1] : s;
+    if (maxLen && out.length > maxLen) out = out.slice(0, maxLen).replace(/\s+\S*$/, "") + "…";
+    return out;
+  }
+  function normBio(txt) {
+    return String(txt || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+  function bioHTML(n) {
+    var c = null;
+    try {
+      c = typeof castRow === "function" ? castRow(n) : null;
+    } catch (e) {}
+    var g = null;
+    try {
+      g = (c && typeof GRP !== "undefined" && (GRP[c[5]] || GRP.custom)) || null;
+    } catch (e) {}
+    var d = dossierFor(n);
+    var seasons = d && d.seasons ? d.seasons : [];
+    var allS =
+      seasons.find(function (x) {
+        return x.key === "all";
+      }) ||
+      seasons[seasons.length - 1] ||
+      null;
+    var st = storyFor(n);
+    var shield =
+      typeof window.__codexShieldPreset === "function" ? window.__codexShieldPreset() : "full";
+    var tl = shield === "full" ? statusFor(n) : null;
+    var curStatus = "";
+    if (shield !== "full") {
+      try {
+        var stNow =
+          window.__codexApi && typeof window.__codexApi.stAt === "function"
+            ? window.__codexApi.stAt(n)
+            : "";
+        if (stNow === "dead") curStatus = "Dead";
+        else if (stNow === "returned") curStatus = "Returned";
+        else if (stNow === "alive") curStatus = "Alive";
+      } catch (e) {}
+    } else {
+      curStatus = (tl && tl.current) || (allS && allS.status) || (st && st.status) || "";
+    }
+    var evCount = 0;
+    try {
+      evCount = typeof EVC !== "undefined" && EVC[n] ? EVC[n].length : 0;
+    } catch (e) {}
+    var abCount = 0;
+    try {
+      abCount = typeof HOLD !== "undefined" && HOLD[n] ? HOLD[n].length : 0;
+    } catch (e) {}
+    var descNorm = normBio(c && c[4]);
+    var lead = "";
+    var usedSummary = false;
+    if (st && st.summary) {
+      lead = st.summary;
+      usedSummary = true;
+    } else if (allS && allS.story && normBio(allS.story) !== descNorm) {
+      lead = allS.story;
+    } else if (st && st.sections && st.sections.length) {
+      var origSec = st.sections.find(function (sec) {
+        return sec.key === "origin";
+      });
+      if (origSec && origSec.text && normBio(origSec.text) !== descNorm) {
+        lead = origSec.text;
+      }
+    }
+    var facts = [];
+    var pushFact = function (label, val) {
+      var v = Array.isArray(val) ? val.filter(Boolean).join(", ") : String(val || "").trim();
+      if (v) facts.push({ label: label, value: v });
+    };
+    pushFact("Real name", c && c[1]);
+    pushFact("Title", c && c[2]);
+    pushFact("Codename", allS && allS.codename);
+    pushFact("Group", g && g[0]);
+    pushFact("Bloodline", (c && c[3]) || (allS && allS.bloodline));
+    pushFact("Affiliations", allS && allS.orgs);
+    pushFact("Weapons", allS && allS.weapons);
+    pushFact("Gender", allS && allS.gender);
+    pushFact("Philosophy", allS && allS.philosophy);
+    if (evCount > 0) pushFact("Chronicle", evCount + (evCount === 1 ? " recorded event" : " recorded events"));
+    if (abCount > 0) pushFact("Powers", abCount + (abCount === 1 ? " canon entry" : " canon entries"));
+
+    var highlights = [];
+    var quote = "";
+    if (st && st.sections) {
+      var orig = st.sections.find(function (sec) {
+        return sec.key === "origin";
+      });
+      if (orig && orig.text && normBio(orig.text) !== normBio(lead)) {
+        var ot = firstSentence(orig.text, 200);
+        if (ot) highlights.push({ label: "Origin", text: ot });
+      }
+      var pers = st.sections.find(function (sec) {
+        return sec.key === "personality";
+      });
+      if (pers && pers.text) {
+        var pt = firstSentence(pers.text, 200);
+        if (pt) highlights.push({ label: "Temperament", text: pt });
+      }
+      var qs = st.sections.find(function (sec) {
+        return sec.key === "quotes";
+      });
+      if (qs && qs.items && qs.items.length) quote = qs.items[0];
+    }
+
+    if (!lead && !facts.length && !highlights.length && !quote) return { html: "", usedSummary: false };
+    var tone = curStatus ? toneOf(curStatus) : "";
+    var html =
+      '<section class="sec cxbio" aria-label="Biographical summary">' +
+      '<div class="cxbio-h"><h4>Biographical summary</h4>' +
+      (curStatus
+        ? '<span class="cxst-now tone-' +
+          tone +
+          '"><i></i>' +
+          escH(curStatus) +
+          "</span>"
+        : "") +
+      "</div>" +
+      (lead ? '<p class="cxbio-lead">' + escH(lead) + "</p>" : "") +
+      (facts.length
+        ? '<dl class="cxbio-grid">' +
+          facts
+            .map(function (it) {
+              return (
+                '<div class="cxbio-f"><dt>' +
+                escH(it.label) +
+                "</dt><dd>" +
+                escH(it.value) +
+                "</dd></div>"
+              );
+            })
+            .join("") +
+          "</dl>"
+        : "") +
+      (highlights.length
+        ? '<div class="cxbio-hl">' +
+          highlights
+            .map(function (h) {
+              return (
+                '<div class="cxbio-hs"><small>' +
+                escH(h.label) +
+                "</small><p>" +
+                escH(h.text) +
+                "</p></div>"
+              );
+            })
+            .join("") +
+          "</div>"
+        : "") +
+      (quote ? '<blockquote class="cxbio-q">' + escH(quote) + "</blockquote>" : "") +
+      '<nav class="cxbio-nav" aria-label="Jump to section"></nav>' +
+      "</section>";
+    return { html: html, usedSummary: usedSummary };
+  }
+  function storyHTML(n, skipSummary) {
     var d = storyFor(n);
-    if (!d || (!d.summary && !(d.sections || []).length)) return "";
+    var showSum = !!(d && d.summary && !skipSummary);
+    var hasSec = !!(d && d.sections && d.sections.length);
+    var hasSt = !!(d && d.status);
+    if (!d || (!showSum && !hasSec && !hasSt)) return "";
     var body = (d.sections || [])
       .map(function (sec) {
         var inner;
@@ -1435,9 +1805,9 @@
       .join("");
     return (
       '<section class="sec cxsd" aria-label="Story dossier"><h4>Story dossier</h4>' +
-      (d.summary ? '<p class="cxsd-sum">' + escH(d.summary) + "</p>" : "") +
+      (showSum ? '<p class="cxsd-sum">' + escH(d.summary) + "</p>" : "") +
       body +
-      (d.status
+      (hasSt
         ? '<div class="cxsd-s"><small>Status</small><p class="cxsd-p">' +
           escH(d.status) +
           "</p></div>"
@@ -1450,13 +1820,19 @@
     if (
       !sheet ||
       sheet.querySelector(".sealedbox") ||
-      sheet.querySelector(".cxrel,.cxst,.cxmask,.cxsd")
+      sheet.querySelector(".cxrel,.cxst,.cxmask,.cxsd,.cxbio")
     )
       return;
     var f = feed();
-    var anchor = sheet.querySelector(".cxd") || sheet.querySelector(".desc");
+    var bioAnchor = sheet.querySelector(".desc") || sheet.querySelector(".sh-top");
+    var bio = bioHTML(name);
+    if (bio.html && bioAnchor) bioAnchor.insertAdjacentHTML("afterend", bio.html);
+    var anchor =
+      sheet.querySelector(".cxd") ||
+      sheet.querySelector(".cxbio") ||
+      sheet.querySelector(".desc");
     if (!anchor) return;
-    var html = storyHTML(name) + statusHTML(name);
+    var html = storyHTML(name, bio.usedSummary) + statusHTML(name);
     var groups = relationsFor(name);
     if (groups.length) {
       html +=
@@ -1494,8 +1870,40 @@
         '<p class="note cxmask" role="status">Some archive details (status, role, abilities, seasons and family) are hidden by the spoiler mask.</p>';
     }
     if (html) anchor.insertAdjacentHTML("afterend", html);
+    var bioNav = sheet.querySelector(".cxbio-nav");
+    if (bioNav) {
+      var jumps = [
+        [".cxd", "Season dossier"],
+        [".cxsd", "Story dossier"],
+        [".cxst", "Status history"],
+        [".cxrel", "Family"],
+      ].filter(function (j) {
+        return !!sheet.querySelector(j[0]);
+      });
+      if (jumps.length) {
+        bioNav.innerHTML = jumps
+          .map(function (j) {
+            return (
+              '<button type="button" class="chip cxbio-j" data-cxbiojump="' +
+              j[0] +
+              '">' +
+              j[1] +
+              "</button>"
+            );
+          })
+          .join("");
+      } else {
+        bioNav.remove();
+      }
+    }
   }
   document.addEventListener("click", function (e) {
+    var jb = e.target && e.target.closest ? e.target.closest("[data-cxbiojump]") : null;
+    if (jb) {
+      var tgt = document.querySelector("#sheet " + jb.dataset.cxbiojump);
+      if (tgt) tgt.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
+      return;
+    }
     var b = e.target && e.target.closest ? e.target.closest("[data-cxch]") : null;
     if (!b) return;
     var n = b.dataset.cxch;
@@ -1579,6 +1987,27 @@
       paintPortraits(root || document);
     } catch (e) {}
   };
+  /* Pause full-screen background ambient orbs and WebGL gradient while a sheet covers the screen or tab is hidden. */
+  (function () {
+    var html = document.documentElement;
+    var sheet = $id("sheet");
+    var sync = function () {
+      var open = !!(sheet && !sheet.hidden);
+      var hid = !!document.hidden;
+      html.classList.toggle("cx-sheet-open", open);
+      html.classList.toggle("cx-bg-paused", hid);
+      try {
+        if (typeof window.__codexSetVisible === "function") {
+          window.__codexSetVisible(!open && !hid);
+        }
+      } catch (e) {}
+    };
+    if (sheet && typeof MutationObserver === "function") {
+      new MutationObserver(sync).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+    }
+    document.addEventListener("visibilitychange", sync);
+    sync();
+  })();
 
   /* ---------- 6. Bonds orrery (Codex take on the Nexus constellation) ---------- */
   // Codex's own Bloodlines web is the source of truth: blood ties inside, bonds and

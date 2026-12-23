@@ -543,7 +543,33 @@
   }
 
   /* ---------- weather canvas ---------- */
-  var FX = { raf: 0, parts: [], kinds: [], ctx: null, w: 0, h: 0, visible: true };
+  var FX = { raf: 0, parts: [], kinds: [], ctx: null, w: 0, h: 0, visible: true, lastTick: 0 };
+  function fxTick(now) {
+    FX.raf = 0;
+    if (!FX.visible || document.hidden || !FX.ctx) return;
+    var minGap = FX.w < 640 ? 32 : 16;
+    if (now - FX.lastTick >= minGap) {
+      var dt = Math.min(0.05, (now - FX.lastTick) / 1000);
+      FX.lastTick = now;
+      drawFx(dt, now / 1000);
+    }
+    FX.raf = requestAnimationFrame(fxTick);
+  }
+  function fxKick() {
+    if (!FX.raf && FX.visible && !document.hidden && FX.ctx && FX.parts.length && !reduced()) {
+      FX.lastTick = performance.now();
+      FX.raf = requestAnimationFrame(fxTick);
+    }
+  }
+  window.__codexAtlasSetVisible = function (v) {
+    FX.visible = !!v;
+    if (FX.visible) fxKick();
+    else if (FX.raf) { cancelAnimationFrame(FX.raf); FX.raf = 0; }
+  };
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && FX.raf) { cancelAnimationFrame(FX.raf); FX.raf = 0; }
+    else fxKick();
+  });
   function fxStart(kinds) {
     fxStop();
     var cv = $("caFx");
@@ -558,17 +584,11 @@
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     FX.ctx = ctx; FX.w = r.width; FX.h = r.height; FX.kinds = kinds;
-    var n = Math.min(140, Math.round((r.width * r.height) / 9000));
+    var cap = r.width < 640 ? 72 : 120;
+    var n = Math.min(cap, Math.round((r.width * r.height) / 9500));
     FX.parts = [];
     for (var i = 0; i < n; i++) FX.parts.push(spawn(kinds[i % kinds.length], true));
-    var last = performance.now();
-    var tick = function (now) {
-      var dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      if (FX.visible) drawFx(dt, now / 1000);
-      FX.raf = requestAnimationFrame(tick);
-    };
-    FX.raf = requestAnimationFrame(tick);
+    fxKick();
   }
   function fxStop() {
     if (FX.raf) cancelAnimationFrame(FX.raf);
