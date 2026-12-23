@@ -1,0 +1,441 @@
+/* SCU Codex: Cast filters, Timeline era recaps, Atlas search, Versus comparison,
+ * Folio spoiler-safe progression strip & Lineage ring filters. */
+
+.cxe-hide {
+  display: none !important;
+}
+
+.cxe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #d8b56c) 26%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 82%, transparent);
+}
+.cxe-bar.compact {
+  margin: 8px 0 6px;
+}
+.cxe-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cxe-sep {
+  width: 1px;
+  height: 18px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  margin: 0 2px;
+}
+.cxe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  background: transparent;
+  color: var(--ink);
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.cxe-chip em {
+  font-style: normal;
+  font-size: 0.64rem;
+  opacity: 0.72;
+}
+.cxe-chip.on {
+  border-color: var(--c1, #d8b56c);
+  background: color-mix(in srgb, var(--c1, #d8b56c) 24%, transparent);
+}
+.cxe-chip.t-blood.on {
+  border-color: #e5544a;
+  background: color-mix(in srgb, #e5544a 24%, transparent);
+}
+.cxe-chip.t-bond.on {
+  border-color: #7fa8dc;
+  background: color-mix(in srgb, #7fa8dc 24%, transparent);
+}
+.cxe-chip.t-contract.on {
+  border-color: #b79cff;
+  background: color-mix(in srgb, #b79cff 24%, transparent);
+}
+.cxe-chip.t-conflict.on {
+  border-color: #f2a15a;
+  background: color-mix(in srgb, #f2a15a 24%, transparent);
+}
+.cxe-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.cxe-cnt {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cxe-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.cxe-sort select {
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 92%, transparent);
+  color: var(--ink);
+  font-size: 0.72rem;
+}
+
+/* Cast card ability preview line & status tag */
+.cxe-abprev {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  color: var(--c2, var(--muted));
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cxe-sttag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cxe-sttag.s-dead {
+  background: rgba(240, 90, 102, 0.2);
+  color: #ff99a2;
+}
+.cxe-sttag.s-returned {
+  background: rgba(233, 184, 79, 0.2);
+  color: #f5d882;
+}
+
+/* Chronicle era navigation & spoiler-safe recap */
+.cxe-chron {
+  margin: 8px 0 10px;
+}
+.cxe-era-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #8fb0d8) 28%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 84%, transparent);
+}
+.cxe-era-mid {
+  text-align: center;
+  min-width: 0;
+}
+.cxe-era-mid small {
+  display: block;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.cxe-era-mid b {
+  display: block;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.08rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cxe-step {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cxe-step:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.cxe-recap {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #8fb0d8) 24%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 72%, transparent);
+}
+.cxe-recap-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.cxe-recap-stats b {
+  color: var(--ink);
+}
+.cxe-recap-who {
+  margin-top: 8px;
+}
+.cxe-recap-who small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.cxe-recap-who .chip em {
+  margin-left: 4px;
+  font-style: normal;
+  opacity: 0.68;
+}
+.cxe-shbadge {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(79, 203, 151, 0.18);
+  color: #7ee3b8;
+}
+.cxe-inp {
+  flex: 1 1 160px;
+  min-width: 120px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: color-mix(in srgb, var(--bg, #0a0e17) 65%, transparent);
+  color: var(--ink);
+  font-size: 0.76rem;
+}
+.cxe-dead {
+  box-shadow: inset 3px 0 0 #f05a66;
+}
+
+/* Atlas search bar */
+.cxe-atlas-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+}
+
+/* Enhanced Versus comparison */
+.cxe-swap {
+  margin-left: 6px;
+}
+.cxe-vs-extra {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.cxe-vs-ties,
+.cxe-vs-stats,
+.cxe-vs-ratio {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #d8b56c) 24%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 78%, transparent);
+}
+.cxe-vs-ties small,
+.cxe-vs-sh small {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.cxe-tie-blood {
+  border-color: rgba(229, 84, 74, 0.5) !important;
+}
+.cxe-tie-conflict {
+  border-color: rgba(242, 161, 90, 0.5) !important;
+}
+.cxe-vs-sh {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.76rem;
+}
+.cxe-vs-sh > :last-child {
+  text-align: right;
+}
+.cxe-vs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 0.74rem;
+}
+.cxe-vs-lbl {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+.cxe-vs-lbl em {
+  display: block;
+  font-style: normal;
+  font-size: 0.6rem;
+  opacity: 0.8;
+}
+.cxe-vs-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cxe-vs-side.l {
+  flex-direction: row-reverse;
+}
+.cxe-vs-side b {
+  font-size: 0.74rem;
+  min-width: 24px;
+  text-align: center;
+  opacity: 0.78;
+}
+.cxe-vs-side.win b {
+  color: #7ee3b8;
+  opacity: 1;
+}
+.cxe-vs-trk {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  overflow: hidden;
+  display: flex;
+}
+.cxe-vs-side.l .cxe-vs-trk {
+  justify-content: flex-end;
+}
+.cxe-vs-trk i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c1, #7fa8dc) 65%, transparent);
+}
+.cxe-vs-side.win .cxe-vs-trk i {
+  background: #4fcb97;
+}
+.cxe-rtrk {
+  display: flex;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+}
+.cxe-rtrk i {
+  display: block;
+  height: 100%;
+}
+.cxe-rtrk i.a {
+  background: #4fcb97;
+}
+.cxe-rtrk i.b {
+  background: #8fb0d8;
+}
+
+/* Folio Chronicle progression strip & Lineage mix bar */
+.cxe-prog {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--c1, #d8b56c) 24%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 68%, transparent);
+}
+.cxe-prog small {
+  display: block;
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.cxe-prog b {
+  font-size: 0.82rem;
+}
+.cxe-lin-bar {
+  margin: 4px 0 10px;
+}
+.cxe-mix {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.cxe-mix i {
+  display: block;
+  height: 100%;
+}
+.cxe-mix .t-blood {
+  background: #e5544a;
+}
+.cxe-mix .t-bond {
+  background: #7fa8dc;
+}
+.cxe-mix .t-contract {
+  background: #b79cff;
+}
+.cxe-mix .t-conflict {
+  background: #f2a15a;
+}
+
+@media (max-width: 640px) {
+  .cxe-meta {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cxe-sep {
+    display: none;
+  }
+  .cxe-vs-row {
+    grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+    gap: 5px;
+  }
+  .cxe-era-nav {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .cxe-step {
+    padding: 0 8px;
+    font-size: 0.66rem;
+  }
+}

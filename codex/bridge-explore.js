@@ -1,0 +1,931 @@
+/* SCU Codex: Cast filtering/sorting/ability previews, Timeline arc recaps & filters,
+ * Atlas realm search, enhanced Versus side-by-side comparison, Folio spoiler-safe
+ * progression strip, and Lineage ring filters.
+ * Respects spoiler shield (S.pos / stAt), masked("char"/"series"), and reduced motion.
+ * Never uses data-sty or window.alert. */
+(function () {
+  "use strict";
+
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  };
+  var api = function () {
+    return window.__codexApi || {};
+  };
+  var feed = function () {
+    return window.__codexFeed || null;
+  };
+  var nz = function (s) {
+    return window.__codexNorm
+      ? window.__codexNorm(s)
+      : String(s || "")
+          .toLowerCase()
+          .trim();
+  };
+  var masked = function (k) {
+    var f = feed();
+    return !!(f && f.masked && f.masked[k]);
+  };
+  var curTab = function () {
+    var a = api();
+    return typeof a.getTab === "function" ? a.getTab() : typeof tab !== "undefined" ? tab : "";
+  };
+  var stAtSafe = function (n) {
+    try {
+      var a = api();
+      if (typeof a.stAt === "function") return a.stAt(n);
+    } catch (e) {}
+    return "alive";
+  };
+  var holdOf = function (n) {
+    try {
+      var a = api();
+      if (typeof a.getHold === "function") return a.getHold(n) || [];
+      if (typeof HOLD !== "undefined" && HOLD[n]) return HOLD[n];
+    } catch (e) {}
+    return [];
+  };
+  var abilityNames = function (n, max) {
+    var list = holdOf(n)
+      .slice()
+      .sort(function (a, b) {
+        return (a.n || 99) - (b.n || 99);
+      });
+    var out = [];
+    for (var i = 0; i < list.length && out.length < (max || 3); i++) {
+      try {
+        if (typeof info === "function") {
+          var inf = info(list[i].k);
+          if (inf && inf.name) out.push(inf.name);
+        }
+      } catch (e) {}
+    }
+    return out;
+  };
+  var eventsOf = function (n) {
+    try {
+      var a = api();
+      var evc = (a && a.EVC) || (typeof EVC !== "undefined" ? EVC : null);
+      if (!evc || !evc[n]) return [];
+      var p = a && typeof a.getPos === "function" ? a.getPos() : null;
+      return evc[n].filter(function (i) {
+        return p == null || i <= p;
+      });
+    } catch (e) {}
+    return [];
+  };
+  var dossierOf = function (n) {
+    var f = feed();
+    if (!f || !f.dossiers) return null;
+    if (f.dossiers[n]) return f.dossiers[n];
+    var map = window.__codexNameMap || {};
+    for (var app in map) {
+      if (map[app] === n && f.dossiers[app]) return f.dossiers[app];
+    }
+    var want = nz(n);
+    for (var k in f.dossiers) {
+      if (nz(k) === want) return f.dossiers[k];
+    }
+    return null;
+  };
+
+  /* ---------- persistent filter state ---------- */
+  var state = {
+    castStatus: "all",
+    castTrait: "all",
+    castSort: "default",
+    chronFilter: "all",
+    chronQ: "",
+    atlasQ: "",
+  };
+  try {
+    var saved = JSON.parse(sessionStorage.getItem("cx-explore-st") || "null");
+    if (saved) Object.assign(state, saved);
+  } catch (e) {}
+  function saveSt() {
+    try {
+      sessionStorage.setItem("cx-explore-st", JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  /* ---------- 1. CAST: filters, sorting, live ability preview ---------- */
+  function decorateCastCards(grid) {
+    var cards = grid.querySelectorAll("[data-xchar]");
+    for (var i = 0; i < cards.length; i++) {
+      var el = cards[i];
+      if (!el.dataset.cxOrigIdx) el.dataset.cxOrigIdx = String(i);
+      // Only add ability preview line on classic .xgh cards (banners already render ability bars)
+      if (el.classList.contains("xgh") && !el.querySelector(".cxe-abprev")) {
+        var nm = el.getAttribute("data-xchar") || "";
+        var abs = abilityNames(nm, 2);
+        var gt = el.querySelector(".gt");
+        if (gt && abs.length) {
+          var prev = document.createElement("span");
+          prev.className = "cxe-abprev";
+          prev.textContent = abs.join(" · ");
+          gt.appendChild(prev);
+        }
+        var st = stAtSafe(nm);
+        if (gt && st && st !== "alive" && st !== "unseen") {
+          var tag = document.createElement("em");
+          tag.className = "cxe-sttag s-" + st;
+          tag.textContent = st === "dead" ? "Deceased" : "Returned";
+          gt.appendChild(tag);
+        }
+      }
+    }
+  }
+
+  function applyCastFilter(grid) {
+    var cards = Array.prototype.slice.call(grid.querySelectorAll("[data-xchar]"));
+    if (!cards.length) return;
+    decorateCastCards(grid);
+
+    var shown = 0;
+    var total = 0;
+    cards.forEach(function (el) {
+      var nm = el.getAttribute("data-xchar") || "";
+      var st = stAtSafe(nm);
+      if (st === "unseen") {
+        el.removeAttribute("data-cxfilt-hide");
+        return;
+      }
+      total++;
+      var ok = true;
+      if (state.castStatus !== "all" && st !== state.castStatus) ok = false;
+      if (ok && state.castTrait === "powers" && holdOf(nm).length === 0) ok = false;
+      if (ok && state.castTrait === "chron" && eventsOf(nm).length === 0) ok = false;
+      if (ok) {
+        el.classList.remove("cxe-hide");
+        shown++;
+      } else {
+        el.classList.add("cxe-hide");
+      }
+    });
+
+    // Sort cards smoothly in DOM
+    var sorted = cards.slice().sort(function (a, b) {
+      var na = a.getAttribute("data-xchar") || "";
+      var nb = b.getAttribute("data-xchar") || "";
+      if (state.castSort === "az") return na.localeCompare(nb);
+      if (state.castSort === "powers") {
+        return holdOf(nb).length - holdOf(na).length || na.localeCompare(nb);
+      }
+      if (state.castSort === "events") {
+        return eventsOf(nb).length - eventsOf(na).length || na.localeCompare(nb);
+      }
+      return (+a.dataset.cxOrigIdx || 0) - (+b.dataset.cxOrigIdx || 0);
+    });
+    var changed = false;
+    for (var j = 0; j < sorted.length; j++) {
+      if (grid.children[j] !== sorted[j]) {
+        changed = true;
+        break;
+      }
+    }
+    if (changed) {
+      var frag = document.createDocumentFragment();
+      sorted.forEach(function (el) {
+        frag.appendChild(el);
+      });
+      grid.appendChild(frag);
+    }
+
+    var cnt = $("cxeCastCnt");
+    if (cnt) cnt.textContent = shown + " of " + total;
+  }
+
+  function enhanceCast() {
+    var view = $("view");
+    if (!view) return;
+    if (curTab() !== "cast") return;
+    var grid = view.querySelector(".cgrid2, .cxv-list");
+    if (!grid) return;
+
+    var bar = $("cxCastBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "cxCastBar";
+      bar.className = "cxe-bar";
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Filter and sort cast");
+      var sChip = function (id, lbl) {
+        return (
+          '<button type="button" class="cxe-chip' +
+          (state.castStatus === id ? " on" : "") +
+          '" data-cxes="' +
+          id +
+          '" aria-pressed="' +
+          (state.castStatus === id) +
+          '">' +
+          lbl +
+          "</button>"
+        );
+      };
+      var tChip = function (id, lbl) {
+        return (
+          '<button type="button" class="cxe-chip alt' +
+          (state.castTrait === id ? " on" : "") +
+          '" data-cxet="' +
+          id +
+          '" aria-pressed="' +
+          (state.castTrait === id) +
+          '">' +
+          lbl +
+          "</button>"
+        );
+      };
+      bar.innerHTML =
+        '<div class="cxe-chips">' +
+        sChip("all", "All") +
+        sChip("alive", "Alive") +
+        sChip("dead", "Dead") +
+        sChip("returned", "Returned") +
+        '<span class="cxe-sep" aria-hidden="true"></span>' +
+        tChip("powers", "With powers") +
+        tChip("chron", "In Chronicle") +
+        "</div>" +
+        '<div class="cxe-meta">' +
+        '<span class="cxe-cnt" id="cxeCastCnt"></span>' +
+        '<label class="cxe-sort"><span>Sort</span><select id="cxCastSort" aria-label="Sort characters">' +
+        '<option value="default"' +
+        (state.castSort === "default" ? " selected" : "") +
+        ">Story order</option>" +
+        '<option value="az"' +
+        (state.castSort === "az" ? " selected" : "") +
+        ">Name A–Z</option>" +
+        '<option value="powers"' +
+        (state.castSort === "powers" ? " selected" : "") +
+        ">Most powers</option>" +
+        '<option value="events"' +
+        (state.castSort === "events" ? " selected" : "") +
+        ">Most events</option>" +
+        "</select></label></div>";
+      grid.parentNode.insertBefore(bar, grid);
+    }
+    applyCastFilter(grid);
+  }
+
+  /* ---------- 2. CHRONICLE / TIMELINE: era progress, recap card & filters ---------- */
+  function enhanceChron() {
+    var view = $("view");
+    if (!view || curTab() !== "chron") return;
+    var tree = $("tree");
+    if (!tree) return;
+    var a = api();
+    var ERAS_L = a.ERAS || (typeof ERAS !== "undefined" ? ERAS : []);
+    var EV_L = a.EV || (typeof EV !== "undefined" ? EV : []);
+    var ce = typeof a.getCe === "function" ? a.getCe() : typeof S !== "undefined" ? S.ce : 0;
+    var pos = typeof a.getPos === "function" ? a.getPos() : null;
+    if (!ERAS_L.length || !EV_L.length) return;
+    var era = ERAS_L[ce] || ERAS_L[0];
+
+    var rows = Array.prototype.slice.call(tree.querySelectorAll("[data-xev]"));
+    var visibleEvs = [];
+    var deaths = 0;
+    var whoCount = {};
+    rows.forEach(function (row) {
+      var idx = +row.getAttribute("data-xev");
+      var ev = EV_L[idx];
+      if (!ev) return;
+      if (ev.d) row.classList.add("cxe-dead");
+      if (pos != null && idx > pos) return;
+      visibleEvs.push({ idx: idx, ev: ev, row: row });
+      if (ev.d) deaths++;
+      (ev.w || []).forEach(function (w) {
+        whoCount[w] = (whoCount[w] || 0) + 1;
+      });
+    });
+
+    var topWho = Object.keys(whoCount)
+      .sort(function (x, y) {
+        return whoCount[y] - whoCount[x];
+      })
+      .slice(0, 5);
+
+    var oldBar = $("cxChronBar");
+    if (oldBar) oldBar.remove();
+    var bar = document.createElement("div");
+    bar.id = "cxChronBar";
+    bar.className = "cxe-chron";
+    var fChip = function (id, lbl) {
+      return (
+        '<button type="button" class="cxe-chip' +
+        (state.chronFilter === id ? " on" : "") +
+        '" data-cxecf="' +
+        id +
+        '" aria-pressed="' +
+        (state.chronFilter === id) +
+        '">' +
+        lbl +
+        "</button>"
+      );
+    };
+    bar.innerHTML =
+      '<div class="cxe-era-nav">' +
+      '<button type="button" class="cxe-step" data-cxce="-1"' +
+      (ce <= 0 ? " disabled" : "") +
+      ' aria-label="Previous era">‹ Prev era</button>' +
+      '<div class="cxe-era-mid"><small>Era ' +
+      (ce + 1) +
+      " of " +
+      ERAS_L.length +
+      "</small><b>" +
+      esc(era.name || era.id) +
+      "</b></div>" +
+      '<button type="button" class="cxe-step" data-cxce="1"' +
+      (ce >= ERAS_L.length - 1 ? " disabled" : "") +
+      ' aria-label="Next era">Next era ›</button>' +
+      "</div>" +
+      (visibleEvs.length
+        ? '<div class="cxe-recap" role="region" aria-label="Spoiler-safe era recap">' +
+          '<div class="cxe-recap-stats">' +
+          "<span><b>" +
+          visibleEvs.length +
+          "</b> open events</span>" +
+          "<span><b>" +
+          deaths +
+          "</b> " +
+          (deaths === 1 ? "death" : "deaths") +
+          "</span>" +
+          (pos != null ? '<span class="cxe-shbadge">Spoiler-safe</span>' : "") +
+          "</div>" +
+          (topWho.length
+            ? '<div class="cxe-recap-who"><small>Most active</small><div class="chips">' +
+              topWho
+                .map(function (w) {
+                  return (
+                    '<button type="button" class="chip" data-cxch="' +
+                    esc(w) +
+                    '">' +
+                    esc(w) +
+                    "<em>" +
+                    whoCount[w] +
+                    "</em></button>"
+                  );
+                })
+                .join("") +
+              "</div></div>"
+            : "") +
+          "</div>"
+        : "") +
+      '<div class="cxe-bar compact">' +
+      '<div class="cxe-chips">' +
+      fChip("all", "All") +
+      fChip("deaths", "Deaths") +
+      fChip("major", "Major turns") +
+      "</div>" +
+      '<input type="search" class="cxe-inp" id="cxChronQ" placeholder="Filter events…" value="' +
+      esc(state.chronQ) +
+      '" autocomplete="off" aria-label="Filter era events">' +
+      "</div>";
+    tree.parentNode.insertBefore(bar, tree);
+
+    var q = state.chronQ.trim().toLowerCase();
+    var shown = 0;
+    visibleEvs.forEach(function (it) {
+      var ev = it.ev;
+      var ok = true;
+      if (state.chronFilter === "deaths" && !ev.d) ok = false;
+      if (state.chronFilter === "major" && (ev.w || []).length < 3 && !ev.d) ok = false;
+      if (ok && q) {
+        var blob = (
+          ev.t +
+          " " +
+          (ev.y || "") +
+          " " +
+          (ev.w || []).join(" ") +
+          " " +
+          (ev.d || "")
+        ).toLowerCase();
+        if (blob.indexOf(q) < 0) ok = false;
+      }
+      var wrap = it.row.closest(".grp") || it.row;
+      wrap.classList.toggle("cxe-hide", !ok);
+      if (ok) shown++;
+    });
+    var emptyOld = tree.querySelector(".cxe-empty");
+    if (emptyOld) emptyOld.remove();
+    if (shown === 0 && visibleEvs.length > 0) {
+      tree.insertAdjacentHTML(
+        "beforeend",
+        '<p class="empty cxe-empty">No events in this era match that filter.</p>',
+      );
+    }
+  }
+
+  /* ---------- 3. ATLAS: realm & landmark search bar ---------- */
+  function enhanceAtlas() {
+    var view = $("view");
+    if (!view || curTab() !== "map") return;
+    var places = view.querySelector(".ca-places");
+    if (!places) return;
+    var bar = $("cxAtlasBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "cxAtlasBar";
+      bar.className = "cxe-atlas-bar";
+      bar.innerHTML =
+        '<input type="search" class="cxe-inp" id="cxAtlasQ" placeholder="Find a realm or place…" value="' +
+        esc(state.atlasQ) +
+        '" autocomplete="off" aria-label="Search realms and places">' +
+        '<span class="cxe-cnt" id="cxeAtlasCnt"></span>';
+      places.parentNode.insertBefore(bar, places);
+    }
+    var q = state.atlasQ.trim().toLowerCase();
+    var btns = Array.prototype.slice.call(places.querySelectorAll(".ca-place"));
+    var shown = 0;
+    btns.forEach(function (b) {
+      var ok = !q || (b.textContent || "").toLowerCase().indexOf(q) >= 0;
+      b.classList.toggle("cxe-hide", !ok);
+      if (ok) shown++;
+    });
+    var realmCards = view.querySelectorAll(".ca-realm");
+    realmCards.forEach(function (rc) {
+      var ok = !q || (rc.textContent || "").toLowerCase().indexOf(q) >= 0;
+      rc.classList.toggle("cxe-hide", !ok);
+    });
+    var cnt = $("cxeAtlasCnt");
+    if (cnt) cnt.textContent = shown + " of " + btns.length + " realms";
+  }
+
+  /* ---------- 4. VERSUS: side-by-side stat bars, ratio bar & bond callout ---------- */
+  function sharedTie(A, B) {
+    var out = [];
+    try {
+      if (typeof BL !== "undefined" && BL && BL.N && BL.E) {
+        var byId = {};
+        BL.N.forEach(function (x) {
+          byId[x.id] = typeof castOf === "function" ? castOf(x.n) || x.n : x.n;
+        });
+        BL.E.forEach(function (e) {
+          var a = byId[e[0]];
+          var b = byId[e[1]];
+          if ((a === A && b === B) || (a === B && b === A)) {
+            out.push({ type: e[2] || "bond", label: e[3] || e[2] || "Connected" });
+          }
+        });
+      }
+    } catch (e) {}
+    var f = feed();
+    var cx = function (nm) {
+      return (window.__codexNameMap && window.__codexNameMap[nm]) || nm;
+    };
+    if (f && f.bonds) {
+      f.bonds.forEach(function (b) {
+        var a = cx(b.a);
+        var c = cx(b.b);
+        if ((a === A && c === B) || (a === B && c === A)) {
+          var lbl = b.label ? b.rel + ": " + b.label : b.rel;
+          if (
+            !out.some(function (x) {
+              return nz(x.label) === nz(lbl);
+            })
+          ) {
+            out.push({
+              type: /enemy|rival|kill|conflict/.test(String(b.rel)) ? "conflict" : "bond",
+              label: lbl,
+            });
+          }
+        }
+      });
+    }
+    return out.slice(0, 3);
+  }
+
+  function enhanceVersus() {
+    var out = $("vsOut");
+    var selA = $("vsA");
+    var selB = $("vsB");
+    if (!out || !selA || !selB || curTab() !== "versus") return;
+    if (out.querySelector(".cxe-vs-extra")) return;
+
+    // Add Swap button next to #vsGo
+    var form = $("vsForm");
+    if (form && !$("cxVsSwap")) {
+      var sw = document.createElement("button");
+      sw.id = "cxVsSwap";
+      sw.type = "button";
+      sw.className = "btn ghost cxe-swap";
+      sw.textContent = "⇄ Swap";
+      form.appendChild(sw);
+    }
+
+    var A = selA.value;
+    var B = selB.value;
+    if (!A || !B || A === B) return;
+
+    var parts = [];
+    // Bond/conflict callout
+    if (!masked("char")) {
+      var ties = sharedTie(A, B);
+      if (ties.length) {
+        parts.push(
+          '<div class="cxe-vs-ties"><small>Direct ties</small><div class="chips">' +
+            ties
+              .map(function (t) {
+                return '<span class="chip cxe-tie-' + esc(t.type) + '">' + esc(t.label) + "</span>";
+              })
+              .join("") +
+            "</div></div>",
+        );
+      }
+    }
+
+    // Dual stat comparison from latest season dossier
+    if (!masked("series")) {
+      var dA = dossierOf(A);
+      var dB = dossierOf(B);
+      var sA = dA && dA.seasons && dA.seasons.length ? dA.seasons[dA.seasons.length - 1] : null;
+      var sB = dB && dB.seasons && dB.seasons.length ? dB.seasons[dB.seasons.length - 1] : null;
+      var mapA = {};
+      var mapB = {};
+      var keys = [];
+      var addS = function (arr, target) {
+        (arr || []).forEach(function (st) {
+          var k = st.key || st.label;
+          if (!k) return;
+          if (target[k] == null && keys.indexOf(k) < 0) keys.push(k);
+          target[k] = { v: Math.max(0, Math.min(100, Number(st.value || 0))), l: st.label || k };
+        });
+      };
+      addS(sA && sA.stats, mapA);
+      addS(sB && sB.stats, mapB);
+      var validKeys = keys.filter(function (k) {
+        return (mapA[k] && mapA[k].v > 0) || (mapB[k] && mapB[k].v > 0);
+      });
+      if (validKeys.length) {
+        var rowsHtml = validKeys
+          .map(function (k) {
+            var aObj = mapA[k] || { v: 0, l: (mapB[k] && mapB[k].l) || k };
+            var bObj = mapB[k] || { v: 0, l: aObj.l };
+            var diff = aObj.v - bObj.v;
+            var aWin = diff > 0;
+            var bWin = diff < 0;
+            return (
+              '<div class="cxe-vs-row">' +
+              '<div class="cxe-vs-side l' +
+              (aWin ? " win" : "") +
+              '"><b>' +
+              aObj.v +
+              '</b><span class="cxe-vs-trk"><i style="width:' +
+              aObj.v +
+              '%"></i></span></div>' +
+              '<span class="cxe-vs-lbl">' +
+              esc(aObj.l) +
+              (diff !== 0 ? "<em>" + (diff > 0 ? "+" : "") + diff + "</em>" : "") +
+              "</span>" +
+              '<div class="cxe-vs-side r' +
+              (bWin ? " win" : "") +
+              '"><span class="cxe-vs-trk"><i style="width:' +
+              bObj.v +
+              '%"></i></span><b>' +
+              bObj.v +
+              "</b></div>" +
+              "</div>"
+            );
+          })
+          .join("");
+        parts.push(
+          '<div class="cxe-vs-stats"><div class="cxe-vs-sh"><b>' +
+            esc(A) +
+            "</b><small>Latest season stats</small><b>" +
+            esc(B) +
+            "</b></div>" +
+            rowsHtml +
+            "</div>",
+        );
+      }
+    }
+
+    // Power count ratio bar
+    var pA = holdOf(A).length;
+    var pB = holdOf(B).length;
+    var sumP = pA + pB;
+    if (sumP > 0) {
+      parts.push(
+        '<div class="cxe-vs-ratio"><div class="cxe-vs-sh"><span>' +
+          esc(A) +
+          " · <b>" +
+          pA +
+          "</b></span><small>Canon ability count</small><span><b>" +
+          pB +
+          "</b> · " +
+          esc(B) +
+          '</span></div><div class="cxe-rtrk"><i class="a" style="width:' +
+          Math.round((pA / sumP) * 100) +
+          '%"></i><i class="b" style="width:' +
+          Math.round((pB / sumP) * 100) +
+          '%"></i></div></div>',
+      );
+    }
+
+    if (parts.length) {
+      var wrap = document.createElement("div");
+      wrap.className = "cxe-vs-extra";
+      wrap.innerHTML = parts.join("");
+      var cmp = out.querySelector(".cmp");
+      if (cmp && cmp.nextSibling) out.insertBefore(wrap, cmp.nextSibling);
+      else out.appendChild(wrap);
+    }
+  }
+
+  /* ---------- 5. FOLIO: spoiler-safe progression strip & Lineage ring filters ---------- */
+  function enhanceFolio() {
+    var sh = $("sheet");
+    if (!sh || !sh.classList.contains("cxf")) return;
+    var root = sh.querySelector(".cxf-root");
+    if (!root || root.classList.contains("cxf-unseen")) return;
+
+    // A) Spoiler-safe Story Progression Strip in Chronicle chapter
+    var chronPane = root.querySelector("#cxfp-chron");
+    if (chronPane && !chronPane.querySelector(".cxe-prog")) {
+      var evItems = chronPane.querySelectorAll(".cxf-thread .cxf-ev");
+      var eraItems = chronPane.querySelectorAll(".cxf-thread .cxf-era");
+      var shutP = chronPane.querySelector(".cxf-shut");
+      var firstEv = evItems[0];
+      var lastEra = eraItems[eraItems.length - 1];
+      var firstYr = firstEv
+        ? ((firstEv.querySelector("small") || {}).textContent || "").split("·")[0].trim()
+        : "";
+      var latestEraName = lastEra ? (lastEra.textContent || "").trim() : "";
+      var sealEl = root.querySelector(".cxf-front .cxf-seal");
+      var stText = sealEl ? (sealEl.textContent || "").trim() : "";
+      var stats = [];
+      if (firstYr) stats.push(["First seen", firstYr]);
+      if (latestEraName) stats.push(["Latest era", latestEraName]);
+      if (stText) stats.push(["Status", stText]);
+      stats.push(["Open events", String(evItems.length)]);
+      if (stats.length >= 2) {
+        var prog = document.createElement("div");
+        prog.className = "cxe-prog";
+        prog.innerHTML =
+          stats
+            .map(function (s) {
+              return "<div><small>" + esc(s[0]) + "</small><b>" + esc(s[1]) + "</b></div>";
+            })
+            .join("") + (shutP ? '<span class="cxe-shbadge">Spoiler-safe</span>' : "");
+        var thread = chronPane.querySelector(".cxf-thread");
+        if (thread) thread.parentNode.insertBefore(prog, thread);
+      }
+    }
+
+    // B) Interactive Ring Filter Pills + Mix Bar in Lineage chapter
+    var linPane = root.querySelector("#cxfp-lineage");
+    if (linPane && !linPane.querySelector(".cxe-lin-bar")) {
+      var groups = Array.prototype.slice.call(linPane.querySelectorAll(".cxf-lg"));
+      var chart = linPane.querySelector(".cxf-chart");
+      if (groups.length && chart) {
+        var counts = { blood: 0, bond: 0, contract: 0, conflict: 0 };
+        var totalTies = 0;
+        groups.forEach(function (gEl) {
+          var sm = (gEl.querySelector("small") || {}).textContent || "";
+          var c = gEl.querySelectorAll(".chip").length;
+          var key = /^Blood/i.test(sm)
+            ? "blood"
+            : /^Contract/i.test(sm)
+              ? "contract"
+              : /^Conflict/i.test(sm)
+                ? "conflict"
+                : "bond";
+          gEl.dataset.cxlt = key;
+          counts[key] += c;
+          totalTies += c;
+        });
+
+        var mix = ["blood", "bond", "contract", "conflict"]
+          .filter(function (k) {
+            return counts[k] > 0;
+          })
+          .map(function (k) {
+            return (
+              '<i class="t-' +
+              k +
+              '" style="width:' +
+              ((counts[k] / Math.max(1, totalTies)) * 100).toFixed(1) +
+              '%"></i>'
+            );
+          })
+          .join("");
+
+        var lbar = document.createElement("div");
+        lbar.className = "cxe-lin-bar";
+        lbar.innerHTML =
+          '<div class="cxe-mix" aria-hidden="true">' +
+          mix +
+          '</div><div class="cxe-chips" role="group" aria-label="Filter ties">' +
+          '<button type="button" class="cxe-chip on" data-cxlf="all" aria-pressed="true">All <em>' +
+          totalTies +
+          "</em></button>" +
+          ["blood", "bond", "contract", "conflict"]
+            .filter(function (k) {
+              return counts[k] > 0;
+            })
+            .map(function (k) {
+              var lbl = k.charAt(0).toUpperCase() + k.slice(1) + (k === "blood" ? "" : "s");
+              return (
+                '<button type="button" class="cxe-chip t-' +
+                k +
+                '" data-cxlf="' +
+                k +
+                '" aria-pressed="false">' +
+                lbl +
+                " <em>" +
+                counts[k] +
+                "</em></button>"
+              );
+            })
+            .join("") +
+          "</div>";
+        chart.parentNode.insertBefore(lbar, chart);
+
+        lbar.addEventListener("click", function (e) {
+          var b = e.target.closest("[data-cxlf]");
+          if (!b) return;
+          var pick = b.dataset.cxlf;
+          lbar.querySelectorAll("[data-cxlf]").forEach(function (x) {
+            var on = x === b;
+            x.classList.toggle("on", on);
+            x.setAttribute("aria-pressed", String(on));
+          });
+          linPane.querySelectorAll(".cxf-lg").forEach(function (gEl) {
+            gEl.classList.toggle("cxe-hide", pick !== "all" && gEl.dataset.cxlt !== pick);
+          });
+          var colMap = {
+            blood: "#e5544a",
+            bond: "#7fa8dc",
+            contract: "#b79cff",
+            conflict: "#f2a15a",
+          };
+          var wantCol = colMap[pick] || "";
+          chart.querySelectorAll(".cxf-ls").forEach(function (st) {
+            var sc = (st.style.getPropertyValue("--sc") || "").trim().toLowerCase();
+            var match = pick === "all" || sc === wantCol || (pick === "bond" && sc === "#7fa8dc");
+            st.style.opacity = match ? "1" : "0.18";
+          });
+          chart.querySelectorAll(".cxf-lines line").forEach(function (ln) {
+            var sc = (ln.style.stroke || "").trim().toLowerCase();
+            var match =
+              pick === "all" ||
+              (pick === "blood" && sc.indexOf("229") >= 0) ||
+              (pick === "blood" && sc === "#e5544a") ||
+              (pick === "bond" && (sc.indexOf("127") >= 0 || sc === "#7fa8dc")) ||
+              (pick === "contract" && (sc.indexOf("183") >= 0 || sc === "#b79cff")) ||
+              (pick === "conflict" && (sc.indexOf("242") >= 0 || sc === "#f2a15a"));
+            ln.style.opacity = match ? "0.9" : "0.1";
+          });
+        });
+      }
+    }
+  }
+
+  /* ---------- Event delegation ---------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    var es = t.closest("[data-cxes]");
+    if (es) {
+      state.castStatus = es.dataset.cxes;
+      saveSt();
+      var bar = $("cxCastBar");
+      if (bar) {
+        bar.querySelectorAll("[data-cxes]").forEach(function (b) {
+          var on = b === es;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+      }
+      var grid = document.querySelector("#view .cgrid2, #view .cxv-list");
+      if (grid) applyCastFilter(grid);
+      return;
+    }
+
+    var et = t.closest("[data-cxet]");
+    if (et) {
+      var pick = et.dataset.cxet;
+      state.castTrait = state.castTrait === pick ? "all" : pick;
+      saveSt();
+      var bar2 = $("cxCastBar");
+      if (bar2) {
+        bar2.querySelectorAll("[data-cxet]").forEach(function (b) {
+          var on = b.dataset.cxet === state.castTrait;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+      }
+      var grid2 = document.querySelector("#view .cgrid2, #view .cxv-list");
+      if (grid2) applyCastFilter(grid2);
+      return;
+    }
+
+    var cf = t.closest("[data-cxecf]");
+    if (cf) {
+      state.chronFilter = cf.dataset.cxecf;
+      saveSt();
+      enhanceChron();
+      return;
+    }
+
+    var ceBtn = t.closest("[data-cxce]");
+    if (ceBtn) {
+      var a = api();
+      var ERAS_L = a.ERAS || [];
+      var cur = typeof a.getCe === "function" ? a.getCe() : 0;
+      var next = Math.max(0, Math.min(ERAS_L.length - 1, cur + +ceBtn.dataset.cxce));
+      if (typeof a.setCe === "function") a.setCe(next);
+      if (typeof a.render === "function") a.render();
+      return;
+    }
+
+    var sw = t.closest("#cxVsSwap");
+    if (sw) {
+      var sa = $("vsA");
+      var sb = $("vsB");
+      var go = $("vsGo");
+      if (sa && sb) {
+        var tmp = sa.value;
+        sa.value = sb.value;
+        sb.value = tmp;
+        if (go) go.click();
+        setTimeout(enhanceVersus, 20);
+      }
+      return;
+    }
+    if (t.closest("#vsGo")) {
+      setTimeout(enhanceVersus, 20);
+    }
+  });
+
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t) return;
+    if (t.id === "cxCastSort") {
+      state.castSort = t.value;
+      saveSt();
+      var grid = document.querySelector("#view .cgrid2, #view .cxv-list");
+      if (grid) applyCastFilter(grid);
+    } else if (t.id === "vsA" || t.id === "vsB") {
+      var sa = $("vsA");
+      var sb = $("vsB");
+      var go = $("vsGo");
+      if (sa && sb && sa.value !== sb.value && go) {
+        go.click();
+        setTimeout(enhanceVersus, 20);
+      }
+    }
+  });
+
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t) return;
+    if (t.id === "cxChronQ") {
+      state.chronQ = t.value;
+      var pos = t.selectionStart;
+      enhanceChron();
+      var nx = $("cxChronQ");
+      if (nx) {
+        nx.focus();
+        try {
+          nx.setSelectionRange(pos, pos);
+        } catch (err) {}
+      }
+    } else if (t.id === "cxAtlasQ") {
+      state.atlasQ = t.value;
+      enhanceAtlas();
+    }
+  });
+
+  /* ---------- Mount hooks ---------- */
+  function runAll() {
+    try {
+      var t = curTab();
+      if (t === "cast") enhanceCast();
+      else if (t === "chron") enhanceChron();
+      else if (t === "map") enhanceAtlas();
+      else if (t === "versus") enhanceVersus();
+      enhanceFolio();
+    } catch (e) {}
+  }
+
+  if (typeof render === "function") {
+    var _origRender = render;
+
+    render = function () {
+      _origRender.apply(this, arguments);
+      requestAnimationFrame(runAll);
+    };
+  }
+  var shEl = $("sheet");
+  if (shEl && window.MutationObserver) {
+    new MutationObserver(function () {
+      requestAnimationFrame(enhanceFolio);
+    }).observe(shEl, { childList: true });
+  }
+  requestAnimationFrame(runAll);
+})();

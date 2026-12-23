@@ -142,6 +142,7 @@
       sp: 0.54,
       am: 0.7,
       w: "nature",
+      w2: "flame",
       al: "hero",
     },
     khalid: {
@@ -152,6 +153,7 @@
       sp: 0.74,
       am: 0.92,
       w: "shadow",
+      w2: "blood",
       al: "villain",
     },
     mephisto: {
@@ -222,6 +224,7 @@
       sp: 0.74,
       am: 0.86,
       w: "lightning",
+      w2: "blood",
       al: "hero",
     },
     alistair: {
@@ -332,6 +335,7 @@
       sp: 0.66,
       am: 0.78,
       w: "wind",
+      w2: "flame",
       al: "hero",
     },
     grace: {
@@ -342,6 +346,7 @@
       sp: 0.58,
       am: 0.74,
       w: "wind",
+      w2: "astral",
       al: "hero",
     },
     arashi: {
@@ -352,6 +357,7 @@
       sp: 0.84,
       am: 0.9,
       w: "lightning",
+      w2: "steel",
       al: "hero",
     },
     zaan: {
@@ -373,6 +379,721 @@
       am: 0.76,
       w: "shadow",
       al: "villain",
+    },
+    elizah: {
+      p: "#9c2238",
+      s: "#f2e8eb",
+      g: "#e0586d",
+      i: "#14060a",
+      sp: 0.66,
+      am: 0.84,
+      w: "blood",
+      w2: "wind",
+      al: "hero",
+    },
+    nilanjona: {
+      p: "#1e7fb8",
+      s: "#dcf7ff",
+      g: "#6ed2ff",
+      i: "#05101a",
+      sp: 0.56,
+      am: 0.76,
+      w: "water",
+      w2: "ice",
+      al: "hero",
+    },
+    "weston hale": {
+      p: "#cbd9f0",
+      s: "#ffffff",
+      g: "#8ec5ff",
+      i: "#080d17",
+      sp: 1.0,
+      am: 0.86,
+      w: "lightning",
+      w2: "wind",
+      al: "hero",
+    },
+    "yoshiko arashi": {
+      p: "#6e4bb3",
+      s: "#f5d79b",
+      g: "#b291f0",
+      i: "#0c0717",
+      sp: 0.64,
+      am: 0.8,
+      w: "astral",
+      w2: "shadow",
+      al: "hero",
+    },
+    amaya: {
+      p: "#4a9c4e",
+      s: "#e2f5b3",
+      g: "#8cd977",
+      i: "#091408",
+      sp: 0.62,
+      am: 0.8,
+      w: "nature",
+      w2: "wind",
+      al: "hero",
+    },
+    arzuna: {
+      p: "#2a69b5",
+      s: "#f2a7be",
+      g: "#68aef0",
+      i: "#080e1a",
+      sp: 0.66,
+      am: 0.86,
+      w: "blood",
+      w2: "water",
+      al: "hero",
+    },
+    pristine: {
+      p: "#6b7be0",
+      s: "#e8f2ff",
+      g: "#9eb2ff",
+      i: "#080b18",
+      sp: 0.76,
+      am: 0.82,
+      w: "astral",
+      w2: "steel",
+      al: "villain",
+    },
+    "alt david": {
+      p: "#50648f",
+      s: "#d9c2ff",
+      g: "#8c9eff",
+      i: "#090b14",
+      sp: 0.7,
+      am: 0.84,
+      w: "astral",
+      w2: "shadow",
+      al: "villain",
+    },
+    "soa aldercrest": {
+      p: "#c9973e",
+      s: "#fff1bd",
+      g: "#f2c66d",
+      i: "#140e05",
+      sp: 0.56,
+      am: 0.76,
+      w: "astral",
+      w2: "flame",
+      al: "hero",
+    },
+    "mara duskmoor": {
+      p: "#2f85d4",
+      s: "#cdefff",
+      g: "#6ec4ff",
+      i: "#06101c",
+      sp: 0.64,
+      am: 0.78,
+      w: "flame",
+      w2: "astral",
+      al: "hero",
+    },
+    "seren kara": {
+      p: "#5d4382",
+      s: "#d9c9f5",
+      g: "#9c7dd1",
+      i: "#0d0814",
+      sp: 0.52,
+      am: 0.72,
+      w: "shadow",
+      w2: "astral",
+      al: "hero",
+    },
+    "ayaan siddique": {
+      p: "#2e8b9c",
+      s: "#bcf5ff",
+      g: "#63d2e6",
+      i: "#061217",
+      sp: 0.7,
+      am: 0.72,
+      w: "steel",
+      w2: "lightning",
+      al: "hero",
+    },
+    "samuel sterling": {
+      p: "#4a586b",
+      s: "#d4dce8",
+      g: "#8298b8",
+      i: "#080b10",
+      sp: 0.58,
+      am: 0.68,
+      w: "steel",
+      w2: "shadow",
+      al: "hero",
+    },
+    david: {
+      p: "#476ea8",
+      s: "#cfe5ff",
+      g: "#82b4f2",
+      i: "#070e1a",
+      sp: 0.76,
+      am: 0.82,
+      w: "steel",
+      w2: "astral",
+      al: "hero",
+    },
+    "david (dawood)": {
+      p: "#476ea8",
+      s: "#cfe5ff",
+      g: "#82b4f2",
+      i: "#070e1a",
+      sp: 0.76,
+      am: 0.82,
+      w: "steel",
+      w2: "astral",
+      al: "hero",
+    },
+    maliha: {
+      p: "#3f9476",
+      s: "#f5d4db",
+      g: "#7ad9b4",
+      i: "#07120e",
+      sp: 0.56,
+      am: 0.7,
+      w: "nature",
+      w2: "blood",
+      al: "hero",
+    },
+    "derek miles": {
+      p: "#7a5340",
+      s: "#f0cbb0",
+      g: "#c78663",
+      i: "#120b07",
+      sp: 0.7,
+      am: 0.76,
+      w: "steel",
+      w2: "flame",
+      al: "hero",
+    },
+    "kensho arashi": {
+      p: "#5b7087",
+      s: "#e3eef7",
+      g: "#92b0cf",
+      i: "#090d12",
+      sp: 0.64,
+      am: 0.74,
+      w: "steel",
+      w2: "wind",
+      al: "hero",
+    },
+    kazumi: {
+      p: "#693e7a",
+      s: "#dec7ed",
+      g: "#a870c2",
+      i: "#0d0812",
+      sp: 0.68,
+      am: 0.78,
+      w: "shadow",
+      w2: "steel",
+      al: "hero",
+    },
+    "mashiho kurohana": {
+      p: "#5c2e54",
+      s: "#e6b8cf",
+      g: "#a35b91",
+      i: "#10060f",
+      sp: 0.66,
+      am: 0.8,
+      w: "shadow",
+      w2: "steel",
+      al: "hero",
+    },
+    anna: {
+      p: "#70607a",
+      s: "#f0e3d1",
+      g: "#bfa0c9",
+      i: "#0f0b12",
+      sp: 0.62,
+      am: 0.72,
+      w: "steel",
+      w2: "flame",
+      al: "hero",
+    },
+    "ramiz al-ahd": {
+      p: "#8f7d47",
+      s: "#f2e6b8",
+      g: "#cfb46a",
+      i: "#120f07",
+      sp: 0.56,
+      am: 0.72,
+      w: "astral",
+      w2: "steel",
+      al: "hero",
+    },
+    "steven aldercrest": {
+      p: "#637294",
+      s: "#e6d8ad",
+      g: "#9cb0db",
+      i: "#090c14",
+      sp: 0.54,
+      am: 0.7,
+      w: "astral",
+      w2: "steel",
+      al: "hero",
+    },
+    "lucan vale": {
+      p: "#3f53bd",
+      s: "#ffd4e0",
+      g: "#788dff",
+      i: "#070917",
+      sp: 0.96,
+      am: 0.9,
+      w: "lightning",
+      w2: "shadow",
+      al: "villain",
+    },
+    "riven creed": {
+      p: "#4e5c6b",
+      s: "#c4d6e8",
+      g: "#819db8",
+      i: "#080b10",
+      sp: 0.62,
+      am: 0.74,
+      w: "steel",
+      w2: "shadow",
+      al: "villain",
+    },
+    "mateo cruz": {
+      p: "#9c3248",
+      s: "#ffbe99",
+      g: "#e66778",
+      i: "#14080a",
+      sp: 0.68,
+      am: 0.82,
+      w: "blood",
+      w2: "flame",
+      al: "hero",
+    },
+    arthur: {
+      p: "#b8442a",
+      s: "#ffd89e",
+      g: "#f0754a",
+      i: "#170905",
+      sp: 0.72,
+      am: 0.88,
+      w: "flame",
+      w2: "steel",
+      al: "villain",
+    },
+    gabriel: {
+      p: "#9e482b",
+      s: "#e8d2ab",
+      g: "#d97a50",
+      i: "#140905",
+      sp: 0.64,
+      am: 0.82,
+      w: "flame",
+      w2: "wind",
+      al: "villain",
+    },
+    diablo: {
+      p: "#9e1c27",
+      s: "#ff9e75",
+      g: "#e04040",
+      i: "#170506",
+      sp: 0.78,
+      am: 0.94,
+      w: "flame",
+      w2: "shadow",
+      al: "villain",
+    },
+    iqaris: {
+      p: "#5b2a6e",
+      s: "#d9a8f5",
+      g: "#9e57bd",
+      i: "#0f0614",
+      sp: 0.6,
+      am: 0.82,
+      w: "shadow",
+      w2: "astral",
+      al: "hero",
+    },
+    "shina nasrin": {
+      p: "#367ca3",
+      s: "#f0f7ff",
+      g: "#82c5eb",
+      i: "#071117",
+      sp: 0.48,
+      am: 0.66,
+      w: "water",
+      w2: "astral",
+      al: "hero",
+    },
+    balam: {
+      p: "#c9a042",
+      s: "#fff4cc",
+      g: "#f2ca68",
+      i: "#140f06",
+      sp: 0.56,
+      am: 0.74,
+      w: "astral",
+      w2: "flame",
+      al: "hero",
+    },
+    azwain: {
+      p: "#3a8c57",
+      s: "#f2db9e",
+      g: "#78cf90",
+      i: "#08120c",
+      sp: 0.66,
+      am: 0.78,
+      w: "nature",
+      w2: "steel",
+      al: "hero",
+    },
+    azwar: {
+      p: "#2f8a70",
+      s: "#c8f2dc",
+      g: "#6ed6b4",
+      i: "#07120e",
+      sp: 0.68,
+      am: 0.8,
+      w: "nature",
+      w2: "wind",
+      al: "hero",
+    },
+    orion: {
+      p: "#3d7a5e",
+      s: "#d4eb98",
+      g: "#76bd94",
+      i: "#07120d",
+      sp: 0.7,
+      am: 0.82,
+      w: "nature",
+      w2: "lightning",
+      al: "hero",
+    },
+    "elara maddox": {
+      p: "#468f63",
+      s: "#e3f5df",
+      g: "#82d4a2",
+      i: "#08140d",
+      sp: 0.52,
+      am: 0.72,
+      w: "nature",
+      w2: "astral",
+      al: "hero",
+    },
+    aleya: {
+      p: "#1d739e",
+      s: "#c7f2ff",
+      g: "#57b8e8",
+      i: "#050f17",
+      sp: 0.54,
+      am: 0.72,
+      w: "water",
+      w2: "nature",
+      al: "hero",
+    },
+    saery: {
+      p: "#326e94",
+      s: "#e6f5ff",
+      g: "#7cbfe8",
+      i: "#061017",
+      sp: 0.48,
+      am: 0.66,
+      w: "water",
+      w2: "ice",
+      al: "hero",
+    },
+    stitch: {
+      p: "#545d66",
+      s: "#d1b38a",
+      g: "#8a9aa8",
+      i: "#0a0d10",
+      sp: 0.58,
+      am: 0.72,
+      w: "steel",
+      w2: "shadow",
+      al: "villain",
+    },
+    "evan grant": {
+      p: "#4d6785",
+      s: "#d8e6f5",
+      g: "#89aed6",
+      i: "#080d14",
+      sp: 0.5,
+      am: 0.66,
+      w: "steel",
+      w2: "astral",
+      al: "hero",
+    },
+    arvin: {
+      p: "#3b6e66",
+      s: "#cfeae3",
+      g: "#6eb3a6",
+      i: "#071210",
+      sp: 0.64,
+      am: 0.72,
+      w: "steel",
+      w2: "wind",
+      al: "hero",
+    },
+    "sean stone": {
+      p: "#9e5c30",
+      s: "#f0d3a8",
+      g: "#d98f59",
+      i: "#140b05",
+      sp: 0.7,
+      am: 0.8,
+      w: "flame",
+      w2: "steel",
+      al: "hero",
+    },
+    "adrian kessler": {
+      p: "#4d5975",
+      s: "#c9d4eb",
+      g: "#8093bf",
+      i: "#080b12",
+      sp: 0.66,
+      am: 0.76,
+      w: "wind",
+      w2: "shadow",
+      al: "hero",
+    },
+    idris: {
+      p: "#506480",
+      s: "#dce8f5",
+      g: "#8aa8d1",
+      i: "#080d14",
+      sp: 0.6,
+      am: 0.7,
+      w: "steel",
+      w2: "astral",
+      al: "hero",
+    },
+    windy: {
+      p: "#4cb89f",
+      s: "#e0fff8",
+      g: "#82ebd2",
+      i: "#061411",
+      sp: 0.72,
+      am: 0.82,
+      w: "wind",
+      w2: "nature",
+      al: "hero",
+    },
+    "the stalker": {
+      p: "#523247",
+      s: "#b8d69c",
+      g: "#8f5478",
+      i: "#0d060b",
+      sp: 0.7,
+      am: 0.86,
+      w: "shadow",
+      w2: "nature",
+      al: "villain",
+    },
+    kanemori: {
+      p: "#a3742e",
+      s: "#ffe09e",
+      g: "#d9a24c",
+      i: "#140e05",
+      sp: 0.66,
+      am: 0.8,
+      w: "flame",
+      w2: "steel",
+      al: "villain",
+    },
+    shigure: {
+      p: "#8f2c5b",
+      s: "#f5bed8",
+      g: "#d1548e",
+      i: "#14060d",
+      sp: 0.62,
+      am: 0.8,
+      w: "blood",
+      w2: "shadow",
+      al: "villain",
+    },
+    zenji: {
+      p: "#416382",
+      s: "#cde0f5",
+      g: "#78a4cf",
+      i: "#070d14",
+      sp: 0.44,
+      am: 0.64,
+      w: "ice",
+      w2: "shadow",
+      al: "villain",
+    },
+    kuzuha: {
+      p: "#417a4d",
+      s: "#d4edbc",
+      g: "#73bf82",
+      i: "#08120a",
+      sp: 0.6,
+      am: 0.76,
+      w: "nature",
+      w2: "shadow",
+      al: "villain",
+    },
+    ine: {
+      p: "#9c3e2c",
+      s: "#f7c19e",
+      g: "#d96c52",
+      i: "#140806",
+      sp: 0.68,
+      am: 0.82,
+      w: "flame",
+      w2: "blood",
+      al: "villain",
+    },
+    kaizen: {
+      p: "#82453b",
+      s: "#f2cbb1",
+      g: "#c77463",
+      i: "#120907",
+      sp: 0.7,
+      am: 0.78,
+      w: "steel",
+      w2: "flame",
+      al: "hero",
+    },
+    isagi: {
+      p: "#3c7c8c",
+      s: "#d1f0f7",
+      g: "#6ebdd1",
+      i: "#071114",
+      sp: 0.72,
+      am: 0.78,
+      w: "wind",
+      w2: "steel",
+      al: "hero",
+    },
+    "alt ethan": {
+      p: "#2f5750",
+      s: "#a7c4be",
+      g: "#588c82",
+      i: "#060e0d",
+      sp: 0.62,
+      am: 0.8,
+      w: "wind",
+      w2: "shadow",
+      al: "villain",
+    },
+    "alt zayn": {
+      p: "#433d8f",
+      s: "#c8bfff",
+      g: "#7d73e6",
+      i: "#090717",
+      sp: 0.82,
+      am: 0.9,
+      w: "lightning",
+      w2: "shadow",
+      al: "villain",
+    },
+    "alt xinea": {
+      p: "#7a3b7d",
+      s: "#f2d6f5",
+      g: "#c474c9",
+      i: "#120714",
+      sp: 0.6,
+      am: 0.84,
+      w: "astral",
+      w2: "blood",
+      al: "villain",
+    },
+    "alt rowan": {
+      p: "#85382e",
+      s: "#e0b3a6",
+      g: "#bd5a48",
+      i: "#140706",
+      sp: 0.66,
+      am: 0.82,
+      w: "flame",
+      w2: "shadow",
+      al: "villain",
+    },
+    "alt weston": {
+      p: "#536e96",
+      s: "#dceaff",
+      g: "#89aedb",
+      i: "#080d14",
+      sp: 0.76,
+      am: 0.76,
+      w: "lightning",
+      w2: "ice",
+      al: "hero",
+    },
+    "kaelor ashvane": {
+      p: "#3d7a47",
+      s: "#d4edbc",
+      g: "#70bf7b",
+      i: "#081209",
+      sp: 0.6,
+      am: 0.78,
+      w: "nature",
+      w2: "shadow",
+      al: "hero",
+    },
+    "velmora ishtaan": {
+      p: "#7a2c54",
+      s: "#eab8d4",
+      g: "#bd578b",
+      i: "#12060d",
+      sp: 0.58,
+      am: 0.78,
+      w: "blood",
+      w2: "shadow",
+      al: "villain",
+    },
+    "ravek stillfang": {
+      p: "#8f323b",
+      s: "#ebd1d4",
+      g: "#cc5c67",
+      i: "#120608",
+      sp: 0.56,
+      am: 0.76,
+      w: "blood",
+      w2: "steel",
+      al: "villain",
+    },
+    "sulhan nightveil": {
+      p: "#3d5575",
+      s: "#cddcf0",
+      g: "#779bc9",
+      i: "#070b12",
+      sp: 0.5,
+      am: 0.7,
+      w: "ice",
+      w2: "shadow",
+      al: "villain",
+    },
+    francisco: {
+      p: "#4f3a47",
+      s: "#d9c1ce",
+      g: "#8a687c",
+      i: "#0d080b",
+      sp: 0.56,
+      am: 0.72,
+      w: "shadow",
+      w2: "steel",
+      al: "hero",
+    },
+    mira: {
+      p: "#5c6e8f",
+      s: "#f0d4dc",
+      g: "#99aacc",
+      i: "#090c14",
+      sp: 0.5,
+      am: 0.68,
+      w: "water",
+      w2: "blood",
+      al: "hero",
+    },
+    "elina quins": {
+      p: "#5c8c68",
+      s: "#f0f5df",
+      g: "#96d1a4",
+      i: "#09120b",
+      sp: 0.48,
+      am: 0.66,
+      w: "nature",
+      w2: "astral",
+      al: "hero",
     },
   };
 
@@ -469,36 +1190,53 @@
     },
   };
 
-  function worldFromText(txt, sty) {
+  var WORLD_RULES = [
+    [
+      "nature",
+      /nature|flora|plant|leaf|leaves|vine|flower|bloom|forest|healing|verdant|earth|wood|poison|venom|beast/,
+    ],
+    ["lightning", /lightn|thunder|volt|storm|spark|shock|electr|speed/],
+    ["flame", /fire|flame|ember|inferno|pyro|magma|sun|burn|blaze|forge|dragon/],
+    ["water", /water|tide|ocean|wave|aqua|rain|sea|hydro/],
+    ["ice", /ice|frost|snow|glac|cryo|winter|freeze/],
+    ["wind", /wind|gale|air|breeze|zephyr|sky|wing|feather|avian/],
+    ["blood", /blood|rose|crimson|vampir|charm|petal|sakura|blossom|illusion|ichor/],
+    ["shadow", /shadow|dark|abyss|demon|curse|void|umbr|nightmare|soul|corrupt/],
+    [
+      "astral",
+      /astral|star|aether|time|space|cosmos|celest|judg|rune|seal|order|light|oracle|arcane|balance/,
+    ],
+    ["steel", /blade|sword|steel|metal|iron|weapon|armor|tech|cyber|gravity|dagger|assassin/],
+  ];
+
+  function worldPairFromText(txt, sty) {
     var s = String(txt || "").toLowerCase();
-    if (
-      /nature|flora|plant|leaf|leaves|vine|flower|bloom|forest|healing|verdant|earth|wood|poison|venom/.test(
-        s,
-      )
-    )
-      return "nature";
-    if (/lightn|thunder|volt|storm|spark|shock|electr/.test(s)) return "lightning";
-    if (/fire|flame|ember|inferno|pyro|magma|sun|burn|blaze|forge/.test(s)) return "flame";
-    if (/water|tide|ocean|wave|aqua|rain|sea|hydro/.test(s)) return "water";
-    if (/ice|frost|snow|glac|cryo|winter|freeze/.test(s)) return "ice";
-    if (/wind|gale|air|breeze|zephyr|sky|wing|feather|avian/.test(s)) return "wind";
-    if (/blood|rose|crimson|vampir|charm|petal|sakura|blossom|illusion/.test(s)) return "blood";
-    if (/shadow|dark|abyss|demon|curse|void|umbr|nightmare|soul/.test(s)) return "shadow";
-    if (
-      /astral|star|aether|time|space|cosmos|celest|judg|rune|seal|order|light|oracle|arcane/.test(s)
-    )
-      return "astral";
-    if (/blade|sword|steel|metal|iron|weapon|armor|tech|cyber|gravity/.test(s)) return "steel";
-    if (sty === "verdant") return "nature";
-    if (sty === "storm") return "lightning";
-    if (sty === "gale" || sty === "fae") return "wind";
-    if (sty === "ember") return "flame";
-    if (sty === "tide") return "water";
-    if (sty === "bloom") return "blood";
-    if (sty === "umbra") return "shadow";
-    if (sty === "astral" || sty === "regal") return "astral";
-    if (sty === "steel" || sty === "prism") return "steel";
-    return "astral";
+    var hits = [];
+    for (var i = 0; i < WORLD_RULES.length; i++) {
+      if (WORLD_RULES[i][1].test(s)) hits.push(WORLD_RULES[i][0]);
+    }
+    var fb =
+      sty === "verdant"
+        ? "nature"
+        : sty === "storm"
+          ? "lightning"
+          : sty === "gale" || sty === "fae"
+            ? "wind"
+            : sty === "ember"
+              ? "flame"
+              : sty === "tide"
+                ? "water"
+                : sty === "bloom"
+                  ? "blood"
+                  : sty === "umbra"
+                    ? "shadow"
+                    : sty === "steel" || sty === "prism"
+                      ? "steel"
+                      : "astral";
+    return {
+      primary: hits[0] || fb,
+      secondary: hits.length > 1 && hits[1] !== hits[0] ? hits[1] : null,
+    };
   }
 
   function resolveTheme(name) {
@@ -515,6 +1253,7 @@
 
     var sig = SIG[k] || SIG[base] || (first.length > 3 ? SIG[first] : null);
     if (sig) {
+      var w2 = sig.w2 && sig.w2 !== sig.w && WORLD_DEFAULTS[sig.w2] ? sig.w2 : null;
       return {
         primary: sig.p,
         secondary: sig.s,
@@ -523,20 +1262,27 @@
         waveSpeed: sig.sp,
         waveAmp: sig.am,
         world: sig.w,
-        label: WORLD_DEFAULTS[sig.w].lbl,
+        secondaryWorld: w2,
+        label: WORLD_DEFAULTS[sig.w].lbl + (w2 ? " · " + WORLD_DEFAULTS[w2].lbl : ""),
         alignment: sig.al,
       };
     }
 
-    // Collect real held ability names so every character gets their actual symbolic world
+    // Collect real held ability NAMES (not raw branch keys) so every character gets their symbolic worlds
     var abText = "";
     try {
       var api = window.__codexApi || {};
       var held = typeof api.getHold === "function" ? api.getHold(clean) : [];
       if (held && held.length) {
         abText = held
-          .slice(0, 6)
+          .slice(0, 8)
           .map(function (h) {
+            try {
+              if (typeof info === "function") {
+                var inf = info(h.k);
+                if (inf) return (inf.name || "") + " " + (inf.br && inf.br.nm ? inf.br.nm : "");
+              }
+            } catch (err) {}
             return h.k || "";
           })
           .join(" ");
@@ -544,8 +1290,15 @@
     } catch (e) {}
     var sty = look && look.style ? String(look.style).toLowerCase() : "";
     var el = look && look.element ? String(look.element).toLowerCase() : "";
-    var main = look && look.mainAbility ? String(look.mainAbility).toLowerCase() : "";
-    var world = worldFromText(main + " " + el + " " + abText + " " + k, sty);
+    var main =
+      look && look.main
+        ? String(look.main).toLowerCase()
+        : look && look.mainAbility
+          ? String(look.mainAbility).toLowerCase()
+          : "";
+    var pair = worldPairFromText(main + " " + el + " " + abText + " " + k, sty);
+    var world = pair.primary;
+    var w2a = pair.secondary;
     var wd = WORLD_DEFAULTS[world] || WORLD_DEFAULTS.astral;
     var c1 = look && look.c1 ? normHex(look.c1, "") : "";
     var c2 = look && look.c2 ? normHex(look.c2, "") : "";
@@ -561,7 +1314,8 @@
       waveSpeed: wd.sp,
       waveAmp: wd.am,
       world: world,
-      label: wd.lbl,
+      secondaryWorld: w2a,
+      label: wd.lbl + (w2a && WORLD_DEFAULTS[w2a] ? " · " + WORLD_DEFAULTS[w2a].lbl : ""),
       alignment: villain ? "villain" : "hero",
     };
   }
@@ -856,17 +1610,33 @@
     var ripples = [];
     var nextBolt = 0.9;
 
-    var isNat = theme.world === "nature";
-    var isBlood = theme.world === "blood";
-    var isWind = theme.world === "wind";
-    var isLight = theme.world === "lightning";
-    var isWater = theme.world === "water";
-    var isIce = theme.world === "ice";
-    var isFlame = theme.world === "flame";
-    var isShadow = theme.world === "shadow";
-    var isAstral = theme.world === "astral";
+    var w2 = theme.secondaryWorld || null;
+    var hasW = function (id) {
+      return theme.world === id || w2 === id;
+    };
+    var isNat = hasW("nature");
+    var isBlood = hasW("blood");
+    var isWind = hasW("wind");
+    var isLight = hasW("lightning");
+    var isWater = hasW("water");
+    var isIce = hasW("ice");
+    var isFlame = hasW("flame");
+    var isShadow = hasW("shadow");
+    var isAstral = hasW("astral");
 
-    var leafCount = isNat ? 22 : isBlood ? 18 : isWind ? 12 : 0;
+    var leafCount = isNat
+      ? theme.world === "nature"
+        ? 22
+        : 10
+      : isBlood
+        ? theme.world === "blood"
+          ? 18
+          : 9
+        : isWind
+          ? theme.world === "wind"
+            ? 12
+            : 6
+          : 0;
     for (var i = 0; i < leafCount; i++) {
       leaves.push({
         x: Math.random(),
@@ -1222,17 +1992,20 @@
       var fx = document.createElement("span");
       fx.className = "cxsk-box-fx";
       fx.setAttribute("aria-hidden", "true");
-      var art = cornerSVG(theme.world, theme.primary, theme.secondary, theme.glow);
+      var artA = cornerSVG(theme.world, theme.primary, theme.secondary, theme.glow);
+      var artB = theme.secondaryWorld
+        ? cornerSVG(theme.secondaryWorld, theme.secondary, theme.glow, theme.primary)
+        : artA;
       fx.innerHTML =
         '<i class="cxsk-c tl" style="--d:' +
         (idx * 0.6).toFixed(1) +
         's">' +
-        art +
+        artA +
         "</i>" +
         '<i class="cxsk-c br" style="--d:' +
         (idx * 0.6 + 1.2).toFixed(1) +
         's">' +
-        art +
+        artB +
         "</i>";
       box.appendChild(fx);
     });

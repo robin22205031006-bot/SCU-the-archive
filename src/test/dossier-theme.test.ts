@@ -26,6 +26,18 @@ describe("dossier-theme", () => {
     const khalid = resolveDossierTheme({ name: "Khalid" });
     expect(khalid.alignment).toBe("villain");
     expect(khalid.motifStyle).toBe("embers");
+
+    const nilanjona = resolveDossierTheme({ name: "Nilanjona" });
+    expect(nilanjona.worldStyle).toBe("water");
+    expect(nilanjona.secondaryWorld).toBe("ice");
+
+    const weston = resolveDossierTheme({ name: "Weston Hale" });
+    expect(weston.worldStyle).toBe("lightning");
+    expect(weston.secondaryWorld).toBe("wind");
+
+    const elizah = resolveDossierTheme({ name: "Elizah" });
+    expect(elizah.worldStyle).toBe("blood");
+    expect(elizah.secondaryWorld).toBe("wind");
   });
 
   it("derives deterministic custom themes for unlisted characters", () => {

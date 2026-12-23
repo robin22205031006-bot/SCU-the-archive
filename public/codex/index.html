@@ -9270,6 +9270,448 @@ html[data-motion="off"] .cxed-dlg {
   }
 }
 
+/* SCU Codex: Cast filters, Timeline era recaps, Atlas search, Versus comparison,
+ * Folio spoiler-safe progression strip & Lineage ring filters. */
+
+.cxe-hide {
+  display: none !important;
+}
+
+.cxe-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #d8b56c) 26%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 82%, transparent);
+}
+.cxe-bar.compact {
+  margin: 8px 0 6px;
+}
+.cxe-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cxe-sep {
+  width: 1px;
+  height: 18px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  margin: 0 2px;
+}
+.cxe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  background: transparent;
+  color: var(--ink);
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.cxe-chip em {
+  font-style: normal;
+  font-size: 0.64rem;
+  opacity: 0.72;
+}
+.cxe-chip.on {
+  border-color: var(--c1, #d8b56c);
+  background: color-mix(in srgb, var(--c1, #d8b56c) 24%, transparent);
+}
+.cxe-chip.t-blood.on {
+  border-color: #e5544a;
+  background: color-mix(in srgb, #e5544a 24%, transparent);
+}
+.cxe-chip.t-bond.on {
+  border-color: #7fa8dc;
+  background: color-mix(in srgb, #7fa8dc 24%, transparent);
+}
+.cxe-chip.t-contract.on {
+  border-color: #b79cff;
+  background: color-mix(in srgb, #b79cff 24%, transparent);
+}
+.cxe-chip.t-conflict.on {
+  border-color: #f2a15a;
+  background: color-mix(in srgb, #f2a15a 24%, transparent);
+}
+.cxe-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.cxe-cnt {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cxe-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.cxe-sort select {
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 92%, transparent);
+  color: var(--ink);
+  font-size: 0.72rem;
+}
+
+/* Cast card ability preview line & status tag */
+.cxe-abprev {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  color: var(--c2, var(--muted));
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cxe-sttag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cxe-sttag.s-dead {
+  background: rgba(240, 90, 102, 0.2);
+  color: #ff99a2;
+}
+.cxe-sttag.s-returned {
+  background: rgba(233, 184, 79, 0.2);
+  color: #f5d882;
+}
+
+/* Chronicle era navigation & spoiler-safe recap */
+.cxe-chron {
+  margin: 8px 0 10px;
+}
+.cxe-era-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #8fb0d8) 28%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 84%, transparent);
+}
+.cxe-era-mid {
+  text-align: center;
+  min-width: 0;
+}
+.cxe-era-mid small {
+  display: block;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.cxe-era-mid b {
+  display: block;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.08rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cxe-step {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cxe-step:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.cxe-recap {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #8fb0d8) 24%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 72%, transparent);
+}
+.cxe-recap-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.cxe-recap-stats b {
+  color: var(--ink);
+}
+.cxe-recap-who {
+  margin-top: 8px;
+}
+.cxe-recap-who small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.cxe-recap-who .chip em {
+  margin-left: 4px;
+  font-style: normal;
+  opacity: 0.68;
+}
+.cxe-shbadge {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(79, 203, 151, 0.18);
+  color: #7ee3b8;
+}
+.cxe-inp {
+  flex: 1 1 160px;
+  min-width: 120px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: color-mix(in srgb, var(--bg, #0a0e17) 65%, transparent);
+  color: var(--ink);
+  font-size: 0.76rem;
+}
+.cxe-dead {
+  box-shadow: inset 3px 0 0 #f05a66;
+}
+
+/* Atlas search bar */
+.cxe-atlas-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+}
+
+/* Enhanced Versus comparison */
+.cxe-swap {
+  margin-left: 6px;
+}
+.cxe-vs-extra {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.cxe-vs-ties,
+.cxe-vs-stats,
+.cxe-vs-ratio {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--c1, #d8b56c) 24%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 78%, transparent);
+}
+.cxe-vs-ties small,
+.cxe-vs-sh small {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.cxe-tie-blood {
+  border-color: rgba(229, 84, 74, 0.5) !important;
+}
+.cxe-tie-conflict {
+  border-color: rgba(242, 161, 90, 0.5) !important;
+}
+.cxe-vs-sh {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.76rem;
+}
+.cxe-vs-sh > :last-child {
+  text-align: right;
+}
+.cxe-vs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 0.74rem;
+}
+.cxe-vs-lbl {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+.cxe-vs-lbl em {
+  display: block;
+  font-style: normal;
+  font-size: 0.6rem;
+  opacity: 0.8;
+}
+.cxe-vs-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cxe-vs-side.l {
+  flex-direction: row-reverse;
+}
+.cxe-vs-side b {
+  font-size: 0.74rem;
+  min-width: 24px;
+  text-align: center;
+  opacity: 0.78;
+}
+.cxe-vs-side.win b {
+  color: #7ee3b8;
+  opacity: 1;
+}
+.cxe-vs-trk {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  overflow: hidden;
+  display: flex;
+}
+.cxe-vs-side.l .cxe-vs-trk {
+  justify-content: flex-end;
+}
+.cxe-vs-trk i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c1, #7fa8dc) 65%, transparent);
+}
+.cxe-vs-side.win .cxe-vs-trk i {
+  background: #4fcb97;
+}
+.cxe-rtrk {
+  display: flex;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+}
+.cxe-rtrk i {
+  display: block;
+  height: 100%;
+}
+.cxe-rtrk i.a {
+  background: #4fcb97;
+}
+.cxe-rtrk i.b {
+  background: #8fb0d8;
+}
+
+/* Folio Chronicle progression strip & Lineage mix bar */
+.cxe-prog {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--c1, #d8b56c) 24%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 68%, transparent);
+}
+.cxe-prog small {
+  display: block;
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.cxe-prog b {
+  font-size: 0.82rem;
+}
+.cxe-lin-bar {
+  margin: 4px 0 10px;
+}
+.cxe-mix {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.cxe-mix i {
+  display: block;
+  height: 100%;
+}
+.cxe-mix .t-blood {
+  background: #e5544a;
+}
+.cxe-mix .t-bond {
+  background: #7fa8dc;
+}
+.cxe-mix .t-contract {
+  background: #b79cff;
+}
+.cxe-mix .t-conflict {
+  background: #f2a15a;
+}
+
+@media (max-width: 640px) {
+  .cxe-meta {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cxe-sep {
+    display: none;
+  }
+  .cxe-vs-row {
+    grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+    gap: 5px;
+  }
+  .cxe-era-nav {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .cxe-step {
+    padding: 0 8px;
+    font-size: 0.66rem;
+  }
+}
+
 </style>
 <script id="codex-host-bridge">
 /* Codex host bridge (body): runs after every Codex script.
@@ -18711,6 +19153,7 @@ try {
       sp: 0.54,
       am: 0.7,
       w: "nature",
+      w2: "flame",
       al: "hero",
     },
     khalid: {
@@ -18721,6 +19164,7 @@ try {
       sp: 0.74,
       am: 0.92,
       w: "shadow",
+      w2: "blood",
       al: "villain",
     },
     mephisto: {
@@ -18791,6 +19235,7 @@ try {
       sp: 0.74,
       am: 0.86,
       w: "lightning",
+      w2: "blood",
       al: "hero",
     },
     alistair: {
@@ -18901,6 +19346,7 @@ try {
       sp: 0.66,
       am: 0.78,
       w: "wind",
+      w2: "flame",
       al: "hero",
     },
     grace: {
@@ -18911,6 +19357,7 @@ try {
       sp: 0.58,
       am: 0.74,
       w: "wind",
+      w2: "astral",
       al: "hero",
     },
     arashi: {
@@ -18921,6 +19368,7 @@ try {
       sp: 0.84,
       am: 0.9,
       w: "lightning",
+      w2: "steel",
       al: "hero",
     },
     zaan: {
@@ -18942,6 +19390,721 @@ try {
       am: 0.76,
       w: "shadow",
       al: "villain",
+    },
+    elizah: {
+      p: "#9c2238",
+      s: "#f2e8eb",
+      g: "#e0586d",
+      i: "#14060a",
+      sp: 0.66,
+      am: 0.84,
+      w: "blood",
+      w2: "wind",
+      al: "hero",
+    },
+    nilanjona: {
+      p: "#1e7fb8",
+      s: "#dcf7ff",
+      g: "#6ed2ff",
+      i: "#05101a",
+      sp: 0.56,
+      am: 0.76,
+      w: "water",
+      w2: "ice",
+      al: "hero",
+    },
+    "weston hale": {
+      p: "#cbd9f0",
+      s: "#ffffff",
+      g: "#8ec5ff",
+      i: "#080d17",
+      sp: 1.0,
+      am: 0.86,
+      w: "lightning",
+      w2: "wind",
+      al: "hero",
+    },
+    "yoshiko arashi": {
+      p: "#6e4bb3",
+      s: "#f5d79b",
+      g: "#b291f0",
+      i: "#0c0717",
+      sp: 0.64,
+      am: 0.8,
+      w: "astral",
+      w2: "shadow",
+      al: "hero",
+    },
+    amaya: {
+      p: "#4a9c4e",
+      s: "#e2f5b3",
+      g: "#8cd977",
+      i: "#091408",
+      sp: 0.62,
+      am: 0.8,
+      w: "nature",
+      w2: "wind",
+      al: "hero",
+    },
+    arzuna: {
+      p: "#2a69b5",
+      s: "#f2a7be",
+      g: "#68aef0",
+      i: "#080e1a",
+      sp: 0.66,
+      am: 0.86,
+      w: "blood",
+      w2: "water",
+      al: "hero",
+    },
+    pristine: {
+      p: "#6b7be0",
+      s: "#e8f2ff",
+      g: "#9eb2ff",
+      i: "#080b18",
+      sp: 0.76,
+      am: 0.82,
+      w: "astral",
+      w2: "steel",
+      al: "villain",
+    },
+    "alt david": {
+      p: "#50648f",
+      s: "#d9c2ff",
+      g: "#8c9eff",
+      i: "#090b14",
+      sp: 0.7,
+      am: 0.84,
+      w: "astral",
+      w2: "shadow",
+      al: "villain",
+    },
+    "soa aldercrest": {
+      p: "#c9973e",
+      s: "#fff1bd",
+      g: "#f2c66d",
+      i: "#140e05",
+      sp: 0.56,
+      am: 0.76,
+      w: "astral",
+      w2: "flame",
+      al: "hero",
+    },
+    "mara duskmoor": {
+      p: "#2f85d4",
+      s: "#cdefff",
+      g: "#6ec4ff",
+      i: "#06101c",
+      sp: 0.64,
+      am: 0.78,
+      w: "flame",
+      w2: "astral",
+      al: "hero",
+    },
+    "seren kara": {
+      p: "#5d4382",
+      s: "#d9c9f5",
+      g: "#9c7dd1",
+      i: "#0d0814",
+      sp: 0.52,
+      am: 0.72,
+      w: "shadow",
+      w2: "astral",
+      al: "hero",
+    },
+    "ayaan siddique": {
+      p: "#2e8b9c",
+      s: "#bcf5ff",
+      g: "#63d2e6",
+      i: "#061217",
+      sp: 0.7,
+      am: 0.72,
+      w: "steel",
+      w2: "lightning",
+      al: "hero",
+    },
+    "samuel sterling": {
+      p: "#4a586b",
+      s: "#d4dce8",
+      g: "#8298b8",
+      i: "#080b10",
+      sp: 0.58,
+      am: 0.68,
+      w: "steel",
+      w2: "shadow",
+      al: "hero",
+    },
+    david: {
+      p: "#476ea8",
+      s: "#cfe5ff",
+      g: "#82b4f2",
+      i: "#070e1a",
+      sp: 0.76,
+      am: 0.82,
+      w: "steel",
+      w2: "astral",
+      al: "hero",
+    },
+    "david (dawood)": {
+      p: "#476ea8",
+      s: "#cfe5ff",
+      g: "#82b4f2",
+      i: "#070e1a",
+      sp: 0.76,
+      am: 0.82,
+      w: "steel",
+      w2: "astral",
+      al: "hero",
+    },
+    maliha: {
+      p: "#3f9476",
+      s: "#f5d4db",
+      g: "#7ad9b4",
+      i: "#07120e",
+      sp: 0.56,
+      am: 0.7,
+      w: "nature",
+      w2: "blood",
+      al: "hero",
+    },
+    "derek miles": {
+      p: "#7a5340",
+      s: "#f0cbb0",
+      g: "#c78663",
+      i: "#120b07",
+      sp: 0.7,
+      am: 0.76,
+      w: "steel",
+      w2: "flame",
+      al: "hero",
+    },
+    "kensho arashi": {
+      p: "#5b7087",
+      s: "#e3eef7",
+      g: "#92b0cf",
+      i: "#090d12",
+      sp: 0.64,
+      am: 0.74,
+      w: "steel",
+      w2: "wind",
+      al: "hero",
+    },
+    kazumi: {
+      p: "#693e7a",
+      s: "#dec7ed",
+      g: "#a870c2",
+      i: "#0d0812",
+      sp: 0.68,
+      am: 0.78,
+      w: "shadow",
+      w2: "steel",
+      al: "hero",
+    },
+    "mashiho kurohana": {
+      p: "#5c2e54",
+      s: "#e6b8cf",
+      g: "#a35b91",
+      i: "#10060f",
+      sp: 0.66,
+      am: 0.8,
+      w: "shadow",
+      w2: "steel",
+      al: "hero",
+    },
+    anna: {
+      p: "#70607a",
+      s: "#f0e3d1",
+      g: "#bfa0c9",
+      i: "#0f0b12",
+      sp: 0.62,
+      am: 0.72,
+      w: "steel",
+      w2: "flame",
+      al: "hero",
+    },
+    "ramiz al-ahd": {
+      p: "#8f7d47",
+      s: "#f2e6b8",
+      g: "#cfb46a",
+      i: "#120f07",
+      sp: 0.56,
+      am: 0.72,
+      w: "astral",
+      w2: "steel",
+      al: "hero",
+    },
+    "steven aldercrest": {
+      p: "#637294",
+      s: "#e6d8ad",
+      g: "#9cb0db",
+      i: "#090c14",
+      sp: 0.54,
+      am: 0.7,
+      w: "astral",
+      w2: "steel",
+      al: "hero",
+    },
+    "lucan vale": {
+      p: "#3f53bd",
+      s: "#ffd4e0",
+      g: "#788dff",
+      i: "#070917",
+      sp: 0.96,
+      am: 0.9,
+      w: "lightning",
+      w2: "shadow",
+      al: "villain",
+    },
+    "riven creed": {
+      p: "#4e5c6b",
+      s: "#c4d6e8",
+      g: "#819db8",
+      i: "#080b10",
+      sp: 0.62,
+      am: 0.74,
+      w: "steel",
+      w2: "shadow",
+      al: "villain",
+    },
+    "mateo cruz": {
+      p: "#9c3248",
+      s: "#ffbe99",
+      g: "#e66778",
+      i: "#14080a",
+      sp: 0.68,
+      am: 0.82,
+      w: "blood",
+      w2: "flame",
+      al: "hero",
+    },
+    arthur: {
+      p: "#b8442a",
+      s: "#ffd89e",
+      g: "#f0754a",
+      i: "#170905",
+      sp: 0.72,
+      am: 0.88,
+      w: "flame",
+      w2: "steel",
+      al: "villain",
+    },
+    gabriel: {
+      p: "#9e482b",
+      s: "#e8d2ab",
+      g: "#d97a50",
+      i: "#140905",
+      sp: 0.64,
+      am: 0.82,
+      w: "flame",
+      w2: "wind",
+      al: "villain",
+    },
+    diablo: {
+      p: "#9e1c27",
+      s: "#ff9e75",
+      g: "#e04040",
+      i: "#170506",
+      sp: 0.78,
+      am: 0.94,
+      w: "flame",
+      w2: "shadow",
+      al: "villain",
+    },
+    iqaris: {
+      p: "#5b2a6e",
+      s: "#d9a8f5",
+      g: "#9e57bd",
+      i: "#0f0614",
+      sp: 0.6,
+      am: 0.82,
+      w: "shadow",
+      w2: "astral",
+      al: "hero",
+    },
+    "shina nasrin": {
+      p: "#367ca3",
+      s: "#f0f7ff",
+      g: "#82c5eb",
+      i: "#071117",
+      sp: 0.48,
+      am: 0.66,
+      w: "water",
+      w2: "astral",
+      al: "hero",
+    },
+    balam: {
+      p: "#c9a042",
+      s: "#fff4cc",
+      g: "#f2ca68",
+      i: "#140f06",
+      sp: 0.56,
+      am: 0.74,
+      w: "astral",
+      w2: "flame",
+      al: "hero",
+    },
+    azwain: {
+      p: "#3a8c57",
+      s: "#f2db9e",
+      g: "#78cf90",
+      i: "#08120c",
+      sp: 0.66,
+      am: 0.78,
+      w: "nature",
+      w2: "steel",
+      al: "hero",
+    },
+    azwar: {
+      p: "#2f8a70",
+      s: "#c8f2dc",
+      g: "#6ed6b4",
+      i: "#07120e",
+      sp: 0.68,
+      am: 0.8,
+      w: "nature",
+      w2: "wind",
+      al: "hero",
+    },
+    orion: {
+      p: "#3d7a5e",
+      s: "#d4eb98",
+      g: "#76bd94",
+      i: "#07120d",
+      sp: 0.7,
+      am: 0.82,
+      w: "nature",
+      w2: "lightning",
+      al: "hero",
+    },
+    "elara maddox": {
+      p: "#468f63",
+      s: "#e3f5df",
+      g: "#82d4a2",
+      i: "#08140d",
+      sp: 0.52,
+      am: 0.72,
+      w: "nature",
+      w2: "astral",
+      al: "hero",
+    },
+    aleya: {
+      p: "#1d739e",
+      s: "#c7f2ff",
+      g: "#57b8e8",
+      i: "#050f17",
+      sp: 0.54,
+      am: 0.72,
+      w: "water",
+      w2: "nature",
+      al: "hero",
+    },
+    saery: {
+      p: "#326e94",
+      s: "#e6f5ff",
+      g: "#7cbfe8",
+      i: "#061017",
+      sp: 0.48,
+      am: 0.66,
+      w: "water",
+      w2: "ice",
+      al: "hero",
+    },
+    stitch: {
+      p: "#545d66",
+      s: "#d1b38a",
+      g: "#8a9aa8",
+      i: "#0a0d10",
+      sp: 0.58,
+      am: 0.72,
+      w: "steel",
+      w2: "shadow",
+      al: "villain",
+    },
+    "evan grant": {
+      p: "#4d6785",
+      s: "#d8e6f5",
+      g: "#89aed6",
+      i: "#080d14",
+      sp: 0.5,
+      am: 0.66,
+      w: "steel",
+      w2: "astral",
+      al: "hero",
+    },
+    arvin: {
+      p: "#3b6e66",
+      s: "#cfeae3",
+      g: "#6eb3a6",
+      i: "#071210",
+      sp: 0.64,
+      am: 0.72,
+      w: "steel",
+      w2: "wind",
+      al: "hero",
+    },
+    "sean stone": {
+      p: "#9e5c30",
+      s: "#f0d3a8",
+      g: "#d98f59",
+      i: "#140b05",
+      sp: 0.7,
+      am: 0.8,
+      w: "flame",
+      w2: "steel",
+      al: "hero",
+    },
+    "adrian kessler": {
+      p: "#4d5975",
+      s: "#c9d4eb",
+      g: "#8093bf",
+      i: "#080b12",
+      sp: 0.66,
+      am: 0.76,
+      w: "wind",
+      w2: "shadow",
+      al: "hero",
+    },
+    idris: {
+      p: "#506480",
+      s: "#dce8f5",
+      g: "#8aa8d1",
+      i: "#080d14",
+      sp: 0.6,
+      am: 0.7,
+      w: "steel",
+      w2: "astral",
+      al: "hero",
+    },
+    windy: {
+      p: "#4cb89f",
+      s: "#e0fff8",
+      g: "#82ebd2",
+      i: "#061411",
+      sp: 0.72,
+      am: 0.82,
+      w: "wind",
+      w2: "nature",
+      al: "hero",
+    },
+    "the stalker": {
+      p: "#523247",
+      s: "#b8d69c",
+      g: "#8f5478",
+      i: "#0d060b",
+      sp: 0.7,
+      am: 0.86,
+      w: "shadow",
+      w2: "nature",
+      al: "villain",
+    },
+    kanemori: {
+      p: "#a3742e",
+      s: "#ffe09e",
+      g: "#d9a24c",
+      i: "#140e05",
+      sp: 0.66,
+      am: 0.8,
+      w: "flame",
+      w2: "steel",
+      al: "villain",
+    },
+    shigure: {
+      p: "#8f2c5b",
+      s: "#f5bed8",
+      g: "#d1548e",
+      i: "#14060d",
+      sp: 0.62,
+      am: 0.8,
+      w: "blood",
+      w2: "shadow",
+      al: "villain",
+    },
+    zenji: {
+      p: "#416382",
+      s: "#cde0f5",
+      g: "#78a4cf",
+      i: "#070d14",
+      sp: 0.44,
+      am: 0.64,
+      w: "ice",
+      w2: "shadow",
+      al: "villain",
+    },
+    kuzuha: {
+      p: "#417a4d",
+      s: "#d4edbc",
+      g: "#73bf82",
+      i: "#08120a",
+      sp: 0.6,
+      am: 0.76,
+      w: "nature",
+      w2: "shadow",
+      al: "villain",
+    },
+    ine: {
+      p: "#9c3e2c",
+      s: "#f7c19e",
+      g: "#d96c52",
+      i: "#140806",
+      sp: 0.68,
+      am: 0.82,
+      w: "flame",
+      w2: "blood",
+      al: "villain",
+    },
+    kaizen: {
+      p: "#82453b",
+      s: "#f2cbb1",
+      g: "#c77463",
+      i: "#120907",
+      sp: 0.7,
+      am: 0.78,
+      w: "steel",
+      w2: "flame",
+      al: "hero",
+    },
+    isagi: {
+      p: "#3c7c8c",
+      s: "#d1f0f7",
+      g: "#6ebdd1",
+      i: "#071114",
+      sp: 0.72,
+      am: 0.78,
+      w: "wind",
+      w2: "steel",
+      al: "hero",
+    },
+    "alt ethan": {
+      p: "#2f5750",
+      s: "#a7c4be",
+      g: "#588c82",
+      i: "#060e0d",
+      sp: 0.62,
+      am: 0.8,
+      w: "wind",
+      w2: "shadow",
+      al: "villain",
+    },
+    "alt zayn": {
+      p: "#433d8f",
+      s: "#c8bfff",
+      g: "#7d73e6",
+      i: "#090717",
+      sp: 0.82,
+      am: 0.9,
+      w: "lightning",
+      w2: "shadow",
+      al: "villain",
+    },
+    "alt xinea": {
+      p: "#7a3b7d",
+      s: "#f2d6f5",
+      g: "#c474c9",
+      i: "#120714",
+      sp: 0.6,
+      am: 0.84,
+      w: "astral",
+      w2: "blood",
+      al: "villain",
+    },
+    "alt rowan": {
+      p: "#85382e",
+      s: "#e0b3a6",
+      g: "#bd5a48",
+      i: "#140706",
+      sp: 0.66,
+      am: 0.82,
+      w: "flame",
+      w2: "shadow",
+      al: "villain",
+    },
+    "alt weston": {
+      p: "#536e96",
+      s: "#dceaff",
+      g: "#89aedb",
+      i: "#080d14",
+      sp: 0.76,
+      am: 0.76,
+      w: "lightning",
+      w2: "ice",
+      al: "hero",
+    },
+    "kaelor ashvane": {
+      p: "#3d7a47",
+      s: "#d4edbc",
+      g: "#70bf7b",
+      i: "#081209",
+      sp: 0.6,
+      am: 0.78,
+      w: "nature",
+      w2: "shadow",
+      al: "hero",
+    },
+    "velmora ishtaan": {
+      p: "#7a2c54",
+      s: "#eab8d4",
+      g: "#bd578b",
+      i: "#12060d",
+      sp: 0.58,
+      am: 0.78,
+      w: "blood",
+      w2: "shadow",
+      al: "villain",
+    },
+    "ravek stillfang": {
+      p: "#8f323b",
+      s: "#ebd1d4",
+      g: "#cc5c67",
+      i: "#120608",
+      sp: 0.56,
+      am: 0.76,
+      w: "blood",
+      w2: "steel",
+      al: "villain",
+    },
+    "sulhan nightveil": {
+      p: "#3d5575",
+      s: "#cddcf0",
+      g: "#779bc9",
+      i: "#070b12",
+      sp: 0.5,
+      am: 0.7,
+      w: "ice",
+      w2: "shadow",
+      al: "villain",
+    },
+    francisco: {
+      p: "#4f3a47",
+      s: "#d9c1ce",
+      g: "#8a687c",
+      i: "#0d080b",
+      sp: 0.56,
+      am: 0.72,
+      w: "shadow",
+      w2: "steel",
+      al: "hero",
+    },
+    mira: {
+      p: "#5c6e8f",
+      s: "#f0d4dc",
+      g: "#99aacc",
+      i: "#090c14",
+      sp: 0.5,
+      am: 0.68,
+      w: "water",
+      w2: "blood",
+      al: "hero",
+    },
+    "elina quins": {
+      p: "#5c8c68",
+      s: "#f0f5df",
+      g: "#96d1a4",
+      i: "#09120b",
+      sp: 0.48,
+      am: 0.66,
+      w: "nature",
+      w2: "astral",
+      al: "hero",
     },
   };
 
@@ -19038,36 +20201,53 @@ try {
     },
   };
 
-  function worldFromText(txt, sty) {
+  var WORLD_RULES = [
+    [
+      "nature",
+      /nature|flora|plant|leaf|leaves|vine|flower|bloom|forest|healing|verdant|earth|wood|poison|venom|beast/,
+    ],
+    ["lightning", /lightn|thunder|volt|storm|spark|shock|electr|speed/],
+    ["flame", /fire|flame|ember|inferno|pyro|magma|sun|burn|blaze|forge|dragon/],
+    ["water", /water|tide|ocean|wave|aqua|rain|sea|hydro/],
+    ["ice", /ice|frost|snow|glac|cryo|winter|freeze/],
+    ["wind", /wind|gale|air|breeze|zephyr|sky|wing|feather|avian/],
+    ["blood", /blood|rose|crimson|vampir|charm|petal|sakura|blossom|illusion|ichor/],
+    ["shadow", /shadow|dark|abyss|demon|curse|void|umbr|nightmare|soul|corrupt/],
+    [
+      "astral",
+      /astral|star|aether|time|space|cosmos|celest|judg|rune|seal|order|light|oracle|arcane|balance/,
+    ],
+    ["steel", /blade|sword|steel|metal|iron|weapon|armor|tech|cyber|gravity|dagger|assassin/],
+  ];
+
+  function worldPairFromText(txt, sty) {
     var s = String(txt || "").toLowerCase();
-    if (
-      /nature|flora|plant|leaf|leaves|vine|flower|bloom|forest|healing|verdant|earth|wood|poison|venom/.test(
-        s,
-      )
-    )
-      return "nature";
-    if (/lightn|thunder|volt|storm|spark|shock|electr/.test(s)) return "lightning";
-    if (/fire|flame|ember|inferno|pyro|magma|sun|burn|blaze|forge/.test(s)) return "flame";
-    if (/water|tide|ocean|wave|aqua|rain|sea|hydro/.test(s)) return "water";
-    if (/ice|frost|snow|glac|cryo|winter|freeze/.test(s)) return "ice";
-    if (/wind|gale|air|breeze|zephyr|sky|wing|feather|avian/.test(s)) return "wind";
-    if (/blood|rose|crimson|vampir|charm|petal|sakura|blossom|illusion/.test(s)) return "blood";
-    if (/shadow|dark|abyss|demon|curse|void|umbr|nightmare|soul/.test(s)) return "shadow";
-    if (
-      /astral|star|aether|time|space|cosmos|celest|judg|rune|seal|order|light|oracle|arcane/.test(s)
-    )
-      return "astral";
-    if (/blade|sword|steel|metal|iron|weapon|armor|tech|cyber|gravity/.test(s)) return "steel";
-    if (sty === "verdant") return "nature";
-    if (sty === "storm") return "lightning";
-    if (sty === "gale" || sty === "fae") return "wind";
-    if (sty === "ember") return "flame";
-    if (sty === "tide") return "water";
-    if (sty === "bloom") return "blood";
-    if (sty === "umbra") return "shadow";
-    if (sty === "astral" || sty === "regal") return "astral";
-    if (sty === "steel" || sty === "prism") return "steel";
-    return "astral";
+    var hits = [];
+    for (var i = 0; i < WORLD_RULES.length; i++) {
+      if (WORLD_RULES[i][1].test(s)) hits.push(WORLD_RULES[i][0]);
+    }
+    var fb =
+      sty === "verdant"
+        ? "nature"
+        : sty === "storm"
+          ? "lightning"
+          : sty === "gale" || sty === "fae"
+            ? "wind"
+            : sty === "ember"
+              ? "flame"
+              : sty === "tide"
+                ? "water"
+                : sty === "bloom"
+                  ? "blood"
+                  : sty === "umbra"
+                    ? "shadow"
+                    : sty === "steel" || sty === "prism"
+                      ? "steel"
+                      : "astral";
+    return {
+      primary: hits[0] || fb,
+      secondary: hits.length > 1 && hits[1] !== hits[0] ? hits[1] : null,
+    };
   }
 
   function resolveTheme(name) {
@@ -19084,6 +20264,7 @@ try {
 
     var sig = SIG[k] || SIG[base] || (first.length > 3 ? SIG[first] : null);
     if (sig) {
+      var w2 = sig.w2 && sig.w2 !== sig.w && WORLD_DEFAULTS[sig.w2] ? sig.w2 : null;
       return {
         primary: sig.p,
         secondary: sig.s,
@@ -19092,20 +20273,27 @@ try {
         waveSpeed: sig.sp,
         waveAmp: sig.am,
         world: sig.w,
-        label: WORLD_DEFAULTS[sig.w].lbl,
+        secondaryWorld: w2,
+        label: WORLD_DEFAULTS[sig.w].lbl + (w2 ? " · " + WORLD_DEFAULTS[w2].lbl : ""),
         alignment: sig.al,
       };
     }
 
-    // Collect real held ability names so every character gets their actual symbolic world
+    // Collect real held ability NAMES (not raw branch keys) so every character gets their symbolic worlds
     var abText = "";
     try {
       var api = window.__codexApi || {};
       var held = typeof api.getHold === "function" ? api.getHold(clean) : [];
       if (held && held.length) {
         abText = held
-          .slice(0, 6)
+          .slice(0, 8)
           .map(function (h) {
+            try {
+              if (typeof info === "function") {
+                var inf = info(h.k);
+                if (inf) return (inf.name || "") + " " + (inf.br && inf.br.nm ? inf.br.nm : "");
+              }
+            } catch (err) {}
             return h.k || "";
           })
           .join(" ");
@@ -19113,8 +20301,15 @@ try {
     } catch (e) {}
     var sty = look && look.style ? String(look.style).toLowerCase() : "";
     var el = look && look.element ? String(look.element).toLowerCase() : "";
-    var main = look && look.mainAbility ? String(look.mainAbility).toLowerCase() : "";
-    var world = worldFromText(main + " " + el + " " + abText + " " + k, sty);
+    var main =
+      look && look.main
+        ? String(look.main).toLowerCase()
+        : look && look.mainAbility
+          ? String(look.mainAbility).toLowerCase()
+          : "";
+    var pair = worldPairFromText(main + " " + el + " " + abText + " " + k, sty);
+    var world = pair.primary;
+    var w2a = pair.secondary;
     var wd = WORLD_DEFAULTS[world] || WORLD_DEFAULTS.astral;
     var c1 = look && look.c1 ? normHex(look.c1, "") : "";
     var c2 = look && look.c2 ? normHex(look.c2, "") : "";
@@ -19130,7 +20325,8 @@ try {
       waveSpeed: wd.sp,
       waveAmp: wd.am,
       world: world,
-      label: wd.lbl,
+      secondaryWorld: w2a,
+      label: wd.lbl + (w2a && WORLD_DEFAULTS[w2a] ? " · " + WORLD_DEFAULTS[w2a].lbl : ""),
       alignment: villain ? "villain" : "hero",
     };
   }
@@ -19425,17 +20621,33 @@ try {
     var ripples = [];
     var nextBolt = 0.9;
 
-    var isNat = theme.world === "nature";
-    var isBlood = theme.world === "blood";
-    var isWind = theme.world === "wind";
-    var isLight = theme.world === "lightning";
-    var isWater = theme.world === "water";
-    var isIce = theme.world === "ice";
-    var isFlame = theme.world === "flame";
-    var isShadow = theme.world === "shadow";
-    var isAstral = theme.world === "astral";
+    var w2 = theme.secondaryWorld || null;
+    var hasW = function (id) {
+      return theme.world === id || w2 === id;
+    };
+    var isNat = hasW("nature");
+    var isBlood = hasW("blood");
+    var isWind = hasW("wind");
+    var isLight = hasW("lightning");
+    var isWater = hasW("water");
+    var isIce = hasW("ice");
+    var isFlame = hasW("flame");
+    var isShadow = hasW("shadow");
+    var isAstral = hasW("astral");
 
-    var leafCount = isNat ? 22 : isBlood ? 18 : isWind ? 12 : 0;
+    var leafCount = isNat
+      ? theme.world === "nature"
+        ? 22
+        : 10
+      : isBlood
+        ? theme.world === "blood"
+          ? 18
+          : 9
+        : isWind
+          ? theme.world === "wind"
+            ? 12
+            : 6
+          : 0;
     for (var i = 0; i < leafCount; i++) {
       leaves.push({
         x: Math.random(),
@@ -19791,17 +21003,20 @@ try {
       var fx = document.createElement("span");
       fx.className = "cxsk-box-fx";
       fx.setAttribute("aria-hidden", "true");
-      var art = cornerSVG(theme.world, theme.primary, theme.secondary, theme.glow);
+      var artA = cornerSVG(theme.world, theme.primary, theme.secondary, theme.glow);
+      var artB = theme.secondaryWorld
+        ? cornerSVG(theme.secondaryWorld, theme.secondary, theme.glow, theme.primary)
+        : artA;
       fx.innerHTML =
         '<i class="cxsk-c tl" style="--d:' +
         (idx * 0.6).toFixed(1) +
         's">' +
-        art +
+        artA +
         "</i>" +
         '<i class="cxsk-c br" style="--d:' +
         (idx * 0.6 + 1.2).toFixed(1) +
         's">' +
-        art +
+        artB +
         "</i>";
       box.appendChild(fx);
     });
@@ -25052,6 +26267,938 @@ try {
   window.__codexCharEditorOpen = function () {
     return !!activeOv;
   };
+})();
+
+/* SCU Codex: Cast filtering/sorting/ability previews, Timeline arc recaps & filters,
+ * Atlas realm search, enhanced Versus side-by-side comparison, Folio spoiler-safe
+ * progression strip, and Lineage ring filters.
+ * Respects spoiler shield (S.pos / stAt), masked("char"/"series"), and reduced motion.
+ * Never uses data-sty or window.alert. */
+(function () {
+  "use strict";
+
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  };
+  var api = function () {
+    return window.__codexApi || {};
+  };
+  var feed = function () {
+    return window.__codexFeed || null;
+  };
+  var nz = function (s) {
+    return window.__codexNorm
+      ? window.__codexNorm(s)
+      : String(s || "")
+          .toLowerCase()
+          .trim();
+  };
+  var masked = function (k) {
+    var f = feed();
+    return !!(f && f.masked && f.masked[k]);
+  };
+  var curTab = function () {
+    var a = api();
+    return typeof a.getTab === "function" ? a.getTab() : typeof tab !== "undefined" ? tab : "";
+  };
+  var stAtSafe = function (n) {
+    try {
+      var a = api();
+      if (typeof a.stAt === "function") return a.stAt(n);
+    } catch (e) {}
+    return "alive";
+  };
+  var holdOf = function (n) {
+    try {
+      var a = api();
+      if (typeof a.getHold === "function") return a.getHold(n) || [];
+      if (typeof HOLD !== "undefined" && HOLD[n]) return HOLD[n];
+    } catch (e) {}
+    return [];
+  };
+  var abilityNames = function (n, max) {
+    var list = holdOf(n)
+      .slice()
+      .sort(function (a, b) {
+        return (a.n || 99) - (b.n || 99);
+      });
+    var out = [];
+    for (var i = 0; i < list.length && out.length < (max || 3); i++) {
+      try {
+        if (typeof info === "function") {
+          var inf = info(list[i].k);
+          if (inf && inf.name) out.push(inf.name);
+        }
+      } catch (e) {}
+    }
+    return out;
+  };
+  var eventsOf = function (n) {
+    try {
+      var a = api();
+      var evc = (a && a.EVC) || (typeof EVC !== "undefined" ? EVC : null);
+      if (!evc || !evc[n]) return [];
+      var p = a && typeof a.getPos === "function" ? a.getPos() : null;
+      return evc[n].filter(function (i) {
+        return p == null || i <= p;
+      });
+    } catch (e) {}
+    return [];
+  };
+  var dossierOf = function (n) {
+    var f = feed();
+    if (!f || !f.dossiers) return null;
+    if (f.dossiers[n]) return f.dossiers[n];
+    var map = window.__codexNameMap || {};
+    for (var app in map) {
+      if (map[app] === n && f.dossiers[app]) return f.dossiers[app];
+    }
+    var want = nz(n);
+    for (var k in f.dossiers) {
+      if (nz(k) === want) return f.dossiers[k];
+    }
+    return null;
+  };
+
+  /* ---------- persistent filter state ---------- */
+  var state = {
+    castStatus: "all",
+    castTrait: "all",
+    castSort: "default",
+    chronFilter: "all",
+    chronQ: "",
+    atlasQ: "",
+  };
+  try {
+    var saved = JSON.parse(sessionStorage.getItem("cx-explore-st") || "null");
+    if (saved) Object.assign(state, saved);
+  } catch (e) {}
+  function saveSt() {
+    try {
+      sessionStorage.setItem("cx-explore-st", JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  /* ---------- 1. CAST: filters, sorting, live ability preview ---------- */
+  function decorateCastCards(grid) {
+    var cards = grid.querySelectorAll("[data-xchar]");
+    for (var i = 0; i < cards.length; i++) {
+      var el = cards[i];
+      if (!el.dataset.cxOrigIdx) el.dataset.cxOrigIdx = String(i);
+      // Only add ability preview line on classic .xgh cards (banners already render ability bars)
+      if (el.classList.contains("xgh") && !el.querySelector(".cxe-abprev")) {
+        var nm = el.getAttribute("data-xchar") || "";
+        var abs = abilityNames(nm, 2);
+        var gt = el.querySelector(".gt");
+        if (gt && abs.length) {
+          var prev = document.createElement("span");
+          prev.className = "cxe-abprev";
+          prev.textContent = abs.join(" · ");
+          gt.appendChild(prev);
+        }
+        var st = stAtSafe(nm);
+        if (gt && st && st !== "alive" && st !== "unseen") {
+          var tag = document.createElement("em");
+          tag.className = "cxe-sttag s-" + st;
+          tag.textContent = st === "dead" ? "Deceased" : "Returned";
+          gt.appendChild(tag);
+        }
+      }
+    }
+  }
+
+  function applyCastFilter(grid) {
+    var cards = Array.prototype.slice.call(grid.querySelectorAll("[data-xchar]"));
+    if (!cards.length) return;
+    decorateCastCards(grid);
+
+    var shown = 0;
+    var total = 0;
+    cards.forEach(function (el) {
+      var nm = el.getAttribute("data-xchar") || "";
+      var st = stAtSafe(nm);
+      if (st === "unseen") {
+        el.removeAttribute("data-cxfilt-hide");
+        return;
+      }
+      total++;
+      var ok = true;
+      if (state.castStatus !== "all" && st !== state.castStatus) ok = false;
+      if (ok && state.castTrait === "powers" && holdOf(nm).length === 0) ok = false;
+      if (ok && state.castTrait === "chron" && eventsOf(nm).length === 0) ok = false;
+      if (ok) {
+        el.classList.remove("cxe-hide");
+        shown++;
+      } else {
+        el.classList.add("cxe-hide");
+      }
+    });
+
+    // Sort cards smoothly in DOM
+    var sorted = cards.slice().sort(function (a, b) {
+      var na = a.getAttribute("data-xchar") || "";
+      var nb = b.getAttribute("data-xchar") || "";
+      if (state.castSort === "az") return na.localeCompare(nb);
+      if (state.castSort === "powers") {
+        return holdOf(nb).length - holdOf(na).length || na.localeCompare(nb);
+      }
+      if (state.castSort === "events") {
+        return eventsOf(nb).length - eventsOf(na).length || na.localeCompare(nb);
+      }
+      return (+a.dataset.cxOrigIdx || 0) - (+b.dataset.cxOrigIdx || 0);
+    });
+    var changed = false;
+    for (var j = 0; j < sorted.length; j++) {
+      if (grid.children[j] !== sorted[j]) {
+        changed = true;
+        break;
+      }
+    }
+    if (changed) {
+      var frag = document.createDocumentFragment();
+      sorted.forEach(function (el) {
+        frag.appendChild(el);
+      });
+      grid.appendChild(frag);
+    }
+
+    var cnt = $("cxeCastCnt");
+    if (cnt) cnt.textContent = shown + " of " + total;
+  }
+
+  function enhanceCast() {
+    var view = $("view");
+    if (!view) return;
+    if (curTab() !== "cast") return;
+    var grid = view.querySelector(".cgrid2, .cxv-list");
+    if (!grid) return;
+
+    var bar = $("cxCastBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "cxCastBar";
+      bar.className = "cxe-bar";
+      bar.setAttribute("role", "region");
+      bar.setAttribute("aria-label", "Filter and sort cast");
+      var sChip = function (id, lbl) {
+        return (
+          '<button type="button" class="cxe-chip' +
+          (state.castStatus === id ? " on" : "") +
+          '" data-cxes="' +
+          id +
+          '" aria-pressed="' +
+          (state.castStatus === id) +
+          '">' +
+          lbl +
+          "</button>"
+        );
+      };
+      var tChip = function (id, lbl) {
+        return (
+          '<button type="button" class="cxe-chip alt' +
+          (state.castTrait === id ? " on" : "") +
+          '" data-cxet="' +
+          id +
+          '" aria-pressed="' +
+          (state.castTrait === id) +
+          '">' +
+          lbl +
+          "</button>"
+        );
+      };
+      bar.innerHTML =
+        '<div class="cxe-chips">' +
+        sChip("all", "All") +
+        sChip("alive", "Alive") +
+        sChip("dead", "Dead") +
+        sChip("returned", "Returned") +
+        '<span class="cxe-sep" aria-hidden="true"></span>' +
+        tChip("powers", "With powers") +
+        tChip("chron", "In Chronicle") +
+        "</div>" +
+        '<div class="cxe-meta">' +
+        '<span class="cxe-cnt" id="cxeCastCnt"></span>' +
+        '<label class="cxe-sort"><span>Sort</span><select id="cxCastSort" aria-label="Sort characters">' +
+        '<option value="default"' +
+        (state.castSort === "default" ? " selected" : "") +
+        ">Story order</option>" +
+        '<option value="az"' +
+        (state.castSort === "az" ? " selected" : "") +
+        ">Name A–Z</option>" +
+        '<option value="powers"' +
+        (state.castSort === "powers" ? " selected" : "") +
+        ">Most powers</option>" +
+        '<option value="events"' +
+        (state.castSort === "events" ? " selected" : "") +
+        ">Most events</option>" +
+        "</select></label></div>";
+      grid.parentNode.insertBefore(bar, grid);
+    }
+    applyCastFilter(grid);
+  }
+
+  /* ---------- 2. CHRONICLE / TIMELINE: era progress, recap card & filters ---------- */
+  function enhanceChron() {
+    var view = $("view");
+    if (!view || curTab() !== "chron") return;
+    var tree = $("tree");
+    if (!tree) return;
+    var a = api();
+    var ERAS_L = a.ERAS || (typeof ERAS !== "undefined" ? ERAS : []);
+    var EV_L = a.EV || (typeof EV !== "undefined" ? EV : []);
+    var ce = typeof a.getCe === "function" ? a.getCe() : typeof S !== "undefined" ? S.ce : 0;
+    var pos = typeof a.getPos === "function" ? a.getPos() : null;
+    if (!ERAS_L.length || !EV_L.length) return;
+    var era = ERAS_L[ce] || ERAS_L[0];
+
+    var rows = Array.prototype.slice.call(tree.querySelectorAll("[data-xev]"));
+    var visibleEvs = [];
+    var deaths = 0;
+    var whoCount = {};
+    rows.forEach(function (row) {
+      var idx = +row.getAttribute("data-xev");
+      var ev = EV_L[idx];
+      if (!ev) return;
+      if (ev.d) row.classList.add("cxe-dead");
+      if (pos != null && idx > pos) return;
+      visibleEvs.push({ idx: idx, ev: ev, row: row });
+      if (ev.d) deaths++;
+      (ev.w || []).forEach(function (w) {
+        whoCount[w] = (whoCount[w] || 0) + 1;
+      });
+    });
+
+    var topWho = Object.keys(whoCount)
+      .sort(function (x, y) {
+        return whoCount[y] - whoCount[x];
+      })
+      .slice(0, 5);
+
+    var oldBar = $("cxChronBar");
+    if (oldBar) oldBar.remove();
+    var bar = document.createElement("div");
+    bar.id = "cxChronBar";
+    bar.className = "cxe-chron";
+    var fChip = function (id, lbl) {
+      return (
+        '<button type="button" class="cxe-chip' +
+        (state.chronFilter === id ? " on" : "") +
+        '" data-cxecf="' +
+        id +
+        '" aria-pressed="' +
+        (state.chronFilter === id) +
+        '">' +
+        lbl +
+        "</button>"
+      );
+    };
+    bar.innerHTML =
+      '<div class="cxe-era-nav">' +
+      '<button type="button" class="cxe-step" data-cxce="-1"' +
+      (ce <= 0 ? " disabled" : "") +
+      ' aria-label="Previous era">‹ Prev era</button>' +
+      '<div class="cxe-era-mid"><small>Era ' +
+      (ce + 1) +
+      " of " +
+      ERAS_L.length +
+      "</small><b>" +
+      esc(era.name || era.id) +
+      "</b></div>" +
+      '<button type="button" class="cxe-step" data-cxce="1"' +
+      (ce >= ERAS_L.length - 1 ? " disabled" : "") +
+      ' aria-label="Next era">Next era ›</button>' +
+      "</div>" +
+      (visibleEvs.length
+        ? '<div class="cxe-recap" role="region" aria-label="Spoiler-safe era recap">' +
+          '<div class="cxe-recap-stats">' +
+          "<span><b>" +
+          visibleEvs.length +
+          "</b> open events</span>" +
+          "<span><b>" +
+          deaths +
+          "</b> " +
+          (deaths === 1 ? "death" : "deaths") +
+          "</span>" +
+          (pos != null ? '<span class="cxe-shbadge">Spoiler-safe</span>' : "") +
+          "</div>" +
+          (topWho.length
+            ? '<div class="cxe-recap-who"><small>Most active</small><div class="chips">' +
+              topWho
+                .map(function (w) {
+                  return (
+                    '<button type="button" class="chip" data-cxch="' +
+                    esc(w) +
+                    '">' +
+                    esc(w) +
+                    "<em>" +
+                    whoCount[w] +
+                    "</em></button>"
+                  );
+                })
+                .join("") +
+              "</div></div>"
+            : "") +
+          "</div>"
+        : "") +
+      '<div class="cxe-bar compact">' +
+      '<div class="cxe-chips">' +
+      fChip("all", "All") +
+      fChip("deaths", "Deaths") +
+      fChip("major", "Major turns") +
+      "</div>" +
+      '<input type="search" class="cxe-inp" id="cxChronQ" placeholder="Filter events…" value="' +
+      esc(state.chronQ) +
+      '" autocomplete="off" aria-label="Filter era events">' +
+      "</div>";
+    tree.parentNode.insertBefore(bar, tree);
+
+    var q = state.chronQ.trim().toLowerCase();
+    var shown = 0;
+    visibleEvs.forEach(function (it) {
+      var ev = it.ev;
+      var ok = true;
+      if (state.chronFilter === "deaths" && !ev.d) ok = false;
+      if (state.chronFilter === "major" && (ev.w || []).length < 3 && !ev.d) ok = false;
+      if (ok && q) {
+        var blob = (
+          ev.t +
+          " " +
+          (ev.y || "") +
+          " " +
+          (ev.w || []).join(" ") +
+          " " +
+          (ev.d || "")
+        ).toLowerCase();
+        if (blob.indexOf(q) < 0) ok = false;
+      }
+      var wrap = it.row.closest(".grp") || it.row;
+      wrap.classList.toggle("cxe-hide", !ok);
+      if (ok) shown++;
+    });
+    var emptyOld = tree.querySelector(".cxe-empty");
+    if (emptyOld) emptyOld.remove();
+    if (shown === 0 && visibleEvs.length > 0) {
+      tree.insertAdjacentHTML(
+        "beforeend",
+        '<p class="empty cxe-empty">No events in this era match that filter.</p>',
+      );
+    }
+  }
+
+  /* ---------- 3. ATLAS: realm & landmark search bar ---------- */
+  function enhanceAtlas() {
+    var view = $("view");
+    if (!view || curTab() !== "map") return;
+    var places = view.querySelector(".ca-places");
+    if (!places) return;
+    var bar = $("cxAtlasBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "cxAtlasBar";
+      bar.className = "cxe-atlas-bar";
+      bar.innerHTML =
+        '<input type="search" class="cxe-inp" id="cxAtlasQ" placeholder="Find a realm or place…" value="' +
+        esc(state.atlasQ) +
+        '" autocomplete="off" aria-label="Search realms and places">' +
+        '<span class="cxe-cnt" id="cxeAtlasCnt"></span>';
+      places.parentNode.insertBefore(bar, places);
+    }
+    var q = state.atlasQ.trim().toLowerCase();
+    var btns = Array.prototype.slice.call(places.querySelectorAll(".ca-place"));
+    var shown = 0;
+    btns.forEach(function (b) {
+      var ok = !q || (b.textContent || "").toLowerCase().indexOf(q) >= 0;
+      b.classList.toggle("cxe-hide", !ok);
+      if (ok) shown++;
+    });
+    var realmCards = view.querySelectorAll(".ca-realm");
+    realmCards.forEach(function (rc) {
+      var ok = !q || (rc.textContent || "").toLowerCase().indexOf(q) >= 0;
+      rc.classList.toggle("cxe-hide", !ok);
+    });
+    var cnt = $("cxeAtlasCnt");
+    if (cnt) cnt.textContent = shown + " of " + btns.length + " realms";
+  }
+
+  /* ---------- 4. VERSUS: side-by-side stat bars, ratio bar & bond callout ---------- */
+  function sharedTie(A, B) {
+    var out = [];
+    try {
+      if (typeof BL !== "undefined" && BL && BL.N && BL.E) {
+        var byId = {};
+        BL.N.forEach(function (x) {
+          byId[x.id] = typeof castOf === "function" ? castOf(x.n) || x.n : x.n;
+        });
+        BL.E.forEach(function (e) {
+          var a = byId[e[0]];
+          var b = byId[e[1]];
+          if ((a === A && b === B) || (a === B && b === A)) {
+            out.push({ type: e[2] || "bond", label: e[3] || e[2] || "Connected" });
+          }
+        });
+      }
+    } catch (e) {}
+    var f = feed();
+    var cx = function (nm) {
+      return (window.__codexNameMap && window.__codexNameMap[nm]) || nm;
+    };
+    if (f && f.bonds) {
+      f.bonds.forEach(function (b) {
+        var a = cx(b.a);
+        var c = cx(b.b);
+        if ((a === A && c === B) || (a === B && c === A)) {
+          var lbl = b.label ? b.rel + ": " + b.label : b.rel;
+          if (
+            !out.some(function (x) {
+              return nz(x.label) === nz(lbl);
+            })
+          ) {
+            out.push({
+              type: /enemy|rival|kill|conflict/.test(String(b.rel)) ? "conflict" : "bond",
+              label: lbl,
+            });
+          }
+        }
+      });
+    }
+    return out.slice(0, 3);
+  }
+
+  function enhanceVersus() {
+    var out = $("vsOut");
+    var selA = $("vsA");
+    var selB = $("vsB");
+    if (!out || !selA || !selB || curTab() !== "versus") return;
+    if (out.querySelector(".cxe-vs-extra")) return;
+
+    // Add Swap button next to #vsGo
+    var form = $("vsForm");
+    if (form && !$("cxVsSwap")) {
+      var sw = document.createElement("button");
+      sw.id = "cxVsSwap";
+      sw.type = "button";
+      sw.className = "btn ghost cxe-swap";
+      sw.textContent = "⇄ Swap";
+      form.appendChild(sw);
+    }
+
+    var A = selA.value;
+    var B = selB.value;
+    if (!A || !B || A === B) return;
+
+    var parts = [];
+    // Bond/conflict callout
+    if (!masked("char")) {
+      var ties = sharedTie(A, B);
+      if (ties.length) {
+        parts.push(
+          '<div class="cxe-vs-ties"><small>Direct ties</small><div class="chips">' +
+            ties
+              .map(function (t) {
+                return '<span class="chip cxe-tie-' + esc(t.type) + '">' + esc(t.label) + "</span>";
+              })
+              .join("") +
+            "</div></div>",
+        );
+      }
+    }
+
+    // Dual stat comparison from latest season dossier
+    if (!masked("series")) {
+      var dA = dossierOf(A);
+      var dB = dossierOf(B);
+      var sA = dA && dA.seasons && dA.seasons.length ? dA.seasons[dA.seasons.length - 1] : null;
+      var sB = dB && dB.seasons && dB.seasons.length ? dB.seasons[dB.seasons.length - 1] : null;
+      var mapA = {};
+      var mapB = {};
+      var keys = [];
+      var addS = function (arr, target) {
+        (arr || []).forEach(function (st) {
+          var k = st.key || st.label;
+          if (!k) return;
+          if (target[k] == null && keys.indexOf(k) < 0) keys.push(k);
+          target[k] = { v: Math.max(0, Math.min(100, Number(st.value || 0))), l: st.label || k };
+        });
+      };
+      addS(sA && sA.stats, mapA);
+      addS(sB && sB.stats, mapB);
+      var validKeys = keys.filter(function (k) {
+        return (mapA[k] && mapA[k].v > 0) || (mapB[k] && mapB[k].v > 0);
+      });
+      if (validKeys.length) {
+        var rowsHtml = validKeys
+          .map(function (k) {
+            var aObj = mapA[k] || { v: 0, l: (mapB[k] && mapB[k].l) || k };
+            var bObj = mapB[k] || { v: 0, l: aObj.l };
+            var diff = aObj.v - bObj.v;
+            var aWin = diff > 0;
+            var bWin = diff < 0;
+            return (
+              '<div class="cxe-vs-row">' +
+              '<div class="cxe-vs-side l' +
+              (aWin ? " win" : "") +
+              '"><b>' +
+              aObj.v +
+              '</b><span class="cxe-vs-trk"><i style="width:' +
+              aObj.v +
+              '%"></i></span></div>' +
+              '<span class="cxe-vs-lbl">' +
+              esc(aObj.l) +
+              (diff !== 0 ? "<em>" + (diff > 0 ? "+" : "") + diff + "</em>" : "") +
+              "</span>" +
+              '<div class="cxe-vs-side r' +
+              (bWin ? " win" : "") +
+              '"><span class="cxe-vs-trk"><i style="width:' +
+              bObj.v +
+              '%"></i></span><b>' +
+              bObj.v +
+              "</b></div>" +
+              "</div>"
+            );
+          })
+          .join("");
+        parts.push(
+          '<div class="cxe-vs-stats"><div class="cxe-vs-sh"><b>' +
+            esc(A) +
+            "</b><small>Latest season stats</small><b>" +
+            esc(B) +
+            "</b></div>" +
+            rowsHtml +
+            "</div>",
+        );
+      }
+    }
+
+    // Power count ratio bar
+    var pA = holdOf(A).length;
+    var pB = holdOf(B).length;
+    var sumP = pA + pB;
+    if (sumP > 0) {
+      parts.push(
+        '<div class="cxe-vs-ratio"><div class="cxe-vs-sh"><span>' +
+          esc(A) +
+          " · <b>" +
+          pA +
+          "</b></span><small>Canon ability count</small><span><b>" +
+          pB +
+          "</b> · " +
+          esc(B) +
+          '</span></div><div class="cxe-rtrk"><i class="a" style="width:' +
+          Math.round((pA / sumP) * 100) +
+          '%"></i><i class="b" style="width:' +
+          Math.round((pB / sumP) * 100) +
+          '%"></i></div></div>',
+      );
+    }
+
+    if (parts.length) {
+      var wrap = document.createElement("div");
+      wrap.className = "cxe-vs-extra";
+      wrap.innerHTML = parts.join("");
+      var cmp = out.querySelector(".cmp");
+      if (cmp && cmp.nextSibling) out.insertBefore(wrap, cmp.nextSibling);
+      else out.appendChild(wrap);
+    }
+  }
+
+  /* ---------- 5. FOLIO: spoiler-safe progression strip & Lineage ring filters ---------- */
+  function enhanceFolio() {
+    var sh = $("sheet");
+    if (!sh || !sh.classList.contains("cxf")) return;
+    var root = sh.querySelector(".cxf-root");
+    if (!root || root.classList.contains("cxf-unseen")) return;
+
+    // A) Spoiler-safe Story Progression Strip in Chronicle chapter
+    var chronPane = root.querySelector("#cxfp-chron");
+    if (chronPane && !chronPane.querySelector(".cxe-prog")) {
+      var evItems = chronPane.querySelectorAll(".cxf-thread .cxf-ev");
+      var eraItems = chronPane.querySelectorAll(".cxf-thread .cxf-era");
+      var shutP = chronPane.querySelector(".cxf-shut");
+      var firstEv = evItems[0];
+      var lastEra = eraItems[eraItems.length - 1];
+      var firstYr = firstEv
+        ? ((firstEv.querySelector("small") || {}).textContent || "").split("·")[0].trim()
+        : "";
+      var latestEraName = lastEra ? (lastEra.textContent || "").trim() : "";
+      var sealEl = root.querySelector(".cxf-front .cxf-seal");
+      var stText = sealEl ? (sealEl.textContent || "").trim() : "";
+      var stats = [];
+      if (firstYr) stats.push(["First seen", firstYr]);
+      if (latestEraName) stats.push(["Latest era", latestEraName]);
+      if (stText) stats.push(["Status", stText]);
+      stats.push(["Open events", String(evItems.length)]);
+      if (stats.length >= 2) {
+        var prog = document.createElement("div");
+        prog.className = "cxe-prog";
+        prog.innerHTML =
+          stats
+            .map(function (s) {
+              return "<div><small>" + esc(s[0]) + "</small><b>" + esc(s[1]) + "</b></div>";
+            })
+            .join("") + (shutP ? '<span class="cxe-shbadge">Spoiler-safe</span>' : "");
+        var thread = chronPane.querySelector(".cxf-thread");
+        if (thread) thread.parentNode.insertBefore(prog, thread);
+      }
+    }
+
+    // B) Interactive Ring Filter Pills + Mix Bar in Lineage chapter
+    var linPane = root.querySelector("#cxfp-lineage");
+    if (linPane && !linPane.querySelector(".cxe-lin-bar")) {
+      var groups = Array.prototype.slice.call(linPane.querySelectorAll(".cxf-lg"));
+      var chart = linPane.querySelector(".cxf-chart");
+      if (groups.length && chart) {
+        var counts = { blood: 0, bond: 0, contract: 0, conflict: 0 };
+        var totalTies = 0;
+        groups.forEach(function (gEl) {
+          var sm = (gEl.querySelector("small") || {}).textContent || "";
+          var c = gEl.querySelectorAll(".chip").length;
+          var key = /^Blood/i.test(sm)
+            ? "blood"
+            : /^Contract/i.test(sm)
+              ? "contract"
+              : /^Conflict/i.test(sm)
+                ? "conflict"
+                : "bond";
+          gEl.dataset.cxlt = key;
+          counts[key] += c;
+          totalTies += c;
+        });
+
+        var mix = ["blood", "bond", "contract", "conflict"]
+          .filter(function (k) {
+            return counts[k] > 0;
+          })
+          .map(function (k) {
+            return (
+              '<i class="t-' +
+              k +
+              '" style="width:' +
+              ((counts[k] / Math.max(1, totalTies)) * 100).toFixed(1) +
+              '%"></i>'
+            );
+          })
+          .join("");
+
+        var lbar = document.createElement("div");
+        lbar.className = "cxe-lin-bar";
+        lbar.innerHTML =
+          '<div class="cxe-mix" aria-hidden="true">' +
+          mix +
+          '</div><div class="cxe-chips" role="group" aria-label="Filter ties">' +
+          '<button type="button" class="cxe-chip on" data-cxlf="all" aria-pressed="true">All <em>' +
+          totalTies +
+          "</em></button>" +
+          ["blood", "bond", "contract", "conflict"]
+            .filter(function (k) {
+              return counts[k] > 0;
+            })
+            .map(function (k) {
+              var lbl = k.charAt(0).toUpperCase() + k.slice(1) + (k === "blood" ? "" : "s");
+              return (
+                '<button type="button" class="cxe-chip t-' +
+                k +
+                '" data-cxlf="' +
+                k +
+                '" aria-pressed="false">' +
+                lbl +
+                " <em>" +
+                counts[k] +
+                "</em></button>"
+              );
+            })
+            .join("") +
+          "</div>";
+        chart.parentNode.insertBefore(lbar, chart);
+
+        lbar.addEventListener("click", function (e) {
+          var b = e.target.closest("[data-cxlf]");
+          if (!b) return;
+          var pick = b.dataset.cxlf;
+          lbar.querySelectorAll("[data-cxlf]").forEach(function (x) {
+            var on = x === b;
+            x.classList.toggle("on", on);
+            x.setAttribute("aria-pressed", String(on));
+          });
+          linPane.querySelectorAll(".cxf-lg").forEach(function (gEl) {
+            gEl.classList.toggle("cxe-hide", pick !== "all" && gEl.dataset.cxlt !== pick);
+          });
+          var colMap = {
+            blood: "#e5544a",
+            bond: "#7fa8dc",
+            contract: "#b79cff",
+            conflict: "#f2a15a",
+          };
+          var wantCol = colMap[pick] || "";
+          chart.querySelectorAll(".cxf-ls").forEach(function (st) {
+            var sc = (st.style.getPropertyValue("--sc") || "").trim().toLowerCase();
+            var match = pick === "all" || sc === wantCol || (pick === "bond" && sc === "#7fa8dc");
+            st.style.opacity = match ? "1" : "0.18";
+          });
+          chart.querySelectorAll(".cxf-lines line").forEach(function (ln) {
+            var sc = (ln.style.stroke || "").trim().toLowerCase();
+            var match =
+              pick === "all" ||
+              (pick === "blood" && sc.indexOf("229") >= 0) ||
+              (pick === "blood" && sc === "#e5544a") ||
+              (pick === "bond" && (sc.indexOf("127") >= 0 || sc === "#7fa8dc")) ||
+              (pick === "contract" && (sc.indexOf("183") >= 0 || sc === "#b79cff")) ||
+              (pick === "conflict" && (sc.indexOf("242") >= 0 || sc === "#f2a15a"));
+            ln.style.opacity = match ? "0.9" : "0.1";
+          });
+        });
+      }
+    }
+  }
+
+  /* ---------- Event delegation ---------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+
+    var es = t.closest("[data-cxes]");
+    if (es) {
+      state.castStatus = es.dataset.cxes;
+      saveSt();
+      var bar = $("cxCastBar");
+      if (bar) {
+        bar.querySelectorAll("[data-cxes]").forEach(function (b) {
+          var on = b === es;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+      }
+      var grid = document.querySelector("#view .cgrid2, #view .cxv-list");
+      if (grid) applyCastFilter(grid);
+      return;
+    }
+
+    var et = t.closest("[data-cxet]");
+    if (et) {
+      var pick = et.dataset.cxet;
+      state.castTrait = state.castTrait === pick ? "all" : pick;
+      saveSt();
+      var bar2 = $("cxCastBar");
+      if (bar2) {
+        bar2.querySelectorAll("[data-cxet]").forEach(function (b) {
+          var on = b.dataset.cxet === state.castTrait;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+      }
+      var grid2 = document.querySelector("#view .cgrid2, #view .cxv-list");
+      if (grid2) applyCastFilter(grid2);
+      return;
+    }
+
+    var cf = t.closest("[data-cxecf]");
+    if (cf) {
+      state.chronFilter = cf.dataset.cxecf;
+      saveSt();
+      enhanceChron();
+      return;
+    }
+
+    var ceBtn = t.closest("[data-cxce]");
+    if (ceBtn) {
+      var a = api();
+      var ERAS_L = a.ERAS || [];
+      var cur = typeof a.getCe === "function" ? a.getCe() : 0;
+      var next = Math.max(0, Math.min(ERAS_L.length - 1, cur + +ceBtn.dataset.cxce));
+      if (typeof a.setCe === "function") a.setCe(next);
+      if (typeof a.render === "function") a.render();
+      return;
+    }
+
+    var sw = t.closest("#cxVsSwap");
+    if (sw) {
+      var sa = $("vsA");
+      var sb = $("vsB");
+      var go = $("vsGo");
+      if (sa && sb) {
+        var tmp = sa.value;
+        sa.value = sb.value;
+        sb.value = tmp;
+        if (go) go.click();
+        setTimeout(enhanceVersus, 20);
+      }
+      return;
+    }
+    if (t.closest("#vsGo")) {
+      setTimeout(enhanceVersus, 20);
+    }
+  });
+
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t) return;
+    if (t.id === "cxCastSort") {
+      state.castSort = t.value;
+      saveSt();
+      var grid = document.querySelector("#view .cgrid2, #view .cxv-list");
+      if (grid) applyCastFilter(grid);
+    } else if (t.id === "vsA" || t.id === "vsB") {
+      var sa = $("vsA");
+      var sb = $("vsB");
+      var go = $("vsGo");
+      if (sa && sb && sa.value !== sb.value && go) {
+        go.click();
+        setTimeout(enhanceVersus, 20);
+      }
+    }
+  });
+
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t) return;
+    if (t.id === "cxChronQ") {
+      state.chronQ = t.value;
+      var pos = t.selectionStart;
+      enhanceChron();
+      var nx = $("cxChronQ");
+      if (nx) {
+        nx.focus();
+        try {
+          nx.setSelectionRange(pos, pos);
+        } catch (err) {}
+      }
+    } else if (t.id === "cxAtlasQ") {
+      state.atlasQ = t.value;
+      enhanceAtlas();
+    }
+  });
+
+  /* ---------- Mount hooks ---------- */
+  function runAll() {
+    try {
+      var t = curTab();
+      if (t === "cast") enhanceCast();
+      else if (t === "chron") enhanceChron();
+      else if (t === "map") enhanceAtlas();
+      else if (t === "versus") enhanceVersus();
+      enhanceFolio();
+    } catch (e) {}
+  }
+
+  if (typeof render === "function") {
+    var _origRender = render;
+
+    render = function () {
+      _origRender.apply(this, arguments);
+      requestAnimationFrame(runAll);
+    };
+  }
+  var shEl = $("sheet");
+  if (shEl && window.MutationObserver) {
+    new MutationObserver(function () {
+      requestAnimationFrame(enhanceFolio);
+    }).observe(shEl, { childList: true });
+  }
+  requestAnimationFrame(runAll);
 })();
 
 </script>
