@@ -176,6 +176,13 @@
       "when": 1797582987312,
       "tag": "0024_username_login_server",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797586587312,
+      "tag": "0025_unify_entity_relations",
+      "breakpoints": true
     }
   ]
 }

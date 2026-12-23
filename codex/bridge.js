@@ -1344,6 +1344,7 @@
   };
   window.__codexHasActiveEdit = function () {
     try {
+      if (window.__codexCharEditorOpen && window.__codexCharEditorOpen()) return true;
       if ($id("cxe") || ($id("xcfm") && !$id("xcfm").hidden)) return true;
       var sl = $id("slide");
       if (sl && !sl.hidden && sl.dataset.open === "true") return true;
@@ -1352,6 +1353,29 @@
     } catch (e) {}
     return false;
   };
+  document.addEventListener(
+    "click",
+    function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("[data-edch]") : null;
+      if (!btn || !btn.dataset.edch) return;
+      var h =
+        (window.parent && window.parent !== window && window.parent.__SCU_CODEX_HOST__) ||
+        window.__SCU_CODEX_HOST__ ||
+        null;
+      if (
+        h &&
+        h.staff &&
+        h.getCharacterRecord &&
+        typeof window.__codexOpenCharEditor === "function"
+      ) {
+        if (window.__codexOpenCharEditor(btn.dataset.edch, "identity")) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    },
+    true,
+  );
 
   /* ---------- 4. spring motion on segmented controls and the reveal dial ---------- */
   var segMem = new Map();

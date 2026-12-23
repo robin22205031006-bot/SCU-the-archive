@@ -4,6 +4,16 @@
 --   mentor: source_id = mentor/senior, target_id = student/junior
 -- Does NOT delete any existing records or drop character_relationships.
 
+-- 0) Ensure entity_relations allows all canonical relation kinds used by the app and step 3
+ALTER TABLE public.entity_relations DROP CONSTRAINT IF EXISTS entity_relations_rel_check;
+ALTER TABLE public.entity_relations ADD CONSTRAINT entity_relations_rel_check CHECK (
+  rel IN (
+    'commands', 'ally', 'rival', 'mentor', 'kin',
+    'parent', 'sibling', 'spouse', 'ancestor',
+    'lover', 'best_friend', 'enemy', 'contract'
+  )
+);
+
 -- 1) Confirmed directional parent -> child links (4 rows)
 WITH parent_pairs(parent_name, child_name, label) AS (
   VALUES

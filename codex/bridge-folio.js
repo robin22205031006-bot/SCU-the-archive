@@ -24,6 +24,13 @@
   var API = function () {
     return window.__codexApi || {};
   };
+  var isStaffHost = function () {
+    var h =
+      (window.parent && window.parent !== window && window.parent.__SCU_CODEX_HOST__) ||
+      window.__SCU_CODEX_HOST__ ||
+      null;
+    return !!(h && h.staff && h.getCharacterRecord);
+  };
   var nz = function (x) {
     return window.__codexNorm
       ? window.__codexNorm(x)
@@ -1049,10 +1056,12 @@
     var close = sh.querySelector(":scope > .cx-close");
     var back = sh.querySelector(".sback");
 
+    var staffEd = isStaffHost() && !unseen;
     var bar =
       '<div class="cxf-bar"><span class="cxf-bk"></span><span class="cxf-crumb">Codex folio' +
       (num > 0 ? " · Nº " + num : "") +
-      '</span><span class="cxf-bar-r"><button type="button" class="cxf-pdf-tog" data-cxf-pdf aria-pressed="false" aria-label="Toggle PDF Edition dossier style">' +
+      '</span><span class="cxf-bar-r">' +
+      '<button type="button" class="cxf-pdf-tog" data-cxf-pdf aria-pressed="false" aria-label="Toggle PDF Edition dossier style">' +
       '<i class="cxf-pdf-dot" aria-hidden="true"></i>' +
       '<span class="cxf-pdf-lbl">PDF Edition</span>' +
       '<span class="cxf-pdf-lbl-s" aria-hidden="true">PDF</span>' +
@@ -1112,6 +1121,15 @@
         : statusSeal(n)) +
       "</div>" +
       tally +
+      (staffEd
+        ? '<div class="cxf-ed-rail" role="group" aria-label="Edit character folio">' +
+          '<button type="button" class="cxf-ed-btn" data-cxf-edit="identity">Edit folio</button>' +
+          '<button type="button" class="cxf-ed-btn" data-cxf-edit="stats">Stats</button>' +
+          '<button type="button" class="cxf-ed-btn" data-cxf-edit="dossier">Dossier</button>' +
+          '<button type="button" class="cxf-ed-btn" data-cxf-edit="powers">Powers</button>' +
+          '<button type="button" class="cxf-ed-btn" data-cxf-edit="bonds">Add bond</button>' +
+          "</div>"
+        : "") +
       "</div></header>";
     root.innerHTML = bar + front;
     if (unseen) {
@@ -1173,6 +1191,12 @@
       };
       // Astrolabe: the season dossier
       var cxd = sh.querySelector(":scope > .cxd");
+      if (staffEd) {
+        panes.astro.insertAdjacentHTML(
+          "beforeend",
+          '<div class="cxf-ch-act"><span></span><button type="button" class="cxf-ed-btn" data-cxf-edit="dossier">Edit season</button></div>',
+        );
+      }
       if (cxd) {
         panes.astro.insertAdjacentHTML(
           "beforeend",
@@ -1181,13 +1205,21 @@
         panes.astro.appendChild(cxd);
         cxd.setAttribute("data-cxmask", "series");
       } else
-        panes.astro.innerHTML =
+        panes.astro.insertAdjacentHTML(
+          "beforeend",
           '<p class="note">' +
-          (masked("series")
-            ? "Season dossiers are hidden by the spoiler mask."
-            : "No season dossier is recorded for this person yet.") +
-          "</p>";
+            (masked("series")
+              ? "Season dossiers are hidden by the spoiler mask."
+              : "No season dossier is recorded for this person yet.") +
+            "</p>",
+        );
       // Powers
+      if (staffEd) {
+        panes.powers.insertAdjacentHTML(
+          "beforeend",
+          '<div class="cxf-ch-act"><span></span><button type="button" class="cxf-ed-btn" data-cxf-edit="powers">Edit powers</button></div>',
+        );
+      }
       panes.powers.insertAdjacentHTML(
         "beforeend",
         '<div data-cxmask="char">' + powersHTML(n, dossier, abs) + "</div>",
@@ -1195,7 +1227,9 @@
       // Chronicle
       panes.chron.insertAdjacentHTML(
         "beforeend",
-        '<h4 class="cxf-h">Life thread</h4>' + threadHTML(n, evsAll),
+        (staffEd
+          ? '<div class="cxf-ch-act"><h4 class="cxf-h">Life thread</h4><button type="button" class="cxf-ed-btn" data-cxf-edit="dossier">Edit story</button></div>'
+          : '<h4 class="cxf-h">Life thread</h4>') + threadHTML(n, evsAll),
       );
       var story = sh.querySelector(":scope > .cxsd");
       var st = sh.querySelector(":scope > .cxst");
@@ -1205,6 +1239,12 @@
       }
       if (st) panes.chron.appendChild(st);
       // Lineage
+      if (staffEd) {
+        panes.lineage.insertAdjacentHTML(
+          "beforeend",
+          '<div class="cxf-ch-act"><span></span><button type="button" class="cxf-ed-btn" data-cxf-edit="bonds">Edit bonds &amp; houses</button></div>',
+        );
+      }
       panes.lineage.insertAdjacentHTML(
         "beforeend",
         lineageHTML(n, links) + ordersHTML(n, c, dossier),
@@ -1349,6 +1389,13 @@
   function wire(root, n) {
     root.addEventListener("click", function (e) {
       var t = e.target;
+      var eb = t.closest("[data-cxf-edit]");
+      if (eb) {
+        if (typeof window.__codexOpenCharEditor === "function") {
+          window.__codexOpenCharEditor(n, eb.dataset.cxfEdit || "identity");
+        }
+        return;
+      }
       var pf = t.closest("[data-cxf-pdf]");
       if (pf) {
         setPdfOn(!pdfOn());

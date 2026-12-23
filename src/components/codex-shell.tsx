@@ -76,6 +76,19 @@ import { seriesSeasonNames } from "@/lib/series-seasons";
 import { invalidateArchive } from "@/lib/archive-sync";
 import { broadcastSync } from "@/lib/realtime-sync";
 import { openAbilityAssign } from "@/lib/ability-assign-open";
+import {
+  buildCodexEditorCatalog,
+  deleteCodexCharacter,
+  loadCodexCharacterRecord,
+  saveCodexCharacterAbility,
+  saveCodexCharacterBond,
+  saveCodexCharacterFull,
+  saveCodexSeasonDossier,
+  setCodexCharacterOrg,
+  uploadCodexCharacterModel3d,
+  type CodexCharacterFullPatch,
+} from "@/lib/codex-character-editor";
+import type { SeasonDossier } from "@/lib/nexus-season";
 import type { Entity } from "@/lib/entities";
 import type { Series } from "@/lib/series";
 
@@ -193,6 +206,52 @@ type CodexHost = {
   undoAbility?: (payload: AbilityUndoPayload) => Promise<SyncResult>;
   /** Shared parent-level undo stack so Undo persists cleanly across Codex iframe reloads. */
   abUndoStack?: AbilityUndoPayload[];
+  /** Shared catalog of options for the full Codex character folio editor. */
+  editorCatalog?: ReturnType<typeof buildCodexEditorCatalog>;
+  /** Staff: fetch full live archive record, relations, memberships, series & abilities for editing. */
+  getCharacterRecord?: (
+    codexName: string,
+  ) => Promise<Awaited<ReturnType<typeof loadCodexCharacterRecord>>>;
+  /** Staff: save any subset of character dossier fields, stats, story, media, presentation & locks. */
+  saveCharacterFull?: (codexName: string, patch: CodexCharacterFullPatch) => Promise<SyncResult>;
+  /** Staff: save or clear a season dossier entry (`seriesId:n` or `all`). */
+  saveCharacterSeasonDossier?: (
+    codexName: string,
+    dossierKey: string,
+    entry: SeasonDossier | null,
+  ) => Promise<SyncResult>;
+  /** Staff: add, remove, reorder, or rank (base/season) a character ability. */
+  saveCharacterAbility?: (
+    codexName: string,
+    opts: {
+      action: "add" | "remove" | "rank" | "reorder";
+      abilityName?: string;
+      rank?: number;
+      seriesId?: string | null;
+      seasonNumber?: number | null;
+      orderedAbilities?: string[];
+    },
+  ) => Promise<SyncResult>;
+  /** Staff: add, update label, or delete a non-canon bond in entity_relations. */
+  saveCharacterBond?: (
+    codexName: string,
+    opts: {
+      action: "add" | "label" | "remove";
+      relationId?: string;
+      targetId?: string;
+      choice?: string;
+      label?: string;
+    },
+  ) => Promise<SyncResult>;
+  /** Staff: toggle organization/clan/faction membership in entity_memberships. */
+  setCharacterOrg?: (codexName: string, orgId: string, on: boolean) => Promise<SyncResult>;
+  /** Staff: upload a .glb/.gltf 3D avatar file directly from Codex. */
+  uploadCharacterModel3d?: (
+    file: File,
+    nameHint: string,
+  ) => Promise<{ ok: boolean; url?: string; message: string }>;
+  /** Admin: delete a character's archive card. */
+  deleteCharacter?: (codexName: string) => Promise<SyncResult>;
 };
 
 type DeletedAbilityHolderRow = {
@@ -311,8 +370,7 @@ function bootSignature(f: CodexFeed): string {
     parts.push(`pin|${p.id}|${p.name}|${p.era ?? ""}|${p.report ?? ""}`);
   for (const [n, rk] of Object.entries(f.ranks ?? {}))
     parts.push(`rk|${n}|${JSON.stringify(rk.base)}|${JSON.stringify(rk.seasons)}`);
-  for (const t of f.ties ?? [])
-    parts.push(`tie|${t.a}|${t.c}|${t.s}|${t.n ?? ""}|${t.l}`);
+  for (const t of f.ties ?? []) parts.push(`tie|${t.a}|${t.c}|${t.s}|${t.n ?? ""}|${t.l}`);
   if (f.chains) parts.push(`ch|${JSON.stringify(f.chains)}`);
   if (f.masked) parts.push(`mk|${JSON.stringify(f.masked)}`);
   if (f.seal) parts.push(`sl|${f.seal.at ?? ""}|${f.seal.applies ? 1 : 0}`);
@@ -1637,6 +1695,147 @@ export function CodexStage() {
     [isStaff, toggleCharacterAbility],
   );
 
+  const editorCatalog = useMemo(() => buildCodexEditorCatalog(), []);
+  const getCharacterRecord = useCallback(
+    async (codexName: string) => {
+      const people = qc.getQueryData<Entity[]>(entitiesQuery(["character"]).queryKey) ?? [];
+      return loadCodexCharacterRecord(codexName, people);
+    },
+    [qc],
+  );
+  const saveCharacterFullCb = useCallback(
+    async (codexName: string, patch: CodexCharacterFullPatch): Promise<SyncResult> => {
+      const people = qc.getQueryData<Entity[]>(entitiesQuery(["character"]).queryKey) ?? [];
+      const res = await saveCodexCharacterFull({
+        codexName,
+        patch,
+        cachedPeople: people,
+        isStaff,
+        isAdmin,
+      });
+      if (res.ok && res.changed) {
+        await invalidateArchive(qc);
+        broadcastSync("entities");
+      }
+      return res;
+    },
+    [qc, isStaff, isAdmin],
+  );
+  const saveCharacterSeasonDossierCb = useCallback(
+    async (
+      codexName: string,
+      dossierKey: string,
+      entry: SeasonDossier | null,
+    ): Promise<SyncResult> => {
+      const people = qc.getQueryData<Entity[]>(entitiesQuery(["character"]).queryKey) ?? [];
+      const res = await saveCodexSeasonDossier({
+        codexName,
+        dossierKey,
+        entry,
+        cachedPeople: people,
+        isStaff,
+      });
+      if (res.ok && res.changed) {
+        await invalidateArchive(qc);
+        broadcastSync("entities");
+      }
+      return res;
+    },
+    [qc, isStaff],
+  );
+  const saveCharacterAbilityCb = useCallback(
+    async (
+      codexName: string,
+      opts: {
+        action: "add" | "remove" | "rank" | "reorder";
+        abilityName?: string;
+        rank?: number;
+        seriesId?: string | null;
+        seasonNumber?: number | null;
+        orderedAbilities?: string[];
+      },
+    ): Promise<SyncResult> => {
+      const people = qc.getQueryData<Entity[]>(entitiesQuery(["character"]).queryKey) ?? [];
+      const res = await saveCodexCharacterAbility({
+        codexName,
+        ...opts,
+        cachedPeople: people,
+        isStaff,
+      });
+      if (res.ok && res.changed) {
+        await invalidateArchive(qc);
+        broadcastSync("abilities");
+      }
+      return res;
+    },
+    [qc, isStaff],
+  );
+  const saveCharacterBondCb = useCallback(
+    async (
+      codexName: string,
+      opts: {
+        action: "add" | "label" | "remove";
+        relationId?: string;
+        targetId?: string;
+        choice?: string;
+        label?: string;
+      },
+    ): Promise<SyncResult> => {
+      const people = qc.getQueryData<Entity[]>(entitiesQuery(["character"]).queryKey) ?? [];
+      const res = await saveCodexCharacterBond({
+        codexName,
+        ...opts,
+        cachedPeople: people,
+        isStaff,
+        isAdmin,
+      });
+      if (res.ok && res.changed) {
+        await invalidateArchive(qc);
+        broadcastSync("entities");
+      }
+      return res;
+    },
+    [qc, isStaff, isAdmin],
+  );
+  const setCharacterOrgCb = useCallback(
+    async (codexName: string, orgId: string, on: boolean): Promise<SyncResult> => {
+      const people = qc.getQueryData<Entity[]>(entitiesQuery(["character"]).queryKey) ?? [];
+      const res = await setCodexCharacterOrg({
+        codexName,
+        orgId,
+        on,
+        cachedPeople: people,
+        isStaff,
+      });
+      if (res.ok && res.changed) {
+        await invalidateArchive(qc);
+        broadcastSync("entities");
+      }
+      return res;
+    },
+    [qc, isStaff],
+  );
+  const uploadCharacterModel3dCb = useCallback(
+    (file: File, nameHint: string) => uploadCodexCharacterModel3d(file, nameHint, isStaff),
+    [isStaff],
+  );
+  const deleteCharacterCb = useCallback(
+    async (codexName: string): Promise<SyncResult> => {
+      const people = qc.getQueryData<Entity[]>(entitiesQuery(["character"]).queryKey) ?? [];
+      const res = await deleteCodexCharacter({
+        codexName,
+        cachedPeople: people,
+        isAdmin,
+      });
+      if (res.ok && res.changed) {
+        await invalidateArchive(qc);
+        broadcastSync("entities");
+      }
+      return res;
+    },
+    [qc, isAdmin],
+  );
+
   useEffect(() => {
     if (!enabled) return;
     window.__SCU_CODEX_HOST__ = {
@@ -1678,6 +1877,15 @@ export function CodexStage() {
       abUndoStack: abUndoStackRef.current,
       toggleCharacterAbility,
       syncCanonHolders,
+      editorCatalog,
+      getCharacterRecord,
+      saveCharacterFull: saveCharacterFullCb,
+      saveCharacterSeasonDossier: saveCharacterSeasonDossierCb,
+      saveCharacterAbility: saveCharacterAbilityCb,
+      saveCharacterBond: saveCharacterBondCb,
+      setCharacterOrg: setCharacterOrgCb,
+      uploadCharacterModel3d: uploadCharacterModel3dCb,
+      deleteCharacter: deleteCharacterCb,
       staff: isStaff,
       assignAbility: (
         ability: string,
@@ -1723,6 +1931,15 @@ export function CodexStage() {
     undoAbility,
     toggleCharacterAbility,
     syncCanonHolders,
+    editorCatalog,
+    getCharacterRecord,
+    saveCharacterFullCb,
+    saveCharacterSeasonDossierCb,
+    saveCharacterAbilityCb,
+    saveCharacterBondCb,
+    setCharacterOrgCb,
+    uploadCharacterModel3dCb,
+    deleteCharacterCb,
     isStaff,
     layoutMode,
   ]);
