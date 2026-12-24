@@ -2,14 +2,14 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useOptionalAppearance } from "@/hooks/use-appearance";
 import { useOptionalUiMode } from "@/hooks/use-ui-mode";
-import { sitePublicQuery } from "@/lib/site-customize";
+import { resolveStyleAccentHex, sitePublicQuery } from "@/lib/site-customize";
 
 const SEEN_DEFAULTS_KEY = "scu-admin-defaults-ver";
 
 /**
- * Applies admin-saved default UI style and color theme whenever an admin saves
- * a new defaultsVersion. Visitors can still switch manually afterward until the
- * next admin default change bumps the stamp.
+ * Applies admin-saved default UI style, color theme, and per-style accent color.
+ * Default style/theme apply once per defaultsVersion bump so readers keep manual
+ * choices afterward; per-style accents stay synced across all five UI styles.
  */
 export function SiteDefaultsSync() {
   const { data } = useQuery(sitePublicQuery);
@@ -44,6 +44,25 @@ export function SiteDefaultsSync() {
       /* storage optional */
     }
   }, [data?.defaultsVersion, data?.defaultUiMode, data?.defaultTheme, uiMode, appearance]);
+
+  const activeMode = uiMode?.mode ?? null;
+
+  useEffect(() => {
+    if (typeof document === "undefined" || !activeMode) return;
+    const root = document.documentElement;
+    const accent = resolveStyleAccentHex(data, activeMode);
+    if (accent) {
+      root.style.setProperty("--site-style-accent", accent);
+      root.style.setProperty("--accent", accent);
+    } else {
+      root.style.removeProperty("--site-style-accent");
+      root.style.removeProperty("--accent");
+    }
+    return () => {
+      root.style.removeProperty("--site-style-accent");
+      root.style.removeProperty("--accent");
+    };
+  }, [data, activeMode]);
 
   return null;
 }

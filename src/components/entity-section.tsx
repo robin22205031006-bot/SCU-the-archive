@@ -143,6 +143,7 @@ import {
   onReadingTrackerChange,
   readAllTrackerEntries,
 } from "@/lib/reading-tracker";
+import { ReadingTrackerControl } from "@/components/reading-tracker-control";
 
 // Manga-only layout (~200 KB); other styles never download it.
 const MangaEntitySpread = lazy(() =>
@@ -883,14 +884,17 @@ function DetailOverlay({
                 </button>
               )}
               {e.kind === "character" && (
-                <button
-                  aria-label="Compare sentinel"
-                  title="Compare combat stats"
-                  onClick={() => setComparing(true)}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-muted-foreground hover:text-foreground"
-                >
-                  <GitCompareArrows className="h-4 w-4" />
-                </button>
+                <>
+                  <ReadingTrackerControl name={e.name} className="mr-1" />
+                  <button
+                    aria-label="Compare sentinel"
+                    title="Compare combat stats"
+                    onClick={() => setComparing(true)}
+                    className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-muted-foreground hover:text-foreground"
+                  >
+                    <GitCompareArrows className="h-4 w-4" />
+                  </button>
+                </>
               )}
               <button
                 aria-label="Export official dossier PDF"
@@ -3130,10 +3134,25 @@ function NexusEntityDetail({
         {e.description || "No description recorded."}
       </p>
       {e.kind !== "character" && <NamedAlongside group={e} variant="nexus" />}
+      {e.kind === "character" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <ReadingTrackerControl name={e.name} />
+          <Button asChild variant="outline" size="sm" className="h-8 px-2.5 text-xs">
+            <Link to="/profile">Reading Hub</Link>
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => onOpen(e.id)}>
           <BookOpen className="h-4 w-4" /> Full dossier
         </Button>
+        {e.kind === "character" && (
+          <Button asChild variant="outline">
+            <Link to="/compare" search={{ a: e.id }}>
+              <GitCompareArrows className="h-4 w-4" /> Compare
+            </Link>
+          </Button>
+        )}
         {isAdmin && (
           <Button variant="outline" onClick={() => onEdit(e)}>
             <Pencil className="h-4 w-4" /> Edit

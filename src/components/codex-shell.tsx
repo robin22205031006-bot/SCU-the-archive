@@ -1069,12 +1069,21 @@ export function CodexStage() {
           .select("id,name,alias,kind,description,locked_fields")
           .in("kind", GROUP_KINDS as Entity["kind"][]);
         if (readErr) throw readErr;
-        const hit = (existing ?? []).find((e) => wantNames.includes(norm(e.name)));
+        const splitAliases = (s: string | null | undefined) =>
+          (s ?? "")
+            .split(/\s*[·,/]\s*/)
+            .map((a) => a.trim())
+            .filter(Boolean);
+        const hit = (existing ?? []).find((e) => {
+          const cands = [e.name, ...splitAliases(e.alias)].map((c) => norm(c));
+          return wantNames.some((w) => cands.includes(w));
+        });
         if (hit) {
           const locks = new Set(hit.locked_fields ?? []);
           const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
           let changed = false;
-          if (hit.name !== name) {
+          const renamed = hit.name !== name;
+          if (renamed) {
             patch["name"] = name;
             locks.add("name");
             changed = true;
@@ -1083,8 +1092,20 @@ export function CodexStage() {
             patch["kind"] = kind;
             changed = true;
           }
-          if (alias && alias !== (hit.alias ?? "")) {
-            patch["alias"] = alias;
+          const aliasPool = [...(rec.aka ?? []), ...splitAliases(hit.alias)];
+          if (renamed) aliasPool.push(hit.name);
+          const seenAlias = new Set<string>();
+          const mergedAlias = aliasPool
+            .map((s) => s.trim())
+            .filter((s) => {
+              const k = norm(s);
+              if (!s || !k || k === norm(name) || seenAlias.has(k)) return false;
+              seenAlias.add(k);
+              return true;
+            })
+            .join(" · ");
+          if (mergedAlias && mergedAlias !== (hit.alias ?? "")) {
+            patch["alias"] = mergedAlias;
             locks.add("alias");
             changed = true;
           }

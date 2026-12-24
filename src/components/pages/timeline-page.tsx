@@ -3,7 +3,8 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Flame, Pencil, Plus, Trash2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowDown, ArrowUp, Flame, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PanelSkeleton } from "@/components/route-skeleton";
 import { TimelineSkeleton } from "@/components/archive-skeleton";
@@ -48,7 +49,8 @@ import {
   useArchiveExtrasPref,
   useReaderShield,
 } from "@/lib/reader-shield";
-import { applySealToTimeline } from "@/lib/spoiler-settings";
+import { applySealToCharacters, applySealToTimeline } from "@/lib/spoiler-settings";
+import { filterTimelineEvents, matchCharactersInText } from "@/lib/timeline-utils";
 import { StartHereGuide } from "@/components/start-here-guide";
 
 const EMPTY_FORM = { title: "", era: "", series: "", impact: 5, description: "", after: "end" };
@@ -76,6 +78,7 @@ export function Timeline() {
   const qc = useQueryClient();
   const { data, isLoading } = useQuery(timelineQuery);
   const { data: groups } = useQuery(entitiesQuery(GROUP_LINK_KINDS));
+  const { data: allCharacters = [] } = useQuery(entitiesQuery(["character"]));
   const { data: seriesCatalogue = [] } = useQuery(seriesQuery);
   const { data: codexEdits = null } = useQuery(codexEditsQuery);
   const [shieldPreset, setShieldPreset] = useReaderShield();
@@ -83,6 +86,10 @@ export function Timeline() {
   const readerSeal = useMemo(
     () => computeReaderSeal(shieldPreset, codexEdits),
     [shieldPreset, codexEdits],
+  );
+  const visibleCharacters = useMemo(
+    () => (readerSeal ? applySealToCharacters(allCharacters, readerSeal) : allCharacters),
+    [allCharacters, readerSeal],
   );
   const shieldedTimeline = useMemo(
     () => (readerSeal ? applySealToTimeline(data ?? [], readerSeal) : (data ?? [])),
@@ -111,6 +118,9 @@ export function Timeline() {
   const [series, setSeries] = useState("all");
   const [era, setEra] = useState("all");
   const [clan, setClan] = useState("all");
+  const [charFilter, setCharFilter] = useState("all");
+  const [minImpact, setMinImpact] = useState(0);
+  const [query, setQuery] = useState("");
   const [f, setF] = useState<EventForm>(EMPTY_FORM);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const highlightTimer = useRef<number | null>(null);
@@ -159,22 +169,42 @@ export function Timeline() {
   useEffect(() => {
     if (groups && clan !== "all" && !clans.some((c) => c.id === clan)) setClan("all");
   }, [groups, clan, clans]);
-  const selectedClan = clans.find((c) => c.id === clan);
-  const clanNeedles = selectedClan
-    ? [selectedClan.name, selectedClan.alias ?? ""].map((s) => s.toLowerCase()).filter(Boolean)
-    : [];
-  const events = scopedData.filter((e) => {
-    if (series !== "all" && e.series !== series) return false;
-    if (era !== "all" && e.era !== era) return false;
-    if (clanNeedles.length) {
-      const hay = [e.title, e.description, e.series, e.era, e.source]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!clanNeedles.some((n) => hay.includes(n))) return false;
+  useEffect(() => {
+    if (allCharacters.length && charFilter !== "all" && !visibleCharacters.some((c) => c.id === charFilter)) {
+      setCharFilter("all");
     }
-    return true;
-  });
+  }, [allCharacters, visibleCharacters, charFilter]);
+  const selectedClan = clans.find((c) => c.id === clan);
+  const clanNeedles = useMemo(
+    () =>
+      selectedClan
+        ? [selectedClan.name, selectedClan.alias ?? ""].map((s) => s.toLowerCase()).filter(Boolean)
+        : [],
+    [selectedClan],
+  );
+  const selectedChar = visibleCharacters.find((c) => c.id === charFilter);
+  const charNeedle = selectedChar ? selectedChar.name.trim().toLowerCase() : "";
+  const events = useMemo(
+    () =>
+      filterTimelineEvents(scopedData, {
+        series,
+        era,
+        clanNeedles,
+        charNeedle,
+        minImpact,
+        query,
+      }),
+    [scopedData, series, era, clanNeedles, charNeedle, minImpact, query],
+  );
+  const eventChars = useMemo(() => {
+    const map = new Map<string, typeof visibleCharacters>();
+    for (const ev of events) {
+      const text = `${ev.title} ${ev.description ?? ""}`;
+      const hits = matchCharactersInText(text, visibleCharacters);
+      if (hits.length > 0) map.set(ev.id, hits);
+    }
+    return map;
+  }, [events, visibleCharacters]);
   const chart = events.map((e, i) => ({
     id: e.id,
     i: i + 1,
@@ -683,71 +713,127 @@ export function Timeline() {
         </Suspense>
       )}
 
-      {(allSeries.length > 0 || allEras.length > 0 || clans.length > 0) && (
+      {(allSeries.length > 0 || allEras.length > 0 || clans.length > 0 || visibleCharacters.length > 0) && (
         <div
           className={`mb-8 space-y-2 ${
             isManga ? "manga-panel border-[3px] border-foreground bg-card p-3" : ""
           }`}
         >
-          {(allSeries.length > 0 || allEras.length > 0) && (
-            <div data-no-swipe className="flex flex-wrap items-center gap-1.5">
-              {allSeries.length > 0 && (
-                <select
-                  aria-label="Filter by series or story arc"
-                  data-testid="timeline-series-filter"
-                  value={series}
-                  onChange={(e) => setSeries(e.target.value)}
-                  className={
-                    isManga
-                      ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
-                      : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
-                  }
-                >
-                  <option value="all">All series ({scopedData.length})</option>
-                  {allSeries.map((s) => (
-                    <option key={s} value={s}>
-                      {s} ({seriesCounts.get(s) ?? 0})
-                    </option>
-                  ))}
-                </select>
-              )}
-              {clans.length > 0 && (
-                <select
-                  aria-label="Filter by clan or faction"
-                  value={clan}
-                  onChange={(e) => setClan(e.target.value)}
-                  className={
-                    isManga
-                      ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
-                      : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
-                  }
-                >
-                  <option value="all">All clans &amp; factions</option>
-                  {clans.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {(series !== "all" || era !== "all" || clan !== "all") && (
-                <button
-                  onClick={() => {
-                    setSeries("all");
-                    setEra("all");
-                    setClan("all");
-                  }}
-                  className={
-                    isManga
-                      ? "h-8 shrink-0 border-2 border-foreground bg-background px-2.5 font-mono text-[10px] font-bold uppercase hover:bg-foreground hover:text-background"
-                      : "h-8 shrink-0 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
-                  }
-                >
-                  Clear filters
-                </button>
-              )}
+          <div data-no-swipe className="flex flex-wrap items-center gap-1.5">
+            <div className="relative min-w-[11rem] flex-1 sm:max-w-[14rem]">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search events…"
+                aria-label="Search timeline events"
+                className={
+                  isManga
+                    ? "h-8 border-2 border-foreground bg-background pl-8 font-mono text-[11px]"
+                    : "h-8 rounded-full border-border bg-secondary pl-8 text-xs"
+                }
+              />
             </div>
-          )}
+            {allSeries.length > 0 && (
+              <select
+                aria-label="Filter by series or story arc"
+                data-testid="timeline-series-filter"
+                value={series}
+                onChange={(e) => setSeries(e.target.value)}
+                className={
+                  isManga
+                    ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
+                    : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
+                }
+              >
+                <option value="all">All series ({scopedData.length})</option>
+                {allSeries.map((s) => (
+                  <option key={s} value={s}>
+                    {s} ({seriesCounts.get(s) ?? 0})
+                  </option>
+                ))}
+              </select>
+            )}
+            {visibleCharacters.length > 0 && (
+              <select
+                aria-label="Filter by character"
+                value={charFilter}
+                onChange={(e) => setCharFilter(e.target.value)}
+                className={
+                  isManga
+                    ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
+                    : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
+                }
+              >
+                <option value="all">All characters</option>
+                {visibleCharacters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            {clans.length > 0 && (
+              <select
+                aria-label="Filter by clan or faction"
+                value={clan}
+                onChange={(e) => setClan(e.target.value)}
+                className={
+                  isManga
+                    ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
+                    : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
+                }
+              >
+                <option value="all">All clans &amp; factions</option>
+                {clans.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              aria-label="Filter by minimum impact"
+              value={minImpact}
+              onChange={(e) => setMinImpact(Number(e.target.value))}
+              className={
+                isManga
+                  ? "h-8 shrink-0 border-2 border-foreground bg-background px-2 font-mono text-[11px] font-bold uppercase"
+                  : "h-8 shrink-0 rounded-full border border-border bg-secondary px-3 text-xs text-foreground"
+              }
+            >
+              <option value={0}>Any impact</option>
+              <option value={7}>High (7+)</option>
+              <option value={9}>Critical (9+)</option>
+            </select>
+            {(series !== "all" ||
+              era !== "all" ||
+              clan !== "all" ||
+              charFilter !== "all" ||
+              minImpact > 0 ||
+              query.trim() !== "") && (
+              <button
+                onClick={() => {
+                  setSeries("all");
+                  setEra("all");
+                  setClan("all");
+                  setCharFilter("all");
+                  setMinImpact(0);
+                  setQuery("");
+                }}
+                className={
+                  isManga
+                    ? "h-8 shrink-0 border-2 border-foreground bg-background px-2.5 font-mono text-[10px] font-bold uppercase hover:bg-foreground hover:text-background"
+                    : "h-8 shrink-0 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
+                }
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
           {allEras.length > 0 && (
             <div data-no-swipe className="flex gap-1.5 overflow-x-auto pb-1">
               {["all", ...allEras].map((e2) => (
@@ -804,6 +890,20 @@ export function Timeline() {
                   : `Impact ${ev.impact}/10 · ${impactTier(ev.impact).label}`}
               </p>
               <p className="whitespace-pre-line text-sm leading-relaxed">{ev.description}</p>
+              {(eventChars.get(ev.id)?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap gap-1.5" data-spoiler="char">
+                  {eventChars.get(ev.id)!.map((ch) => (
+                    <Link
+                      key={ch.id}
+                      to="/character"
+                      search={{ e: ch.id }}
+                      className="rounded-full border border-border/70 bg-secondary/60 px-2.5 py-1 text-[11px] text-foreground hover:border-accent hover:text-accent"
+                    >
+                      {ch.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
               {ev.source && <p className="text-xs text-muted-foreground">From {ev.source}</p>}
               {isAdmin && !isCanonOnlyId(ev.id) && (
                 <div className="flex gap-2">
@@ -926,6 +1026,20 @@ export function Timeline() {
                       {ev.description}
                     </p>
                   )}
+                  {(eventChars.get(ev.id)?.length ?? 0) > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5" data-spoiler="char">
+                      {eventChars.get(ev.id)!.map((ch) => (
+                        <Link
+                          key={ch.id}
+                          to="/character"
+                          search={{ e: ch.id }}
+                          className="border-2 border-foreground bg-background px-2 py-0.5 font-mono text-[10px] font-bold uppercase hover:bg-foreground hover:text-background"
+                        >
+                          {ch.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                   {ev.source && (
                     <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                       SOURCE // {ev.source}
@@ -1014,6 +1128,20 @@ export function Timeline() {
                     <p className="mt-1 text-sm leading-relaxed text-foreground/80">
                       {ev.description}
                     </p>
+                  )}
+                  {(eventChars.get(ev.id)?.length ?? 0) > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5" data-spoiler="char">
+                      {eventChars.get(ev.id)!.map((ch) => (
+                        <Link
+                          key={ch.id}
+                          to="/character"
+                          search={{ e: ch.id }}
+                          className="rounded-full border border-border/70 bg-secondary/60 px-2.5 py-0.5 text-[11px] text-foreground hover:border-accent hover:text-accent"
+                        >
+                          {ch.name}
+                        </Link>
+                      ))}
+                    </div>
                   )}
                   {ev.source && (
                     <p className="mt-1 text-xs text-muted-foreground">From {ev.source}</p>

@@ -1077,6 +1077,21 @@ function ClassicDossier() {
                   setBloodBurstSignal((n) => n + 1);
                 }}
               />
+              {e.kind === "character" && (
+                <Link
+                  to="/compare"
+                  search={{ a: e.id }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 bg-secondary/60 px-2.5 text-xs text-muted-foreground transition-colors hover:border-accent/60 hover:text-foreground"
+                >
+                  Compare
+                </Link>
+              )}
+              <Link
+                to="/profile"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 bg-secondary/60 px-2.5 text-xs text-muted-foreground transition-colors hover:border-accent/60 hover:text-foreground"
+              >
+                Reading Hub
+              </Link>
               <Link
                 to="/silk"
                 className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 bg-secondary/60 px-2.5 text-xs text-muted-foreground transition-colors hover:border-accent/60 hover:text-foreground"

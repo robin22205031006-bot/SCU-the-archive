@@ -21,6 +21,12 @@ import { getCombatStats } from "@/lib/combat-stats";
 import { invalidateArchive } from "@/lib/archive-sync";
 import { broadcastSync } from "@/lib/realtime-sync";
 import { useIsManga } from "@/hooks/use-ui-mode";
+import { useAppMotion } from "@/hooks/use-app-motion";
+import {
+  curvedConstellationPath,
+  generateConstellationStars,
+  shouldAnimateConstellationEdge,
+} from "@/lib/constellation-style";
 import { GroupGenreEmblem } from "@/components/group-emblem";
 
 const ALL_KINDS: Entity["kind"][] = ["character", "organization", "clan", "bloodline", "faction"];
@@ -94,6 +100,8 @@ interface Pos {
 
 export function ClanGraph() {
   const isManga = useIsManga();
+  const { motionActive } = useAppMotion();
+  const stars = useMemo(() => generateConstellationStars(W, H, 60, 4049), []);
   const nav = useNavigate();
   const qc = useQueryClient();
   const isAdmin = useIsAdmin();
@@ -426,12 +434,27 @@ export function ClanGraph() {
             viewBox={`${W / 2 - W / (2 * zoom)} ${H / 2 - H / (2 * zoom)} ${W / zoom} ${H / zoom}`}
             className="h-auto w-full"
           >
+            {!isManga && (
+              <g aria-hidden="true" className="pointer-events-none">
+                {stars.map((st, idx) => (
+                  <circle
+                    key={idx}
+                    cx={st.x}
+                    cy={st.y}
+                    r={st.r}
+                    fill="currentColor"
+                    opacity={st.opacity * 0.42}
+                  />
+                ))}
+              </g>
+            )}
             {edges.map((e2, i) => {
               const a = nodes.find((n) => n.e.id === e2.a)?.p;
               const b = nodes.find((n) => n.e.id === e2.b)?.p;
               if (!a || !b) return null;
-              const mx = (a.x + b.x) / 2;
-              const my = (a.y + b.y) / 2 - 24;
+              const d = isManga
+                ? `M${a.x},${a.y} L${b.x},${b.y}`
+                : curvedConstellationPath(a.x, a.y, b.x, b.y, 0.12);
               const stroke = isManga
                 ? e2.kind === "member"
                   ? "var(--foreground)"
@@ -439,20 +462,34 @@ export function ClanGraph() {
                     ? "#b91c1c"
                     : "var(--foreground)"
                 : edgeColor(e2.kind);
+              const flowing = shouldAnimateConstellationEdge({
+                motionActive,
+                isManga,
+                active: e2.kind !== "member" || edges.length <= 45,
+                hot: e2.kind !== "member",
+                totalEdges: edges.length,
+              });
               return (
-                <path
-                  key={i}
-                  d={
-                    isManga
-                      ? `M${a.x},${a.y} L${b.x},${b.y}`
-                      : `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`
-                  }
-                  fill="none"
-                  stroke={stroke}
-                  strokeWidth={e2.kind === "member" ? (isManga ? 1.2 : 1) : isManga ? 2 : 1.6}
-                  strokeDasharray={edgeDash(e2.kind)}
-                  opacity={e2.kind === "member" ? (isManga ? 0.35 : 0.7) : 0.9}
-                />
+                <g key={i}>
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={e2.kind === "member" ? (isManga ? 1.2 : 1) : isManga ? 2 : 1.6}
+                    strokeDasharray={edgeDash(e2.kind)}
+                    opacity={e2.kind === "member" ? (isManga ? 0.35 : 0.62) : 0.85}
+                  />
+                  {flowing && (
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={stroke}
+                      strokeWidth={e2.kind === "member" ? 1.2 : 2}
+                      opacity={e2.kind === "member" ? 0.45 : 0.92}
+                      className="nx-lin-flow pointer-events-none"
+                    />
+                  )}
+                </g>
               );
             })}
             {edges

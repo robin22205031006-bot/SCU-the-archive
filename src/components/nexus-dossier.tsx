@@ -654,13 +654,51 @@ export function NexusDossier({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-8 px-2.5 text-xs"
+                  className="h-8 px-2.5 text-xs transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transform-none"
+                >
+                  <Link to="/compare" search={{ a: e.id }}>
+                    <Swords className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Compare
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 px-2.5 text-xs transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transform-none"
+                >
+                  <Link to="/profile">
+                    <BookOpen className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Reading Hub
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 px-2.5 text-xs transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transform-none"
                 >
                   <Link to="/silk">
                     <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                     Silk Studio
                   </Link>
                 </Button>
+                {isStaff && (
+                  <Button
+                    asChild
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 border-accent/40 px-2.5 text-xs text-accent transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transform-none"
+                  >
+                    <Link to="/orgs">
+                      <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                      Orgs &amp; Rosters
+                    </Link>
+                  </Button>
+                )}
               </div>
             </div>
           </div>

@@ -584,8 +584,8 @@ export function DossierFrame(props: DossierFrameProps) {
         "relative isolate overflow-hidden rounded-2xl border transition-all duration-500",
         isDomain
           ? "border-[color-mix(in_srgb,var(--df-g)_68%,transparent)] shadow-[0_0_64px_-16px_var(--df-g)]"
-          : "border-[color-mix(in_srgb,var(--df-s)_28%,transparent)]",
-        "bg-[var(--df-ink)] text-[#f5f0e8]",
+          : "border-[color-mix(in_srgb,var(--df-p)_26%,transparent)] dark:border-[color-mix(in_srgb,var(--df-s)_28%,transparent)]",
+        "bg-[#f7f4ef] text-[#17151c] dark:bg-[var(--df-ink)] dark:text-[#f5f0e8]",
         isPage ? "min-h-[60vh] px-4 py-6 sm:px-8 sm:py-9" : "px-4 py-4",
         className,
       )}
@@ -711,8 +711,8 @@ export function DossierFrame(props: DossierFrameProps) {
       {/* Calm translucent reading frame — 100% locked against screen shake */}
       <div
         className={cn(
-          "relative z-10 mx-auto rounded-xl border border-[color-mix(in_srgb,var(--df-s)_16%,transparent)]",
-          "bg-[color-mix(in_srgb,var(--df-ink)_78%,transparent)] backdrop-blur-md",
+          "relative z-10 mx-auto rounded-xl border border-[color-mix(in_srgb,var(--df-p)_18%,transparent)] dark:border-[color-mix(in_srgb,var(--df-s)_16%,transparent)]",
+          "bg-white/80 backdrop-blur-md dark:bg-[color-mix(in_srgb,var(--df-ink)_78%,transparent)]",
           isPage ? "max-w-4xl p-4 sm:p-7" : "p-3 sm:p-4",
           contentClassName,
         )}

@@ -303,7 +303,13 @@ export function createBloodBurstController(
   function resize() {
     if (destroyed) return;
     const rect = canvas.getBoundingClientRect();
-    dpr = Math.min(1.5, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
+    const isLightViewport =
+      typeof window !== "undefined" &&
+      (window.innerWidth < 768 ||
+        (typeof window.matchMedia === "function" &&
+          window.matchMedia("(pointer: coarse)").matches));
+    const maxDpr = isLightViewport ? 1.2 : 1.5;
+    dpr = Math.min(maxDpr, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
     width = Math.max(2, Math.round(rect.width * dpr));
     height = Math.max(2, Math.round(rect.height * dpr));
     if (canvas.width !== width || canvas.height !== height) {

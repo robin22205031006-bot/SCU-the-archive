@@ -3276,7 +3276,7 @@
         .toLowerCase()
         .replace(/[\u2018\u2019]/g, "'")
         .replace(/^the\s+/, "")
-        .replace(/\s+/g, " ")
+        .replace(/[^a-z0-9]+/g, " ")
         .trim();
     };
     // eslint-disable-next-line no-global-assign
@@ -3288,9 +3288,12 @@
         });
         var f = feed();
         if (!o || !f || !f.groups) return;
-        var keys = [o.name].concat(o.aka || []).map(orgKey);
+        var keys = [o.name].concat(o.aka || []).map(orgKey).filter(Boolean);
         var g = f.groups.find(function (x) {
-          return keys.indexOf(orgKey(x.name)) >= 0;
+          var gks = [x.name].concat(x.aka || []).map(orgKey).filter(Boolean);
+          return gks.some(function (k) {
+            return keys.indexOf(k) >= 0;
+          });
         });
         var box =
           document.querySelector("#slide .mbox .list") ||

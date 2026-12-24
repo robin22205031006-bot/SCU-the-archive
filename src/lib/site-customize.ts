@@ -130,6 +130,18 @@ export function splitTitle(title: string): [string, string] {
   return [first ?? title, rest.join(" ")];
 }
 
+/** Returns a validated 6-digit hex accent configured for the active UI style, or null. */
+export function resolveStyleAccentHex(
+  settings: Pick<SitePublicSettings, "perStyleAccents"> | null | undefined,
+  mode: string,
+): string | null {
+  if (!settings?.perStyleAccents || !VALID_MODES.has(mode as DefaultUiMode)) return null;
+  const raw = settings.perStyleAccents[mode as DefaultUiMode];
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return HEX_COLOR.test(trimmed) ? trimmed.toLowerCase() : null;
+}
+
 export const sitePublicQuery = queryOptions({
   queryKey: ["app-settings", SITE_PUBLIC_KEY],
   staleTime: 60_000,

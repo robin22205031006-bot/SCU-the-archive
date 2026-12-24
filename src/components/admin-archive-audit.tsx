@@ -1,12 +1,19 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, Lock, Search, ShieldCheck } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { AlertTriangle, Download, Lock, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useIsRealStaff } from "@/hooks/use-admin";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  computeAuditIntegrity,
+  csvCell,
+  hasStoryText as statsHasStoryText,
+  isValidImageUrl,
+} from "@/lib/admin-audit-utils";
 import type { Entity } from "@/lib/entities";
 
 export interface AdminArchiveAuditProps {
@@ -15,7 +22,15 @@ export interface AdminArchiveAuditProps {
 }
 
 type AuditFilter =
-  "all" | "no-portrait" | "no-description" | "no-story" | "no-status" | "no-abilities" | "locked";
+  | "all"
+  | "no-portrait"
+  | "no-description"
+  | "no-story"
+  | "no-status"
+  | "no-abilities"
+  | "locked"
+  | "duplicates"
+  | "broken-links";
 
 type KindFilter = "all" | "character" | "organization" | "other";
 
@@ -29,23 +44,17 @@ const FILTER_LABELS: Array<{ id: AuditFilter; label: string }> = [
   { id: "no-status", label: "No status" },
   { id: "no-abilities", label: "No abilities" },
   { id: "locked", label: "Locked fields" },
+  { id: "duplicates", label: "Duplicate names" },
+  { id: "broken-links", label: "Broken links" },
 ];
 
 function hasStoryText(entity: Entity): boolean {
-  const stats = entity.stats as Record<string, unknown> | null | undefined;
-  const dossier = stats?.dossier as Record<string, unknown> | undefined;
-  const all = dossier?.all as Record<string, unknown> | undefined;
-  return typeof all?.story === "string" && all.story.trim().length > 0;
+  return statsHasStoryText(entity.stats);
 }
 
 function pct(part: number, total: number): number {
   if (total <= 0) return 0;
   return Math.round((part / total) * 100);
-}
-
-function csvCell(value: unknown): string {
-  const text = String(value ?? "").replace(/"/g, '""');
-  return `"${text}"`;
 }
 
 export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProps) {
@@ -76,30 +85,61 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
     },
   });
 
+  const linksQuery = useQuery({
+    queryKey: ["admin-audit-links", entities.length],
+    enabled: entities.length > 0,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const [relRes, memRes] = await Promise.all([
+        supabase.from("entity_relations").select("source_id, target_id").range(0, 4999),
+        supabase.from("entity_memberships").select("character_id, group_id").range(0, 4999),
+      ]);
+      if (relRes.error) throw relRes.error;
+      if (memRes.error) throw memRes.error;
+      return {
+        relations: (relRes.data ?? []) as Array<{ source_id: string; target_id: string }>,
+        memberships: (memRes.data ?? []) as Array<{ character_id: string; group_id: string }>,
+      };
+    },
+  });
+
   const rows = useMemo(() => {
     const descMap = descQuery.data;
-    return entities
-      .filter((e) => !e.id.startsWith("codex:"))
-      .map((e) => {
-        const hasPortrait = Boolean(e.image_url && e.image_url.trim().length > 0);
-        const hasDescription =
-          descMap?.get(e.id) ?? Boolean(e.description && e.description.trim().length > 0);
-        const hasStory = hasStoryText(e);
-        const hasStatus = Boolean(e.status && e.status.trim().length > 0);
-        const hasAbilities = Array.isArray(e.abilities) && e.abilities.length > 0;
-        const locks = Array.isArray(e.locked_fields) ? e.locked_fields : [];
-        return {
-          entity: e,
-          hasPortrait,
-          hasDescription,
-          hasStory,
-          hasStatus,
-          hasAbilities,
-          locks,
-          statusLocked: locks.includes("status"),
-        };
-      });
-  }, [entities, descQuery.data]);
+    const archiveEntities = entities.filter((e) => !e.id.startsWith("codex:"));
+    const { duplicateKeys, brokenLinkCounts } = computeAuditIntegrity({
+      entities,
+      relations: linksQuery.data?.relations,
+      memberships: linksQuery.data?.memberships,
+    });
+
+    return archiveEntities.map((e) => {
+      const hasPortrait = Boolean(e.image_url && e.image_url.trim().length > 0);
+      const badImageUrl = hasPortrait && !isValidImageUrl(e.image_url);
+      const hasDescription =
+        descMap?.get(e.id) ?? Boolean(e.description && e.description.trim().length > 0);
+      const hasStory = hasStoryText(e);
+      const hasStatus = Boolean(e.status && e.status.trim().length > 0);
+      const hasAbilities = Array.isArray(e.abilities) && e.abilities.length > 0;
+      const locks = Array.isArray(e.locked_fields) ? e.locked_fields : [];
+      const isDuplicate = duplicateKeys.has(`${e.kind}:${e.name.trim().toLowerCase()}`);
+      const brokenLinks = brokenLinkCounts.get(e.id) ?? 0;
+      const hasBrokenIssue = badImageUrl || brokenLinks > 0;
+      return {
+        entity: e,
+        hasPortrait,
+        badImageUrl,
+        hasDescription,
+        hasStory,
+        hasStatus,
+        hasAbilities,
+        locks,
+        statusLocked: locks.includes("status"),
+        isDuplicate,
+        brokenLinks,
+        hasBrokenIssue,
+      };
+    });
+  }, [entities, descQuery.data, linksQuery.data]);
 
   const scopedRows = useMemo(() => {
     if (kindFilter === "all") return rows;
@@ -129,7 +169,9 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
     const status = scopedRows.filter((r) => r.hasStatus).length;
     const abilities = scopedRows.filter((r) => r.hasAbilities).length;
     const locked = scopedRows.filter((r) => r.locks.length > 0).length;
-    return { total, portrait, description, story, status, abilities, locked };
+    const duplicates = scopedRows.filter((r) => r.isDuplicate).length;
+    const brokenLinks = scopedRows.filter((r) => r.hasBrokenIssue).length;
+    return { total, portrait, description, story, status, abilities, locked, duplicates, brokenLinks };
   }, [scopedRows]);
 
   const filtered = useMemo(() => {
@@ -141,6 +183,8 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
       if (filter === "no-status" && r.hasStatus) return false;
       if (filter === "no-abilities" && r.hasAbilities) return false;
       if (filter === "locked" && r.locks.length === 0) return false;
+      if (filter === "duplicates" && !r.isDuplicate) return false;
+      if (filter === "broken-links" && !r.hasBrokenIssue) return false;
       if (q) {
         const match =
           r.entity.name.toLowerCase().includes(q) ||
@@ -221,11 +265,17 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
       "Has Story Dossier",
       "Abilities Count",
       "Locked Fields",
+      "Issues",
     ];
     const lines = [
       header.map(csvCell).join(","),
-      ...filtered.map((r) =>
-        [
+      ...filtered.map((r) => {
+        const issues = [
+          r.isDuplicate ? "Duplicate name" : "",
+          r.badImageUrl ? "Malformed image URL" : "",
+          r.brokenLinks > 0 ? `${r.brokenLinks} broken link(s)` : "",
+        ].filter(Boolean);
+        return [
           r.entity.id,
           r.entity.name,
           r.entity.kind,
@@ -235,10 +285,11 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
           r.hasStory ? "Yes" : "No",
           r.entity.abilities?.length ?? 0,
           r.locks.join(" | "),
+          issues.join(" | "),
         ]
           .map(csvCell)
-          .join(","),
-      ),
+          .join(",");
+      }),
     ];
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -335,6 +386,35 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
           </div>
         ))}
       </div>
+
+      {(metrics.duplicates > 0 || metrics.brokenLinks > 0) && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+        >
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="font-medium">Integrity alerts:</span>
+          {metrics.duplicates > 0 && (
+            <button
+              type="button"
+              onClick={() => setFilter("duplicates")}
+              className="underline underline-offset-2 hover:opacity-80"
+            >
+              {metrics.duplicates} duplicate name{metrics.duplicates === 1 ? "" : "s"}
+            </button>
+          )}
+          {metrics.brokenLinks > 0 && (
+            <button
+              type="button"
+              onClick={() => setFilter("broken-links")}
+              className="underline underline-offset-2 hover:opacity-80"
+            >
+              {metrics.brokenLinks} record{metrics.brokenLinks === 1 ? "" : "s"} with broken links
+              or art URLs
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Filters & Search */}
       <div className="grid gap-2.5">
@@ -468,7 +548,27 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
                     </td>
                   )}
                   <td className="px-2.5 py-2 font-medium">
-                    {r.entity.name}
+                    {r.entity.kind === "character" ? (
+                      <Link
+                        to="/character"
+                        search={{ e: r.entity.id }}
+                        className="hover:text-accent hover:underline"
+                      >
+                        {r.entity.name}
+                      </Link>
+                    ) : r.entity.kind === "organization" ||
+                      r.entity.kind === "faction" ||
+                      r.entity.kind === "clan" ? (
+                      <Link
+                        to="/orgs"
+                        search={{ open: r.entity.id }}
+                        className="hover:text-accent hover:underline"
+                      >
+                        {r.entity.name}
+                      </Link>
+                    ) : (
+                      r.entity.name
+                    )}
                     <span className="ml-1.5 text-[10px] uppercase text-muted-foreground">
                       {r.entity.kind}
                     </span>
@@ -505,6 +605,21 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
                           className="text-[10px]"
                         >
                           Powers ({r.entity.abilities?.length ?? 0})
+                        </Badge>
+                      )}
+                      {r.isDuplicate && (
+                        <Badge variant="destructive" className="text-[10px]">
+                          Dup
+                        </Badge>
+                      )}
+                      {r.badImageUrl && (
+                        <Badge variant="destructive" className="text-[10px]">
+                          Bad Art URL
+                        </Badge>
+                      )}
+                      {r.brokenLinks > 0 && (
+                        <Badge variant="destructive" className="text-[10px]">
+                          {r.brokenLinks} Broken Link{r.brokenLinks === 1 ? "" : "s"}
                         </Badge>
                       )}
                     </div>

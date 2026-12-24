@@ -5,12 +5,16 @@ import {
   Droplets,
   Flame,
   Leaf,
+  Moon,
   Orbit,
   RotateCcw,
+  Scale,
+  Share2,
   Sparkles,
   Wind,
   Zap,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DossierFrame } from "@/components/dossier-frame";
 import {
@@ -111,11 +115,51 @@ const SHOWCASE_SAMPLES: Partial<
       ["Control", 86],
     ],
   },
+  "dark-magic": {
+    character: "Lucan",
+    epithet: "Abyssal Weaver · Dark Magic",
+    summary:
+      "Void-ink eddies draw ambient light inward while sharp umbra arcs trace the perimeter without clouding dossier copy.",
+    stats: [
+      ["Corruption", 96],
+      ["Range", 91],
+      ["Cunning", 93],
+    ],
+  },
+  "draconic-flame": {
+    character: "Diablo",
+    epithet: "Infernal Calamity · Draconic Flame",
+    summary:
+      "High-pressure volcanic plumes erupt behind deep obsidian framing for mythic-tier villain encounters.",
+    stats: [
+      ["Destruction", 99],
+      ["Scale", 97],
+      ["Presence", 98],
+    ],
+  },
 };
 
+function readInitialPreset(): DossierPhysicsFamily {
+  if (typeof window === "undefined") return "blood";
+  const param = new URLSearchParams(window.location.search).get("preset");
+  if (param && DOSSIER_PRESET_CATALOG.some((p) => p.id === param)) {
+    return param as DossierPhysicsFamily;
+  }
+  return "blood";
+}
+
+function readInitialSecondary(): "" | DossierPhysicsFamily {
+  if (typeof window === "undefined") return "";
+  const param = new URLSearchParams(window.location.search).get("dual");
+  if (param && DOSSIER_PRESET_CATALOG.some((p) => p.id === param)) {
+    return param as DossierPhysicsFamily;
+  }
+  return "";
+}
+
 export function SilkShowcasePage() {
-  const [presetId, setPresetId] = useState<DossierPhysicsFamily>("blood");
-  const [secondaryId, setSecondaryId] = useState<"" | DossierPhysicsFamily>("");
+  const [presetId, setPresetId] = useState<DossierPhysicsFamily>(readInitialPreset);
+  const [secondaryId, setSecondaryId] = useState<"" | DossierPhysicsFamily>(readInitialSecondary);
   const [frameMode, setFrameMode] = useState<"page" | "card">("page");
   const [aetherState, setAetherState] = useState<AetherState>("true");
   const [vampiricState, setVampiricState] = useState<VampiricState>("dormant");
@@ -280,6 +324,62 @@ export function SilkShowcasePage() {
             <Leaf className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
             Nytheris
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={presetId === "justice" ? "secondary" : "outline"}
+            onClick={() => {
+              setPresetId("justice");
+              setCustomColors({});
+              setBurstSignal((n) => n + 1);
+            }}
+            className="h-8 gap-1.5 text-xs"
+          >
+            <Scale className="h-3.5 w-3.5 text-amber-400" aria-hidden />
+            Grace
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={presetId === "red-lightning" ? "secondary" : "outline"}
+            onClick={() => {
+              setPresetId("red-lightning");
+              setCustomColors({});
+              setBurstSignal((n) => n + 1);
+            }}
+            className="h-8 gap-1.5 text-xs"
+          >
+            <Zap className="h-3.5 w-3.5 text-red-500" aria-hidden />
+            Alt Zayn
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={presetId === "dark-magic" ? "secondary" : "outline"}
+            onClick={() => {
+              setPresetId("dark-magic");
+              setCustomColors({});
+              setBurstSignal((n) => n + 1);
+            }}
+            className="h-8 gap-1.5 text-xs"
+          >
+            <Moon className="h-3.5 w-3.5 text-indigo-400" aria-hidden />
+            Lucan
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={presetId === "draconic-flame" ? "secondary" : "outline"}
+            onClick={() => {
+              setPresetId("draconic-flame");
+              setCustomColors({});
+              setBurstSignal((n) => n + 1);
+            }}
+            className="h-8 gap-1.5 text-xs"
+          >
+            <Flame className="h-3.5 w-3.5 text-orange-500" aria-hidden />
+            Diablo
+          </Button>
         </div>
       </div>
 
@@ -388,6 +488,27 @@ export function SilkShowcasePage() {
             className="h-9 text-xs"
           >
             {reducedPreview ? "Static Preview" : "Motion Live"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={async () => {
+              const url = new URL(window.location.href);
+              url.searchParams.set("preset", presetId);
+              if (secondaryId) url.searchParams.set("dual", secondaryId);
+              else url.searchParams.delete("dual");
+              try {
+                await navigator.clipboard.writeText(url.toString());
+                toast.success("Copied shareable Silk Studio link.");
+              } catch {
+                toast.error("Could not copy link in this browser.");
+              }
+            }}
+            className="h-9 gap-1.5 text-xs"
+          >
+            <Share2 className="h-3.5 w-3.5" aria-hidden />
+            Share
           </Button>
           <Button
             type="button"
@@ -509,22 +630,22 @@ export function SilkShowcasePage() {
         <div className="space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.3em] text-white/70">
+              <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.3em] text-foreground/70 dark:text-white/70">
                 <Sparkles className="h-3 w-3" aria-hidden />
                 {selected.label}
                 {secondaryId ? ` + ${secondaryId}` : ""}
               </p>
-              <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
+              <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground dark:text-white sm:text-5xl">
                 {sample.character}
               </h2>
-              <p className="mt-1 text-sm text-white/75">{sample.epithet}</p>
+              <p className="mt-1 text-sm text-foreground/75 dark:text-white/75">{sample.epithet}</p>
             </div>
-            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-white/85">
+            <span className="rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-foreground/85 dark:border-white/20 dark:bg-white/10 dark:text-white/85">
               {mergedTheme.alignment} · {frameMode}
             </span>
           </div>
 
-          <p className="max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
+          <p className="max-w-2xl text-sm leading-relaxed text-foreground/85 dark:text-white/85 sm:text-base">
             {sample.summary}
           </p>
 
@@ -532,13 +653,15 @@ export function SilkShowcasePage() {
             {sample.stats.map(([label, val]) => (
               <div
                 key={label}
-                className="rounded-lg border border-white/15 bg-black/25 p-3 backdrop-blur-sm"
+                className="rounded-lg border border-foreground/10 bg-foreground/5 p-3 backdrop-blur-sm dark:border-white/15 dark:bg-black/25"
               >
-                <div className="flex items-center justify-between text-xs text-white/75">
+                <div className="flex items-center justify-between text-xs text-foreground/75 dark:text-white/75">
                   <span>{label}</span>
-                  <span className="font-mono font-semibold text-white">{val}</span>
+                  <span className="font-mono font-semibold text-foreground dark:text-white">
+                    {val}
+                  </span>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/15 dark:bg-white/15">
                   <div
                     className="h-full rounded-full transition-all duration-700"
                     style={{ width: `${val}%`, background: mergedTheme.glow }}
@@ -549,14 +672,17 @@ export function SilkShowcasePage() {
           </div>
 
           {presetId === "blood" && (
-            <p className="text-xs text-white/65">
+            <p className="text-xs text-foreground/65 dark:text-white/65">
               Click or tap anywhere on this frame to spawn a localized viscous WebGL blood splash.
             </p>
           )}
           {presetId === "aether" && (
-            <p className="text-xs text-white/65">
+            <p className="text-xs text-foreground/65 dark:text-white/65">
               Current Aether state:{" "}
-              <strong className="text-white">{aetherState.toUpperCase()}</strong> — toggle above to
+              <strong className="text-foreground dark:text-white">
+                {aetherState.toUpperCase()}
+              </strong>{" "}
+              — toggle above to
               watch the 1200ms cubic ease-in-out shader morph without reloading WebGL.
             </p>
           )}

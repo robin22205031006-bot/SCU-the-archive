@@ -74,6 +74,8 @@ const extraTabs = [
   { to: "/timeline", label: "Timeline", icon: "time" },
   { to: "/graph", label: "Graph", icon: "graph" },
   { to: "/clans", label: "Clans", icon: "clans" },
+  { to: "/compare", label: "Compare", icon: "action" },
+  { to: "/silk", label: "Silk Studio", icon: "admin" },
 ] as const;
 
 /** A viewport-bound arc: five visible entries, with scroll/swipe access to every page. */
@@ -181,7 +183,7 @@ export function FloatingNav() {
           <Button
             variant="outline"
             size="icon"
-            className="hud-toggle fixed z-40"
+            className="hud-toggle fixed z-40 h-11 w-11 touch-manipulation"
             aria-label="Expand HUD"
             title="Open navigation"
           >
@@ -240,7 +242,7 @@ export function FloatingNav() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hud-scroll hud-scroll-up"
+                      className="hud-scroll hud-scroll-up h-10 w-10 touch-manipulation"
                       aria-label="Previous HUD tabs"
                       disabled={first === 0}
                       onClick={() => slide(-1)}
@@ -317,7 +319,7 @@ export function FloatingNav() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hud-scroll hud-scroll-down"
+                      className="hud-scroll hud-scroll-down h-10 w-10 touch-manipulation"
                       aria-label="Next HUD tabs"
                       disabled={first === max}
                       onClick={() => slide(1)}
@@ -335,7 +337,7 @@ export function FloatingNav() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="hud-toggle"
+                    className="hud-toggle h-11 w-11 touch-manipulation"
                     aria-label="Collapse HUD"
                     onClick={() => setOpen(false)}
                     title="Close navigation"

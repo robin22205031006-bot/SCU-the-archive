@@ -77,4 +77,21 @@ describe("cross-UI org unification (codex-orgs)", () => {
     expect(branchForAbility("Shadow Step", null, "art").id).toBe("assassin");
     expect(branchForAbility("Weird Unknown", null, "role").id).toBe("role_combat");
   });
+
+  it("generates stable canonOrgId values and preserves non-Codex archive groups", () => {
+    const idA = canonOrgId({ id: "o-sky", name: "Sky Watch" });
+    const idB = canonOrgId({ id: "o-sky", name: "Sky Watch" });
+    expect(idA).toBe(idB);
+    expect(idA.startsWith("codex:org:")).toBe(true);
+
+    const customOrg = mkOrg({ id: "org-local", name: "Unlisted Syndicate", description: "Custom" });
+    const merged = mergeGroupsWithCodex([customOrg], ["organization"], null);
+    expect(merged.some((g) => g.id === "org-local" && g.description === "Custom")).toBe(true);
+  });
+
+  it("keeps existing non-empty archive descriptions when Codex sync is disabled", () => {
+    const e = mkOrg({ name: "ECAP", description: "Archive note", locked_fields: [] });
+    const result = hydrateGroupWithCodex(e, null, false);
+    expect(result.description).toBe("Archive note");
+  });
 });

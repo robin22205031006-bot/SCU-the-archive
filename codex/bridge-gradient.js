@@ -172,10 +172,19 @@
       cb = tb.slice();
       draw(performance.now());
       kick();
-      addEventListener("resize", function () {
-        size();
-        kick();
-      });
+      var resizeTimer = 0;
+      addEventListener(
+        "resize",
+        function () {
+          if (resizeTimer) clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () {
+            resizeTimer = 0;
+            size();
+            kick();
+          }, 120);
+        },
+        { passive: true },
+      );
       doc.addEventListener("visibilitychange", kick);
       // Theme colours are re-read at most once per frame: the html style attribute changes
       // often (scroll and layout variables), and each read forces a style recalculation.

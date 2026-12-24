@@ -407,7 +407,10 @@ export function createAbilityBurstController(
 
   const resize = () => {
     if (destroyed || !gl) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isLightViewport =
+      window.innerWidth < 768 ||
+      (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
+    const dpr = Math.min(window.devicePixelRatio || 1, isLightViewport ? 1.2 : 1.5);
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round((rect.width || window.innerWidth) * dpr));
     const h = Math.max(1, Math.round((rect.height || window.innerHeight) * dpr));
@@ -491,13 +494,32 @@ export function createAbilityBurstController(
   };
 
   const tick = (nowMs: number) => {
-    if (destroyed) return;
+    if (destroyed || reducedMotion || !visible || document.hidden) {
+      rafId = 0;
+      return;
+    }
     rafId = requestAnimationFrame(tick);
-    if (!visible || document.hidden) return;
     if (nowMs - lastDraw < minFrameMs) return;
     lastDraw = nowMs;
     drawFrame(nowMs);
   };
+
+  const ensureLoop = () => {
+    if (destroyed || reducedMotion || !visible || document.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      return;
+    }
+    if (!rafId) {
+      lastDraw = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
+  const onVisibility = () => ensureLoop();
+  document.addEventListener("visibilitychange", onVisibility);
 
   resize();
   if (ambient && !reducedMotion) {
@@ -505,15 +527,14 @@ export function createAbilityBurstController(
     uploadBurst(0.76, 0.45, 16, 0, 0.85);
   }
   drawFrame(startTime);
-  if (!reducedMotion) {
-    rafId = requestAnimationFrame(tick);
-  }
+  ensureLoop();
 
   let io: IntersectionObserver | null = null;
   if (typeof IntersectionObserver !== "undefined") {
     io = new IntersectionObserver(
       (entries) => {
         visible = entries.some((entry) => entry.isIntersecting);
+        ensureLoop();
       },
       { threshold: 0.01 },
     );
@@ -558,6 +579,7 @@ export function createAbilityBurstController(
     destroy: () => {
       destroyed = true;
       if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibility);
       io?.disconnect();
       if (gl) {
         if (vbo) gl.deleteBuffer(vbo);

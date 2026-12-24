@@ -8,6 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { entitiesQuery, type Entity, type EntityMembership } from "@/lib/entities";
 import { PanelSkeleton } from "@/components/route-skeleton";
 import { useIsManga } from "@/hooks/use-ui-mode";
+import { useAppMotion } from "@/hooks/use-app-motion";
+import {
+  curvedConstellationPath,
+  generateConstellationStars,
+  shouldAnimateConstellationEdge,
+} from "@/lib/constellation-style";
 
 const ALL_KINDS: Entity["kind"][] = ["character", "organization", "clan", "bloodline", "faction"];
 
@@ -62,7 +68,9 @@ function layoutPositions(nodes: Entity[]) {
 
 export function RelationshipGraph() {
   const isManga = useIsManga();
+  const { motionActive } = useAppMotion();
   const nav = useNavigate();
+  const stars = useMemo(() => generateConstellationStars(W, H, 54, 2026), []);
   const [kinds, setKinds] = useState<Set<Entity["kind"]>>(new Set(ALL_KINDS));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -205,35 +213,70 @@ export function RelationshipGraph() {
               role="img"
               aria-label="Entity relationship graph"
             >
+              {/* Constellation starfield backdrop (hidden in Manga for pure ink plate) */}
+              {!isManga && (
+                <g aria-hidden="true" className="pointer-events-none">
+                  {stars.map((st, idx) => (
+                    <circle
+                      key={idx}
+                      cx={st.x}
+                      cy={st.y}
+                      r={st.r}
+                      fill="currentColor"
+                      opacity={st.opacity * 0.45}
+                    />
+                  ))}
+                </g>
+              )}
               {/* Edges */}
               {edges.map((m) => {
                 const a = positions.get(m.character_id);
                 const b = positions.get(m.group_id);
                 if (!a || !b) return null;
                 const active = edgeActive(m);
-                const hot =
-                  selectedId && (m.character_id === selectedId || m.group_id === selectedId);
+                const hot = Boolean(
+                  selectedId && (m.character_id === selectedId || m.group_id === selectedId),
+                );
+                const flowing = shouldAnimateConstellationEdge({
+                  motionActive,
+                  isManga,
+                  active,
+                  hot,
+                  totalEdges: edges.length,
+                });
+                const d = isManga
+                  ? `M${a.x},${a.y} L${b.x},${b.y}`
+                  : curvedConstellationPath(a.x, a.y, b.x, b.y, 0.12);
                 return (
-                  <line
-                    key={m.id}
-                    x1={a.x}
-                    y1={a.y}
-                    x2={b.x}
-                    y2={b.y}
-                    stroke={
-                      isManga
-                        ? hot
-                          ? "#b91c1c"
-                          : "var(--foreground)"
-                        : hot
-                          ? "var(--accent)"
-                          : "var(--muted-foreground)"
-                    }
-                    strokeOpacity={active ? (hot ? 0.95 : isManga ? 0.45 : 0.4) : 0.1}
-                    strokeWidth={hot ? 2 : isManga ? 1.1 : 0.8}
-                    strokeDasharray={isManga && !hot ? "3 3" : undefined}
-                    className="transition-[stroke,stroke-opacity,stroke-width] duration-300"
-                  />
+                  <g key={m.id}>
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={
+                        isManga
+                          ? hot
+                            ? "#b91c1c"
+                            : "var(--foreground)"
+                          : hot
+                            ? "var(--accent)"
+                            : "var(--muted-foreground)"
+                      }
+                      strokeOpacity={active ? (hot ? 0.9 : isManga ? 0.45 : 0.36) : 0.08}
+                      strokeWidth={hot ? 2 : isManga ? 1.1 : 0.9}
+                      strokeDasharray={isManga && !hot ? "3 3" : undefined}
+                      className="transition-[stroke,stroke-opacity,stroke-width] duration-300"
+                    />
+                    {flowing && (
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke={hot ? "var(--accent)" : KIND_COLOR[nodes.find((n) => n.id === m.group_id)?.kind ?? "organization"]}
+                        strokeOpacity={hot ? 0.95 : 0.42}
+                        strokeWidth={hot ? 2 : 1.1}
+                        className="nx-lin-flow pointer-events-none"
+                      />
+                    )}
+                  </g>
                 );
               })}
               {/* Nodes */}

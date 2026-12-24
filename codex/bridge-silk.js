@@ -2494,7 +2494,10 @@
     var nextAmb = 1.6;
     function resize() {
       var r = canvas.getBoundingClientRect();
-      dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      var light =
+        window.innerWidth < 768 ||
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      dpr = Math.min(light ? 1.15 : 1.5, window.devicePixelRatio || 1);
       w = Math.max(2, Math.round(r.width * dpr));
       h = Math.max(2, Math.round(r.height * dpr));
       if (canvas.width !== w || canvas.height !== h) {
@@ -2589,7 +2592,10 @@
 
     function resize() {
       var rc = bgCanvas.getBoundingClientRect();
-      var dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      var light =
+        window.innerWidth < 768 ||
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      var dpr = Math.min(light ? 1.15 : 1.5, window.devicePixelRatio || 1);
       w = Math.max(2, Math.round(rc.width));
       h = Math.max(2, Math.round(rc.height));
       bgCanvas.width = Math.round(w * dpr);

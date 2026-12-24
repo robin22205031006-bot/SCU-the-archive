@@ -122,7 +122,10 @@ export function createPhysicsOverlayController(
 
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const isLightViewport =
+      window.innerWidth < 768 ||
+      (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
+    const dpr = Math.min(isLightViewport ? 1.2 : 1.5, window.devicePixelRatio || 1);
     w = Math.max(2, Math.round(rect.width * dpr));
     h = Math.max(2, Math.round(rect.height * dpr));
     canvas.width = w;

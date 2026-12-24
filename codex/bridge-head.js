@@ -657,13 +657,40 @@
     });
   }
 
+  function seriesKey(s) {
+    return String(s || "")
+      .toLowerCase()
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/^the\s+/, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+  function findFeedSeries(list, seriesName) {
+    var want = seriesKey(seriesName);
+    if (!want) return null;
+    return (
+      list.find(function (x) {
+        if (!x || !x.title) return false;
+        if (seriesKey(x.title) === want) return true;
+        if (Array.isArray(x.aka)) {
+          return x.aka.some(function (a) {
+            return seriesKey(a) === want;
+          });
+        }
+        return false;
+      }) || null
+    );
+  }
   function mergeSeries(SER0) {
     var list = (feed && feed.series) || [];
     list.forEach(function (sr) {
       if (!sr || !sr.title) return;
-      var want = norm(sr.title).replace(/^the /, "");
+      var want = seriesKey(sr.title);
       var hit = SER0.find(function (x) {
-        return norm(x.name).replace(/^the /, "") === want;
+        var keys = [x.name, x.id].concat(Array.isArray(x.aka) ? x.aka : []);
+        return keys.some(function (k) {
+          return seriesKey(k) === want;
+        });
       });
       var names = sr.seasons || [];
       if (hit) {
@@ -691,10 +718,7 @@
   /* Archive members of a series or season (series_characters + dossier roster), as Codex cast names. */
   window.__codexSeriesMembers = function (seriesName, seasonNum) {
     var list = (feed && feed.series) || [];
-    var want = norm(seriesName).replace(/^the /, "");
-    var sr = list.find(function (x) {
-      return x && x.title && norm(x.title).replace(/^the /, "") === want;
-    });
+    var sr = findFeedSeries(list, seriesName);
     if (!sr) return [];
     var raw =
       seasonNum === undefined || seasonNum === null
@@ -707,10 +731,7 @@
   window.__codexSeasonExcluded = function (seriesName, seasonNum) {
     if (seasonNum === undefined || seasonNum === null) return [];
     var list = (feed && feed.series) || [];
-    var want = norm(seriesName).replace(/^the /, "");
-    var sr = list.find(function (x) {
-      return x && x.title && norm(x.title).replace(/^the /, "") === want;
-    });
+    var sr = findFeedSeries(list, seriesName);
     var raw = (sr && sr.seasonExcluded && sr.seasonExcluded[String(seasonNum)]) || [];
     return raw.map(function (n) {
       return nameMap[n] || n;
@@ -789,6 +810,19 @@
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
     };
+    var mergeAka = function (base, extra, currentName) {
+      var seen = {};
+      var curK = orgKey(currentName);
+      var res = [];
+      (base || []).concat(extra || []).forEach(function (item) {
+        var t = String(item || "").trim();
+        var k = orgKey(t);
+        if (!t || !k || k === curK || seen[k]) return;
+        seen[k] = 1;
+        res.push(t);
+      });
+      return res;
+    };
     var toCodexKind = function (k) {
       k = String(k || "").toLowerCase();
       if (k === "bloodline") return "bloodline";
@@ -801,24 +835,35 @@
       if (!g || !g.name) return;
       var keys = [g.name].concat(g.aka || []).map(orgKey).filter(Boolean);
       var hit = out.find(function (o) {
-        var oks = [o.name].concat(o.aka || []).map(orgKey);
+        var oks = [o.name, o.id].concat(o.aka || []).map(orgKey).filter(Boolean);
         return keys.some(function (k) {
           return oks.indexOf(k) >= 0;
         });
       });
       var lk = g.locked || [];
       if (hit) {
+        if (lk.indexOf("name") >= 0 && orgKey(g.name) !== orgKey(hit.name)) {
+          var prevName = hit.name;
+          hit.name = g.name;
+          hit.aka = mergeAka(hit.aka, [prevName].concat(g.aka || []), hit.name);
+        } else if (Array.isArray(g.aka) && g.aka.length) {
+          hit.aka =
+            lk.indexOf("aka") >= 0
+              ? mergeAka(g.aka, [], hit.name)
+              : mergeAka(hit.aka, g.aka, hit.name);
+        }
         if (g.desc && (lk.indexOf("desc") >= 0 || !hit.desc)) hit.desc = g.desc;
-        if (Array.isArray(g.aka) && g.aka.length && lk.indexOf("aka") >= 0) hit.aka = g.aka.slice();
+        if (g.status && (lk.indexOf("status") >= 0 || !hit.status)) hit.status = g.status;
         return;
       }
       out.push({
         id: "arch-" + orgKey(g.name).replace(/ /g, "-"),
         name: g.name,
         kind: toCodexKind(g.kind),
-        aka: Array.isArray(g.aka) ? g.aka.slice() : [],
+        aka: mergeAka(g.aka || [], [], g.name),
         house: "",
         desc: g.desc || "",
+        status: g.status || "",
       });
     });
     return out;

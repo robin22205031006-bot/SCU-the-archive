@@ -2,15 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Bookmark,
   BookOpen,
+  CheckCircle2,
   Clock,
   Compass,
+  EyeOff,
   FileLock,
   Home,
+  Lock,
   MonitorSmartphone,
   Shield,
   Sparkles,
   Star,
+  User,
   Users,
   X,
   Zap,
@@ -25,7 +30,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { supabase } from "@/integrations/supabase/client";
-import { useSession } from "@/hooks/use-admin";
+import { useIsStaff, useSession } from "@/hooks/use-admin";
 import { mergeCharacterCards, timelineQuery } from "@/lib/entities";
 import { useUIFeedback } from "@/hooks/use-ui-feedback";
 import {
@@ -37,19 +42,51 @@ import {
 } from "@/lib/recent-visits";
 import { readReadingMode, setReadingMode } from "@/lib/reading-mode";
 import { LAYOUT_MODES, readLayoutMode, setLayoutMode, type LayoutMode } from "@/lib/layout-mode";
+import { useSpoilerSettings } from "@/lib/spoiler-mask";
+import {
+  normalizeTrackerKey,
+  onReadingTrackerChange,
+  readAllTrackerEntries,
+  type ReadingTrackerMap,
+} from "@/lib/reading-tracker";
 
 const PAGES = [
   { to: "/", label: "Home", icon: Home },
   { to: "/characters", label: "Characters", icon: Users },
   { to: "/abilities", label: "Abilities & FX", icon: Zap },
   { to: "/compare", label: "Compare characters", icon: Users },
+  { to: "/silk", label: "Silk Studio", icon: Sparkles },
   { to: "/atlas", label: "Atlas Map", icon: Compass },
   { to: "/orgs", label: "Orgs & Bloodlines", icon: Shield },
   { to: "/timeline", label: "Timeline", icon: Clock },
+  { to: "/profile", label: "Reading Hub & Profile", icon: User },
   { to: "/fandom", label: "Fandom", icon: Sparkles },
   { to: "/vault", label: "PDF Vault", icon: FileLock },
   { to: "/reader", label: "Reader Mode", icon: BookOpen },
 ] as const;
+
+type SearchFilter =
+  | "all"
+  | "characters"
+  | "orgs"
+  | "events"
+  | "lore"
+  | "saved"
+  | "reading"
+  | "read"
+  | "pages";
+
+const FILTERS: ReadonlyArray<{ id: SearchFilter; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "characters", label: "Characters" },
+  { id: "orgs", label: "Orgs" },
+  { id: "events", label: "Events" },
+  { id: "lore", label: "Lore" },
+  { id: "saved", label: "Saved" },
+  { id: "reading", label: "Reading" },
+  { id: "read", label: "Read" },
+  { id: "pages", label: "Pages" },
+];
 
 /** The palette itself (loaded on first open by UniversalSearch, which owns the shortcuts). */
 export function UniversalSearchPalette({
@@ -62,6 +99,11 @@ export function UniversalSearchPalette({
   const [recent, setRecent] = useState<RecentVisit[]>([]);
   const [pins, setPins] = useState<RecentVisit[]>([]);
   const [here, setHere] = useState("");
+  const [reading, setReading] = useState(false);
+  const [layout, setLayout] = useState<LayoutMode>("auto");
+  const [filter, setFilter] = useState<SearchFilter>("all");
+  const [tracker, setTracker] = useState<ReadingTrackerMap>(() => readAllTrackerEntries());
+
   useEffect(() => {
     if (!open) return;
     setRecent(readRecent());
@@ -69,14 +111,22 @@ export function UniversalSearchPalette({
     setHere(window.location.pathname);
     setReading(readReadingMode());
     setLayout(readLayoutMode());
+    setTracker(readAllTrackerEntries());
+    return onReadingTrackerChange(() => setTracker(readAllTrackerEntries()));
   }, [open]);
-  const [reading, setReading] = useState(false);
-  const [layout, setLayout] = useState<LayoutMode>("auto");
+
   const herePinned = pins.some((p) => p.path === here);
   const nav = useNavigate();
   const { data: user } = useSession();
+  const isStaff = useIsStaff();
+  const spoilers = useSpoilerSettings();
   const { triggerClick: playClick } = useUIFeedback();
   const qc = useQueryClient();
+
+  const hideCharMeta = !isStaff && spoilers.characters;
+  const hideArchive = !isStaff && spoilers.archive;
+  const storySealed = !isStaff && Boolean(spoilers.seal);
+
   const { data } = useQuery({
     queryKey: ["search-index", user?.id],
     staleTime: 120_000,
@@ -104,15 +154,58 @@ export function UniversalSearchPalette({
     },
   });
 
-  const { entityName, entitiesById } = useMemo(() => {
+  const { entityName, entitiesById, characters, orgs } = useMemo(() => {
     const names = new Map<string, string>();
-    const byId = new Map<string, { id: string; name: string; kind: string }>();
+    const byId = new Map<string, { id: string; name: string; alias: string | null; kind: string }>();
+    const chars: Array<{ id: string; name: string; alias: string | null; kind: string }> = [];
+    const grp: Array<{ id: string; name: string; alias: string | null; kind: string }> = [];
     for (const e of data?.entities ?? []) {
       names.set(e.id, e.name);
       byId.set(e.id, e);
+      if (e.kind === "character") chars.push(e);
+      else grp.push(e);
     }
-    return { entityName: names, entitiesById: byId };
+    return { entityName: names, entitiesById: byId, characters: chars, orgs: grp };
   }, [data?.entities]);
+
+  const trackerCounts = useMemo(() => {
+    let saved = 0;
+    let readingCount = 0;
+    let readCount = 0;
+    for (const c of characters) {
+      const entry = tracker[normalizeTrackerKey(c.name)];
+      if (!entry) continue;
+      if (entry.bookmarked) saved++;
+      if (entry.status === "reading") readingCount++;
+      if (entry.status === "read") readCount++;
+    }
+    return { saved, reading: readingCount, read: readCount };
+  }, [characters, tracker]);
+
+  const visibleCharacters = useMemo(() => {
+    if (filter === "saved") {
+      return characters.filter((c) => tracker[normalizeTrackerKey(c.name)]?.bookmarked);
+    }
+    if (filter === "reading") {
+      return characters.filter((c) => tracker[normalizeTrackerKey(c.name)]?.status === "reading");
+    }
+    if (filter === "read") {
+      return characters.filter((c) => tracker[normalizeTrackerKey(c.name)]?.status === "read");
+    }
+    return characters;
+  }, [characters, filter, tracker]);
+
+  const visibleNotes = useMemo(() => {
+    if (!data || hideArchive) return [];
+    return data.notes
+      .filter((n) => {
+        if (!hideCharMeta) return true;
+        const ent = entitiesById.get(n.entity_id);
+        return ent ? ent.kind !== "character" : false;
+      })
+      .slice(0, 200);
+  }, [data, hideArchive, hideCharMeta, entitiesById]);
+
   const goEntity = (e: { id: string; name: string; kind: string }) => {
     playClick();
     setOpen(false);
@@ -122,49 +215,123 @@ export function UniversalSearchPalette({
     });
   };
 
+  const showComfort = filter === "all";
+  const showPins = filter === "all" || filter === "pages";
+  const showRecent = filter === "all" || filter === "pages";
+  const showPages = filter === "all" || filter === "pages";
+  const showChars =
+    filter === "all" ||
+    filter === "characters" ||
+    filter === "saved" ||
+    filter === "reading" ||
+    filter === "read";
+  const showOrgs = filter === "all" || filter === "orgs";
+  const showLore = filter === "all" || filter === "lore";
+  const showEvents = filter === "all" || filter === "events";
+  const showDocs = filter === "all" || filter === "lore";
+
   return (
     <>
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput
           placeholder={
             user
-              ? "Search characters, orgs, events, lore, documents…"
+              ? "Search characters, orgs, events, lore, saved…"
               : "Sign in to search the archive"
           }
         />
-        <CommandList>
-          <CommandEmpty>No results.</CommandEmpty>
-          <CommandGroup heading="Comfort">
-            <CommandItem
-              value="reading mode comfort larger text"
-              onSelect={() => {
-                playClick();
-                setReadingMode(!reading);
-                setReading(!reading);
-              }}
+        {user && (
+          <div className="flex flex-col gap-1.5 border-b border-border/60 bg-background/60 px-3 py-2">
+            <div
+              className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]"
+              role="tablist"
+              aria-label="Filter search results"
             >
-              <BookOpen className="mr-2 h-3.5 w-3.5 text-accent" />
-              {reading ? "Turn reading mode off" : "Turn reading mode on"}
-            </CommandItem>
-            {LAYOUT_MODES.map((m) => (
+              {FILTERS.map((f) => {
+                const active = filter === f.id;
+                const count =
+                  f.id === "saved"
+                    ? trackerCounts.saved
+                    : f.id === "reading"
+                      ? trackerCounts.reading
+                      : f.id === "read"
+                        ? trackerCounts.read
+                        : null;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      playClick();
+                      setFilter(f.id);
+                    }}
+                    className={`shrink-0 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      active
+                        ? "border-accent bg-accent/20 text-accent"
+                        : "border-border/70 bg-secondary/40 text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                    }`}
+                  >
+                    {f.label}
+                    {count !== null && count > 0 ? (
+                      <span className="ml-1 tabular-nums opacity-80">{count}</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            {(hideCharMeta || hideArchive || storySealed) && (
+              <p className="flex items-center gap-1.5 text-[11px] text-accent/90">
+                {storySealed && !hideCharMeta && !hideArchive ? (
+                  <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <EyeOff className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {hideArchive || hideCharMeta
+                    ? "Spoiler mask active — hidden notes, aliases, and vault titles are filtered out."
+                    : "Story seal active — later timeline events are hidden."}
+                </span>
+              </p>
+            )}
+          </div>
+        )}
+        <CommandList>
+          <CommandEmpty>No matching results.</CommandEmpty>
+          {showComfort && (
+            <CommandGroup heading="Comfort">
               <CommandItem
-                key={m.id}
-                value={`layout ${m.label} ${m.desc} pc phone desktop mobile`}
+                value="reading mode comfort larger text"
                 onSelect={() => {
                   playClick();
-                  setLayoutMode(m.id);
-                  setLayout(m.id);
+                  setReadingMode(!reading);
+                  setReading(!reading);
                 }}
               >
-                <MonitorSmartphone className="mr-2 h-3.5 w-3.5 text-accent" />
-                Layout: {m.label}
-                <span className="ml-2 text-xs text-muted-foreground">
-                  {layout === m.id ? "· in use" : `· ${m.desc}`}
-                </span>
+                <BookOpen className="mr-2 h-3.5 w-3.5 text-accent" />
+                {reading ? "Turn reading mode off" : "Turn reading mode on"}
               </CommandItem>
-            ))}
-          </CommandGroup>
-          {user && (pins.length > 0 || shouldTrack(here)) && (
+              {LAYOUT_MODES.map((m) => (
+                <CommandItem
+                  key={m.id}
+                  value={`layout ${m.label} ${m.desc} pc phone desktop mobile`}
+                  onSelect={() => {
+                    playClick();
+                    setLayoutMode(m.id);
+                    setLayout(m.id);
+                  }}
+                >
+                  <MonitorSmartphone className="mr-2 h-3.5 w-3.5 text-accent" />
+                  Layout: {m.label}
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {layout === m.id ? "· in use" : `· ${m.desc}`}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {user && showPins && (pins.length > 0 || shouldTrack(here)) && (
             <CommandGroup heading="Pinned">
               {shouldTrack(here) && (
                 <CommandItem
@@ -220,7 +387,7 @@ export function UniversalSearchPalette({
               ))}
             </CommandGroup>
           )}
-          {user && recent.length > 0 && (
+          {user && showRecent && recent.length > 0 && (
             <CommandGroup heading="Continue reading">
               {recent.map((r) => (
                 <CommandItem
@@ -241,7 +408,7 @@ export function UniversalSearchPalette({
               ))}
             </CommandGroup>
           )}
-          {user && (
+          {user && showPages && (
             <CommandGroup heading="Go to">
               {PAGES.map((p) => {
                 const Icon = p.icon;
@@ -264,71 +431,131 @@ export function UniversalSearchPalette({
           )}
           {user && data && (
             <>
-              <CommandGroup heading="Archive">
-                {data.entities.map((e) => (
-                  <CommandItem
-                    key={e.id}
-                    value={`${e.name} ${e.alias ?? ""} ${e.kind}`}
-                    onSelect={() => goEntity(e)}
-                  >
-                    {e.name}{" "}
-                    <span className="ml-auto text-xs capitalize text-muted-foreground">
-                      {e.kind}
-                    </span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-              <CommandGroup heading="Lore notes">
-                {data.notes.slice(0, 200).map((n, i) => {
-                  const name = entityName.get(n.entity_id) ?? "Unknown";
-                  const snippet = n.text.replace(/\s+/g, " ").slice(0, 90);
-                  return (
+              {showChars && visibleCharacters.length > 0 && (
+                <CommandGroup
+                  heading={
+                    filter === "saved"
+                      ? "Saved characters"
+                      : filter === "reading"
+                        ? "Currently reading"
+                        : filter === "read"
+                          ? "Finished reading"
+                          : "Characters"
+                  }
+                >
+                  {visibleCharacters.map((e) => {
+                    const entry = tracker[normalizeTrackerKey(e.name)];
+                    const searchVal = hideCharMeta
+                      ? `${e.name} character`
+                      : `${e.name} ${e.alias ?? ""} character`;
+                    return (
+                      <CommandItem
+                        key={e.id}
+                        value={searchVal}
+                        onSelect={() => goEntity(e)}
+                      >
+                        <span className="truncate">{e.name}</span>
+                        <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+                          {entry?.bookmarked && (
+                            <Bookmark
+                              className="h-3 w-3 fill-amber-400 text-amber-400"
+                              aria-label="Saved"
+                            />
+                          )}
+                          {entry?.status === "reading" && (
+                            <span className="inline-flex items-center gap-0.5 text-amber-300">
+                              <BookOpen className="h-3 w-3" aria-hidden="true" />
+                              Reading
+                            </span>
+                          )}
+                          {entry?.status === "read" && (
+                            <span className="inline-flex items-center gap-0.5 text-emerald-300">
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                              Read
+                            </span>
+                          )}
+                        </span>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              )}
+              {showOrgs && orgs.length > 0 && (
+                <CommandGroup heading="Orgs & Bloodlines">
+                  {orgs.map((e) => (
                     <CommandItem
-                      key={`${n.entity_id}-${i}`}
-                      value={`${name} ${n.text}`}
-                      onSelect={() => {
-                        const ent = entitiesById.get(n.entity_id);
-                        if (ent) goEntity(ent);
-                      }}
+                      key={e.id}
+                      value={`${e.name} ${e.alias ?? ""} ${e.kind}`}
+                      onSelect={() => goEntity(e)}
                     >
-                      <span className="truncate">
-                        {name} — {snippet}
-                        {n.text.length > 90 ? "…" : ""}
+                      <span className="truncate">{e.name}</span>
+                      <span className="ml-auto shrink-0 text-xs capitalize text-muted-foreground">
+                        {e.kind}
                       </span>
                     </CommandItem>
-                  );
-                })}
-              </CommandGroup>
-              <CommandGroup heading="Timeline">
-                {data.events.map((e) => (
-                  <CommandItem
-                    key={e.id}
-                    value={`${e.title} ${e.era ?? ""}`}
-                    onSelect={() => {
-                      playClick();
-                      setOpen(false);
-                      nav({ to: "/timeline" });
-                    }}
-                  >
-                    {e.title} <span className="ml-auto text-xs text-muted-foreground">{e.era}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-              <CommandGroup heading="PDF Vault">
-                {data.docs.map((d) => (
-                  <CommandItem
-                    key={d.id}
-                    value={d.title}
-                    onSelect={() => {
-                      playClick();
-                      setOpen(false);
-                      nav({ to: "/vault" });
-                    }}
-                  >
-                    {d.title}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+                  ))}
+                </CommandGroup>
+              )}
+              {showLore && visibleNotes.length > 0 && (
+                <CommandGroup heading="Lore notes">
+                  {visibleNotes.map((n, i) => {
+                    const name = entityName.get(n.entity_id) ?? "Unknown";
+                    const snippet = n.text.replace(/\s+/g, " ").slice(0, 90);
+                    return (
+                      <CommandItem
+                        key={`${n.entity_id}-${i}`}
+                        value={`${name} ${n.text}`}
+                        onSelect={() => {
+                          const ent = entitiesById.get(n.entity_id);
+                          if (ent) goEntity(ent);
+                        }}
+                      >
+                        <span className="truncate">
+                          {name} — {snippet}
+                          {n.text.length > 90 ? "…" : ""}
+                        </span>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+              )}
+              {showEvents && data.events.length > 0 && (
+                <CommandGroup heading="Timeline">
+                  {data.events.map((e) => (
+                    <CommandItem
+                      key={e.id}
+                      value={`${e.title} ${e.era ?? ""}`}
+                      onSelect={() => {
+                        playClick();
+                        setOpen(false);
+                        nav({ to: "/timeline" });
+                      }}
+                    >
+                      <span className="truncate">{e.title}</span>
+                      <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                        {e.era}
+                      </span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {showDocs && !hideArchive && data.docs.length > 0 && (
+                <CommandGroup heading="PDF Vault">
+                  {data.docs.map((d) => (
+                    <CommandItem
+                      key={d.id}
+                      value={d.title}
+                      onSelect={() => {
+                        playClick();
+                        setOpen(false);
+                        nav({ to: "/vault" });
+                      }}
+                    >
+                      {d.title}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
             </>
           )}
         </CommandList>

@@ -120,14 +120,24 @@ export function LiveGradient({
     size();
     draw(performance.now());
     kick();
+    let resizeTimer = 0;
     const onResize = () => {
-      size();
-      draw(performance.now());
-      kick();
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        resizeTimer = 0;
+        const prevW = cv.width;
+        const prevH = cv.height;
+        size();
+        if (cv.width !== prevW || cv.height !== prevH) {
+          draw(performance.now());
+        }
+        kick();
+      }, 120);
     };
-    window.addEventListener("resize", onResize);
+    window.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("visibilitychange", kick);
     return () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", kick);

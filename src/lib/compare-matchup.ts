@@ -15,6 +15,10 @@ export const FEATURED_RIVALRIES: readonly FeaturedRivalryDef[] = [
   { id: "zayn-alt", label: "Zayn vs Alt Zayn", a: "zayn", b: "alt zayn" },
   { id: "xinea-nytheris", label: "Xinea vs Nytheris", a: "xinea", b: "nytheris" },
   { id: "grace-azwar", label: "Grace vs Azwar", a: "grace", b: "azwar" },
+  { id: "khalid-isaac", label: "Khalid vs Isaac", a: "khalid", b: "isaac" },
+  { id: "lucan-arashi", label: "Lucan vs Arashi", a: "lucan", b: "arashi" },
+  { id: "norman-corvani", label: "Norman vs Corvani", a: "norman", b: "corvani" },
+  { id: "diablo-ethan", label: "Diablo vs Ethan", a: "diablo", b: "ethan" },
 ];
 
 export interface ResolvedRivalry {
