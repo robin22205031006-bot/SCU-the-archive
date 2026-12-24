@@ -1,12 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { clampDossierTheme, type DossierMotifStyle, type DossierTheme } from "@/lib/dossier-theme";
+import type {
+  AetherState,
+  BeastArchetype,
+  BladeState,
+  CardAbilitySlot,
+  DomainState,
+  DossierPhysicsFamily,
+  DualityState,
+  FlameTier,
+  VampiricState,
+  WeaponClass,
+} from "@/lib/dossier-presets";
+import { createPhysicsOverlayController } from "@/lib/dossier-physics-canvas";
 import { createSilkRibbonController } from "@/lib/silk-ribbon-gl";
 import { cn } from "@/lib/utils";
 
 export interface DossierFrameProps {
-  /** "page" enables dual left/right WebGL silk ribbons + ambient mote parallax; "card" uses lightweight CSS ribbon fallbacks unless enableShaderOnCard is true. */
+  /** "page" enables dual left/right WebGL ribbons + physics overlay; "card" stays lightweight unless enableShaderOnCard is true. */
   mode?: "card" | "page";
-  theme: DossierTheme;
+  theme: DossierTheme & {
+    physics?: DossierPhysicsFamily;
+    secondaryPhysics?: DossierPhysicsFamily;
+    viscosity?: number;
+    pulseRate?: number;
+    turbulence?: number;
+    smokeDensity?: number;
+    chaosMix?: number;
+  };
   children: React.ReactNode;
   className?: string;
   contentClassName?: string;
@@ -14,6 +35,19 @@ export interface DossierFrameProps {
   reducedMotion?: boolean;
   /** Opt in to running a single WebGL ribbon canvas on a featured card (avoid in long lists). */
   enableShaderOnCard?: boolean;
+  /** Optional ability-specific interactive state props. */
+  aetherState?: AetherState;
+  tier?: "standard" | "guardian" | "legendary";
+  weaponClass?: WeaponClass;
+  eagleVision?: boolean;
+  bladeState?: BladeState;
+  cursed?: boolean;
+  slots?: CardAbilitySlot[];
+  domainState?: DomainState;
+  duality?: DualityState;
+  vampiricState?: VampiricState;
+  beastArchetype?: BeastArchetype;
+  flameTier?: FlameTier;
 }
 
 function useReducedMotion(override?: boolean): boolean {
@@ -29,15 +63,108 @@ function useReducedMotion(override?: boolean): boolean {
   return override ?? sys;
 }
 
+function resolveEffectivePhysics(props: DossierFrameProps): DossierPhysicsFamily {
+  if (props.cursed) return "cursed-katana";
+  if (props.flameTier) {
+    if (props.flameTier === "dragons") return "dragons-flame";
+    if (props.flameTier === "draconic") return "draconic-flame";
+    if (props.flameTier === "blue-flame") return "blue-flame";
+    return "flame";
+  }
+  if (props.beastArchetype === "wolf") return "beast-wolf";
+  if (props.beastArchetype === "divine-wolf") return "beast-divine-wolf";
+  if (props.beastArchetype === "dragon") return "beast-dragon";
+  const base = props.theme.physics ?? "silk";
+  if (props.tier === "legendary") {
+    if (base === "lightning") return "red-lightning";
+    if (base === "wind") return "green-wind-legendary";
+  }
+  if (props.tier === "guardian" && base === "aqua") return "aqua-guardian";
+  return base;
+}
+
 function MotifGlyph({
   style,
   primary,
   secondary,
+  physics,
 }: {
   style: DossierMotifStyle;
   primary: string;
   secondary: string;
+  physics: DossierPhysicsFamily;
 }) {
+  if (
+    physics === "martial" ||
+    physics === "assassin" ||
+    physics === "katana" ||
+    physics === "cursed-katana"
+  ) {
+    return (
+      <svg viewBox="0 0 120 120" fill="none" className="h-full w-full" aria-hidden="true">
+        <path
+          d="M12 72 L12 12 L72 12"
+          stroke={secondary}
+          strokeWidth="1.8"
+          strokeOpacity="0.72"
+          strokeLinecap="square"
+        />
+        <path d="M22 46 L22 22 L46 22" stroke={primary} strokeWidth="1.2" strokeOpacity="0.7" />
+        <circle cx="22" cy="22" r="2.2" fill={secondary} fillOpacity="0.82" />
+      </svg>
+    );
+  }
+  if (
+    physics === "justice" ||
+    physics === "arcane" ||
+    physics === "curse" ||
+    physics === "card-magic"
+  ) {
+    return (
+      <svg viewBox="0 0 120 120" fill="none" className="h-full w-full" aria-hidden="true">
+        <circle cx="34" cy="34" r="26" stroke={secondary} strokeWidth="1.2" strokeOpacity="0.58" />
+        <circle
+          cx="34"
+          cy="34"
+          r="16"
+          stroke={primary}
+          strokeWidth="1.1"
+          strokeOpacity="0.7"
+          strokeDasharray="3 4"
+        />
+        <path
+          d="M34 4 L38 30 L64 34 L38 38 L34 64 L30 38 L4 34 L30 30 Z"
+          fill={secondary}
+          fillOpacity="0.24"
+          stroke={secondary}
+          strokeWidth="0.9"
+          strokeOpacity="0.65"
+        />
+      </svg>
+    );
+  }
+  if (physics === "blood") {
+    return (
+      <svg viewBox="0 0 120 120" fill="none" className="h-full w-full" aria-hidden="true">
+        <path
+          d="M10 10 C 48 16, 62 42, 48 84"
+          stroke={primary}
+          strokeWidth="3.2"
+          strokeOpacity="0.78"
+          strokeLinecap="round"
+        />
+        <path
+          d="M10 10 C 30 34, 68 38, 96 20"
+          stroke={secondary}
+          strokeWidth="1.2"
+          strokeOpacity="0.56"
+          strokeLinecap="round"
+        />
+        <circle cx="52" cy="54" r="3.4" fill={primary} fillOpacity="0.72" />
+        <circle cx="48" cy="84" r="2.2" fill={secondary} fillOpacity="0.68" />
+      </svg>
+    );
+  }
   switch (style) {
     case "vines":
       return (
@@ -84,49 +211,6 @@ function MotifGlyph({
             strokeOpacity="0.8"
             strokeLinecap="round"
           />
-          <path
-            d="M44 76 L 62 48 M 60 62 L 80 34"
-            stroke={secondary}
-            strokeWidth="0.9"
-            strokeOpacity="0.45"
-          />
-        </svg>
-      );
-    case "sigils":
-      return (
-        <svg viewBox="0 0 120 120" fill="none" className="h-full w-full" aria-hidden="true">
-          <circle
-            cx="34"
-            cy="34"
-            r="24"
-            stroke={secondary}
-            strokeWidth="1.2"
-            strokeOpacity="0.55"
-          />
-          <circle
-            cx="34"
-            cy="34"
-            r="14"
-            stroke={primary}
-            strokeWidth="1.1"
-            strokeOpacity="0.65"
-            strokeDasharray="3 4"
-          />
-          <path
-            d="M34 4 L38 30 L64 34 L38 38 L34 64 L30 38 L4 34 L30 30 Z"
-            fill={secondary}
-            fillOpacity="0.28"
-            stroke={secondary}
-            strokeWidth="0.9"
-            strokeOpacity="0.6"
-          />
-          <path
-            d="M58 58 L98 98"
-            stroke={primary}
-            strokeWidth="1"
-            strokeOpacity="0.35"
-            strokeDasharray="2 6"
-          />
         </svg>
       );
     case "shards":
@@ -148,7 +232,6 @@ function MotifGlyph({
             strokeWidth="0.9"
             strokeOpacity="0.5"
           />
-          <polygon points="18,62 48,58 34,104" fill={primary} fillOpacity="0.3" />
         </svg>
       );
     case "embers":
@@ -165,8 +248,6 @@ function MotifGlyph({
             fillOpacity="0.42"
           />
           <circle cx="72" cy="28" r="4" fill={secondary} fillOpacity="0.72" />
-          <circle cx="38" cy="20" r="2.5" fill={primary} fillOpacity="0.65" />
-          <circle cx="88" cy="48" r="2" fill={secondary} fillOpacity="0.55" />
         </svg>
       );
     case "petals":
@@ -182,43 +263,85 @@ function MotifGlyph({
             fill={primary}
             fillOpacity="0.44"
           />
-          <path
-            d="M62 24 C 76 14, 94 18, 98 32 C 84 38, 68 34, 62 24 Z"
-            fill={primary}
-            fillOpacity="0.36"
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 120 120" fill="none" className="h-full w-full" aria-hidden="true">
+          <circle
+            cx="34"
+            cy="34"
+            r="24"
+            stroke={secondary}
+            strokeWidth="1.2"
+            strokeOpacity="0.55"
           />
-          <circle cx="48" cy="52" r="2.2" fill={secondary} fillOpacity="0.68" />
+          <path
+            d="M34 4 L38 30 L64 34 L38 38 L34 64 L30 38 L4 34 L30 30 Z"
+            fill={secondary}
+            fillOpacity="0.28"
+          />
         </svg>
       );
   }
 }
 
-export function DossierFrame({
-  mode = "page",
-  theme,
-  children,
-  className,
-  contentClassName,
-  reducedMotion,
-  enableShaderOnCard = false,
-}: DossierFrameProps) {
+export function DossierFrame(props: DossierFrameProps) {
+  const {
+    mode = "page",
+    theme,
+    children,
+    className,
+    contentClassName,
+    reducedMotion,
+    enableShaderOnCard = false,
+    aetherState,
+    eagleVision = false,
+    bladeState,
+    slots,
+    domainState = "sealed",
+    duality,
+    vampiricState,
+  } = props;
+
   const safeTheme = useMemo(() => clampDossierTheme(theme), [theme]);
+  const physics = resolveEffectivePhysics(props);
   const reduced = useReducedMotion(reducedMotion);
   const leftCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const rightCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const motesRef = useRef<HTMLCanvasElement | null>(null);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const useShaders = mode === "page" || enableShaderOnCard;
+  const fxCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const overlayCtrlRef = useRef<ReturnType<typeof createPhysicsOverlayController> | null>(null);
+  const [borderSettle, setBorderSettle] = useState(0);
+  const [hovered, setHovered] = useState(false);
 
-  // Layer 2: WebGL silk/energy ribbon borders
+  const useShaders = mode === "page" || enableShaderOnCard;
+  const chaosMix = aetherState === "chaos" ? 1 : aetherState === "true" ? 0 : (theme.chaosMix ?? 0);
+  const effPrimary =
+    aetherState === "chaos"
+      ? "#8c1728"
+      : vampiricState === "awakened"
+        ? "#841c34"
+        : safeTheme.primary;
+  const effGlow =
+    aetherState === "chaos" ? "#ff3b5c" : vampiricState === "awakened" ? "#e0506b" : safeTheme.glow;
+
+  // Layer 2: WebGL ability-specific ribbon/border shader
   useEffect(() => {
     if (!useShaders) return;
+    const mergedTheme = { ...safeTheme, primary: effPrimary, glow: effGlow };
     const ctrls: ReturnType<typeof createSilkRibbonController>[] = [];
     if (leftCanvasRef.current) {
       ctrls.push(
         createSilkRibbonController(leftCanvasRef.current, {
           side: mode === "page" ? "left" : "top",
-          theme: safeTheme,
+          theme: mergedTheme,
+          physicsMode: physics,
+          viscosity: theme.viscosity,
+          pulse: theme.pulseRate,
+          chaosMix,
+          balance: duality?.balance,
+          turbulence: theme.turbulence,
+          smoke: theme.smokeDensity,
           reducedMotion: reduced,
           fpsCap: 30,
         }),
@@ -228,7 +351,14 @@ export function DossierFrame({
       ctrls.push(
         createSilkRibbonController(rightCanvasRef.current, {
           side: "right",
-          theme: safeTheme,
+          theme: mergedTheme,
+          physicsMode: physics,
+          viscosity: theme.viscosity,
+          pulse: theme.pulseRate,
+          chaosMix,
+          balance: duality?.balance,
+          turbulence: theme.turbulence,
+          smoke: theme.smokeDensity,
           reducedMotion: reduced,
           fpsCap: 30,
         }),
@@ -240,142 +370,135 @@ export function DossierFrame({
       window.removeEventListener("resize", onResize);
       ctrls.forEach((c) => c.destroy());
     };
-  }, [mode, safeTheme, reduced, useShaders]);
+  }, [
+    mode,
+    safeTheme,
+    effPrimary,
+    effGlow,
+    physics,
+    theme.viscosity,
+    theme.pulseRate,
+    theme.turbulence,
+    theme.smokeDensity,
+    chaosMix,
+    duality?.balance,
+    reduced,
+    useShaders,
+  ]);
 
-  // Layer 4: Low-density ambient drifting motes with gentle parallax in page mode
+  // Layer 4: Ability-specific 2D physics overlay (arcs, shears, droplets, wards, scanlines, inward pull)
   useEffect(() => {
-    if (mode !== "page" || reduced) return;
-    const canvas = motesRef.current;
-    const root = rootRef.current;
-    if (!canvas || !root) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let rafId = 0;
-    let lastMs = 0;
-    let visible = true;
-    let px = 0;
-    let py = 0;
-    let tx = 0;
-    let ty = 0;
-
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = Math.max(2, Math.round(rect.width * 0.75));
-      canvas.height = Math.max(2, Math.round(rect.height * 0.75));
-    };
-    resize();
-
-    const count = 20;
-    const motes = Array.from({ length: count }, (_, i) => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 1.2 + Math.random() * 2.2,
-      vy: 0.012 + Math.random() * 0.022,
-      vx: (Math.random() - 0.5) * 0.01,
-      ph: i * 1.37,
-      alt: i % 3 === 0,
-    }));
-
-    const onPointer = (e: PointerEvent) => {
-      tx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 14;
-      ty = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 10;
-    };
-
-    const tick = (now: number) => {
-      if (!visible || document.hidden) {
-        rafId = 0;
-        return;
-      }
-      if (now - lastMs >= 33) {
-        const dt = lastMs ? Math.min(0.05, (now - lastMs) / 1000) : 0.016;
-        lastMs = now;
-        px += (tx - px) * 0.06;
-        py += (ty - py) * 0.06;
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
-        const dir = safeTheme.motifStyle === "embers" ? -1 : 1;
-        for (const m of motes) {
-          m.ph += dt * safeTheme.waveSpeed;
-          m.y += dir * m.vy * dt * safeTheme.waveSpeed;
-          m.x += (m.vx + Math.sin(m.ph) * 0.008) * dt;
-          if (m.y > 1.04) m.y = -0.04;
-          if (m.y < -0.04) m.y = 1.04;
-          if (m.x > 1.04) m.x = -0.04;
-          if (m.x < -0.04) m.x = 1.04;
-          const x = m.x * w + px * (m.alt ? 0.6 : 1);
-          const y = m.y * h + py * (m.alt ? 0.6 : 1);
-          const a = 0.24 + 0.28 * (0.5 + 0.5 * Math.sin(m.ph * 1.4));
-          ctx.globalAlpha = a;
-          ctx.fillStyle = m.alt ? safeTheme.glow : safeTheme.secondary;
-          ctx.beginPath();
-          ctx.arc(x, y, m.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const io =
-      typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(
-            (entries) => {
-              visible = entries[0]?.isIntersecting ?? true;
-              if (visible && !rafId) rafId = requestAnimationFrame(tick);
-            },
-            { threshold: 0.01 },
-          )
-        : null;
-    io?.observe(root);
-
-    window.addEventListener("resize", resize, { passive: true });
-    window.addEventListener("pointermove", onPointer, { passive: true });
-    rafId = requestAnimationFrame(tick);
-
+    if (mode !== "page" || !fxCanvasRef.current) return;
+    const ctrl = createPhysicsOverlayController(fxCanvasRef.current, {
+      physics,
+      secondaryPhysics: theme.secondaryPhysics,
+      primary: effPrimary,
+      secondary: safeTheme.secondary,
+      glow: effGlow,
+      chaosMix,
+      balance: duality?.balance,
+      reducedMotion: reduced,
+      onBorderSettle: (px) => {
+        if (reduced) return;
+        setBorderSettle(px);
+        window.setTimeout(() => setBorderSettle(0), 210);
+      },
+    });
+    overlayCtrlRef.current = ctrl;
+    const onResize = () => ctrl.resize();
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      io?.disconnect();
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("resize", onResize);
+      ctrl.destroy();
+      overlayCtrlRef.current = null;
     };
-  }, [mode, reduced, safeTheme]);
+  }, [
+    mode,
+    physics,
+    theme.secondaryPhysics,
+    effPrimary,
+    safeTheme.secondary,
+    effGlow,
+    chaosMix,
+    duality?.balance,
+    reduced,
+  ]);
 
   const vars = {
-    "--df-p": safeTheme.primary,
+    "--df-p": effPrimary,
     "--df-s": safeTheme.secondary,
-    "--df-g": safeTheme.glow,
+    "--df-g": effGlow,
     "--df-ink": safeTheme.ink,
   } as React.CSSProperties;
 
   const isPage = mode === "page";
+  const isDomain = domainState === "domain" || domainState === "manifesting";
+  const stanceActive =
+    (hovered || eagleVision || bladeState === "drawn") &&
+    (physics === "martial" ||
+      physics === "assassin" ||
+      physics === "katana" ||
+      physics === "cursed-katana");
 
   return (
     <div
-      ref={rootRef}
       style={vars}
       data-dossier-mode={mode}
       data-dossier-alignment={safeTheme.alignment}
       data-dossier-motif={safeTheme.motifStyle}
+      data-dossier-physics={physics}
+      data-dossier-domain={domainState}
+      onMouseEnter={() => {
+        setHovered(true);
+        overlayCtrlRef.current?.triggerPulse();
+      }}
+      onMouseLeave={() => setHovered(false)}
       className={cn(
-        "relative isolate overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--df-s)_28%,transparent)]",
+        "relative isolate overflow-hidden rounded-2xl border transition-all duration-500",
+        isDomain
+          ? "border-[color-mix(in_srgb,var(--df-g)_68%,transparent)] shadow-[0_0_64px_-16px_var(--df-g)]"
+          : "border-[color-mix(in_srgb,var(--df-s)_28%,transparent)]",
         "bg-[var(--df-ink)] text-[#f5f0e8]",
         isPage ? "min-h-[60vh] px-4 py-6 sm:px-8 sm:py-9" : "px-4 py-4",
         className,
       )}
     >
-      {/* Layer 1: Calm breathing ink-wash center aura & soft vignette */}
+      {/* Border-only damped micro-settle frame (keeps text 100% locked!) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-20"
+        className="pointer-events-none absolute inset-0 -z-10 rounded-2xl border border-[color-mix(in_srgb,var(--df-g)_26%,transparent)] transition-transform duration-150 ease-out"
         style={{
-          background:
-            "radial-gradient(62% 48% at 50% 18%, color-mix(in srgb, var(--df-g) 20%, transparent), transparent 72%), radial-gradient(58% 46% at 15% 88%, color-mix(in srgb, var(--df-p) 22%, transparent), transparent 70%), radial-gradient(58% 46% at 88% 82%, color-mix(in srgb, var(--df-s) 12%, transparent), transparent 72%)",
+          transform: borderSettle ? `translate3d(0, ${borderSettle}px, 0)` : undefined,
         }}
       />
 
-      {/* Layer 2: Flag-like waving silk/energy ribbon borders */}
+      {/* Layer 1: Calm breathing ink-wash center aura & soft vignette */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-20 transition-all duration-700"
+        style={{
+          background:
+            "radial-gradient(62% 48% at 50% 18%, color-mix(in srgb, var(--df-g) 22%, transparent), transparent 72%), radial-gradient(58% 46% at 15% 88%, color-mix(in srgb, var(--df-p) 24%, transparent), transparent 70%), radial-gradient(58% 46% at 88% 82%, color-mix(in srgb, var(--df-s) 12%, transparent), transparent 72%)",
+        }}
+      />
+
+      {/* Optional equipped Card Magic accent rail */}
+      {slots && slots.length > 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-6 top-0 z-10 flex h-1 gap-1.5"
+        >
+          {slots.slice(0, 3).map((slot) => (
+            <span
+              key={slot.id}
+              className="h-full flex-1 rounded-b-full opacity-80"
+              style={{ background: slot.color }}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Layer 2: WebGL ability-specific ribbon/border shaders */}
       {useShaders ? (
         <>
           <canvas
@@ -404,48 +527,56 @@ export function DossierFrame({
         />
       )}
 
-      {/* Layer 3: Organic edge motifs (GPU-composited sway anchored at corners) */}
+      {/* Layer 3: Discipline-matched corner motifs (with crisp stance-lock snap for martial/assassin/katana) */}
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute left-0 top-0 -z-10 opacity-75 origin-top-left",
+          "pointer-events-none absolute left-0 top-0 -z-10 origin-top-left opacity-78 transition-transform duration-200 ease-out",
           isPage ? "h-28 w-28 sm:h-36 sm:w-36" : "h-14 w-14",
         )}
+        style={{
+          transform: stanceActive ? "translate3d(4px, 4px, 0)" : undefined,
+        }}
       >
         <MotifGlyph
           style={safeTheme.motifStyle}
-          primary={safeTheme.primary}
+          primary={effPrimary}
           secondary={safeTheme.secondary}
+          physics={physics}
         />
       </div>
       <div
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute bottom-0 right-0 -z-10 rotate-180 opacity-65 origin-bottom-right",
+          "pointer-events-none absolute bottom-0 right-0 -z-10 origin-bottom-right rotate-180 opacity-68 transition-transform duration-200 ease-out",
           isPage ? "h-24 w-24 sm:h-32 sm:w-32" : "h-12 w-12",
         )}
+        style={{
+          transform: stanceActive ? "rotate(180deg) translate3d(4px, 4px, 0)" : undefined,
+        }}
       >
         <MotifGlyph
           style={safeTheme.motifStyle}
-          primary={safeTheme.primary}
+          primary={effPrimary}
           secondary={safeTheme.secondary}
+          physics={theme.secondaryPhysics ?? physics}
         />
       </div>
 
-      {/* Layer 4: Ambient drifting motes/embers/petals canvas */}
-      {isPage && !reduced && (
+      {/* Layer 4: Dedicated ability-physics 2D canvas overlay */}
+      {isPage && (
         <canvas
-          ref={motesRef}
+          ref={fxCanvasRef}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
         />
       )}
 
-      {/* Calm translucent reading frame so typography & stats remain ultra-legible */}
+      {/* Calm translucent reading frame — 100% locked against screen shake */}
       <div
         className={cn(
           "relative z-10 mx-auto rounded-xl border border-[color-mix(in_srgb,var(--df-s)_16%,transparent)]",
-          "bg-[color-mix(in_srgb,var(--df-ink)_76%,transparent)] backdrop-blur-md",
+          "bg-[color-mix(in_srgb,var(--df-ink)_78%,transparent)] backdrop-blur-md",
           isPage ? "max-w-4xl p-4 sm:p-7" : "p-3 sm:p-4",
           contentClassName,
         )}

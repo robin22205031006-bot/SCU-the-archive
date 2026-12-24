@@ -94,6 +94,53 @@
     return null;
   };
 
+  /* ---------- shared reading tracker (mirrors src/lib/reading-tracker.ts) ---------- */
+  var TRACK_KEY = "scu-reading-tracker-v1";
+  function readTrackMap() {
+    try {
+      var raw = localStorage.getItem(TRACK_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function saveTrackMap(map) {
+    try {
+      localStorage.setItem(TRACK_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+  function trackKey(name) {
+    return String(name || "")
+      .trim()
+      .toLowerCase();
+  }
+  function getTrack(name) {
+    var k = trackKey(name);
+    var m = readTrackMap();
+    var e = m[k];
+    if (!e || typeof e !== "object") return { status: "unread", bookmarked: false, updatedAt: 0 };
+    var st = e.status === "reading" || e.status === "read" ? e.status : "unread";
+    return { status: st, bookmarked: e.bookmarked === true, updatedAt: Number(e.updatedAt) || 0 };
+  }
+  function writeTrack(name, next) {
+    var k = trackKey(name);
+    if (!k) return;
+    var m = readTrackMap();
+    if (!next.bookmarked && next.status === "unread") {
+      delete m[k];
+    } else {
+      m[k] = { status: next.status, bookmarked: !!next.bookmarked, updatedAt: Date.now() };
+    }
+    saveTrackMap(m);
+  }
+  function nextStatus(st) {
+    return st === "unread" ? "reading" : st === "reading" ? "read" : "unread";
+  }
+  function statusLabel(st) {
+    return st === "reading" ? "Reading" : st === "read" ? "Read" : "Unread";
+  }
+
   /* ---------- persistent filter state ---------- */
   var state = {
     castStatus: "all",
@@ -138,6 +185,20 @@
           gt.appendChild(tag);
         }
       }
+      var cardName = el.getAttribute("data-xchar") || "";
+      var tr = getTrack(cardName);
+      el.classList.toggle("cxe-saved", !!tr.bookmarked);
+      var oldDot = el.querySelector(".cxe-bkdot");
+      if (tr.bookmarked && !oldDot) {
+        var dot = document.createElement("span");
+        dot.className = "cxe-bkdot";
+        dot.title = "Saved to reading list";
+        dot.setAttribute("aria-label", "Saved");
+        dot.textContent = "★";
+        el.appendChild(dot);
+      } else if (!tr.bookmarked && oldDot) {
+        oldDot.remove();
+      }
     }
   }
 
@@ -160,6 +221,7 @@
       if (state.castStatus !== "all" && st !== state.castStatus) ok = false;
       if (ok && state.castTrait === "powers" && holdOf(nm).length === 0) ok = false;
       if (ok && state.castTrait === "chron" && eventsOf(nm).length === 0) ok = false;
+      if (ok && state.castTrait === "bookmarked" && !getTrack(nm).bookmarked) ok = false;
       if (ok) {
         el.classList.remove("cxe-hide");
         shown++;
@@ -249,6 +311,7 @@
         '<span class="cxe-sep" aria-hidden="true"></span>' +
         tChip("powers", "With powers") +
         tChip("chron", "In Chronicle") +
+        tChip("bookmarked", "★ Saved") +
         "</div>" +
         '<div class="cxe-meta">' +
         '<span class="cxe-cnt" id="cxeCastCnt"></span>' +
@@ -642,6 +705,39 @@
     var root = sh.querySelector(".cxf-root");
     if (!root || root.classList.contains("cxf-unseen")) return;
 
+    // 0) Personal Save & Read-Status row inside Folio header (zero overlap)
+    var idBox = root.querySelector(".cxf-id");
+    var nameEl = idBox && idBox.querySelector("h2");
+    if (idBox && nameEl && !idBox.querySelector(".cxe-track-row")) {
+      var charName = (nameEl.textContent || "").trim();
+      if (charName) {
+        var tr = getTrack(charName);
+        var row = document.createElement("div");
+        row.className = "cxe-track-row";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", "Personal reading tracker");
+        row.dataset.cxeName = charName;
+        row.innerHTML =
+          '<button type="button" class="cxe-trbtn' +
+          (tr.bookmarked ? " on" : "") +
+          '" data-cxe-bk aria-pressed="' +
+          tr.bookmarked +
+          '">' +
+          (tr.bookmarked ? "★ Saved" : "☆ Save") +
+          "</button>" +
+          '<button type="button" class="cxe-trbtn st-' +
+          tr.status +
+          '" data-cxe-rd aria-label="Read status: ' +
+          statusLabel(tr.status) +
+          '. Tap to change">' +
+          statusLabel(tr.status) +
+          "</button>";
+        var pills = idBox.querySelector(".cxf-pills");
+        if (pills && pills.nextSibling) idBox.insertBefore(row, pills.nextSibling);
+        else idBox.appendChild(row);
+      }
+    }
+
     // A) Spoiler-safe Story Progression Strip in Chronicle chapter
     var chronPane = root.querySelector("#cxfp-chron");
     if (chronPane && !chronPane.querySelector(".cxe-prog")) {
@@ -857,6 +953,41 @@
       }
       return;
     }
+    var bkBtn = t.closest("[data-cxe-bk]");
+    if (bkBtn) {
+      var row1 = bkBtn.closest(".cxe-track-row");
+      var nm1 = row1 && row1.dataset.cxeName;
+      if (nm1) {
+        var cur1 = getTrack(nm1);
+        cur1.bookmarked = !cur1.bookmarked;
+        writeTrack(nm1, cur1);
+        bkBtn.classList.toggle("on", cur1.bookmarked);
+        bkBtn.setAttribute("aria-pressed", String(cur1.bookmarked));
+        bkBtn.textContent = cur1.bookmarked ? "★ Saved" : "☆ Save";
+        var cg1 = document.querySelector("#view .cgrid2, #view .cxv-list");
+        if (cg1) applyCastFilter(cg1);
+      }
+      return;
+    }
+
+    var rdBtn = t.closest("[data-cxe-rd]");
+    if (rdBtn) {
+      var row2 = rdBtn.closest(".cxe-track-row");
+      var nm2 = row2 && row2.dataset.cxeName;
+      if (nm2) {
+        var cur2 = getTrack(nm2);
+        cur2.status = nextStatus(cur2.status);
+        writeTrack(nm2, cur2);
+        rdBtn.className = "cxe-trbtn st-" + cur2.status;
+        rdBtn.textContent = statusLabel(cur2.status);
+        rdBtn.setAttribute(
+          "aria-label",
+          "Read status: " + statusLabel(cur2.status) + ". Tap to change",
+        );
+      }
+      return;
+    }
+
     if (t.closest("#vsGo")) {
       setTimeout(enhanceVersus, 20);
     }

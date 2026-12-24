@@ -8,7 +8,7 @@ import { useIsStaff } from "@/hooks/use-admin";
 import { invalidateArchive } from "@/lib/archive-sync";
 import { resolveCharacterSeasonAbilities, resolveDossierMeta } from "@/lib/nexus-season";
 import { seriesSeasonNames } from "@/lib/series-seasons";
-import { ArrowLeft, Heart, Pencil, X } from "lucide-react";
+import { ArrowLeft, Heart, Pencil, Sparkles, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { characterSeriesQuery, seriesQuery } from "@/lib/series";
 import {
@@ -72,6 +72,7 @@ import {
   resolveMainAbilityKey,
   useCodexCards,
 } from "@/lib/codex-cards";
+import { resolveDossierTheme } from "@/lib/dossier-theme";
 
 // Manga-only dossier layout (~200 KB); other styles never download it.
 const MangaCharacterSpread = lazy(() =>
@@ -400,6 +401,24 @@ function ClassicDossier() {
   const [editingSeason, setEditingSeason] = useState(false);
   const [comparingSeasons, setComparingSeasons] = useState(false);
   const [descOpen, setDescOpen] = useState(false);
+  const [silkAura, setSilkAura] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("scu-nexus-silk") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleSilkAura = () => {
+    setSilkAura((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("scu-nexus-silk", next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
   const [, setFavTick] = useState(0);
   useEffect(() => onFavoritesChange(() => setFavTick((t) => t + 1)), []);
   const stepChar = (dir: 1 | -1) => {
@@ -561,6 +580,21 @@ function ClassicDossier() {
   );
   const seasonHue = seasonIdx >= 0 ? SEASON_HUES[seasonIdx % SEASON_HUES.length] : null;
   const accent = seasonHue ? `hsl(${seasonHue} 85% 60%)` : customLook?.c1 || "var(--accent)";
+  const silkTheme = useMemo(
+    () =>
+      e
+        ? resolveDossierTheme({
+            name: e.name,
+            role: e.role,
+            title: e.alias,
+            status: e.status,
+            element: chosenMainAbility ?? undefined,
+            themeColor: e.theme_color,
+            accentGlow: e.accent_glow,
+          })
+        : null,
+    [e, chosenMainAbility],
+  );
 
   if (entityError) {
     return (
@@ -617,6 +651,20 @@ function ClassicDossier() {
     // Full viewport height (not `fixed`): the page-transition wrapper's transform would collapse a fixed box to zero height.
     <div className="relative grid h-dvh w-full grid-rows-[auto_1fr] overflow-hidden bg-background text-foreground">
       <ElementalWallpaper element={element} enabled={animOn} />
+      {silkAura && silkTheme && (
+        <motion.div
+          aria-hidden
+          initial={{ opacity: 0 }}
+          animate={animOn ? { opacity: [0.42, 0.62, 0.42] } : { opacity: 0.48 }}
+          transition={
+            animOn ? { duration: 9, repeat: Infinity, ease: "easeInOut" } : { duration: 0 }
+          }
+          className="pointer-events-none fixed inset-0 z-[1]"
+          style={{
+            background: `radial-gradient(54% 44% at 18% 20%, ${silkTheme.primary}44, transparent 72%), radial-gradient(48% 40% at 84% 26%, ${silkTheme.secondary}33, transparent 72%), radial-gradient(60% 38% at 50% 88%, ${silkTheme.glow}2e, transparent 76%)`,
+          }}
+        />
+      )}
       {/* TOP HEADER */}
       <header className="scu-hdr relative z-20 flex items-center justify-between gap-2 border-b border-border/60 bg-background/75 px-3 py-2 backdrop-blur-md sm:px-4">
         <Link to="/" className="shrink-0 font-display text-sm tracking-[0.3em] text-accent">
@@ -635,6 +683,20 @@ function ClassicDossier() {
             Graph
           </Link>
           <HeaderUiModeSelect />
+          <button
+            type="button"
+            aria-pressed={silkAura}
+            onClick={toggleSilkAura}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-secondary/60 px-2.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            style={
+              silkAura && silkTheme
+                ? { borderColor: `${silkTheme.glow}99`, color: silkTheme.secondary }
+                : undefined
+            }
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">{silkAura ? "Silk On" : "Silk Aura"}</span>
+          </button>
           <button
             role="switch"
             aria-checked={animOn}

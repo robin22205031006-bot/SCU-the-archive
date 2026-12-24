@@ -4,6 +4,8 @@
  * derived from curated signature presets, their Codex card look, element, and alignment.
  */
 
+import { inferPhysicsFamily, type DossierPhysicsFamily } from "./dossier-presets";
+
 export type DossierMotifStyle = "vines" | "feathers" | "sigils" | "shards" | "embers" | "petals";
 
 export type DossierAlignment = "hero" | "villain";
@@ -39,6 +41,10 @@ export interface DossierTheme {
   worldStyle?: DossierWorldStyle;
   /** Optional secondary world blended for dual-power / hybrid characters. */
   secondaryWorld?: DossierWorldStyle;
+  /** Ability-specific motion & shader physics family (not just color swaps). */
+  physics?: DossierPhysicsFamily;
+  /** Optional secondary physics family blended for dual-power / hybrid characters. */
+  secondaryPhysics?: DossierPhysicsFamily;
   /** Subtle mood & framing orientation cue. */
   alignment: DossierAlignment;
 }
@@ -89,6 +95,8 @@ export function clampDossierTheme(theme: DossierTheme): DossierTheme {
     motifStyle: theme.motifStyle,
     worldStyle: theme.worldStyle,
     secondaryWorld: theme.secondaryWorld,
+    physics: theme.physics,
+    secondaryPhysics: theme.secondaryPhysics,
     alignment: theme.alignment === "villain" ? "villain" : "hero",
   };
 }
@@ -949,8 +957,11 @@ export function resolveDossierTheme(input: DossierThemeInput): DossierTheme {
     (firstWord.length > 3 ? SIGNATURE_DOSSIER_THEMES[firstWord] : undefined);
 
   if (sig) {
+    const phys = inferPhysicsFamily(input.name, sig.worldStyle);
     return clampDossierTheme({
       ...sig,
+      physics: sig.physics ?? phys.physics,
+      secondaryPhysics: sig.secondaryPhysics ?? phys.secondaryPhysics,
       primary: normalizeHex(input.themeColor || input.primary, sig.primary),
       secondary: normalizeHex(input.secondary, sig.secondary),
       glow: normalizeHex(input.accentGlow, sig.glow),
@@ -979,6 +990,21 @@ export function resolveDossierTheme(input: DossierThemeInput): DossierTheme {
   const motifStyle = inferMotifFromElement(input.element || "", styleKey);
   const waveSpeed = stylePreset?.waveSpeed || (alignment === "villain" ? 0.78 : 0.66);
   const waveAmp = alignment === "villain" ? 0.86 : 0.74;
+  const inferredWorld: DossierWorldStyle | undefined = (() => {
+    const el = (input.element || "").toLowerCase();
+    if (/blood|crimson|hemat/.test(el)) return "blood";
+    if (/lightning|thunder|storm|volt|electro/.test(el)) return "lightning";
+    if (/wind|gale|tempest|air/.test(el)) return "wind";
+    if (/water|aqua|tide|ocean|hydro/.test(el)) return "water";
+    if (/ice|frost|snow|glacier/.test(el)) return "ice";
+    if (/fire|flame|ember|pyro|inferno|magma/.test(el)) return "flame";
+    if (/nature|plant|flora|leaf|vine|forest/.test(el)) return "nature";
+    if (/shadow|dark|abyss|curse|void|umbral/.test(el)) return "shadow";
+    if (/steel|blade|sword|katana|martial|iron|metal/.test(el)) return "steel";
+    if (/astral|aether|cosmic|star|arcane|rune|justice/.test(el)) return "astral";
+    return undefined;
+  })();
+  const phys = inferPhysicsFamily(input.name, inferredWorld);
 
   return clampDossierTheme({
     primary,
@@ -988,6 +1014,9 @@ export function resolveDossierTheme(input: DossierThemeInput): DossierTheme {
     waveSpeed,
     waveAmp,
     motifStyle,
+    worldStyle: inferredWorld,
+    physics: phys.physics,
+    secondaryPhysics: phys.secondaryPhysics,
     alignment,
   });
 }

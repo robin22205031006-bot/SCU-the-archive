@@ -6,6 +6,7 @@ import {
   resolveDossierTheme,
   SIGNATURE_DOSSIER_THEMES,
 } from "@/lib/dossier-theme";
+import { DOSSIER_PRESET_CATALOG } from "@/lib/dossier-presets";
 
 describe("dossier-theme", () => {
   it("resolves signature themes for flagship heroes and villains", () => {
@@ -40,12 +41,44 @@ describe("dossier-theme", () => {
     expect(elizah.secondaryWorld).toBe("wind");
   });
 
+  it("maps ability-specific physics families and dual-power blends", () => {
+    expect(resolveDossierTheme({ name: "Elizah" }).physics).toBe("blood");
+    expect(resolveDossierTheme({ name: "Zayn" }).physics).toBe("lightning");
+    expect(resolveDossierTheme({ name: "Alt Zayn" }).physics).toBe("red-lightning");
+    expect(resolveDossierTheme({ name: "Ethan Thorne" }).physics).toBe("wind");
+    expect(resolveDossierTheme({ name: "Alt Ethan" }).physics).toBe("green-wind-legendary");
+    expect(resolveDossierTheme({ name: "Xinea" }).physics).toBe("aether");
+    expect(resolveDossierTheme({ name: "Grace" }).physics).toBe("justice");
+    expect(resolveDossierTheme({ name: "Nilanjona" }).physics).toBe("aqua");
+    expect(resolveDossierTheme({ name: "Samuel Sterling" }).physics).toBe("martial");
+    expect(resolveDossierTheme({ name: "Mara Duskmoor" }).physics).toBe("vampiric");
+    expect(resolveDossierTheme({ name: "Azwar" }).physics).toBe("blue-flame");
+    expect(resolveDossierTheme({ name: "Diablo" }).physics).toBe("draconic-flame");
+
+    const valeria = resolveDossierTheme({ name: "Valeria" });
+    expect(valeria.physics).toBe("assassin");
+    expect(valeria.secondaryPhysics).toBe("katana");
+
+    const damian = resolveDossierTheme({ name: "Damian" });
+    expect(damian.physics).toBe("arcane");
+    expect(damian.secondaryPhysics).toBe("dark-magic");
+
+    const ids = new Set(DOSSIER_PRESET_CATALOG.map((p) => p.id));
+    expect(ids.size).toBe(DOSSIER_PRESET_CATALOG.length);
+    expect(ids.has("blood")).toBe(true);
+    expect(ids.has("red-lightning")).toBe(true);
+    expect(ids.has("green-wind-legendary")).toBe(true);
+    expect(ids.has("order-chaos")).toBe(true);
+    expect(ids.has("curse")).toBe(true);
+  });
+
   it("derives deterministic custom themes for unlisted characters", () => {
     const a = resolveDossierTheme({ name: "Original Wanderer", element: "ice", group: "others" });
     const b = resolveDossierTheme({ name: "Original Wanderer", element: "ice", group: "others" });
     expect(a).toEqual(b);
     expect(a.motifStyle).toBe("shards");
     expect(a.alignment).toBe("hero");
+    expect(a.physics).toBe("beast-divine-wolf");
 
     const v = resolveDossierTheme({
       name: "Unknown Warlord",
@@ -72,10 +105,12 @@ describe("dossier-theme", () => {
       waveSpeed: 9,
       waveAmp: -2,
       motifStyle: "sigils",
+      physics: "blood",
       alignment: "hero",
     });
     expect(clamped.waveSpeed).toBe(1.6);
     expect(clamped.waveAmp).toBe(0.25);
     expect(clamped.secondary).toBe("#ffffff");
+    expect(clamped.physics).toBe("blood");
   });
 });

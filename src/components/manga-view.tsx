@@ -12,6 +12,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -58,6 +59,7 @@ import {
   useCodexCards,
 } from "@/lib/codex-cards";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
+import { resolveDossierTheme } from "@/lib/dossier-theme";
 import { useOptionalAbilityContext } from "@/context/AbilityContext";
 import { StatRadar } from "@/components/stat-radar";
 import { JourneyLine } from "@/components/journey-line";
@@ -791,6 +793,24 @@ export function MangaCharacterSpread({
   const [editingSeason, setEditingSeason] = useState(false);
   const [editingRoles, setEditingRoles] = useState(false);
   const [savingRoles, setSavingRoles] = useState(false);
+  const [silkAura, setSilkAura] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("scu-nexus-silk") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleSilkAura = () => {
+    setSilkAura((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("scu-nexus-silk", next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
   const [, setFavTick] = useState(0);
   const spoilerMasked = useSpoilerMask("characters");
   const abilityCtx = useOptionalAbilityContext();
@@ -887,6 +907,20 @@ export function MangaCharacterSpread({
         seasons: seriesSeasonNames(s),
       })),
     [allSeries],
+  );
+  const silkTheme = useMemo(
+    () =>
+      e
+        ? resolveDossierTheme({
+            name: e.name,
+            role: e.role,
+            title: e.alias,
+            status: e.status,
+            themeColor: e.theme_color,
+            accentGlow: e.accent_glow,
+          })
+        : null,
+    [e],
   );
 
   if (!e) {
@@ -1684,6 +1718,27 @@ export function MangaCharacterSpread({
       )}
       <button
         type="button"
+        aria-pressed={silkAura}
+        onClick={(ev) => {
+          triggerInteractionSfx("click", ev);
+          toggleSilkAura();
+        }}
+        className={`${variantClass} inline-flex items-center gap-1 border border-border px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+          silkAura
+            ? "border-primary bg-primary/15 text-foreground"
+            : "bg-card hover:bg-foreground hover:text-background"
+        }`}
+        style={
+          silkAura && silkTheme
+            ? { borderColor: silkTheme.glow, boxShadow: `0 0 0 1px ${silkTheme.glow}55` }
+            : undefined
+        }
+      >
+        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+        {silkAura ? "SILK ON" : "SILK AURA"}
+      </button>
+      <button
+        type="button"
         onClick={(ev) => void handleExportPdf(ev)}
         className={`${variantClass} inline-flex items-center gap-1 border border-border bg-card px-2.5 py-1 font-mono text-[10px] font-bold uppercase hover:bg-foreground hover:text-background`}
       >
@@ -1728,9 +1783,18 @@ export function MangaCharacterSpread({
   return (
     <main
       ref={dossierRef}
-      className="mx-auto max-w-6xl px-3 pb-24 pt-5 sm:px-5"
+      className="relative mx-auto max-w-6xl px-3 pb-24 pt-5 sm:px-5"
       data-dossier-layout={dossierLayout}
     >
+      {silkAura && silkTheme && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 opacity-45"
+          style={{
+            background: `radial-gradient(54% 44% at 18% 18%, ${silkTheme.primary}3d, transparent 72%), radial-gradient(48% 40% at 84% 24%, ${silkTheme.secondary}2e, transparent 72%), radial-gradient(60% 38% at 50% 88%, ${silkTheme.glow}2a, transparent 76%)`,
+          }}
+        />
+      )}
       {/* Top Anthology Bar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b-2 border-border pb-2.5">
         <div className="flex flex-wrap items-center gap-2">

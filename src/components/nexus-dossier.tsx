@@ -65,6 +65,8 @@ import { SeasonStatComparison } from "@/components/season-stat-comparison";
 import { SeasonStatSliders } from "@/components/season-stat-sliders";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { LoreBreadcrumb } from "@/components/lore-breadcrumb";
+import { ReadingTrackerControl } from "@/components/reading-tracker-control";
+import { resolveDossierTheme } from "@/lib/dossier-theme";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import {
   ABILITY_RANKS,
@@ -323,6 +325,38 @@ export function NexusDossier({
     triggerAnimeActionCut({ color: coreColor, label: value ? `SEASON ${value.n}` : "ALL SEASONS" });
   };
 
+  const [silkAura, setSilkAura] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("scu-nexus-silk") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleSilkAura = () => {
+    setSilkAura((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("scu-nexus-silk", next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
+  const silkTheme = useMemo(
+    () =>
+      resolveDossierTheme({
+        name: e.name,
+        role: roleBadge,
+        title: e.alias,
+        status,
+        element: mainAbility ?? undefined,
+        themeColor: e.theme_color,
+        accentGlow: e.accent_glow,
+      }),
+    [e.name, e.alias, e.theme_color, e.accent_glow, roleBadge, status, mainAbility],
+  );
+
   return (
     <MotionConfig
       reducedMotion={moving ? "user" : "always"}
@@ -352,6 +386,20 @@ export function NexusDossier({
             background: `radial-gradient(60% 50% at 50% 20%, color-mix(in oklab, ${coreColor} 22%, transparent), transparent 70%)`,
           }}
         />
+        {silkAura && (
+          <motion.div
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={moving ? { opacity: [0.42, 0.62, 0.42] } : { opacity: 0.5 }}
+            transition={
+              moving ? { duration: 9, repeat: Infinity, ease: "easeInOut" } : { duration: 0 }
+            }
+            className="pointer-events-none fixed inset-0"
+            style={{
+              background: `radial-gradient(52% 42% at 22% 18%, ${silkTheme.primary}44, transparent 72%), radial-gradient(48% 40% at 82% 28%, ${silkTheme.secondary}33, transparent 72%), radial-gradient(62% 38% at 50% 88%, ${silkTheme.glow}2e, transparent 76%)`,
+            }}
+          />
+        )}
 
         <div aria-hidden className="nx-status-field pointer-events-none fixed inset-0" />
         {/* ═════ TOP: hero + stat wheel + series cards ═════ */}
@@ -474,7 +522,12 @@ export function NexusDossier({
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, ease: EASE }}
               className="group order-1 mx-auto aspect-[3/4] w-56 overflow-hidden rounded-[40%_40%_8px_8px] border border-border md:order-2 md:w-72"
-              style={{ boxShadow: `0 0 80px -20px ${coreColor}` }}
+              style={{
+                boxShadow: silkAura
+                  ? `0 0 90px -14px ${silkTheme.glow}, 0 0 36px -12px ${silkTheme.primary}`
+                  : `0 0 80px -20px ${coreColor}`,
+                borderColor: silkAura ? `${silkTheme.secondary}88` : undefined,
+              }}
             >
               <Character3dFrame
                 entity={e}
@@ -522,18 +575,35 @@ export function NexusDossier({
                   }
                 }}
               />
-              <div className="mt-2 flex justify-center">
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                 <Button
                   type="button"
                   size="sm"
                   variant={comparingSeasons ? "secondary" : "outline"}
                   aria-expanded={comparingSeasons}
                   onClick={() => setComparingSeasons((v) => !v)}
-                  className="whitespace-nowrap border-cyan-400/35 text-xs uppercase tracking-wider"
+                  className="h-8 whitespace-nowrap border-cyan-400/35 text-xs uppercase tracking-wider"
                 >
                   <BarChart3 className="mr-1.5 h-3.5 w-3.5 text-accent" />
                   {comparingSeasons ? "Hide comparison" : "Compare seasons"}
                 </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={silkAura ? "secondary" : "outline"}
+                  aria-pressed={silkAura}
+                  onClick={toggleSilkAura}
+                  className="h-8 whitespace-nowrap px-2.5 text-xs"
+                  style={
+                    silkAura
+                      ? { borderColor: `${silkTheme.glow}99`, color: silkTheme.secondary }
+                      : undefined
+                  }
+                >
+                  <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  {silkAura ? "Silk On" : "Silk Aura"}
+                </Button>
+                <ReadingTrackerControl name={e.name} />
               </div>
             </div>
           </div>

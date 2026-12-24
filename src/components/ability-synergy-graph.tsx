@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, ArrowRight, Network, Plus, Sparkles, X } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Network, Plus, Search, Sparkles, X } from "lucide-react";
 import { abilityDef, allAbilityDefs } from "@/lib/abilities";
 import { ABILITY_RANK_META, type AbilityEmblemRank } from "@/lib/ability-rank";
 import {
@@ -40,7 +40,30 @@ export function AbilitySynergyGraph({
   const focalRankMeta = ABILITY_RANK_META[focalRank];
   const allDefs = useMemo(() => allAbilityDefs(), []);
 
-  const visibleConnections = useMemo(() => summary.connections.slice(0, 8), [summary.connections]);
+  const [query, setQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState<string>("all");
+
+  const availableKinds = useMemo(() => {
+    const seen = new Set<string>();
+    for (const c of summary.connections) {
+      if (c.kind) seen.add(c.kind);
+    }
+    return Array.from(seen);
+  }, [summary.connections]);
+
+  const filteredConnections = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return summary.connections.filter((c) => {
+      if (kindFilter !== "all" && c.kind !== kindFilter) return false;
+      if (q) {
+        const hay = `${c.partnerLabel} ${c.title} ${c.kindLabel} ${c.summary}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [summary.connections, kindFilter, query]);
+
+  const visibleConnections = useMemo(() => filteredConnections.slice(0, 8), [filteredConnections]);
 
   const [selectedId, setSelectedId] = useState<string | null>(
     () => visibleConnections[0]?.id ?? null,
@@ -136,6 +159,56 @@ export function AbilitySynergyGraph({
             : `${summary.connections.length} ${summary.connections.length === 1 ? "active link" : "active links"} · +${summary.aggregateBuffs.damagePct}% Dmg · -${summary.aggregateBuffs.cooldownReductionPct}% CD`}
         </span>
       </div>
+
+      {summary.connections.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[10rem] flex-1 sm:max-w-[14rem]">
+            <Search
+              className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(ev) => setQuery(ev.target.value)}
+              placeholder="Filter synergies…"
+              aria-label="Filter synergy connections"
+              className="h-7 w-full rounded-md border border-input bg-background/70 pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none"
+            />
+          </div>
+          {availableKinds.length > 1 && (
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Synergy type filter">
+              <button
+                type="button"
+                aria-pressed={kindFilter === "all"}
+                onClick={() => setKindFilter("all")}
+                className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition ${
+                  kindFilter === "all"
+                    ? "border-accent bg-accent/20 text-foreground"
+                    : "border-border/60 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                All ({summary.connections.length})
+              </button>
+              {availableKinds.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={kindFilter === kind}
+                  onClick={() => setKindFilter(kind)}
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition ${
+                    kindFilter === kind
+                      ? "border-accent bg-accent/20 text-foreground"
+                      : "border-border/60 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {kind}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {visibleConnections.length > 0 ? (
         <div className="grid gap-3">
@@ -474,6 +547,22 @@ export function AbilitySynergyGraph({
               })}
             </ul>
           )}
+        </div>
+      ) : summary.connections.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/80 bg-background/45 p-3 text-xs text-muted-foreground">
+          <span>No synergy links match your current filter.</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 px-2.5 text-xs"
+            onClick={() => {
+              setQuery("");
+              setKindFilter("all");
+            }}
+          >
+            Reset filter
+          </Button>
         </div>
       ) : (
         <div

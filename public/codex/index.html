@@ -6809,6 +6809,8 @@ html[data-motion="off"] .cxf-pdf-dot {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  opacity: var(--sk-bg-a, 0.86);
+  transition: opacity 0.3s ease;
 }
 .cxsk-fg {
   position: fixed;
@@ -6818,6 +6820,8 @@ html[data-motion="off"] .cxf-pdf-dot {
   height: 100%;
   pointer-events: none;
   display: block;
+  opacity: var(--sk-fg-a, 0.78);
+  transition: opacity 0.3s ease;
 }
 .cxsk-wash {
   position: absolute;
@@ -7003,11 +7007,220 @@ html[data-motion="off"] .cxf-pdf-dot {
   background: color-mix(in srgb, var(--sk-p, #8f5f24) 16%, transparent);
 }
 
+.cxsk-studio-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 6px auto 0;
+}
+.cxsk-tune-btn {
+  min-height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sk-s, #f6d7df) 34%, transparent);
+  background: color-mix(in srgb, var(--sk-ink, #090d16) 62%, transparent);
+  color: var(--sk-s, #f6d7df);
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.cxsk-tune-btn:hover {
+  border-color: var(--sk-g, #8ce89f);
+}
+.cxsk-tune-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--sk-p, #2d9658) 42%, transparent);
+  color: #ffffff;
+}
+.cxsk-studio {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  max-width: min(94vw, 680px);
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--sk-s, #f6d7df) 22%, transparent);
+  background: color-mix(in srgb, var(--sk-ink, #090d16) 68%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.cxsk-studio.open {
+  display: flex;
+}
+.cxsk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.cxsk-row-adv {
+  padding-top: 5px;
+  border-top: 1px solid color-mix(in srgb, var(--sk-s, #f6d7df) 14%, transparent);
+}
+.cxsk-sgrp {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sk-s, #f6d7df) 30%, transparent);
+  background: color-mix(in srgb, var(--sk-ink, #090d16) 55%, transparent);
+  overflow: hidden;
+}
+.cxsk-seg,
+.cxsk-pill,
+.cxsk-reset {
+  min-height: 24px;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, #f5f0e8 84%, transparent);
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.cxsk-pill,
+.cxsk-reset {
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sk-s, #f6d7df) 28%, transparent);
+  background: color-mix(in srgb, var(--sk-ink, #090d16) 55%, transparent);
+}
+.cxsk-reset {
+  padding: 0 8px;
+  opacity: 0.85;
+}
+.cxsk-seg.on,
+.cxsk-pill.on {
+  background: color-mix(in srgb, var(--sk-p, #2d9658) 58%, transparent);
+  color: #ffffff;
+}
+.cxsk-vol,
+.cxsk-sel-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, #f5f0e8 78%, transparent);
+}
+.cxsk-vol input[type="range"] {
+  width: 68px;
+  height: 16px;
+  accent-color: var(--sk-g, #8ce89f);
+  cursor: pointer;
+}
+.cxsk-select {
+  max-width: 170px;
+  min-height: 24px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--sk-s, #f6d7df) 28%, transparent);
+  background: color-mix(in srgb, var(--sk-ink, #090d16) 80%, transparent);
+  color: #f5f0e8;
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.62rem;
+}
+.cxsk-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cxsk-swatches input[type="color"] {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--sk-s, #f6d7df) 40%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Physics-specific corner & border behaviors (inner text 100% locked!) */
+.cxsk-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cxskSlowSpin 22s linear infinite;
+}
+@keyframes cxskSlowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.cxsk-talisman {
+  transform-origin: 23px 6px;
+  animation: cxskTalismanSway 5.6s ease-in-out infinite alternate;
+}
+@keyframes cxskTalismanSway {
+  0% { transform: rotate(-4deg); }
+  100% { transform: rotate(4deg); }
+}
+.cxsk-bracket {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 8px 10px;
+}
+#sheet.cxf.cxf-silk .cxf-front:hover .cxsk-bracket,
+#sheet.cxf.cxf-silk .cxf-p:hover .cxsk-bracket {
+  transform: translate(3px, 3px);
+}
+#sheet.cxf.cxf-silk[data-silk-phys="martial"] .cxsk-c,
+#sheet.cxf.cxf-silk[data-silk-phys="assassin"] .cxsk-c,
+#sheet.cxf.cxf-silk[data-silk-phys="katana"] .cxsk-c,
+#sheet.cxf.cxf-silk[data-silk-phys="justice"] .cxsk-c {
+  animation: none !important;
+}
+#sheet.cxf.cxf-silk[data-silk-phys="justice"] .cxf-front,
+#sheet.cxf.cxf-silk[data-silk-phys="justice"] .cxf-p {
+  border-style: double;
+  border-width: 3px;
+}
+#sheet.cxf.cxf-silk.cxsk-settle .cxf-front,
+#sheet.cxf.cxf-silk.cxsk-settle .cxf-p {
+  animation: cxskBorderSettle 0.24s ease-out;
+}
+@keyframes cxskBorderSettle {
+  0% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--sk-g) 75%, transparent), 0 12px 38px -18px var(--sk-g); }
+  100% { box-shadow: 0 12px 38px -18px color-mix(in srgb, var(--sk-g) 32%, transparent); }
+}
+
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-studio,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-tune-btn,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-sgrp,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-pill,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-reset,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-select {
+  background: rgba(255, 250, 240, 0.82);
+  border-color: rgba(44, 30, 18, 0.24);
+  color: #2c1e12;
+}
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-seg,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-pill,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-vol,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-sel-lbl {
+  color: #2c1e12;
+}
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-seg.on,
+#sheet.cxf.cxf-silk.cxf-pdf[data-pdf-tone="light"] .cxsk-pill.on {
+  background: color-mix(in srgb, var(--sk-p, #8f5f24) 30%, transparent);
+  color: #1c120a;
+}
+
 html[data-motion="off"] .cxsk-wash,
 html[data-motion="off"] .cxsk-c,
 html[data-motion="off"] .cxsk-leaf,
 html[data-motion="off"] .cxsk-bloom,
 html[data-motion="off"] .cxsk-arc,
+html[data-motion="off"] .cxsk-spin,
+html[data-motion="off"] .cxsk-talisman,
 html[data-motion="off"] #sheet.cxf.cxf-silk .cxf-front,
 html[data-motion="off"] #sheet.cxf.cxf-silk .cxf-p {
   animation: none !important;
@@ -7018,6 +7231,8 @@ html[data-motion="off"] #sheet.cxf.cxf-silk .cxf-p {
   .cxsk-leaf,
   .cxsk-bloom,
   .cxsk-arc,
+  .cxsk-spin,
+  .cxsk-talisman,
   #sheet.cxf.cxf-silk .cxf-front,
   #sheet.cxf.cxf-silk .cxf-p {
     animation: none !important;
@@ -9710,6 +9925,67 @@ html[data-motion="off"] .cxed-dlg {
     padding: 0 8px;
     font-size: 0.66rem;
   }
+}
+
+/* Personal bookmarks & read-status tracker (shared localStorage scu-reading-tracker-v1) */
+.cxe-track-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.cxe-trbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent);
+  background: color-mix(in srgb, var(--panel, #101522) 72%, transparent);
+  color: var(--ink);
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.cxe-trbtn.on {
+  border-color: rgba(242, 193, 78, 0.78);
+  background: rgba(242, 193, 78, 0.18);
+  color: #f6d57a;
+}
+.cxe-trbtn.st-reading {
+  border-color: rgba(242, 193, 78, 0.56);
+  background: rgba(242, 193, 78, 0.12);
+  color: #f3d280;
+}
+.cxe-trbtn.st-read {
+  border-color: rgba(79, 203, 151, 0.62);
+  background: rgba(79, 203, 151, 0.16);
+  color: #7ee3b8;
+}
+[data-xchar] {
+  position: relative;
+}
+.cxe-bkdot {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(14, 18, 28, 0.85);
+  border: 1px solid rgba(242, 193, 78, 0.7);
+  color: #f6d57a;
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
 }
 
 </style>
@@ -20250,7 +20526,439 @@ try {
     };
   }
 
-  function resolveTheme(name) {
+  /* ---------- Ability-Specific Physics Catalog & Dual-Power Map ---------- */
+  var CHAR_PHYS = {
+    elizah: { ph: "blood", al: "villain" },
+    zayn: { ph: "lightning", al: "hero" },
+    "alt zayn": { ph: "red-lightning", al: "villain" },
+    "ethan thorne": { ph: "wind", al: "hero" },
+    ethan: { ph: "wind", al: "hero" },
+    "alt ethan": { ph: "green-wind-legendary", al: "hero" },
+    xinea: { ph: "aether", al: "hero" },
+    "alt xinea": { ph: "aether", al: "villain" },
+    nyxia: { ph: "aether", al: "hero" },
+    grace: { ph: "justice", al: "hero" },
+    nilanjona: { ph: "aqua", al: "hero" },
+    "samuel sterling": { ph: "martial", al: "hero" },
+    samuel: { ph: "martial", al: "hero" },
+    valeria: { ph: "assassin", ph2: "katana", al: "hero" },
+    damian: { ph: "arcane", ph2: "dark-magic", al: "hero" },
+    kazumi: { ph: "katana", al: "hero" },
+    "kensho arashi": { ph: "cursed-katana", al: "villain" },
+    "mashiho kurohana": { ph: "cursed-katana", al: "villain" },
+    "mara duskmoor": { ph: "vampiric", al: "villain" },
+    "yoshiko arashi": { ph: "flame", al: "hero" },
+    "weston hale": { ph: "dragons-flame", al: "hero" },
+    azwar: { ph: "blue-flame", al: "hero" },
+    diablo: { ph: "draconic-flame", al: "villain" },
+    nytheris: { ph: "nature", al: "hero" },
+    nytheries: { ph: "nature", al: "hero" },
+  };
+
+  var PHYS_CATALOG = [
+    {
+      id: "nature",
+      lbl: "Living Nature",
+      w: "nature",
+      mode: 0,
+      p: "#2d9658",
+      s: "#f6d7df",
+      g: "#93e8a4",
+      i: "#07140c",
+      sp: 0.56,
+      am: 0.84,
+      al: "hero",
+    },
+    {
+      id: "blood",
+      lbl: "Blood Manipulation",
+      w: "blood",
+      mode: 1,
+      p: "#6e1121",
+      s: "#e8b4bc",
+      g: "#d92b45",
+      i: "#0c0407",
+      sp: 0.38,
+      am: 0.72,
+      al: "villain",
+      visc: 0.88,
+      pulse: 0.92,
+      men: 0.9,
+    },
+    {
+      id: "lightning",
+      lbl: "Lightning & Thunder",
+      w: "lightning",
+      mode: 3,
+      p: "#1e4fa3",
+      s: "#e2f5ff",
+      g: "#66c2ff",
+      i: "#040a16",
+      sp: 0.72,
+      am: 0.78,
+      al: "hero",
+    },
+    {
+      id: "red-lightning",
+      lbl: "Red Lightning (Legendary)",
+      w: "lightning",
+      mode: 3,
+      p: "#8f1224",
+      s: "#ffd6dc",
+      g: "#ff334b",
+      i: "#0a0305",
+      sp: 0.84,
+      am: 0.9,
+      al: "villain",
+      chaos: 0.45,
+    },
+    {
+      id: "wind",
+      lbl: "Green Wind",
+      w: "wind",
+      mode: 2,
+      p: "#1e6e54",
+      s: "#d8fff0",
+      g: "#57e6b3",
+      i: "#04100d",
+      sp: 0.78,
+      am: 0.82,
+      al: "hero",
+      turb: 0.42,
+    },
+    {
+      id: "green-wind-legendary",
+      lbl: "Sovereign Gale (Legendary)",
+      w: "wind",
+      mode: 2,
+      p: "#145946",
+      s: "#e8fff6",
+      g: "#42ffc2",
+      i: "#030c0a",
+      sp: 0.95,
+      am: 0.96,
+      al: "hero",
+      turb: 0.78,
+    },
+    {
+      id: "aether",
+      lbl: "Aether (Chaos ↔ True)",
+      w: "astral",
+      mode: 8,
+      p: "#6e4ec7",
+      s: "#f0e8ff",
+      g: "#a88cff",
+      i: "#070512",
+      sp: 0.56,
+      am: 0.76,
+      al: "hero",
+      chaos: 0.32,
+    },
+    {
+      id: "justice",
+      lbl: "Divine Justice",
+      w: "astral",
+      mode: 7,
+      p: "#8f6f2a",
+      s: "#fff3c9",
+      g: "#f0c85c",
+      i: "#0a0906",
+      sp: 0.42,
+      am: 0.4,
+      al: "hero",
+    },
+    {
+      id: "aqua",
+      lbl: "Water / Aqua",
+      w: "water",
+      mode: 4,
+      p: "#14568a",
+      s: "#dff6ff",
+      g: "#59c8ff",
+      i: "#030b14",
+      sp: 0.54,
+      am: 0.78,
+      al: "hero",
+    },
+    {
+      id: "aqua-guardian",
+      lbl: "Aqua Guardian",
+      w: "water",
+      mode: 4,
+      p: "#0f6e8c",
+      s: "#ebfdff",
+      g: "#70f0ff",
+      i: "#030e14",
+      sp: 0.62,
+      am: 0.84,
+      al: "hero",
+    },
+    {
+      id: "martial",
+      lbl: "Martial Master",
+      w: "steel",
+      mode: 7,
+      p: "#3c4552",
+      s: "#e2e7ee",
+      g: "#9fb0c7",
+      i: "#080a0d",
+      sp: 0.34,
+      am: 0.22,
+      al: "hero",
+    },
+    {
+      id: "assassin",
+      lbl: "Master Assassin",
+      w: "steel",
+      mode: 7,
+      p: "#2b323d",
+      s: "#dce3ec",
+      g: "#c93847",
+      i: "#06080b",
+      sp: 0.38,
+      am: 0.24,
+      al: "villain",
+    },
+    {
+      id: "katana",
+      lbl: "Katana (Steel)",
+      w: "steel",
+      mode: 7,
+      p: "#475569",
+      s: "#f1f5f9",
+      g: "#bae6fd",
+      i: "#070a0f",
+      sp: 0.36,
+      am: 0.26,
+      al: "hero",
+    },
+    {
+      id: "cursed-katana",
+      lbl: "Cursed Katana",
+      w: "shadow",
+      mode: 6,
+      p: "#4f1a2d",
+      s: "#e8cfd8",
+      g: "#e03a58",
+      i: "#090407",
+      sp: 0.48,
+      am: 0.64,
+      al: "villain",
+    },
+    {
+      id: "arcane",
+      lbl: "Arcane Magic",
+      w: "astral",
+      mode: 8,
+      p: "#284b8f",
+      s: "#dfeaff",
+      g: "#66b2ff",
+      i: "#050914",
+      sp: 0.5,
+      am: 0.62,
+      al: "hero",
+    },
+    {
+      id: "dark-magic",
+      lbl: "Dark Magic",
+      w: "shadow",
+      mode: 6,
+      p: "#3a1f5c",
+      s: "#e0cef5",
+      g: "#9a5ce6",
+      i: "#06040a",
+      sp: 0.42,
+      am: 0.68,
+      al: "villain",
+    },
+    {
+      id: "card-magic",
+      lbl: "Card Magic (Legendary)",
+      w: "astral",
+      mode: 7,
+      p: "#73462c",
+      s: "#f5e3be",
+      g: "#e0a94c",
+      i: "#0c0806",
+      sp: 0.46,
+      am: 0.45,
+      al: "hero",
+    },
+    {
+      id: "order-chaos",
+      lbl: "Order & Chaos",
+      w: "astral",
+      mode: 8,
+      p: "#6a4c93",
+      s: "#fff0cc",
+      g: "#d94f70",
+      i: "#08060d",
+      sp: 0.58,
+      am: 0.72,
+      al: "hero",
+      chaos: 0.5,
+    },
+    {
+      id: "flame",
+      lbl: "Elemental Flame",
+      w: "flame",
+      mode: 5,
+      p: "#a8381c",
+      s: "#ffd6a0",
+      g: "#ff7838",
+      i: "#120704",
+      sp: 0.78,
+      am: 0.88,
+      al: "hero",
+      smoke: 0.42,
+    },
+    {
+      id: "dragons-flame",
+      lbl: "Dragon's Flame",
+      w: "flame",
+      mode: 5,
+      p: "#9c2614",
+      s: "#ffcf8c",
+      g: "#ff5c24",
+      i: "#120604",
+      sp: 0.9,
+      am: 0.96,
+      al: "hero",
+      smoke: 0.65,
+    },
+    {
+      id: "draconic-flame",
+      lbl: "Draconic Flame",
+      w: "flame",
+      mode: 5,
+      p: "#7a2c14",
+      s: "#f5d796",
+      g: "#e88a32",
+      i: "#0d0604",
+      sp: 0.62,
+      am: 0.82,
+      al: "villain",
+      smoke: 0.5,
+    },
+    {
+      id: "blue-flame",
+      lbl: "Blue Flame (Plasma)",
+      w: "flame",
+      mode: 5,
+      p: "#185fb8",
+      s: "#e6f7ff",
+      g: "#52d1ff",
+      i: "#040a14",
+      sp: 0.88,
+      am: 0.72,
+      al: "hero",
+      smoke: 0.08,
+    },
+    {
+      id: "vampiric",
+      lbl: "Vampiric (Velvet)",
+      w: "blood",
+      mode: 6,
+      p: "#4d1226",
+      s: "#e8dfe4",
+      g: "#c7385c",
+      i: "#080406",
+      sp: 0.34,
+      am: 0.58,
+      al: "villain",
+    },
+    {
+      id: "beast-wolf",
+      lbl: "Beast: Wolf",
+      w: "ice",
+      mode: 7,
+      p: "#3f4a59",
+      s: "#e2e7ee",
+      g: "#9eb2c7",
+      i: "#090c10",
+      sp: 0.48,
+      am: 0.44,
+      al: "hero",
+    },
+    {
+      id: "beast-divine-wolf",
+      lbl: "Divine Wolf",
+      w: "ice",
+      mode: 8,
+      p: "#2e4675",
+      s: "#f0f7ff",
+      g: "#8fe0ff",
+      i: "#050914",
+      sp: 0.46,
+      am: 0.6,
+      al: "hero",
+    },
+    {
+      id: "beast-dragon",
+      lbl: "Ancient Dragon",
+      w: "flame",
+      mode: 5,
+      p: "#703219",
+      s: "#f2d699",
+      g: "#d95b38",
+      i: "#0a0705",
+      sp: 0.36,
+      am: 0.62,
+      al: "hero",
+      smoke: 0.48,
+    },
+    {
+      id: "curse",
+      lbl: "Curse & Domain",
+      w: "shadow",
+      mode: 6,
+      p: "#382048",
+      s: "#e8dfc8",
+      g: "#c74264",
+      i: "#07050a",
+      sp: 0.32,
+      am: 0.52,
+      al: "villain",
+    },
+  ];
+
+  var PHYS_BY_ID = {};
+  PHYS_CATALOG.forEach(function (it) {
+    PHYS_BY_ID[it.id] = it;
+  });
+
+  function physFromWorld(w) {
+    var map = {
+      nature: "nature",
+      blood: "blood",
+      lightning: "lightning",
+      wind: "wind",
+      astral: "arcane",
+      water: "aqua",
+      ice: "beast-divine-wolf",
+      flame: "flame",
+      shadow: "dark-magic",
+      steel: "martial",
+    };
+    return map[w] || "nature";
+  }
+
+  function shaderModeForPhys(ph) {
+    var item = PHYS_BY_ID[ph];
+    return item ? item.mode : 0;
+  }
+
+  function isRigidPhys(ph) {
+    return (
+      ph === "martial" ||
+      ph === "assassin" ||
+      ph === "katana" ||
+      ph === "justice" ||
+      ph === "card-magic"
+    );
+  }
+
+  function resolveTheme(name, prefs) {
     var clean = String(name || "").trim();
     var k = clean.toLowerCase();
     var base = k.replace(/\s*\(.*?\)\s*/g, "").trim();
@@ -20263,76 +20971,328 @@ try {
     } catch (e) {}
 
     var sig = SIG[k] || SIG[base] || (first.length > 3 ? SIG[first] : null);
+    var chPh = CHAR_PHYS[k] || CHAR_PHYS[base] || (first.length > 3 ? CHAR_PHYS[first] : null);
+    var theme;
+
     if (sig) {
       var w2 = sig.w2 && sig.w2 !== sig.w && WORLD_DEFAULTS[sig.w2] ? sig.w2 : null;
-      return {
-        primary: sig.p,
-        secondary: sig.s,
-        glow: sig.g,
-        ink: sig.i,
-        waveSpeed: sig.sp,
-        waveAmp: sig.am,
+      var autoPh = chPh ? chPh.ph : physFromWorld(sig.w);
+      var autoPh2 = chPh && chPh.ph2 ? chPh.ph2 : w2 ? physFromWorld(w2) : null;
+      var phDef = PHYS_BY_ID[autoPh] || PHYS_BY_ID.nature;
+      theme = {
+        primary: chPh ? phDef.p : sig.p,
+        secondary: chPh ? phDef.s : sig.s,
+        glow: chPh ? phDef.g : sig.g,
+        ink: chPh ? phDef.i : sig.i,
+        waveSpeed: chPh ? phDef.sp : sig.sp,
+        waveAmp: chPh ? phDef.am : sig.am,
         world: sig.w,
         secondaryWorld: w2,
-        label: WORLD_DEFAULTS[sig.w].lbl + (w2 ? " · " + WORLD_DEFAULTS[w2].lbl : ""),
-        alignment: sig.al,
+        physics: autoPh,
+        secondaryPhysics: autoPh2,
+        label: phDef.lbl + (autoPh2 && PHYS_BY_ID[autoPh2] ? " × " + PHYS_BY_ID[autoPh2].lbl : ""),
+        alignment: chPh && chPh.al ? chPh.al : sig.al,
+        mode: phDef.mode,
+      };
+    } else {
+      var abText = "";
+      try {
+        var api = window.__codexApi || {};
+        var held = typeof api.getHold === "function" ? api.getHold(clean) : [];
+        if (held && held.length) {
+          abText = held
+            .slice(0, 8)
+            .map(function (h) {
+              try {
+                if (typeof info === "function") {
+                  var inf = info(h.k);
+                  if (inf) return (inf.name || "") + " " + (inf.br && inf.br.nm ? inf.br.nm : "");
+                }
+              } catch (err) {}
+              return h.k || "";
+            })
+            .join(" ");
+        }
+      } catch (e) {}
+      var sty = look && look.style ? String(look.style).toLowerCase() : "";
+      var el = look && look.element ? String(look.element).toLowerCase() : "";
+      var main =
+        look && look.main
+          ? String(look.main).toLowerCase()
+          : look && look.mainAbility
+            ? String(look.mainAbility).toLowerCase()
+            : "";
+      var pair = worldPairFromText(main + " " + el + " " + abText + " " + k, sty);
+      var world = pair.primary;
+      var w2a = pair.secondary;
+      var autoPhB = chPh ? chPh.ph : physFromWorld(world);
+      var autoPhB2 = chPh && chPh.ph2 ? chPh.ph2 : w2a ? physFromWorld(w2a) : null;
+      var wd = WORLD_DEFAULTS[world] || WORLD_DEFAULTS.astral;
+      var phDefB = PHYS_BY_ID[autoPhB] || PHYS_BY_ID.nature;
+      var c1 = look && look.c1 ? normHex(look.c1, "") : "";
+      var c2 = look && look.c2 ? normHex(look.c2, "") : "";
+      var hue = hashHue(base || clean);
+      var villain =
+        /\b(demon|abyss|syndicate|villain|reaper|cult|maverick|corrupt|assassin)\b/.test(
+          k + " " + el,
+        );
+      theme = {
+        primary: chPh ? phDefB.p : c1 || wd.p || hslHex(hue, villain ? 56 : 52, 46),
+        secondary: chPh ? phDefB.s : c2 || wd.s || hslHex((hue + 26) % 360, 65, 82),
+        glow: chPh ? phDefB.g : c2 || wd.g,
+        ink: phDefB.i || wd.i || darkInk(c1 || wd.p),
+        waveSpeed: phDefB.sp || wd.sp,
+        waveAmp: phDefB.am || wd.am,
+        world: world,
+        secondaryWorld: w2a,
+        physics: autoPhB,
+        secondaryPhysics: autoPhB2,
+        label:
+          phDefB.lbl + (autoPhB2 && PHYS_BY_ID[autoPhB2] ? " × " + PHYS_BY_ID[autoPhB2].lbl : ""),
+        alignment: chPh && chPh.al ? chPh.al : villain ? "villain" : "hero",
+        mode: phDefB.mode,
       };
     }
 
-    // Collect real held ability NAMES (not raw branch keys) so every character gets their symbolic worlds
-    var abText = "";
-    try {
-      var api = window.__codexApi || {};
-      var held = typeof api.getHold === "function" ? api.getHold(clean) : [];
-      if (held && held.length) {
-        abText = held
-          .slice(0, 8)
-          .map(function (h) {
-            try {
-              if (typeof info === "function") {
-                var inf = info(h.k);
-                if (inf) return (inf.name || "") + " " + (inf.br && inf.br.nm ? inf.br.nm : "");
-              }
-            } catch (err) {}
-            return h.k || "";
-          })
-          .join(" ");
+    // Apply live Silk Studio preview / discipline state / custom color overrides
+    if (prefs) {
+      if (prefs.previewPhysics && PHYS_BY_ID[prefs.previewPhysics]) {
+        var pv = PHYS_BY_ID[prefs.previewPhysics];
+        theme.physics = pv.id;
+        theme.secondaryPhysics = null;
+        theme.world = pv.w;
+        theme.secondaryWorld = null;
+        theme.primary = pv.p;
+        theme.secondary = pv.s;
+        theme.glow = pv.g;
+        theme.ink = pv.i;
+        theme.waveSpeed = pv.sp;
+        theme.waveAmp = pv.am;
+        theme.alignment = pv.al;
+        theme.mode = pv.mode;
+        theme.label = pv.lbl;
       }
-    } catch (e) {}
-    var sty = look && look.style ? String(look.style).toLowerCase() : "";
-    var el = look && look.element ? String(look.element).toLowerCase() : "";
-    var main =
-      look && look.main
-        ? String(look.main).toLowerCase()
-        : look && look.mainAbility
-          ? String(look.mainAbility).toLowerCase()
-          : "";
-    var pair = worldPairFromText(main + " " + el + " " + abText + " " + k, sty);
-    var world = pair.primary;
-    var w2a = pair.secondary;
-    var wd = WORLD_DEFAULTS[world] || WORLD_DEFAULTS.astral;
-    var c1 = look && look.c1 ? normHex(look.c1, "") : "";
-    var c2 = look && look.c2 ? normHex(look.c2, "") : "";
-    var hue = hashHue(base || clean);
-    var villain = /\b(demon|abyss|syndicate|villain|reaper|cult|maverick|corrupt|assassin)\b/.test(
-      k + " " + el,
-    );
-    return {
-      primary: c1 || wd.p || hslHex(hue, villain ? 56 : 52, 46),
-      secondary: c2 || wd.s || hslHex((hue + 26) % 360, 65, 82),
-      glow: c2 || wd.g,
-      ink: wd.i || darkInk(c1 || wd.p),
-      waveSpeed: wd.sp,
-      waveAmp: wd.am,
-      world: world,
-      secondaryWorld: w2a,
-      label: wd.lbl + (w2a && WORLD_DEFAULTS[w2a] ? " · " + WORLD_DEFAULTS[w2a].lbl : ""),
-      alignment: villain ? "villain" : "hero",
-    };
+      if (prefs.altState) {
+        if (theme.physics === "lightning") {
+          var rl = PHYS_BY_ID["red-lightning"];
+          theme.physics = rl.id;
+          theme.primary = rl.p;
+          theme.secondary = rl.s;
+          theme.glow = rl.g;
+          theme.ink = rl.i;
+          theme.label = rl.lbl;
+        } else if (theme.physics === "wind") {
+          var gl = PHYS_BY_ID["green-wind-legendary"];
+          theme.physics = gl.id;
+          theme.primary = gl.p;
+          theme.secondary = gl.s;
+          theme.glow = gl.g;
+          theme.ink = gl.i;
+          theme.waveSpeed = gl.sp;
+          theme.waveAmp = gl.am;
+          theme.label = gl.lbl;
+        } else if (theme.physics === "aqua") {
+          var ag = PHYS_BY_ID["aqua-guardian"];
+          theme.physics = ag.id;
+          theme.primary = ag.p;
+          theme.secondary = ag.s;
+          theme.glow = ag.g;
+          theme.label = ag.lbl;
+        } else if (theme.physics === "katana") {
+          var ck = PHYS_BY_ID["cursed-katana"];
+          theme.physics = ck.id;
+          theme.primary = ck.p;
+          theme.secondary = ck.s;
+          theme.glow = ck.g;
+          theme.ink = ck.i;
+          theme.mode = ck.mode;
+          theme.label = ck.lbl;
+        } else if (theme.physics === "aether") {
+          theme.primary = "#8c1e34";
+          theme.secondary = "#ffd6de";
+          theme.glow = "#ff4d6d";
+          theme.label = "Aether · Chaos Rift";
+        } else if (theme.physics === "vampiric") {
+          theme.glow = "#ff2e63";
+          theme.primary = "#7a122e";
+          theme.label = "Vampiric · Awakened";
+        } else if (theme.physics === "curse" || theme.physics === "card-magic") {
+          theme.label = theme.label + " · Domain";
+        }
+      }
+      if (prefs.customColors) {
+        if (prefs.customColors.primary)
+          theme.primary = normHex(prefs.customColors.primary, theme.primary);
+        if (prefs.customColors.secondary)
+          theme.secondary = normHex(prefs.customColors.secondary, theme.secondary);
+        if (prefs.customColors.glow) theme.glow = normHex(prefs.customColors.glow, theme.glow);
+      }
+      theme.balance =
+        typeof prefs.balance === "number" ? Math.max(-1, Math.min(1, prefs.balance)) : 0;
+      theme.altState = !!prefs.altState;
+    } else {
+      theme.balance = 0;
+      theme.altState = false;
+    }
+    return theme;
   }
 
-  /* Organic box corner ornaments placed directly on dossier frontispiece & chapter panels */
-  function cornerSVG(world, p, s, g) {
+  /* Ability-specific corner SVG geometry — genuinely distinct per discipline */
+  function cornerSVG(phys, world, p, s, g) {
+    if (phys === "martial" || phys === "katana" || phys === "cursed-katana") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<path class="cxsk-bracket" d="M8 58 L8 10 L58 10" stroke="' +
+        s +
+        '" stroke-width="2" stroke-linecap="square"/>' +
+        '<path d="M16 42 L16 18 L42 18" stroke="' +
+        g +
+        '" stroke-width="1" stroke-opacity="0.65"/>' +
+        (phys === "cursed-katana"
+          ? '<path class="cxsk-arc" d="M12 12 L48 48 M28 12 L12 28" stroke="' +
+            g +
+            '" stroke-width="1.2" stroke-opacity="0.72"/>'
+          : '<line x1="8" y1="10" x2="26" y2="28" stroke="' +
+            s +
+            '" stroke-width="1" stroke-opacity="0.45"/>') +
+        "</svg>"
+      );
+    }
+    if (phys === "assassin") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<path class="cxsk-bracket" d="M10 50 L10 10 L50 10" stroke="' +
+        s +
+        '" stroke-width="1.6"/>' +
+        '<path d="M10 24 L24 10" stroke="' +
+        g +
+        '" stroke-width="1.4" stroke-opacity="0.88"/>' +
+        '<path class="cxsk-arc" d="M18 32 L32 18 L42 28 L28 42 Z" stroke="' +
+        s +
+        '" stroke-width="0.9" stroke-opacity="0.45"/>' +
+        "</svg>"
+      );
+    }
+    if (phys === "justice") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<path d="M8 70 L8 8 L70 8" stroke="' +
+        s +
+        '" stroke-width="1.8"/>' +
+        '<path d="M15 62 L15 15 L62 15" stroke="' +
+        g +
+        '" stroke-width="1.2" stroke-opacity="0.82"/>' +
+        '<circle class="cxsk-spin" cx="28" cy="28" r="10" stroke="' +
+        g +
+        '" stroke-width="1" stroke-dasharray="3 3"/>' +
+        '<rect x="25" y="25" width="6" height="6" transform="rotate(45 28 28)" fill="' +
+        s +
+        '" fill-opacity="0.75"/>' +
+        "</svg>"
+      );
+    }
+    if (phys === "curse") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<g class="cxsk-talisman">' +
+        '<rect x="14" y="6" width="18" height="44" rx="2" fill="' +
+        s +
+        '" fill-opacity="0.86" stroke="' +
+        p +
+        '" stroke-width="1.4"/>' +
+        '<path d="M23 14 V42 M18 22 H28 M19 32 H27" stroke="' +
+        p +
+        '" stroke-width="1.3"/>' +
+        '<circle cx="23" cy="27" r="3" stroke="' +
+        g +
+        '" stroke-width="1"/>' +
+        "</g>" +
+        '<path d="M4 12 C 26 24, 52 10, 84 6" stroke="' +
+        p +
+        '" stroke-width="1.6" stroke-dasharray="5 3"/>' +
+        "</svg>"
+      );
+    }
+    if (phys === "card-magic") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<rect x="8" y="8" width="44" height="58" rx="4" stroke="' +
+        g +
+        '" stroke-width="1.4" stroke-opacity="0.72"/>' +
+        '<path d="M30 22 L38 36 L30 50 L22 36 Z" fill="' +
+        p +
+        '" fill-opacity="0.58" stroke="' +
+        s +
+        '" stroke-width="1"/>' +
+        "</svg>"
+      );
+    }
+    if (phys === "aqua" || phys === "aqua-guardian" || world === "water") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<circle class="cxsk-bloom" cx="28" cy="28" r="18" stroke="' +
+        s +
+        '" stroke-width="1.2" stroke-opacity="0.62"/>' +
+        '<circle class="cxsk-bloom" cx="28" cy="28" r="30" stroke="' +
+        g +
+        '" stroke-width="0.9" stroke-opacity="0.4" stroke-dasharray="6 5"/>' +
+        '<path class="cxsk-leaf" d="M6 68 Q 24 52, 46 66 T 88 60" stroke="' +
+        s +
+        '" stroke-width="1.2" stroke-opacity="0.55"/>' +
+        "</svg>"
+      );
+    }
+    if (phys === "green-wind-legendary") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<g class="cxsk-spin">' +
+        '<circle cx="30" cy="30" r="20" stroke="' +
+        g +
+        '" stroke-width="1.3" stroke-dasharray="14 8" stroke-opacity="0.75"/>' +
+        '<circle cx="30" cy="30" r="11" stroke="' +
+        s +
+        '" stroke-width="1" stroke-dasharray="6 5" stroke-opacity="0.8"/>' +
+        "</g>" +
+        '<path class="cxsk-arc" d="M4 72 C 26 52, 54 34, 98 10" stroke="' +
+        s +
+        '" stroke-width="1.5" stroke-linecap="round"/>' +
+        "</svg>"
+      );
+    }
+    if (phys === "blood") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<path class="cxsk-leaf" d="M22 10 C 38 30, 38 48, 22 60 C 6 48, 6 30, 22 10 Z" fill="' +
+        p +
+        '" fill-opacity="0.76" stroke="' +
+        s +
+        '" stroke-width="1" stroke-opacity="0.65"/>' +
+        '<path class="cxsk-arc" d="M10 10 C 28 18, 48 18, 70 8" stroke="' +
+        g +
+        '" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<circle class="cxsk-bloom" cx="46" cy="24" r="3.4" fill="' +
+        g +
+        '" fill-opacity="0.85"/>' +
+        "</svg>"
+      );
+    }
+    if (phys === "vampiric") {
+      return (
+        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
+        '<path d="M6 86 C 18 52, 42 26, 86 10" stroke="' +
+        s +
+        '" stroke-width="1.2" stroke-opacity="0.65"/>' +
+        '<path class="cxsk-leaf" d="M28 50 L18 42 L34 40 Z M50 28 L42 18 L58 22 Z" fill="' +
+        g +
+        '" fill-opacity="0.75"/>' +
+        '<circle class="cxsk-bloom" cx="26" cy="26" r="6" fill="' +
+        p +
+        '" stroke="' +
+        s +
+        '" stroke-width="1"/>' +
+        "</svg>"
+      );
+    }
     if (world === "nature") {
       return (
         '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
@@ -20364,8 +21324,7 @@ try {
         '<circle cx="-6.5" cy="-2" r="4.5" fill="' +
         s +
         '" fill-opacity="0.82"/>' +
-        '<circle cx="0" cy="0" r="2.8" fill="#ffe694"/>' +
-        "</g></svg>"
+        '<circle cx="0" cy="0" r="2.8" fill="#ffe694"/></g></svg>'
       );
     }
     if (world === "lightning") {
@@ -20379,32 +21338,7 @@ try {
         '" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>' +
         '<circle class="cxsk-bloom" cx="48" cy="22" r="3" fill="' +
         s +
-        '" fill-opacity="0.85"/>' +
-        "</svg>"
-      );
-    }
-    if (world === "blood") {
-      return (
-        '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
-        '<path class="cxsk-leaf" d="M16 62 C 20 34, 46 26, 62 40 C 48 62, 28 70, 16 62 Z" fill="' +
-        s +
-        '" fill-opacity="0.58"/>' +
-        '<path class="cxsk-leaf b" d="M36 86 C 48 62, 74 58, 86 72 C 74 90, 50 94, 36 86 Z" fill="' +
-        p +
-        '" fill-opacity="0.62"/>' +
-        '<g class="cxsk-bloom" transform="translate(28 30)">' +
-        '<circle cx="0" cy="-6" r="4" fill="' +
-        s +
-        '" fill-opacity="0.75"/>' +
-        '<circle cx="5.5" cy="2" r="4" fill="' +
-        p +
-        '" fill-opacity="0.72"/>' +
-        '<circle cx="-5.5" cy="2" r="4" fill="' +
-        s +
-        '" fill-opacity="0.72"/>' +
-        '<circle cx="0" cy="0" r="2.2" fill="' +
-        g +
-        '"/></g></svg>'
+        '" fill-opacity="0.85"/></svg>'
       );
     }
     if (world === "wind") {
@@ -20417,8 +21351,7 @@ try {
         p +
         '" fill-opacity="0.4" stroke="' +
         s +
-        '" stroke-width="1" stroke-opacity="0.65"/>' +
-        "</svg>"
+        '" stroke-width="1" stroke-opacity="0.65"/></svg>'
       );
     }
     if (world === "flame" || world === "shadow") {
@@ -20432,15 +21365,14 @@ try {
         '" fill-opacity="0.48"/>' +
         '<circle class="cxsk-bloom" cx="68" cy="22" r="3" fill="' +
         s +
-        '" fill-opacity="0.75"/>' +
-        "</svg>"
+        '" fill-opacity="0.75"/></svg>'
       );
     }
     return (
       '<svg viewBox="0 0 110 110" fill="none" aria-hidden="true">' +
-      '<circle class="cxsk-bloom" cx="30" cy="30" r="20" stroke="' +
+      '<circle class="cxsk-spin" cx="30" cy="30" r="20" stroke="' +
       s +
-      '" stroke-width="1.2" stroke-opacity="0.58"/>' +
+      '" stroke-width="1.2" stroke-opacity="0.58" stroke-dasharray="10 5"/>' +
       '<path class="cxsk-leaf" d="M30 4 L34 26 L56 30 L34 34 L30 56 L26 34 L4 30 L26 26 Z" fill="' +
       s +
       '" fill-opacity="0.34" stroke="' +
@@ -20448,17 +21380,16 @@ try {
       '" stroke-width="0.9"/>' +
       '<path class="cxsk-arc" d="M52 52 L90 90" stroke="' +
       p +
-      '" stroke-width="1" stroke-opacity="0.38" stroke-dasharray="2 5"/>' +
-      "</svg>"
+      '" stroke-width="1" stroke-opacity="0.38" stroke-dasharray="2 5"/></svg>'
     );
   }
 
-  /* 2D WebGL silk/energy ribbon shader */
+  /* 2D WebGL ability-physics ribbon shader (9 distinct modes: silk, blood, wind, storm, aqua, flame, mist, architectural, aether) */
   var VERT =
     "attribute vec2 a_pos;varying vec2 v_uv;void main(){v_uv=a_pos*0.5+0.5;gl_Position=vec4(a_pos,0.0,1.0);}";
   var FRAG =
     "precision mediump float;varying vec2 v_uv;" +
-    "uniform float u_time,u_side,u_speed,u_amp,u_vil;" +
+    "uniform float u_time,u_side,u_speed,u_amp,u_vil,u_mode,u_chaos;" +
     "uniform vec3 u_p,u_s,u_g;" +
     "float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}" +
     "float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);" +
@@ -20466,17 +21397,82 @@ try {
     "float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<3;i++){v+=a*nz(p);p*=2.03;a*=0.48;}return v;}" +
     "void main(){" +
     "float u=u_side<0.5?v_uv.x:1.0-v_uv.x;float v=v_uv.y;float t=u_time*u_speed;" +
+    "float ef=smoothstep(0.0,0.08,v)*smoothstep(1.0,0.92,v);" +
+    "vec3 c=u_p;float a=0.0;" +
+    "if(u_mode>0.5 && u_mode<1.5){" + // 1: Blood — viscous curl, lub-dub heartbeat, meniscus rim
+    "float b1=exp(-pow(fract(u_time*0.72)*3.4-0.38,2.0)*6.0);" +
+    "float b2=exp(-pow(fract(u_time*0.72)*3.4-1.02,2.0)*8.0)*0.62;" +
+    "float pulse=b1+b2;" +
+    "vec2 w=vec2(u*2.6+t*0.18,v*2.8-t*0.24);" +
+    "float curl=fbm(w+vec2(fbm(w*1.3),fbm(w*1.3+3.2))*0.85);" +
+    "float eA=0.44+(curl-0.5)*0.42*u_amp+pulse*0.08;" +
+    "float body=1.0-smoothstep(eA-0.22,eA+0.12,u);" +
+    "float men=smoothstep(eA-0.08,eA-0.01,u)*(1.0-smoothstep(eA-0.01,eA+0.06,u));" +
+    "c=mix(u_p*0.65,u_p*1.15,curl)+u_s*(men*0.62)+u_g*(men*0.42+pulse*body*0.18);" +
+    "a=clamp(body*0.66*ef*(1.0-smoothstep(0.78,1.0,u)),0.0,0.78);" +
+    "}else if(u_mode>1.5 && u_mode<2.5){" + // 2: Wind — advected slipstream ribbons
+    "float gust=0.55+0.45*sin(t*0.65);" +
+    "float s1=fbm(vec2(v*6.2-t*2.1,u*2.2));" +
+    "float wave=sin(v*7.5-t*2.6+u*3.0)*0.1*gust*u_amp;" +
+    "float edge=0.5+wave+(s1-0.5)*0.22;" +
+    "float band=1.0-smoothstep(edge-0.36,edge+0.18,u);" +
+    "float crest=smoothstep(edge-0.12,edge-0.01,u)*(1.0-smoothstep(edge-0.01,edge+0.09,u));" +
+    "float streaks=pow(max(0.0,sin(v*18.0-t*3.8+s1*4.0)),4.0)*(1.0-u);" +
+    "c=mix(u_p,u_s,0.35*s1+0.35*crest)+u_g*(crest*0.5+streaks*0.32);" +
+    "a=clamp((band*0.42+streaks*0.26)*ef*(1.0-smoothstep(0.74,1.0,u)),0.0,0.68);" +
+    "}else if(u_mode>2.5 && u_mode<3.5){" + // 3: Storm / Lightning cloud mass
+    "float cl=fbm(vec2(v*3.4-t*0.28,u*3.2+t*0.12));" +
+    "float cl2=fbm(vec2(v*6.8-t*0.5,u*5.4));" +
+    "float m=smoothstep(0.28,0.85,cl*0.72+cl2*0.28);" +
+    "c=mix(u_p*0.45,u_g*0.9,m*0.48)+u_s*pow(cl2,3.0)*0.24;" +
+    "a=clamp(m*(1.0-smoothstep(0.18,0.92,u))*ef*0.56,0.0,0.6);" +
+    "}else if(u_mode>3.5 && u_mode<4.5){" + // 4: Aqua — standing tide & caustic webbing
+    "float tide=sin(v*4.2-t*0.95)*0.11+sin(v*8.0+t*0.7)*0.04;" +
+    "float e=0.52+tide*u_amp;" +
+    "float body=1.0-smoothstep(e-0.32,e+0.2,u);" +
+    "float caus=abs(fbm(vec2(v*7.0-t*0.45,u*5.5+t*0.32))-0.5);" +
+    "float web=1.0-smoothstep(0.0,0.09,caus);" +
+    "float foam=smoothstep(e-0.09,e,u)*(1.0-smoothstep(e,e+0.07,u));" +
+    "c=mix(u_p,u_g,0.35*web)+u_s*(foam*0.65+web*0.2);" +
+    "a=clamp((body*0.48+web*0.18*body)*ef*(1.0-smoothstep(0.78,1.0,u)),0.0,0.66);" +
+    "}else if(u_mode>4.5 && u_mode<5.5){" + // 5: Flame — buoyant curling billows
+    "float w1=fbm(vec2(u*4.2,v*5.2-t*1.65));" +
+    "float w2=fbm(vec2(u*7.6+w1*1.4,v*9.5-t*2.4));" +
+    "float tongue=(1.0-smoothstep(0.15,0.64+w1*0.28*u_amp,u));" +
+    "float core=pow(clamp(w1*0.6+w2*0.4,0.0,1.0),1.4)*tongue;" +
+    "c=mix(u_p,u_g,core)+u_s*pow(core,2.2)*0.7;" +
+    "a=clamp(tongue*(0.42+0.36*w2)*ef*(1.0-smoothstep(0.76,1.0,u)),0.0,0.72);" +
+    "}else if(u_mode>5.5 && u_mode<6.5){" + // 6: Dark Magic / Vampiric / Curse — slow mist/miasma creep
+    "float m1=fbm(vec2(u*2.8+t*0.16,v*3.6-t*0.22));" +
+    "float m2=fbm(vec2(u*5.0-m1*0.9,v*5.2+t*0.12));" +
+    "float creep=(1.0-smoothstep(0.08,0.68,u))*smoothstep(0.18,0.88,m1*0.6+m2*0.4);" +
+    "float rim=smoothstep(0.32,0.55,m2)*creep;" +
+    "c=mix(u_p*0.7,u_g,rim*0.58)+u_s*pow(rim,2.4)*0.3;" +
+    "a=clamp(creep*0.68*ef,0.0,0.7);" +
+    "}else if(u_mode>6.5 && u_mode<7.5){" + // 7: Architectural / Martial / Justice / Katana / Assassin (zero flag wave!)
+    "float sweep=exp(-pow(fract(v-u_time*0.14)*2.8-1.4,2.0)*28.0);" +
+    "float rail=smoothstep(0.04,0.015,abs(u-0.06))+smoothstep(0.03,0.008,abs(u-0.14))*0.5;" +
+    "float brush=fbm(vec2(v*12.0,u*3.5));" +
+    "c=mix(u_p*0.72,u_s,0.28+sweep*0.5)+u_g*sweep*0.45;" +
+    "a=clamp((rail*0.52+(1.0-smoothstep(0.0,0.34,u))*(0.18+0.12*brush+sweep*0.18))*ef,0.0,0.62);" +
+    "}else if(u_mode>7.5){" + // 8: Aether / Arcane / Order-Chaos dual wash
+    "float riff=fbm(vec2(v*4.8-t*0.55,u*3.6+t*0.28));" +
+    "float lyr=0.5+0.5*sin(v*6.2-t*0.85+u*3.2+riff*u_chaos*3.5);" +
+    "float band=1.0-smoothstep(0.28,0.66+u_chaos*0.12,u+sin(v*5.0-t)*0.06);" +
+    "c=mix(u_p,u_s,lyr*0.42)+u_g*pow(lyr,2.8)*0.45;" +
+    "a=clamp(band*ef*(0.42+0.26*riff)*(1.0-smoothstep(0.75,1.0,u)),0.0,0.68);" +
+    "}else{" + // 0: Silk / Nature
     "float pin=smoothstep(0.0,0.78,u);" +
     "float r=(sin(v*4.8-t*1.05+u*2.0)*0.14+sin(v*9.8-t*1.55+u*3.2)*0.055+(fbm(vec2(v*3.1-t*0.32,u*2.4+t*0.16))-0.5)*0.24)*pin*u_amp;" +
     "float eA=0.54+0.12*sin(v*3.14159)+r;float eB=0.34+0.10*sin(v*4.2+1.2)+r*1.15;" +
     "float sA=1.0-smoothstep(eA-0.34,eA+0.26,u);float sB=1.0-smoothstep(eB-0.24,eB+0.22,u);" +
-    "float ef=smoothstep(0.0,0.08,v)*smoothstep(1.0,0.92,v);" +
     "float fold=0.5+0.5*sin(v*7.2-t*1.3+r*5.5);" +
     "float rim=smoothstep(eA-0.18,eA-0.01,u)*(1.0-smoothstep(eA-0.01,eA+0.11,u));" +
     "float rim2=smoothstep(eB-0.14,eB-0.01,u)*(1.0-smoothstep(eB-0.01,eB+0.09,u));" +
-    "vec3 c=mix(u_p,u_s,clamp(fold*0.48+sB*0.24,0.0,1.0))*mix(0.88,1.06,fbm(vec2(v*5.6-t*0.18,u*3.8)));" +
+    "c=mix(u_p,u_s,clamp(fold*0.48+sB*0.24,0.0,1.0))*mix(0.88,1.06,fbm(vec2(v*5.6-t*0.18,u*3.8)));" +
     "c+=u_g*(rim*0.52+rim2*0.34)*(0.85+0.22*u_vil);" +
-    "float a=clamp(max(sA*0.58,sB*0.4)*ef*(1.0-smoothstep(0.76,1.0,u)),0.0,0.72);" +
+    "a=clamp(max(sA*0.58,sB*0.4)*ef*(1.0-smoothstep(0.76,1.0,u)),0.0,0.72);" +
+    "}" +
     "gl_FragColor=vec4(c*a,a);}";
 
   function mkRibbon(canvas, side, theme) {
@@ -20536,6 +21532,8 @@ try {
       sp: gl.getUniformLocation(prog, "u_speed"),
       am: gl.getUniformLocation(prog, "u_amp"),
       vil: gl.getUniformLocation(prog, "u_vil"),
+      mode: gl.getUniformLocation(prog, "u_mode"),
+      chaos: gl.getUniformLocation(prog, "u_chaos"),
       p: gl.getUniformLocation(prog, "u_p"),
       s: gl.getUniformLocation(prog, "u_s"),
       g: gl.getUniformLocation(prog, "u_g"),
@@ -20563,6 +21561,20 @@ try {
       gl.uniform1f(u.sp, theme.waveSpeed);
       gl.uniform1f(u.am, theme.waveAmp);
       gl.uniform1f(u.vil, theme.alignment === "villain" ? 1 : 0);
+      gl.uniform1f(
+        u.mode,
+        typeof theme.mode === "number" ? theme.mode : shaderModeForPhys(theme.physics),
+      );
+      gl.uniform1f(
+        u.chaos,
+        theme.physics === "aether"
+          ? theme.altState
+            ? 0.9
+            : 0.2
+          : theme.physics === "order-chaos"
+            ? (1 - theme.balance) * 0.5
+            : 0.35,
+      );
       gl.uniform3f(u.p, pr[0], pr[1], pr[2]);
       gl.uniform3f(u.s, sr[0], sr[1], sr[2]);
       gl.uniform3f(u.g, gr[0], gr[1], gr[2]);
@@ -20583,8 +21595,8 @@ try {
     };
   }
 
-  /* Living symbolic world renderer (leaves, blooms, lightning arcs, embers, tides, etc.) */
-  function createWorldEngine(bgCanvas, fgCanvas, theme) {
+  /* Ability-specific 2D world engine (distinct particles, midpoint-displacement arcs, anticipation, shockwaves, droplets, plumb-line motes, inward siphon, scan sweeps) */
+  function createWorldEngine(bgCanvas, fgCanvas, theme, onBorderSettle) {
     var bCtx = bgCanvas.getContext("2d");
     var fCtx = fgCanvas ? fgCanvas.getContext("2d") : null;
     if (!bCtx) return null;
@@ -20613,136 +21625,191 @@ try {
     }
     resize();
 
-    // Seed world entities
+    var ph = theme.physics || "nature";
+    var ph2 = theme.secondaryPhysics || null;
+    var isPhys = function (id) {
+      return ph === id || ph2 === id;
+    };
+
+    var isNat = ph === "nature";
+    var isBlood = ph === "blood";
+    var isVamp = ph === "vampiric";
+    var isDark = isPhys("dark-magic") || ph === "curse";
+    var isLight = ph === "lightning" || ph === "red-lightning";
+    var isRedLight = ph === "red-lightning";
+    var isWind = ph === "wind" || ph === "green-wind-legendary";
+    var isSovWind = ph === "green-wind-legendary";
+    var isWater = ph === "aqua" || ph === "aqua-guardian";
+    var isAquaGuard = ph === "aqua-guardian";
+    var isJustice = ph === "justice";
+    var isBlade =
+      isPhys("martial") || isPhys("assassin") || isPhys("katana") || isPhys("cursed-katana");
+    var isAssassin = isPhys("assassin");
+    var isCursedBlade = isPhys("cursed-katana");
+    var isFlame =
+      ph === "flame" || ph === "dragons-flame" || ph === "draconic-flame" || ph === "blue-flame";
+    var isBlueFlame = ph === "blue-flame";
+    var isAstral =
+      ph === "aether" || ph === "arcane" || ph === "order-chaos" || ph === "beast-divine-wolf";
+
     var leaves = [];
     var blooms = [];
     var motes = [];
     var bolts = [];
     var ripples = [];
-    var nextBolt = 0.9;
+    var droplets = [];
+    var shears = [];
+    var nextBolt = isRedLight ? 2.4 : 2.0;
+    var anticipation = 0; // inward ember pull-in for red lightning
+    var shockR = -1;
+    var shockA = 0;
+    var verdictR = -1;
+    var verdictTimer = 6.5;
+    var scanY = -1;
+    var scanTimer = 4.5;
 
-    var w2 = theme.secondaryWorld || null;
-    var hasW = function (id) {
-      return theme.world === id || w2 === id;
-    };
-    var isNat = hasW("nature");
-    var isBlood = hasW("blood");
-    var isWind = hasW("wind");
-    var isLight = hasW("lightning");
-    var isWater = hasW("water");
-    var isIce = hasW("ice");
-    var isFlame = hasW("flame");
-    var isShadow = hasW("shadow");
-    var isAstral = hasW("astral");
-
-    var leafCount = isNat
-      ? theme.world === "nature"
-        ? 22
-        : 10
-      : isBlood
-        ? theme.world === "blood"
-          ? 18
-          : 9
-        : isWind
-          ? theme.world === "wind"
-            ? 12
-            : 6
-          : 0;
+    var leafCount = isNat ? 20 : isSovWind ? 16 : isWind ? 11 : 0;
     for (var i = 0; i < leafCount; i++) {
       leaves.push({
         x: Math.random(),
         y: Math.random(),
-        sz: isNat ? 8 + Math.random() * 11 : 6 + Math.random() * 8,
-        vy: 0.018 + Math.random() * 0.026,
-        vx: (isWind ? 0.036 : 0.01) + Math.random() * 0.016,
-        swayA: 0.018 + Math.random() * 0.026,
+        sz: isNat ? 8 + Math.random() * 11 : 6 + Math.random() * 7,
+        vy: isWind ? 0.012 + Math.random() * 0.014 : 0.018 + Math.random() * 0.024,
+        vx: (isWind ? (isSovWind ? 0.09 : 0.055) : 0.01) + Math.random() * 0.02,
+        swayA: 0.016 + Math.random() * 0.024,
         swayF: 0.7 + Math.random() * 0.85,
         rot: Math.random() * Math.PI * 2,
-        rotSp: (Math.random() - 0.5) * 0.9,
+        rotSp: (Math.random() - 0.5) * 1.1,
         ph: Math.random() * Math.PI * 2,
-        fg: i % 4 === 0, // delicate leaves gently hovering across outer box edges
+        fg: i % 4 === 0,
         tone: i % 3 === 0 ? 1 : 0,
       });
     }
 
-    var bloomCount = isNat ? 9 : isBlood ? 5 : 0;
+    var bloomCount = isNat ? 8 : 0;
     for (var b = 0; b < bloomCount; b++) {
       var leftSide = b % 2 === 0;
       blooms.push({
-        x: leftSide ? 0.04 + Math.random() * 0.16 : 0.8 + Math.random() * 0.16,
+        x: leftSide ? 0.04 + Math.random() * 0.14 : 0.82 + Math.random() * 0.14,
         y: 0.08 + Math.random() * 0.82,
-        sz: 9 + Math.random() * 11,
+        sz: 9 + Math.random() * 10,
         ph: Math.random() * Math.PI * 2,
         sp: 0.35 + Math.random() * 0.25,
         rot: Math.random() * Math.PI * 2,
       });
     }
 
-    var moteCount = isAstral ? 32 : isLight ? 22 : isFlame || isShadow ? 26 : 20;
+    if (isBlood) {
+      for (var d = 0; d < 16; d++) {
+        var sideL = d % 2 === 0;
+        droplets.push({
+          x: sideL ? 0.03 + Math.random() * 0.11 : 0.86 + Math.random() * 0.11,
+          y: Math.random(),
+          r: 2.5 + Math.random() * 4.5,
+          vy: (Math.random() < 0.7 ? 1 : -0.35) * (0.014 + Math.random() * 0.02),
+          ph: d * 1.2,
+          sideL: sideL,
+        });
+      }
+    }
+
+    if (isSovWind) {
+      for (var sh = 0; sh < 4; sh++) {
+        shears.push({
+          y: 0.15 + sh * 0.22,
+          x: Math.random(),
+          sp: 0.36 + Math.random() * 0.22,
+          len: 80 + Math.random() * 65,
+        });
+      }
+    }
+
+    var moteCount = isBlade
+      ? 10
+      : isJustice
+        ? 18
+        : isAstral
+          ? 28
+          : isLight
+            ? 22
+            : isFlame
+              ? 26
+              : 18;
     for (var m = 0; m < moteCount; m++) {
       motes.push({
         x: Math.random(),
         y: Math.random(),
-        r: isIce ? 2 + Math.random() * 3.2 : 1.1 + Math.random() * 2.4,
-        vy: (isFlame || isShadow ? -1 : isNat ? -0.45 : 1) * (0.01 + Math.random() * 0.02),
-        vx: (Math.random() - 0.5) * 0.012,
+        r: isBlueFlame
+          ? 1.0 + Math.random() * 1.6
+          : isJustice
+            ? 1.6 + Math.random() * 2.0
+            : 1.1 + Math.random() * 2.3,
+        vy: isJustice
+          ? 0.016 + Math.random() * 0.018
+          : isFlame
+            ? -(0.032 + Math.random() * 0.045)
+            : isNat
+              ? -(0.008 + Math.random() * 0.014)
+              : (Math.random() - 0.5) * 0.018,
+        vx: isJustice ? 0 : isBlueFlame ? 0 : (Math.random() - 0.5) * 0.015,
         ph: m * 1.37,
         alt: m % 3 === 0,
         fg: m % 5 === 0,
       });
     }
 
-    function spawnBolt() {
-      var left = Math.random() < 0.5;
-      var sx = left ? 0.02 + Math.random() * 0.16 : 0.82 + Math.random() * 0.16;
-      var sy = Math.random() * 0.28;
-      var segs = 7 + Math.floor(Math.random() * 4);
-      var pts = [{ x: sx, y: sy }];
-      var cx = sx;
-      var cy = sy;
-      for (var k = 0; k < segs; k++) {
-        cx += (Math.random() - 0.5) * 0.085 + (left ? 0.012 : -0.012);
-        cy += 0.065 + Math.random() * 0.065;
-        pts.push({ x: cx, y: cy });
-      }
-      var branchAt = 2 + Math.floor(Math.random() * Math.max(1, segs - 3));
-      var bp = pts[branchAt];
-      var branch = [bp];
-      var bx = bp.x;
-      var by = bp.y;
-      for (var j = 0; j < 3; j++) {
-        bx += (left ? 0.025 : -0.025) + (Math.random() - 0.5) * 0.05;
-        by += 0.04 + Math.random() * 0.045;
-        branch.push({ x: bx, y: by });
-      }
-      bolts.push({ pts: pts, branch: branch, age: 0, life: 1.4 + Math.random() * 0.9 });
+    function midpointArc(a, b, depth, disp) {
+      if (depth <= 0) return [a, b];
+      var mx = (a.x + b.x) * 0.5 + (Math.random() - 0.5) * disp;
+      var my = (a.y + b.y) * 0.5 + (Math.random() - 0.5) * disp * 0.55;
+      var mid = { x: mx, y: my };
+      var l = midpointArc(a, mid, depth - 1, disp * 0.56);
+      var r = midpointArc(mid, b, depth - 1, disp * 0.56);
+      return l.slice(0, -1).concat(r);
     }
 
-    function drawLeaf(ctx, x, y, sz, rot, color, alpha, petal) {
+    function spawnBolt() {
+      var left = Math.random() < 0.5;
+      var start = { x: left ? 0.01 : 0.99, y: 0.06 + Math.random() * 0.25 };
+      var end = {
+        x: left ? 0.14 + Math.random() * 0.08 : 0.78 + Math.random() * 0.08,
+        y: 0.55 + Math.random() * 0.35,
+      };
+      var pts = midpointArc(start, end, isRedLight ? 4 : 3, isRedLight ? 0.095 : 0.075);
+      var branches = [];
+      var bCount = isRedLight ? 2 : 1;
+      for (var k = 0; k < bCount; k++) {
+        var bp = pts[2 + Math.floor(Math.random() * Math.max(1, pts.length - 4))];
+        var bend = {
+          x: bp.x + (left ? 0.05 : -0.05) + (Math.random() - 0.5) * 0.05,
+          y: bp.y + 0.09 + Math.random() * 0.1,
+        };
+        branches.push(midpointArc(bp, bend, 2, 0.04));
+      }
+      bolts.push({
+        pts: pts,
+        branches: branches,
+        age: 0,
+        life: isRedLight ? 0.58 : 0.42, // 1-frame snap-in + exponential afterglow fade
+      });
+      if (isRedLight) {
+        shockR = 14;
+        shockA = 0.52;
+        if (typeof onBorderSettle === "function") onBorderSettle();
+      }
+    }
+
+    function drawLeaf(ctx, x, y, sz, rot, color, alpha) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(rot);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = color;
       ctx.beginPath();
-      if (petal) {
-        ctx.moveTo(0, -sz * 0.7);
-        ctx.bezierCurveTo(sz * 0.75, -sz * 0.45, sz * 0.65, sz * 0.55, 0, sz * 0.72);
-        ctx.bezierCurveTo(-sz * 0.65, sz * 0.55, -sz * 0.75, -sz * 0.45, 0, -sz * 0.7);
-        ctx.fill();
-      } else {
-        ctx.moveTo(0, -sz);
-        ctx.quadraticCurveTo(sz * 0.72, -sz * 0.15, 0, sz);
-        ctx.quadraticCurveTo(-sz * 0.72, -sz * 0.15, 0, -sz);
-        ctx.fill();
-        ctx.strokeStyle = theme.secondary;
-        ctx.globalAlpha = alpha * 0.48;
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(0, -sz * 0.8);
-        ctx.lineTo(0, sz * 0.8);
-        ctx.stroke();
-      }
+      ctx.moveTo(0, -sz);
+      ctx.quadraticCurveTo(sz * 0.72, -sz * 0.15, 0, sz);
+      ctx.quadraticCurveTo(-sz * 0.72, -sz * 0.15, 0, -sz);
+      ctx.fill();
       ctx.restore();
     }
 
@@ -20787,69 +21854,120 @@ try {
     }
 
     function step(dt) {
-      time += dt * theme.waveSpeed;
+      time += dt * Math.max(0.25, theme.waveSpeed);
       px += (tx - px) * 0.05;
       py += (ty - py) * 0.05;
       bCtx.clearRect(0, 0, w, h);
       if (fCtx) fCtx.clearRect(0, 0, w, h);
 
-      // Soft blooming flowers along sanctuary edges (Nytheris / Nature / Blood)
+      // 1. Living blooms (Nature)
       for (var bi = 0; bi < blooms.length; bi++) {
         var bl = blooms[bi];
         var breathe = 0.5 + 0.5 * Math.sin(time * bl.sp + bl.ph);
-        var bTarget = bi % 3 === 0 && fCtx ? fCtx : bCtx;
         drawBloom(
-          bTarget,
+          bi % 3 === 0 && fCtx ? fCtx : bCtx,
           bl.x * w + Math.sin(time * 0.35 + bl.ph) * 6 + px * 0.4,
           bl.y * h + Math.cos(time * 0.28 + bl.ph) * 5 + py * 0.4,
           bl.sz,
           breathe,
-          bl.rot + Math.sin(time * 0.25 + bl.ph) * 0.22,
-          (bi % 3 === 0 ? 0.26 : 0.42) * (0.65 + 0.35 * breathe),
+          bl.rot + Math.sin(time * 0.25 + bl.ph) * 0.2,
+          (bi % 3 === 0 ? 0.24 : 0.42) * (0.65 + 0.35 * breathe),
         );
       }
 
-      // Wind flowing breeze ribbons
+      // 2. Blood coalescing viscous droplets + meniscus rim sheen
+      if (isBlood) {
+        var hb = Math.pow(Math.max(0, Math.sin(time * 2.1)), 6);
+        for (var di = 0; di < droplets.length; di++) {
+          var dr = droplets[di];
+          dr.y += dr.vy * dt * (1 - 0.35 * hb);
+          if (dr.y > 1.06) dr.y = -0.05;
+          if (dr.y < -0.06) dr.y = 1.04;
+          var dx = dr.x * w + Math.sin(time * 0.5 + dr.ph) * 4 + px * 0.4;
+          var dy = dr.y * h;
+          bCtx.save();
+          bCtx.fillStyle = theme.primary;
+          bCtx.globalAlpha = 0.52 + hb * 0.2;
+          bCtx.beginPath();
+          bCtx.arc(dx, dy, dr.r * (1 + hb * 0.14), 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.strokeStyle = theme.secondary;
+          bCtx.globalAlpha = 0.45;
+          bCtx.lineWidth = 0.9;
+          bCtx.beginPath();
+          bCtx.arc(dx - dr.r * 0.2, dy - dr.r * 0.2, dr.r * 0.6, Math.PI * 1.1, Math.PI * 1.85);
+          bCtx.stroke();
+          bCtx.restore();
+        }
+      }
+
+      // 3. Wind slipstream lines & Sovereign Gale crescent wind-shears
       if (isWind) {
         bCtx.save();
         bCtx.strokeStyle = theme.secondary;
         bCtx.lineCap = "round";
         for (var ws = 0; ws < 5; ws++) {
           var baseY = (0.14 + ws * 0.18) * h;
-          bCtx.globalAlpha = 0.12 + 0.08 * Math.sin(time * 0.7 + ws);
-          bCtx.lineWidth = 1.4;
+          bCtx.globalAlpha = (isSovWind ? 0.16 : 0.12) + 0.06 * Math.sin(time * 0.8 + ws);
+          bCtx.lineWidth = isSovWind ? 1.8 : 1.3;
           bCtx.beginPath();
           for (var sx = 0; sx <= w; sx += 28) {
-            var wy = baseY + Math.sin(sx * 0.008 - time * 1.6 + ws * 1.3) * 18;
+            var wy = baseY + Math.sin(sx * 0.008 - time * 1.9 + ws * 1.3) * 16;
             if (sx === 0) bCtx.moveTo(sx, wy);
             else bCtx.lineTo(sx, wy);
           }
           bCtx.stroke();
         }
         bCtx.restore();
+        if (isSovWind) {
+          for (var shi = 0; shi < shears.length; shi++) {
+            var sr = shears[shi];
+            sr.x += sr.sp * dt;
+            if (sr.x > 1.2) sr.x = -0.2;
+            var shx = sr.x * w;
+            var shy = sr.y * h;
+            bCtx.save();
+            bCtx.strokeStyle = theme.glow;
+            bCtx.globalAlpha = 0.36;
+            bCtx.lineWidth = 2.2;
+            bCtx.beginPath();
+            bCtx.moveTo(shx - sr.len, shy + 10);
+            bCtx.quadraticCurveTo(shx - sr.len * 0.3, shy - 12, shx, shy + 4);
+            bCtx.stroke();
+            bCtx.restore();
+          }
+        }
       }
 
-      // Water calm expanding ripples
+      // 4. Water / Aqua Guardian concentric ward rings
       if (isWater) {
-        if (ripples.length < 5 && Math.random() < dt * 0.7) {
+        if (
+          ripples.length < (isAquaGuard ? 6 : 4) &&
+          Math.random() < dt * (isAquaGuard ? 0.9 : 0.6)
+        ) {
           ripples.push({
-            x: 0.08 + Math.random() * 0.84,
-            y: 0.12 + Math.random() * 0.76,
+            x:
+              isAquaGuard && Math.random() < 0.5
+                ? Math.random() < 0.5
+                  ? 0.08
+                  : 0.92
+                : 0.08 + Math.random() * 0.84,
+            y: 0.14 + Math.random() * 0.72,
             r: 4,
-            max: 55 + Math.random() * 48,
+            max: isAquaGuard ? 110 : 68,
           });
         }
         bCtx.save();
-        bCtx.strokeStyle = theme.secondary;
-        bCtx.lineWidth = 1.2;
         for (var ri = ripples.length - 1; ri >= 0; ri--) {
           var rp = ripples[ri];
-          rp.r += dt * 26;
+          rp.r += dt * (isAquaGuard ? 36 : 24);
           if (rp.r >= rp.max) {
             ripples.splice(ri, 1);
             continue;
           }
-          bCtx.globalAlpha = (1 - rp.r / rp.max) * 0.28;
+          bCtx.strokeStyle = isAquaGuard ? theme.glow : theme.secondary;
+          bCtx.lineWidth = isAquaGuard ? 1.5 : 1.1;
+          bCtx.globalAlpha = (1 - rp.r / rp.max) * 0.32;
           bCtx.beginPath();
           bCtx.arc(rp.x * w, rp.y * h, rp.r, 0, Math.PI * 2);
           bCtx.stroke();
@@ -20857,12 +21975,70 @@ try {
         bCtx.restore();
       }
 
-      // Eye-soothing branching lightning arcs (Zayn / Arashi / Dorian)
+      // 5. Divine Justice verdict seal pulse (rare calm gold ring)
+      if (isJustice) {
+        verdictTimer -= dt;
+        if (verdictTimer <= 0) {
+          verdictR = 16;
+          verdictTimer = 7.5 + Math.random() * 3.0;
+        }
+        if (verdictR >= 0) {
+          verdictR += dt * 110;
+          if (verdictR > Math.max(w, h) * 0.45) verdictR = -1;
+          else {
+            bCtx.save();
+            bCtx.strokeStyle = theme.glow;
+            bCtx.lineWidth = 1.6;
+            bCtx.globalAlpha = (1 - verdictR / (Math.max(w, h) * 0.45)) * 0.36;
+            bCtx.beginPath();
+            bCtx.arc(w * 0.5, h * 0.22, verdictR, 0, Math.PI * 2);
+            bCtx.stroke();
+            bCtx.restore();
+          }
+        }
+      }
+
+      // 6. Assassin Eagle Vision one-shot hairline scan sweep
+      if (isAssassin) {
+        scanTimer -= dt;
+        if (scanTimer <= 0) {
+          scanY = 0;
+          scanTimer = 6.5 + Math.random() * 3.5;
+        }
+        if (scanY >= 0) {
+          scanY += dt * h * 0.45;
+          if (scanY > h) scanY = -1;
+          else {
+            bCtx.save();
+            var grad = bCtx.createLinearGradient(0, scanY - 26, 0, scanY + 2);
+            grad.addColorStop(0, "transparent");
+            grad.addColorStop(1, theme.glow);
+            bCtx.globalAlpha = 0.26;
+            bCtx.fillStyle = grad;
+            bCtx.fillRect(0, scanY - 26, w, 28);
+            bCtx.strokeStyle = theme.secondary;
+            bCtx.globalAlpha = 0.45;
+            bCtx.lineWidth = 1;
+            bCtx.beginPath();
+            bCtx.moveTo(0, scanY);
+            bCtx.lineTo(w, scanY);
+            bCtx.stroke();
+            bCtx.restore();
+          }
+        }
+      }
+
+      // 7. Lightning & Red Lightning: quiet calm, anticipation pull-in, 1-frame snap + exponential fade + shockwave
       if (isLight) {
         nextBolt -= dt;
+        if (isRedLight && nextBolt > 0 && nextBolt < 0.38) {
+          anticipation = 1 - nextBolt / 0.38;
+        } else {
+          anticipation *= 0.85;
+        }
         if (nextBolt <= 0 && bolts.length < 2) {
           spawnBolt();
-          nextBolt = 2.0 + Math.random() * 2.4;
+          nextBolt = isRedLight ? 3.2 + Math.random() * 2.8 : 2.6 + Math.random() * 3.2;
         }
         for (var li = bolts.length - 1; li >= 0; li--) {
           var bt = bolts[li];
@@ -20871,21 +22047,36 @@ try {
             bolts.splice(li, 1);
             continue;
           }
-          var p = bt.age / bt.life;
-          // Smooth bell fade — zero harsh strobe!
-          var fade = Math.sin(Math.min(1, p) * Math.PI);
-          drawPolyline(bCtx, bt.pts, theme.glow, 5.5, fade * 0.2);
-          drawPolyline(bCtx, bt.pts, theme.secondary, 1.8, fade * 0.68);
-          drawPolyline(bCtx, bt.branch, theme.glow, 3.2, fade * 0.16);
-          drawPolyline(bCtx, bt.branch, theme.secondary, 1.1, fade * 0.5);
+          var fade = Math.exp(-(bt.age / bt.life) * 3.6);
+          drawPolyline(bCtx, bt.pts, theme.glow, isRedLight ? 7.5 : 5.5, fade * 0.36);
+          drawPolyline(bCtx, bt.pts, theme.secondary, isRedLight ? 2.2 : 1.8, fade * 0.92);
+          for (var bri = 0; bri < bt.branches.length; bri++) {
+            drawPolyline(bCtx, bt.branches[bri], theme.glow, 3.8, fade * 0.28);
+            drawPolyline(bCtx, bt.branches[bri], theme.secondary, 1.2, fade * 0.72);
+          }
+        }
+        if (shockR >= 0) {
+          shockR += dt * 320;
+          shockA *= 0.9;
+          if (shockA < 0.02 || shockR > w * 0.6) shockR = -1;
+          else {
+            bCtx.save();
+            bCtx.strokeStyle = theme.glow;
+            bCtx.lineWidth = 2;
+            bCtx.globalAlpha = shockA;
+            bCtx.beginPath();
+            bCtx.arc(w * 0.14, h * 0.22, shockR, 0, Math.PI * 2);
+            bCtx.stroke();
+            bCtx.restore();
+          }
         }
       }
 
-      // Swaying & swinging leaves / petals / feathers
+      // 8. Swaying leaves (Nature / Wind)
       for (var i2 = 0; i2 < leaves.length; i2++) {
         var lf = leaves[i2];
         lf.ph += dt * lf.swayF;
-        lf.y += lf.vy * dt * (isWind ? 0.55 : 0.9);
+        lf.y += lf.vy * dt * (isWind ? 0.5 : 0.9);
         lf.x += (lf.vx * (isWind ? 1 : 0.3) + Math.sin(lf.ph) * lf.swayA) * dt;
         lf.rot += (lf.rotSp * 0.4 + Math.cos(lf.ph * 1.2) * 0.65) * dt;
         if (lf.y > 1.08) {
@@ -20894,56 +22085,59 @@ try {
         }
         if (lf.x > 1.08) lf.x = -0.06;
         if (lf.x < -0.08) lf.x = 1.06;
-        var ctxL = lf.fg && fCtx ? fCtx : bCtx;
-        var col = isBlood
-          ? lf.tone
-            ? theme.secondary
-            : theme.primary
-          : lf.tone
-            ? theme.glow
-            : theme.primary;
         drawLeaf(
-          ctxL,
-          lf.x * w + px * (lf.fg ? 1.1 : 0.5),
-          lf.y * h + py * (lf.fg ? 1.1 : 0.5),
+          lf.fg && fCtx ? fCtx : bCtx,
+          lf.x * w + px * (lf.fg ? 1.0 : 0.5),
+          lf.y * h + py * (lf.fg ? 1.0 : 0.5),
           lf.sz,
           lf.rot,
-          col,
-          lf.fg ? 0.24 : 0.42,
-          isBlood,
+          lf.tone ? theme.glow : theme.primary,
+          lf.fg ? 0.22 : 0.42,
         );
       }
 
-      // Drifting pollen / embers / snowflakes / starlight / charged sparks
+      // 9. Physics-aware motes (inward siphon for dark/vamp/curse, pull-in for red-lightning, vertical plumb-line for justice)
       for (var mi = 0; mi < motes.length; mi++) {
         var mt = motes[mi];
-        mt.ph += dt * (isLight ? 1.6 : 0.9);
-        mt.y += mt.vy * dt;
-        mt.x += (mt.vx + Math.sin(mt.ph) * 0.008) * dt;
+        mt.ph += dt * (isLight ? 1.5 : 0.9);
+        if (isDark || isVamp || (isRedLight && anticipation > 0.1)) {
+          var gx = mt.x < 0.5 ? 0.04 : 0.96;
+          var gy = mt.y < 0.5 ? 0.08 : 0.92;
+          var pull = isRedLight ? anticipation * 0.45 : 0.08;
+          mt.x += (gx - mt.x) * dt * pull;
+          mt.y += (gy - mt.y) * dt * pull;
+          if (Math.abs(mt.x - gx) < 0.04 && Math.abs(mt.y - gy) < 0.06) {
+            mt.x = 0.2 + Math.random() * 0.6;
+            mt.y = 0.1 + Math.random() * 0.8;
+          }
+        } else {
+          mt.y += mt.vy * dt;
+          mt.x += (mt.vx + (isJustice || isBlueFlame ? 0 : Math.sin(mt.ph) * 0.008)) * dt;
+        }
         if (mt.y > 1.05) mt.y = -0.05;
         if (mt.y < -0.05) mt.y = 1.05;
         if (mt.x > 1.05) mt.x = -0.05;
         if (mt.x < -0.05) mt.x = 1.05;
         var ctxM = mt.fg && fCtx ? fCtx : bCtx;
-        var ma = (mt.fg ? 0.28 : 0.48) * (0.45 + 0.55 * Math.sin(mt.ph * 1.3));
+        var ma = (mt.fg ? 0.26 : 0.46) * (0.45 + 0.55 * Math.sin(mt.ph * 1.3));
+        var mx = mt.x * w + px * (mt.fg ? 1.1 : 0.55);
+        var my = mt.y * h + py * (mt.fg ? 1.1 : 0.55);
         ctxM.save();
         ctxM.globalAlpha = ma;
         ctxM.fillStyle = mt.alt ? theme.glow : theme.secondary;
-        var mx = mt.x * w + px * (mt.fg ? 1.2 : 0.6);
-        var my = mt.y * h + py * (mt.fg ? 1.2 : 0.6);
-        if (isAstral || isIce) {
+        if (isAstral) {
           ctxM.translate(mx, my);
-          ctxM.rotate(mt.ph * 0.3);
+          ctxM.rotate(mt.ph * 0.25);
           ctxM.beginPath();
-          var sr = mt.r * 1.5;
-          ctxM.moveTo(0, -sr);
-          ctxM.lineTo(sr * 0.28, -sr * 0.28);
-          ctxM.lineTo(sr, 0);
-          ctxM.lineTo(sr * 0.28, sr * 0.28);
-          ctxM.lineTo(0, sr);
-          ctxM.lineTo(-sr * 0.28, sr * 0.28);
-          ctxM.lineTo(-sr, 0);
-          ctxM.lineTo(-sr * 0.28, -sr * 0.28);
+          var sr2 = mt.r * 1.6;
+          ctxM.moveTo(0, -sr2);
+          ctxM.lineTo(sr2 * 0.28, -sr2 * 0.28);
+          ctxM.lineTo(sr2, 0);
+          ctxM.lineTo(sr2 * 0.28, sr2 * 0.28);
+          ctxM.lineTo(0, sr2);
+          ctxM.lineTo(-sr2 * 0.28, sr2 * 0.28);
+          ctxM.lineTo(-sr2, 0);
+          ctxM.lineTo(-sr2 * 0.28, -sr2 * 0.28);
           ctxM.closePath();
           ctxM.fill();
         } else {
@@ -20965,18 +22159,472 @@ try {
     };
   }
 
+  /* ---------- Collapsible Silk Studio Prefs & Richer Web Audio Soundscapes ---------- */
+  var PREFS_KEY = "scu-codex-silk-prefs";
+  var INTENSITY = {
+    calm: { bg: 0.56, fg: 0.42 },
+    balanced: { bg: 0.86, fg: 0.78 },
+    vivid: { bg: 1.0, fg: 1.0 },
+  };
+  function getPrefs() {
+    var base = {
+      intensity: "balanced",
+      fg: true,
+      corners: true,
+      sound: false,
+      volume: 0.55,
+      studioOpen: false,
+      previewPhysics: "",
+      altState: false,
+      balance: 0,
+      customColors: null,
+    };
+    try {
+      var raw = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        if (raw.intensity === "calm" || raw.intensity === "balanced" || raw.intensity === "vivid")
+          base.intensity = raw.intensity;
+        if (typeof raw.fg === "boolean") base.fg = raw.fg;
+        if (typeof raw.corners === "boolean") base.corners = raw.corners;
+        if (typeof raw.sound === "boolean") base.sound = raw.sound;
+        if (typeof raw.volume === "number" && !isNaN(raw.volume))
+          base.volume = Math.max(0, Math.min(1, raw.volume));
+        if (typeof raw.studioOpen === "boolean") base.studioOpen = raw.studioOpen;
+        if (typeof raw.previewPhysics === "string") base.previewPhysics = raw.previewPhysics;
+        if (typeof raw.altState === "boolean") base.altState = raw.altState;
+        if (typeof raw.balance === "number" && !isNaN(raw.balance))
+          base.balance = Math.max(-1, Math.min(1, raw.balance));
+        if (raw.customColors && typeof raw.customColors === "object") {
+          base.customColors = {
+            primary: normHex(raw.customColors.primary, ""),
+            secondary: normHex(raw.customColors.secondary, ""),
+            glow: normHex(raw.customColors.glow, ""),
+          };
+        }
+      }
+    } catch (e) {}
+    return base;
+  }
+  function savePrefs(p) {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+    } catch (e) {}
+  }
+
+  var audioState = null;
+  function setAudioVolume(vol) {
+    if (!audioState) return;
+    try {
+      var target = Math.max(0.0001, Math.min(1, vol) * 0.095);
+      audioState.master.gain.cancelScheduledValues(audioState.ctx.currentTime);
+      audioState.master.gain.linearRampToValueAtTime(target, audioState.ctx.currentTime + 0.12);
+    } catch (e) {}
+  }
+  function stopAudio() {
+    if (!audioState) return;
+    var s = audioState;
+    audioState = null;
+    try {
+      if (s.chimeTimer) clearInterval(s.chimeTimer);
+      if (s.fxTimer) clearInterval(s.fxTimer);
+      var now = s.ctx.currentTime;
+      s.master.gain.cancelScheduledValues(now);
+      s.master.gain.setValueAtTime(s.master.gain.value, now);
+      s.master.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+      setTimeout(function () {
+        try {
+          s.ctx.close();
+        } catch (e) {}
+      }, 420);
+    } catch (e) {}
+  }
+  function startAudio(world, physics, volume) {
+    stopAudio();
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      var ctx = new AudioCtx();
+      var master = ctx.createGain();
+      var targetGain = Math.max(0.0001, Math.min(1, volume == null ? 0.55 : volume) * 0.095);
+      master.gain.setValueAtTime(0.0001, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.9);
+      master.connect(ctx.destination);
+
+      var len = ctx.sampleRate * 2;
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      var lastOut = 0;
+      for (var i = 0; i < len; i++) {
+        var white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.03 * white) / 1.03;
+        lastOut = data[i];
+        data[i] *= 2.4;
+      }
+      var noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+      var filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      var cutoffMap = {
+        nature: 520,
+        wind: 740,
+        water: 390,
+        ice: 820,
+        flame: 320,
+        lightning: 420,
+        shadow: 240,
+        astral: 600,
+        blood: 240,
+        steel: 460,
+      };
+      filter.frequency.value = cutoffMap[world] || 480;
+      var nGain = ctx.createGain();
+      nGain.gain.value = world === "water" || world === "wind" || world === "nature" ? 0.55 : 0.3;
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(master);
+      noise.start();
+
+      // Gentle breeze/tide swell LFO
+      if (world === "wind" || world === "water") {
+        var lfo = ctx.createOscillator();
+        var lfoG = ctx.createGain();
+        lfo.frequency.value = world === "wind" ? 0.14 : 0.18;
+        lfoG.gain.value = world === "wind" ? 280 : 140;
+        lfo.connect(lfoG);
+        lfoG.connect(filter.frequency);
+        lfo.start();
+      }
+
+      var chords = {
+        nature: [174.61, 220.0, 261.63],
+        lightning: [146.83, 220.0, 293.66],
+        flame: [130.81, 196.0, 246.94],
+        water: [164.81, 246.94, 329.63],
+        ice: [261.63, 392.0, 493.88],
+        wind: [196.0, 293.66, 392.0],
+        shadow: [110.0, 164.81, 196.0],
+        astral: [220.0, 329.63, 440.0],
+        blood: [110.0, 164.81, 207.65],
+        steel: [138.59, 207.65, 277.18],
+      };
+      var freqs = chords[world] || chords.nature;
+      freqs.forEach(function (f, idx) {
+        var osc = ctx.createOscillator();
+        osc.type = world === "ice" || world === "astral" ? "sine" : "triangle";
+        osc.frequency.value = f;
+        var g = ctx.createGain();
+        g.gain.value = idx === 0 ? 0.2 : 0.1;
+        osc.connect(g);
+        g.connect(master);
+        osc.start();
+      });
+
+      // Procedural texture bursts: soft distant thunder & crackles for lightning, ember crackles for flame, clockwork/chimes for justice/serene worlds
+      var chimeTimer = 0;
+      var fxTimer = 0;
+      if (world === "lightning") {
+        fxTimer = window.setInterval(function () {
+          if (document.hidden || !audioState) return;
+          try {
+            var t = ctx.currentTime;
+            // Distant soft thunder swell
+            var tBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.4), ctx.sampleRate);
+            var td = tBuf.getChannelData(0);
+            for (var k = 0; k < td.length; k++) {
+              td[k] = (Math.random() * 2 - 1) * Math.exp(-k / (ctx.sampleRate * 0.45));
+            }
+            var tSrc = ctx.createBufferSource();
+            tSrc.buffer = tBuf;
+            var lp = ctx.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = physics === "red-lightning" ? 190 : 250;
+            var tg = ctx.createGain();
+            tg.gain.setValueAtTime(0.001, t);
+            tg.gain.linearRampToValueAtTime(0.32, t + 0.08);
+            tg.gain.exponentialRampToValueAtTime(0.001, t + 1.35);
+            tSrc.connect(lp);
+            lp.connect(tg);
+            tg.connect(master);
+            tSrc.start(t);
+            // Tiny crisp electric crackle
+            var cr = ctx.createOscillator();
+            cr.type = "sawtooth";
+            cr.frequency.setValueAtTime(1600, t);
+            cr.frequency.exponentialRampToValueAtTime(320, t + 0.05);
+            var cg = ctx.createGain();
+            cg.gain.setValueAtTime(0.05, t);
+            cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+            cr.connect(cg);
+            cg.connect(master);
+            cr.start(t);
+            cr.stop(t + 0.06);
+          } catch (e) {}
+        }, 5200);
+      } else if (world === "flame") {
+        fxTimer = window.setInterval(function () {
+          if (document.hidden || !audioState) return;
+          try {
+            var t = ctx.currentTime;
+            var pop = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.045), ctx.sampleRate);
+            var pd = pop.getChannelData(0);
+            for (var k = 0; k < pd.length; k++) {
+              pd[k] = (Math.random() * 2 - 1) * Math.exp(-k / (ctx.sampleRate * 0.008));
+            }
+            var pSrc = ctx.createBufferSource();
+            pSrc.buffer = pop;
+            var bp = ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.value = 1800 + Math.random() * 1400;
+            var pg = ctx.createGain();
+            pg.gain.value = 0.22;
+            pSrc.connect(bp);
+            bp.connect(pg);
+            pg.connect(master);
+            pSrc.start(t);
+          } catch (e) {}
+        }, 720);
+      } else if (physics === "justice") {
+        fxTimer = window.setInterval(function () {
+          if (document.hidden || !audioState) return;
+          try {
+            var t = ctx.currentTime;
+            var tick = ctx.createOscillator();
+            tick.type = "triangle";
+            tick.frequency.setValueAtTime(980, t);
+            tick.frequency.exponentialRampToValueAtTime(420, t + 0.03);
+            var tg = ctx.createGain();
+            tg.gain.setValueAtTime(0.08, t);
+            tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+            tick.connect(tg);
+            tg.connect(master);
+            tick.start(t);
+            tick.stop(t + 0.07);
+          } catch (e) {}
+        }, 2800);
+      }
+
+      if (world === "nature" || world === "ice" || world === "astral" || world === "water") {
+        var notes =
+          world === "ice"
+            ? [523.25, 659.25, 783.99, 987.77]
+            : world === "astral"
+              ? [440.0, 523.25, 659.25, 880.0]
+              : [392.0, 440.0, 523.25, 659.25];
+        chimeTimer = window.setInterval(function () {
+          if (document.hidden || !audioState) return;
+          try {
+            var osc = ctx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.value = notes[Math.floor(Math.random() * notes.length)];
+            var cg = ctx.createGain();
+            var t = ctx.currentTime;
+            cg.gain.setValueAtTime(0.0001, t);
+            cg.gain.linearRampToValueAtTime(0.14, t + 0.08);
+            cg.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+            osc.connect(cg);
+            cg.connect(master);
+            osc.start(t);
+            osc.stop(t + 2.8);
+          } catch (e) {}
+        }, 4200);
+      }
+
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        ctx.resume().catch(function () {});
+      }
+      audioState = { ctx: ctx, master: master, chimeTimer: chimeTimer, fxTimer: fxTimer };
+    } catch (e) {
+      audioState = null;
+    }
+  }
+
+  function buildStudioWrap(theme, prefs, onUpdate) {
+    var wrap = document.createElement("div");
+    wrap.className = "cxsk-studio-wrap";
+    var seg = function (id, lbl) {
+      return (
+        '<button type="button" class="cxsk-seg' +
+        (prefs.intensity === id ? " on" : "") +
+        '" data-sk-int="' +
+        id +
+        '" aria-pressed="' +
+        (prefs.intensity === id) +
+        '">' +
+        lbl +
+        "</button>"
+      );
+    };
+    var pill = function (k, lbl, on) {
+      return (
+        '<button type="button" class="cxsk-pill' +
+        (on ? " on" : "") +
+        '" data-sk-tog="' +
+        k +
+        '" aria-pressed="' +
+        on +
+        '">' +
+        lbl +
+        "</button>"
+      );
+    };
+    var opts =
+      '<option value="">Auto (Character)</option>' +
+      PHYS_CATALOG.map(function (it) {
+        return (
+          '<option value="' +
+          it.id +
+          '"' +
+          (prefs.previewPhysics === it.id ? " selected" : "") +
+          ">" +
+          it.lbl +
+          "</option>"
+        );
+      }).join("");
+    var altLbl =
+      theme.physics === "aether"
+        ? "Chaos ↔ True"
+        : theme.physics === "vampiric"
+          ? "Awaken"
+          : theme.physics === "curse" || theme.physics === "card-magic"
+            ? "Domain"
+            : theme.physics === "katana" || theme.physics === "cursed-katana"
+              ? "Cursed"
+              : "Ascend";
+
+    wrap.innerHTML =
+      '<button type="button" class="cxsk-tune-btn" data-sk-tune aria-expanded="' +
+      (prefs.studioOpen ? "true" : "false") +
+      '">' +
+      (prefs.studioOpen ? "Hide Tune" : "Tune Silk") +
+      "</button>" +
+      '<div class="cxsk-studio' +
+      (prefs.studioOpen ? " open" : "") +
+      '" role="group" aria-label="Silk theme studio controls">' +
+      '<div class="cxsk-row">' +
+      '<span class="cxsk-sgrp">' +
+      seg("calm", "Calm") +
+      seg("balanced", "Balanced") +
+      seg("vivid", "Vivid") +
+      "</span>" +
+      pill("fg", "Drift", prefs.fg) +
+      pill("corners", "Vines", prefs.corners) +
+      pill("sound", prefs.sound ? "Sound On" : "Sound", prefs.sound) +
+      pill("altState", altLbl, prefs.altState) +
+      "</div>" +
+      '<div class="cxsk-row cxsk-row-adv">' +
+      '<label class="cxsk-vol" title="Soundscape volume">Vol ' +
+      '<input type="range" min="0" max="100" step="5" value="' +
+      Math.round((prefs.volume == null ? 0.55 : prefs.volume) * 100) +
+      '" data-sk-vol aria-label="Soundscape volume"/></label>' +
+      '<label class="cxsk-sel-lbl">Preview ' +
+      '<select class="cxsk-select" data-sk-prev aria-label="Preview Silk physics preset">' +
+      opts +
+      "</select></label>" +
+      (theme.physics === "order-chaos"
+        ? '<label class="cxsk-vol" title="Chaos ↔ Order balance">Balance ' +
+          '<input type="range" min="-100" max="100" step="10" value="' +
+          Math.round((prefs.balance || 0) * 100) +
+          '" data-sk-bal aria-label="Order and Chaos balance"/></label>'
+        : "") +
+      '<span class="cxsk-swatches" aria-label="Custom palette overrides">' +
+      '<input type="color" data-sk-col="primary" value="' +
+      normHex(theme.primary, "#2d9658") +
+      '" title="Primary silk color" aria-label="Primary silk color"/>' +
+      '<input type="color" data-sk-col="secondary" value="' +
+      normHex(theme.secondary, "#f6d7df") +
+      '" title="Secondary rim color" aria-label="Secondary rim color"/>' +
+      '<input type="color" data-sk-col="glow" value="' +
+      normHex(theme.glow, "#93e8a4") +
+      '" title="Glow aura color" aria-label="Glow aura color"/>' +
+      '<button type="button" class="cxsk-reset" data-sk-reset title="Reset custom preview overrides">Reset</button>' +
+      "</span>" +
+      "</div>" +
+      "</div>";
+
+    wrap.addEventListener("click", function (ev) {
+      if (ev.target.closest("[data-sk-tune]")) {
+        prefs.studioOpen = !prefs.studioOpen;
+        savePrefs(prefs);
+        var panel = wrap.querySelector(".cxsk-studio");
+        var btn = wrap.querySelector("[data-sk-tune]");
+        if (panel) panel.classList.toggle("open", prefs.studioOpen);
+        if (btn) {
+          btn.setAttribute("aria-expanded", String(prefs.studioOpen));
+          btn.textContent = prefs.studioOpen ? "Hide Tune" : "Tune Silk";
+        }
+        return;
+      }
+      var intBtn = ev.target.closest("[data-sk-int]");
+      if (intBtn) {
+        prefs.intensity = intBtn.getAttribute("data-sk-int");
+        savePrefs(prefs);
+        onUpdate(prefs, false);
+        return;
+      }
+      var togBtn = ev.target.closest("[data-sk-tog]");
+      if (togBtn) {
+        var key = togBtn.getAttribute("data-sk-tog");
+        prefs[key] = !prefs[key];
+        savePrefs(prefs);
+        onUpdate(prefs, key === "fg" || key === "corners" || key === "altState");
+        return;
+      }
+      if (ev.target.closest("[data-sk-reset]")) {
+        prefs.previewPhysics = "";
+        prefs.altState = false;
+        prefs.balance = 0;
+        prefs.customColors = null;
+        savePrefs(prefs);
+        onUpdate(prefs, true);
+      }
+    });
+
+    wrap.addEventListener("input", function (ev) {
+      var t = ev.target;
+      if (t.matches("[data-sk-vol]")) {
+        prefs.volume = Number(t.value) / 100;
+        savePrefs(prefs);
+        setAudioVolume(prefs.volume);
+      } else if (t.matches("[data-sk-bal]")) {
+        prefs.balance = Number(t.value) / 100;
+        savePrefs(prefs);
+        onUpdate(prefs, false);
+      }
+    });
+
+    wrap.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (t.matches("[data-sk-prev]")) {
+        prefs.previewPhysics = t.value;
+        savePrefs(prefs);
+        onUpdate(prefs, true);
+      } else if (t.matches("[data-sk-col]")) {
+        var ck = t.getAttribute("data-sk-col");
+        prefs.customColors = prefs.customColors || {};
+        prefs.customColors[ck] = t.value;
+        savePrefs(prefs);
+        onUpdate(prefs, true);
+      }
+    });
+
+    return wrap;
+  }
+
   var activeCleanup = null;
 
   function clear(sh) {
+    stopAudio();
     if (activeCleanup) {
       activeCleanup();
       activeCleanup = null;
     }
     var target = sh || document.getElementById("sheet");
     if (!target) return;
-    target.classList.remove("cxf-silk");
+    target.classList.remove("cxf-silk", "cxsk-settle");
     delete target.dataset.silkAlign;
     delete target.dataset.silkWorld;
+    delete target.dataset.silkPhys;
     target.querySelectorAll(":scope > .cxsk-stage, :scope > .cxsk-fg").forEach(function (el) {
       el.remove();
     });
@@ -20987,6 +22635,10 @@ try {
     if (root) {
       var bg = root.querySelector(".cxsk-badge");
       if (bg) bg.remove();
+      var stWrap = root.querySelector(".cxsk-studio-wrap");
+      if (stWrap) stWrap.remove();
+      var stBar = root.querySelector(".cxsk-studio");
+      if (stBar) stBar.remove();
       var btn = root.querySelector("[data-cxf-silk]");
       if (btn) {
         btn.setAttribute("aria-pressed", "false");
@@ -21003,9 +22655,15 @@ try {
       var fx = document.createElement("span");
       fx.className = "cxsk-box-fx";
       fx.setAttribute("aria-hidden", "true");
-      var artA = cornerSVG(theme.world, theme.primary, theme.secondary, theme.glow);
-      var artB = theme.secondaryWorld
-        ? cornerSVG(theme.secondaryWorld, theme.secondary, theme.glow, theme.primary)
+      var artA = cornerSVG(theme.physics, theme.world, theme.primary, theme.secondary, theme.glow);
+      var artB = theme.secondaryPhysics
+        ? cornerSVG(
+            theme.secondaryPhysics,
+            theme.secondaryWorld || theme.world,
+            theme.secondary,
+            theme.glow,
+            theme.primary,
+          )
         : artA;
       fx.innerHTML =
         '<i class="cxsk-c tl" style="--d:' +
@@ -21034,28 +22692,67 @@ try {
     }
     if (!on) return;
 
-    var theme = resolveTheme(name);
+    var prefs = getPrefs();
+    var theme = resolveTheme(name, prefs);
+    var inten = INTENSITY[prefs.intensity] || INTENSITY.balanced;
     var reduced = motionOff();
     sh.classList.add("cxf-silk");
     sh.dataset.silkAlign = theme.alignment;
     sh.dataset.silkWorld = theme.world;
+    sh.dataset.silkPhys = theme.physics;
     sh.style.setProperty("--sk-p", theme.primary);
     sh.style.setProperty("--sk-s", theme.secondary);
     sh.style.setProperty("--sk-g", theme.glow);
     sh.style.setProperty("--sk-ink", theme.ink);
+    sh.style.setProperty("--sk-bg-a", String(inten.bg));
+    sh.style.setProperty("--sk-fg-a", String(inten.fg));
 
     var idBox = root.querySelector(".cxf-id");
     if (idBox) {
       var badge = document.createElement("p");
       badge.className = "cxsk-badge";
       badge.textContent =
-        theme.label + " · " + (theme.alignment === "villain" ? "Villain" : "Hero") + " Theme";
+        theme.label +
+        (prefs.previewPhysics ? " (Preview)" : "") +
+        " · " +
+        (theme.alignment === "villain" ? "Villain" : "Hero") +
+        " Theme";
       var eye = idBox.querySelector(".cxf-eye");
-      if (eye && eye.nextSibling) idBox.insertBefore(badge, eye.nextSibling);
-      else idBox.appendChild(badge);
+      var studio = buildStudioWrap(theme, prefs, function (nextPrefs, needsRebuild) {
+        if (needsRebuild) {
+          apply(sh, root, name);
+          return;
+        }
+        var nxInt = INTENSITY[nextPrefs.intensity] || INTENSITY.balanced;
+        sh.style.setProperty("--sk-bg-a", String(nxInt.bg));
+        sh.style.setProperty("--sk-fg-a", String(nxInt.fg));
+        var curBar = idBox.querySelector(".cxsk-studio");
+        if (curBar) {
+          curBar.querySelectorAll("[data-sk-int]").forEach(function (b) {
+            var act = b.getAttribute("data-sk-int") === nextPrefs.intensity;
+            b.classList.toggle("on", act);
+            b.setAttribute("aria-pressed", String(act));
+          });
+          var sBtn = curBar.querySelector('[data-sk-tog="sound"]');
+          if (sBtn) {
+            sBtn.classList.toggle("on", !!nextPrefs.sound);
+            sBtn.setAttribute("aria-pressed", String(!!nextPrefs.sound));
+            sBtn.textContent = nextPrefs.sound ? "Sound On" : "Sound";
+          }
+        }
+        if (nextPrefs.sound) startAudio(theme.world, theme.physics, nextPrefs.volume);
+        else stopAudio();
+      });
+      if (eye && eye.nextSibling) {
+        idBox.insertBefore(badge, eye.nextSibling);
+        idBox.insertBefore(studio, badge.nextSibling);
+      } else {
+        idBox.appendChild(badge);
+        idBox.appendChild(studio);
+      }
     }
 
-    decorateBoxes(root, theme);
+    if (prefs.corners) decorateBoxes(root, theme);
 
     var stage = document.createElement("div");
     stage.className = "cxsk-stage";
@@ -21067,18 +22764,39 @@ try {
       '<canvas class="cxsk-world"></canvas>';
     sh.insertBefore(stage, sh.firstChild);
 
-    // Ultra-soft foreground canvas so leaves/petals/pollen gently glide near text box edges
-    var fg = document.createElement("canvas");
-    fg.className = "cxsk-fg";
-    fg.setAttribute("aria-hidden", "true");
-    sh.appendChild(fg);
+    var fg = null;
+    if (prefs.fg) {
+      fg = document.createElement("canvas");
+      fg.className = "cxsk-fg";
+      fg.setAttribute("aria-hidden", "true");
+      sh.appendChild(fg);
+    }
 
     var rL = mkRibbon(stage.querySelector(".cxsk-rib-l"), "left", theme);
     var rR = mkRibbon(stage.querySelector(".cxsk-rib-r"), "right", theme);
     if (!rL || !rR) stage.classList.add("cxsk-css-fb");
 
-    var world = createWorldEngine(stage.querySelector(".cxsk-world"), fg, theme);
-    if (world) world.step(0.016); // paint first serene frame even when reduced-motion is on
+    var settleTimer = 0;
+    function triggerBorderSettle() {
+      if (reduced) return;
+      sh.classList.remove("cxsk-settle");
+      void sh.offsetWidth;
+      sh.classList.add("cxsk-settle");
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(function () {
+        sh.classList.remove("cxsk-settle");
+      }, 260);
+    }
+
+    var world = createWorldEngine(
+      stage.querySelector(".cxsk-world"),
+      fg,
+      theme,
+      triggerBorderSettle,
+    );
+    if (world) world.step(0.016);
+
+    if (prefs.sound && !document.hidden) startAudio(theme.world, theme.physics, prefs.volume);
 
     var dead = false;
     var raf = 0;
@@ -21112,9 +22830,15 @@ try {
       }
     }
     function onVis() {
-      if (!document.hidden && !reduced && !dead && !raf) {
-        last = 0;
-        raf = requestAnimationFrame(tick);
+      if (document.hidden) {
+        stopAudio();
+      } else {
+        var cur = getPrefs();
+        if (cur.sound && isOn() && !dead) startAudio(theme.world, theme.physics, cur.volume);
+        if (!reduced && !dead && !raf) {
+          last = 0;
+          raf = requestAnimationFrame(tick);
+        }
       }
     }
 
@@ -21125,6 +22849,8 @@ try {
 
     activeCleanup = function () {
       dead = true;
+      if (settleTimer) clearTimeout(settleTimer);
+      stopAudio();
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
@@ -21137,7 +22863,10 @@ try {
   window.__codexSilk = {
     isOn: isOn,
     setOn: setOn,
+    getPrefs: getPrefs,
     resolveTheme: resolveTheme,
+    catalog: PHYS_CATALOG,
+    isRigidPhys: isRigidPhys,
     apply: apply,
     clear: clear,
   };
@@ -26365,6 +28094,53 @@ try {
     return null;
   };
 
+  /* ---------- shared reading tracker (mirrors src/lib/reading-tracker.ts) ---------- */
+  var TRACK_KEY = "scu-reading-tracker-v1";
+  function readTrackMap() {
+    try {
+      var raw = localStorage.getItem(TRACK_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function saveTrackMap(map) {
+    try {
+      localStorage.setItem(TRACK_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
+  function trackKey(name) {
+    return String(name || "")
+      .trim()
+      .toLowerCase();
+  }
+  function getTrack(name) {
+    var k = trackKey(name);
+    var m = readTrackMap();
+    var e = m[k];
+    if (!e || typeof e !== "object") return { status: "unread", bookmarked: false, updatedAt: 0 };
+    var st = e.status === "reading" || e.status === "read" ? e.status : "unread";
+    return { status: st, bookmarked: e.bookmarked === true, updatedAt: Number(e.updatedAt) || 0 };
+  }
+  function writeTrack(name, next) {
+    var k = trackKey(name);
+    if (!k) return;
+    var m = readTrackMap();
+    if (!next.bookmarked && next.status === "unread") {
+      delete m[k];
+    } else {
+      m[k] = { status: next.status, bookmarked: !!next.bookmarked, updatedAt: Date.now() };
+    }
+    saveTrackMap(m);
+  }
+  function nextStatus(st) {
+    return st === "unread" ? "reading" : st === "reading" ? "read" : "unread";
+  }
+  function statusLabel(st) {
+    return st === "reading" ? "Reading" : st === "read" ? "Read" : "Unread";
+  }
+
   /* ---------- persistent filter state ---------- */
   var state = {
     castStatus: "all",
@@ -26409,6 +28185,20 @@ try {
           gt.appendChild(tag);
         }
       }
+      var cardName = el.getAttribute("data-xchar") || "";
+      var tr = getTrack(cardName);
+      el.classList.toggle("cxe-saved", !!tr.bookmarked);
+      var oldDot = el.querySelector(".cxe-bkdot");
+      if (tr.bookmarked && !oldDot) {
+        var dot = document.createElement("span");
+        dot.className = "cxe-bkdot";
+        dot.title = "Saved to reading list";
+        dot.setAttribute("aria-label", "Saved");
+        dot.textContent = "★";
+        el.appendChild(dot);
+      } else if (!tr.bookmarked && oldDot) {
+        oldDot.remove();
+      }
     }
   }
 
@@ -26431,6 +28221,7 @@ try {
       if (state.castStatus !== "all" && st !== state.castStatus) ok = false;
       if (ok && state.castTrait === "powers" && holdOf(nm).length === 0) ok = false;
       if (ok && state.castTrait === "chron" && eventsOf(nm).length === 0) ok = false;
+      if (ok && state.castTrait === "bookmarked" && !getTrack(nm).bookmarked) ok = false;
       if (ok) {
         el.classList.remove("cxe-hide");
         shown++;
@@ -26520,6 +28311,7 @@ try {
         '<span class="cxe-sep" aria-hidden="true"></span>' +
         tChip("powers", "With powers") +
         tChip("chron", "In Chronicle") +
+        tChip("bookmarked", "★ Saved") +
         "</div>" +
         '<div class="cxe-meta">' +
         '<span class="cxe-cnt" id="cxeCastCnt"></span>' +
@@ -26913,6 +28705,39 @@ try {
     var root = sh.querySelector(".cxf-root");
     if (!root || root.classList.contains("cxf-unseen")) return;
 
+    // 0) Personal Save & Read-Status row inside Folio header (zero overlap)
+    var idBox = root.querySelector(".cxf-id");
+    var nameEl = idBox && idBox.querySelector("h2");
+    if (idBox && nameEl && !idBox.querySelector(".cxe-track-row")) {
+      var charName = (nameEl.textContent || "").trim();
+      if (charName) {
+        var tr = getTrack(charName);
+        var row = document.createElement("div");
+        row.className = "cxe-track-row";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", "Personal reading tracker");
+        row.dataset.cxeName = charName;
+        row.innerHTML =
+          '<button type="button" class="cxe-trbtn' +
+          (tr.bookmarked ? " on" : "") +
+          '" data-cxe-bk aria-pressed="' +
+          tr.bookmarked +
+          '">' +
+          (tr.bookmarked ? "★ Saved" : "☆ Save") +
+          "</button>" +
+          '<button type="button" class="cxe-trbtn st-' +
+          tr.status +
+          '" data-cxe-rd aria-label="Read status: ' +
+          statusLabel(tr.status) +
+          '. Tap to change">' +
+          statusLabel(tr.status) +
+          "</button>";
+        var pills = idBox.querySelector(".cxf-pills");
+        if (pills && pills.nextSibling) idBox.insertBefore(row, pills.nextSibling);
+        else idBox.appendChild(row);
+      }
+    }
+
     // A) Spoiler-safe Story Progression Strip in Chronicle chapter
     var chronPane = root.querySelector("#cxfp-chron");
     if (chronPane && !chronPane.querySelector(".cxe-prog")) {
@@ -27128,6 +28953,41 @@ try {
       }
       return;
     }
+    var bkBtn = t.closest("[data-cxe-bk]");
+    if (bkBtn) {
+      var row1 = bkBtn.closest(".cxe-track-row");
+      var nm1 = row1 && row1.dataset.cxeName;
+      if (nm1) {
+        var cur1 = getTrack(nm1);
+        cur1.bookmarked = !cur1.bookmarked;
+        writeTrack(nm1, cur1);
+        bkBtn.classList.toggle("on", cur1.bookmarked);
+        bkBtn.setAttribute("aria-pressed", String(cur1.bookmarked));
+        bkBtn.textContent = cur1.bookmarked ? "★ Saved" : "☆ Save";
+        var cg1 = document.querySelector("#view .cgrid2, #view .cxv-list");
+        if (cg1) applyCastFilter(cg1);
+      }
+      return;
+    }
+
+    var rdBtn = t.closest("[data-cxe-rd]");
+    if (rdBtn) {
+      var row2 = rdBtn.closest(".cxe-track-row");
+      var nm2 = row2 && row2.dataset.cxeName;
+      if (nm2) {
+        var cur2 = getTrack(nm2);
+        cur2.status = nextStatus(cur2.status);
+        writeTrack(nm2, cur2);
+        rdBtn.className = "cxe-trbtn st-" + cur2.status;
+        rdBtn.textContent = statusLabel(cur2.status);
+        rdBtn.setAttribute(
+          "aria-label",
+          "Read status: " + statusLabel(cur2.status) + ". Tap to change",
+        );
+      }
+      return;
+    }
+
     if (t.closest("#vsGo")) {
       setTimeout(enhanceVersus, 20);
     }

@@ -8,12 +8,29 @@
  */
 
 import { hexToRgb01, type DossierTheme } from "./dossier-theme";
+import type { DossierPhysicsFamily } from "./dossier-presets";
 
 export type RibbonSide = "left" | "right" | "top" | "bottom";
 
 export interface SilkRibbonOptions {
   side: RibbonSide;
   theme: DossierTheme;
+  /** Ability physics family driving shader motion model. */
+  physicsMode?: DossierPhysicsFamily;
+  /** Viscosity 0..1 (blood fluid feel). */
+  viscosity?: number;
+  /** Heartbeat / bellows pulse intensity 0..1. */
+  pulse?: number;
+  /** Specular meniscus rim strength 0..1. */
+  meniscus?: number;
+  /** Dual-state Aether morph (0 = true purple, 1 = chaos crimson). */
+  chaosMix?: number;
+  /** Order/Chaos duality balance (-1 = chaos, +1 = order). */
+  balance?: number;
+  /** Flame turbulence 0..1. */
+  turbulence?: number;
+  /** Smoke density 0..1 (near-zero for blue-flame). */
+  smoke?: number;
   /** Disable animation loop and render a single calm frame. */
   reducedMotion?: boolean;
   /** Max frames per second (defaults to 30 for silky battery-friendly playback). */
@@ -46,6 +63,13 @@ uniform float u_side;
 uniform float u_speed;
 uniform float u_amp;
 uniform float u_villain;
+uniform float u_mode; // 0=silk, 1=blood, 2=wind, 3=storm, 4=aqua, 5=flame, 6=mist/miasma, 7=architectural, 8=aether/duality
+uniform float u_viscosity;
+uniform float u_pulse;
+uniform float u_meniscus;
+uniform float u_chaos;
+uniform float u_turbulence;
+uniform float u_smoke;
 uniform vec3 u_primary;
 uniform vec3 u_secondary;
 uniform vec3 u_glow;
@@ -79,8 +103,6 @@ float fbm(vec2 p) {
 }
 
 void main() {
-  // Remap coordinates so u = 0 is the pinned attachment edge, u = 1 is the free flowing edge,
-  // and v runs along the length of the ribbon (0..1).
   float u = v_uv.x;
   float v = v_uv.y;
   if (u_side < 0.5) {        // left pinned
@@ -94,36 +116,104 @@ void main() {
   }
 
   float t = u_time * u_speed;
-  // Pin amplitude to 0 at u = 0, expanding organically toward the free edge.
   float pin = smoothstep(0.0, 0.78, u);
-  float wave1 = sin(v * 5.2 - t * 1.15 + u * 2.1) * 0.14;
-  float wave2 = sin(v * 10.6 - t * 1.72 + u * 3.4) * 0.055;
-  float n = (fbm(vec2(v * 3.4 - t * 0.36, u * 2.6 + t * 0.18)) - 0.5) * 0.24;
-  float ripple = (wave1 + wave2 + n) * pin * u_amp;
-
-  // Dual overlapping silk streams so the border reads like layered cloth / ink ribbons.
-  float edgeA = 0.56 + 0.12 * sin(v * 3.14159) + ripple;
-  float edgeB = 0.36 + 0.10 * sin(v * 4.4 + 1.2) + ripple * 1.18;
-
-  float silkA = 1.0 - smoothstep(edgeA - 0.34, edgeA + 0.26, u);
-  float silkB = 1.0 - smoothstep(edgeB - 0.24, edgeB + 0.22, u);
   float endFade = smoothstep(0.0, 0.09, v) * smoothstep(1.0, 0.91, v);
 
-  // Crest sheen along the undulating fold.
-  float fold = 0.5 + 0.5 * sin(v * 7.8 - t * 1.4 + ripple * 6.0);
-  float rim = smoothstep(edgeA - 0.18, edgeA - 0.01, u) * (1.0 - smoothstep(edgeA - 0.01, edgeA + 0.11, u));
-  float rim2 = smoothstep(edgeB - 0.14, edgeB - 0.01, u) * (1.0 - smoothstep(edgeB - 0.01, edgeB + 0.09, u));
+  vec3 col = u_primary;
+  float alpha = 0.0;
 
-  // Ink-wash texture darkening slightly for villains, luminous silk for heroes.
-  float inkTex = mix(0.86, 1.06, fbm(vec2(v * 6.0 - t * 0.2, u * 4.0)));
-  vec3 col = mix(u_primary, u_secondary, clamp(fold * 0.52 + silkB * 0.24, 0.0, 1.0)) * inkTex;
-  col += u_glow * (rim * 0.55 + rim2 * 0.38) * (0.85 + 0.25 * u_villain);
+  if (u_mode > 0.5 && u_mode < 1.5) {
+    // BLOOD: viscous domain-warped fBm tendrils + lub-dub double heartbeat + meniscus rim
+    float beatPhase = fract(u_time * 0.42);
+    float lub = exp(-pow((beatPhase - 0.14) * 14.0, 2.0));
+    float dub = exp(-pow((beatPhase - 0.30) * 18.0, 2.0)) * 0.62;
+    float beat = (lub + dub) * u_pulse;
+    vec2 wp = vec2(v * 3.1 - t * 0.24, u * 2.4);
+    float warp = fbm(wp + vec2(fbm(wp * 1.4 + t * 0.12), -t * 0.1));
+    float ripple = (warp - 0.48) * (0.42 - u_viscosity * 0.12) * pin * u_amp;
+    float edgeA = 0.52 + 0.14 * sin(v * 3.14159) + ripple + beat * 0.05;
+    float edgeB = 0.34 + 0.09 * sin(v * 5.0 + 0.8) + ripple * 1.32;
+    float tendril = 1.0 - smoothstep(edgeA - 0.24, edgeA + 0.06, u);
+    float filament = 1.0 - smoothstep(edgeB - 0.16, edgeB + 0.05, u);
+    float meniscus = smoothstep(edgeA - 0.045, edgeA - 0.008, u) * (1.0 - smoothstep(edgeA - 0.008, edgeA + 0.025, u));
+    col = mix(u_primary * 0.85, u_glow, filament * 0.42 + beat * 0.32);
+    col += u_secondary * meniscus * (0.45 + 0.55 * u_meniscus);
+    alpha = max(tendril * 0.72, filament * 0.48) * endFade * (1.0 - smoothstep(0.76, 1.0, u));
+  } else if (u_mode > 1.5 && u_mode < 2.5) {
+    // GREEN WIND: advected directional streamlines + gust surge + celadon crest
+    float gust = 0.75 + 0.45 * pow(0.5 + 0.5 * sin(u_time * 0.55), 3.0);
+    float stream = fbm(vec2(v * 2.4 - t * 1.25 * gust, u * 4.8));
+    float streakA = sin((v * 4.5 - t * 1.65 * gust) + stream * 2.6) * 0.16 * pin * u_amp;
+    float edge = 0.54 + streakA;
+    float ribbon = 1.0 - smoothstep(edge - 0.34, edge + 0.22, u);
+    float crest = smoothstep(edge - 0.12, edge - 0.005, u) * (1.0 - smoothstep(edge - 0.005, edge + 0.06, u));
+    col = mix(u_primary, u_glow, stream * 0.65);
+    col += u_secondary * crest * (0.55 + 0.35 * gust);
+    alpha = ribbon * 0.56 * endFade * (1.0 - smoothstep(0.78, 1.0, u));
+  } else if (u_mode > 2.5 && u_mode < 3.5) {
+    // STORM CLOUDS (Lightning / Red Lightning): low-frequency rolling thunderhead ink
+    float cloud = fbm(vec2(v * 2.8 - t * 0.18, u * 2.1 + t * 0.08));
+    float under = smoothstep(0.35, 0.78, cloud);
+    float mask = (1.0 - smoothstep(0.28 + cloud * 0.45, 0.92, u));
+    col = mix(u_primary * 0.6, u_glow, under * 0.45);
+    alpha = mask * 0.58 * endFade;
+  } else if (u_mode > 3.5 && u_mode < 4.5) {
+    // AQUA / GUARDIAN: rolling standing-wave tides + drifting caustic webbing
+    float swell = sin(v * 4.2 - t * 0.95) * 0.12 * pin * u_amp;
+    float edge = 0.52 + swell;
+    float tide = 1.0 - smoothstep(edge - 0.32, edge + 0.22, u);
+    float cA = abs(fbm(vec2(v * 5.2 - t * 0.32, u * 5.2 + t * 0.16)) - 0.5);
+    float caustic = pow(max(0.0, 1.0 - cA * 6.0), 2.5);
+    col = mix(u_primary, u_glow, tide * 0.55);
+    col += u_secondary * caustic * 0.42 * tide;
+    alpha = tide * 0.62 * endFade * (1.0 - smoothstep(0.78, 1.0, u));
+  } else if (u_mode > 4.5 && u_mode < 5.5) {
+    // FLAME (4 tiers): buoyant curl -> sweeping breath -> bellows -> tight laminar blue-flame jet
+    float turb = u_turbulence;
+    float n = fbm(vec2(v * mix(2.2, 5.2, turb) - t * 1.4, u * 3.6 + t * 0.45));
+    float edge = mix(0.42, 0.62, n) + sin(v * 8.0 - t * 2.1) * 0.08 * turb * pin;
+    float flame = 1.0 - smoothstep(edge - 0.28, edge + 0.12, u);
+    float hotCore = 1.0 - smoothstep(0.0, edge * mix(0.55, 0.32, 1.0 - turb), u);
+    vec3 bodyCol = mix(u_primary, u_glow, flame * 0.68);
+    col = mix(bodyCol, u_secondary, hotCore * 0.85);
+    col *= mix(1.0, 0.72, u_smoke * n);
+    alpha = flame * 0.68 * endFade * (1.0 - smoothstep(0.76, 1.0, u));
+  } else if (u_mode > 5.5 && u_mode < 6.5) {
+    // NOCTURNAL VELVET MIST / MIASMA (Vampiric, Dark Magic, Curse, Cursed Katana)
+    float mist = fbm(vec2(v * 2.6 - t * 0.22, u * 2.8 + t * 0.14));
+    float creep = fbm(vec2(v * 5.0 + t * 0.16, u * 4.2));
+    float rim = smoothstep(0.08, 0.0, u) * 0.7;
+    float mask = (1.0 - smoothstep(0.18 + mist * 0.56, 0.94, u)) * (0.65 + 0.35 * creep);
+    col = mix(u_primary * 0.8, u_glow, creep * 0.42) + u_secondary * rim * 0.4;
+    alpha = mask * 0.62 * endFade;
+  } else if (u_mode > 6.5 && u_mode < 7.5) {
+    // ARCHITECTURAL PRECISION (Justice, Martial, Assassin, Katana, Arcane)
+    float lineA = 1.0 - smoothstep(0.02, 0.055, u);
+    float lineB = smoothstep(0.085, 0.095, u) * (1.0 - smoothstep(0.095, 0.12, u));
+    float sweepPos = fract(u_time * (0.16 + u_speed * 0.12));
+    float sheen = exp(-pow((v - sweepPos) * 7.5, 2.0));
+    float softWash = (1.0 - smoothstep(0.0, 0.52, u)) * 0.22;
+    col = mix(u_primary, u_secondary, lineA * 0.6 + sheen * 0.7);
+    col += u_glow * sheen * 0.45 * (lineA + lineB);
+    alpha = clamp(softWash + (lineA * 0.68 + lineB * 0.45) * (0.6 + 0.4 * sheen), 0.0, 0.78) * endFade;
+  } else {
+    // SILK / AETHER / ORDER-CHAOS
+    float wave1 = sin(v * 5.2 - t * (1.15 + u_chaos * 0.7) + u * 2.1) * (0.14 + u_chaos * 0.08);
+    float wave2 = sin(v * 10.6 - t * 1.72 + u * 3.4) * (0.055 + u_chaos * 0.05);
+    float n = (fbm(vec2(v * 3.4 - t * 0.36, u * 2.6 + t * 0.18)) - 0.5) * 0.24;
+    float ripple = (wave1 + wave2 + n) * pin * u_amp;
+    float edgeA = 0.56 + 0.12 * sin(v * 3.14159) + ripple;
+    float edgeB = 0.36 + 0.10 * sin(v * 4.4 + 1.2) + ripple * 1.18;
+    float silkA = 1.0 - smoothstep(edgeA - 0.34, edgeA + 0.26, u);
+    float silkB = 1.0 - smoothstep(edgeB - 0.24, edgeB + 0.22, u);
+    float fold = 0.5 + 0.5 * sin(v * 7.8 - t * 1.4 + ripple * 6.0);
+    float rim = smoothstep(edgeA - 0.18, edgeA - 0.01, u) * (1.0 - smoothstep(edgeA - 0.01, edgeA + 0.11, u));
+    col = mix(u_primary, u_secondary, clamp(fold * 0.52 + silkB * 0.24, 0.0, 1.0));
+    col += u_glow * rim * (0.55 + u_chaos * 0.25) * (0.85 + 0.25 * u_villain);
+    alpha = max(silkA * 0.62, silkB * 0.44) * endFade * (1.0 - smoothstep(0.76, 1.0, u));
+  }
 
-  // Soft outer vignette fade so ribbons never touch the opposite boundary with a hard edge.
-  float alpha = max(silkA * 0.62, silkB * 0.44);
-  alpha *= endFade * (1.0 - smoothstep(0.76, 1.0, u));
-  alpha = clamp(alpha, 0.0, 0.78);
-
+  alpha = clamp(alpha, 0.0, 0.8);
   gl_FragColor = vec4(col * alpha, alpha);
 }
 `;
@@ -224,6 +314,13 @@ export function createSilkRibbonController(
         speed: gl.getUniformLocation(program, "u_speed"),
         amp: gl.getUniformLocation(program, "u_amp"),
         villain: gl.getUniformLocation(program, "u_villain"),
+        mode: gl.getUniformLocation(program, "u_mode"),
+        viscosity: gl.getUniformLocation(program, "u_viscosity"),
+        pulse: gl.getUniformLocation(program, "u_pulse"),
+        meniscus: gl.getUniformLocation(program, "u_meniscus"),
+        chaos: gl.getUniformLocation(program, "u_chaos"),
+        turbulence: gl.getUniformLocation(program, "u_turbulence"),
+        smoke: gl.getUniformLocation(program, "u_smoke"),
         primary: gl.getUniformLocation(program, "u_primary"),
         secondary: gl.getUniformLocation(program, "u_secondary"),
         glow: gl.getUniformLocation(program, "u_glow"),
@@ -234,6 +331,44 @@ export function createSilkRibbonController(
   }
 
   const isWebGL = Boolean(gl && program);
+
+  function physicsModeFloat(mode?: DossierPhysicsFamily): number {
+    switch (mode) {
+      case "blood":
+        return 1;
+      case "wind":
+      case "green-wind-legendary":
+        return 2;
+      case "lightning":
+      case "red-lightning":
+        return 3;
+      case "aqua":
+      case "aqua-guardian":
+        return 4;
+      case "flame":
+      case "dragons-flame":
+      case "draconic-flame":
+      case "blue-flame":
+      case "beast-dragon":
+        return 5;
+      case "vampiric":
+      case "dark-magic":
+      case "curse":
+      case "cursed-katana":
+      case "shadow":
+        return 6;
+      case "justice":
+      case "martial":
+      case "assassin":
+      case "katana":
+      case "arcane":
+      case "steel":
+      case "card-magic":
+        return 7;
+      default:
+        return 0;
+    }
+  }
 
   function resize() {
     if (destroyed) return;
@@ -261,6 +396,22 @@ export function createSilkRibbonController(
     gl.uniform1f(uniforms.speed ?? null, theme.waveSpeed);
     gl.uniform1f(uniforms.amp ?? null, theme.waveAmp);
     gl.uniform1f(uniforms.villain ?? null, theme.alignment === "villain" ? 1 : 0);
+    gl.uniform1f(uniforms.mode ?? null, physicsModeFloat(options.physicsMode));
+    gl.uniform1f(uniforms.viscosity ?? null, options.viscosity ?? 0.85);
+    gl.uniform1f(uniforms.pulse ?? null, options.pulse ?? 0.78);
+    gl.uniform1f(uniforms.meniscus ?? null, options.meniscus ?? 0.75);
+    gl.uniform1f(
+      uniforms.chaos ?? null,
+      options.chaosMix ?? (options.balance !== undefined ? Math.max(0, -options.balance) : 0),
+    );
+    gl.uniform1f(
+      uniforms.turbulence ?? null,
+      options.turbulence ?? (options.physicsMode === "blue-flame" ? 0.3 : 0.6),
+    );
+    gl.uniform1f(
+      uniforms.smoke ?? null,
+      options.smoke ?? (options.physicsMode === "blue-flame" ? 0.04 : 0.35),
+    );
     gl.uniform3f(uniforms.primary ?? null, pr, pg, pb);
     gl.uniform3f(uniforms.secondary ?? null, sr, sg, sb);
     gl.uniform3f(uniforms.glow ?? null, gr, gg, gb);

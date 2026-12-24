@@ -9,6 +9,7 @@ import { useIsRealStaff } from "@/hooks/use-admin";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidateArchive } from "@/lib/archive-sync";
 import { LockedConflictPicker } from "@/components/locked-conflict-picker";
+import { AdminArchiveAudit } from "@/components/admin-archive-audit";
 import { buildLockedConflicts } from "@/lib/resolve-lock-conflict";
 import {
   applySyncFixes,
@@ -332,8 +333,8 @@ export function AdminSyncCheck() {
                 </Badge>
               </div>
               <p className="text-muted-foreground">
-                Runs the same idempotent, lock-safe fixes as migrations 0019 and 0022 through
-                your signed-in staff session (no Lovable credits or SQL editor required).
+                Runs the same idempotent, lock-safe fixes as migrations 0019 and 0022 through your
+                signed-in staff session (no Lovable credits or SQL editor required).
               </p>
             </div>
             {fixPlan.totalActions > 0 && !confirmOpen && (
@@ -450,11 +451,10 @@ export function AdminSyncCheck() {
       )}
 
       {isStaff && (
-        <LockedConflictPicker
-          conflicts={lockedConflicts}
-          onResolved={handleConflictResolved}
-        />
+        <LockedConflictPicker conflicts={lockedConflicts} onResolved={handleConflictResolved} />
       )}
+
+      {q.data && <AdminArchiveAudit entities={q.data.db} onChanged={handleConflictResolved} />}
 
       <section className="grid gap-3">
         <h3 className="font-display text-base">Migrations on the live database</h3>
