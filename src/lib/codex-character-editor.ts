@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { abilityDef, normalizeAbilityKey } from "@/lib/abilities";
-import { ABILITY_RANKS, clampDbAbilityLevel } from "@/lib/ability-rank";
+import { ABILITY_RANKS, ABILITY_RANK_META, clampDbAbilityLevel } from "@/lib/ability-rank";
 import { CARD_THEMES } from "@/components/ability-canvas";
 import { ANIMATION_LABELS, ANIMATION_STYLES, CHARACTER_TIERS } from "@/lib/character-tier";
 import { isCodexRelation, codexCastName } from "@/lib/codex-canon";
@@ -95,7 +95,11 @@ export function buildCodexEditorCatalog() {
     dossierGenders: [...DOSSIER_GENDERS],
     combatStats: COMBAT_STATS.map((s) => ({ key: s.key, label: s.label })),
     nexusStats: NEXUS_STATS.map((s) => ({ key: s.key, label: s.label })),
-    ranks: ABILITY_RANKS.map((r) => ({ rank: r.rank, roman: r.roman, title: r.title })),
+    ranks: ABILITY_RANKS.map((rank) => ({
+      rank,
+      roman: ABILITY_RANK_META[rank].roman,
+      title: ABILITY_RANK_META[rank].shortTitle,
+    })),
     lockableFields: CODEX_EDITOR_LOCKABLE_FIELDS.map((f) => ({ key: f.key, label: f.label })),
   };
 }
@@ -717,7 +721,7 @@ export async function saveCodexSeasonDossier(opts: {
     const { error } = await supabase
       .from("entities")
       .update({
-        stats: nextStats as Json,
+        stats: nextStats as NonNullable<Json>,
         locked_fields: mergeLocks(fresh.locked_fields, ["stats"]),
         updated_at: new Date().toISOString(),
       })

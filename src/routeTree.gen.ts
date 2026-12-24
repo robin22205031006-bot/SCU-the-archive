@@ -37,6 +37,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedReaderRouteImport } from './routes/_authenticated/reader'
 import { Route as AuthenticatedSeasonRouteImport } from './routes/_authenticated/season'
 import { Route as AuthenticatedSeriesRouteImport } from './routes/_authenticated/series'
+import { Route as AuthenticatedSilkRouteImport } from './routes/_authenticated/silk'
 import { Route as AuthenticatedStoryRouteImport } from './routes/_authenticated/story'
 import { Route as AuthenticatedTimelineRouteImport } from './routes/_authenticated/timeline'
 import { Route as AuthenticatedVaultRouteImport } from './routes/_authenticated/vault'
@@ -185,6 +186,11 @@ const AuthenticatedSeriesRoute = AuthenticatedSeriesRouteImport.update({
   path: '/series',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSilkRoute = AuthenticatedSilkRouteImport.update({
+  id: '/silk',
+  path: '/silk',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedStoryRoute = AuthenticatedStoryRouteImport.update({
   id: '/story',
   path: '/story',
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/reader': typeof AuthenticatedReaderRoute
   '/season': typeof AuthenticatedSeasonRoute
   '/series': typeof AuthenticatedSeriesRoute
+  '/silk': typeof AuthenticatedSilkRoute
   '/story': typeof AuthenticatedStoryRoute
   '/timeline': typeof AuthenticatedTimelineRoute
   '/vault': typeof AuthenticatedVaultRoute
@@ -279,6 +286,7 @@ export interface FileRoutesByTo {
   '/reader': typeof AuthenticatedReaderRoute
   '/season': typeof AuthenticatedSeasonRoute
   '/series': typeof AuthenticatedSeriesRoute
+  '/silk': typeof AuthenticatedSilkRoute
   '/story': typeof AuthenticatedStoryRoute
   '/timeline': typeof AuthenticatedTimelineRoute
   '/vault': typeof AuthenticatedVaultRoute
@@ -316,6 +324,7 @@ export interface FileRoutesById {
   '/_authenticated/reader': typeof AuthenticatedReaderRoute
   '/_authenticated/season': typeof AuthenticatedSeasonRoute
   '/_authenticated/series': typeof AuthenticatedSeriesRoute
+  '/_authenticated/silk': typeof AuthenticatedSilkRoute
   '/_authenticated/story': typeof AuthenticatedStoryRoute
   '/_authenticated/timeline': typeof AuthenticatedTimelineRoute
   '/_authenticated/vault': typeof AuthenticatedVaultRoute
@@ -353,6 +362,7 @@ export interface FileRouteTypes {
     | '/reader'
     | '/season'
     | '/series'
+    | '/silk'
     | '/story'
     | '/timeline'
     | '/vault'
@@ -388,6 +398,7 @@ export interface FileRouteTypes {
     | '/reader'
     | '/season'
     | '/series'
+    | '/silk'
     | '/story'
     | '/timeline'
     | '/vault'
@@ -424,6 +435,7 @@ export interface FileRouteTypes {
     | '/_authenticated/reader'
     | '/_authenticated/season'
     | '/_authenticated/series'
+    | '/_authenticated/silk'
     | '/_authenticated/story'
     | '/_authenticated/timeline'
     | '/_authenticated/vault'
@@ -642,6 +654,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSeriesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/silk': {
+      id: '/_authenticated/silk'
+      path: '/silk'
+      fullPath: '/silk'
+      preLoaderRoute: typeof AuthenticatedSilkRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/story': {
       id: '/_authenticated/story'
       path: '/story'
@@ -708,6 +727,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReaderRoute: typeof AuthenticatedReaderRoute
   AuthenticatedSeasonRoute: typeof AuthenticatedSeasonRoute
   AuthenticatedSeriesRoute: typeof AuthenticatedSeriesRoute
+  AuthenticatedSilkRoute: typeof AuthenticatedSilkRoute
   AuthenticatedStoryRoute: typeof AuthenticatedStoryRoute
   AuthenticatedTimelineRoute: typeof AuthenticatedTimelineRoute
   AuthenticatedVaultRoute: typeof AuthenticatedVaultRoute
@@ -736,6 +756,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReaderRoute: AuthenticatedReaderRoute,
   AuthenticatedSeasonRoute: AuthenticatedSeasonRoute,
   AuthenticatedSeriesRoute: AuthenticatedSeriesRoute,
+  AuthenticatedSilkRoute: AuthenticatedSilkRoute,
   AuthenticatedStoryRoute: AuthenticatedStoryRoute,
   AuthenticatedTimelineRoute: AuthenticatedTimelineRoute,
   AuthenticatedVaultRoute: AuthenticatedVaultRoute,

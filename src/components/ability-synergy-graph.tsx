@@ -57,7 +57,7 @@ export function AbilitySynergyGraph({
     return summary.connections.filter((c) => {
       if (kindFilter !== "all" && c.kind !== kindFilter) return false;
       if (q) {
-        const hay = `${c.partnerLabel} ${c.title} ${c.kindLabel} ${c.summary}`.toLowerCase();
+        const hay = `${c.partnerLabel} ${c.title} ${c.kindLabel} ${c.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;

@@ -183,6 +183,13 @@
       "when": 1797586587312,
       "tag": "0025_unify_entity_relations",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798133875733,
+      "tag": "0026_apply_pending_scu_sync_updates",
+      "breakpoints": true
     }
   ]
 }

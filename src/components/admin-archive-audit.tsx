@@ -108,7 +108,6 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
       return rows.filter(
         (r) =>
           r.entity.kind === "organization" ||
-          r.entity.kind === "team" ||
           r.entity.kind === "faction" ||
           r.entity.kind === "clan",
       );
@@ -117,7 +116,6 @@ export function AdminArchiveAudit({ entities, onChanged }: AdminArchiveAuditProp
       (r) =>
         r.entity.kind !== "character" &&
         r.entity.kind !== "organization" &&
-        r.entity.kind !== "team" &&
         r.entity.kind !== "faction" &&
         r.entity.kind !== "clan",
     );
