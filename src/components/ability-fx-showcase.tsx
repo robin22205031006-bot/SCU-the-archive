@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Radio } from "lucide-react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ABILITY_GROUP_LABELS, abilityDef, normalizeAbilityKey } from "@/lib/abilities";
@@ -529,35 +530,57 @@ export function AbilityFxShowcase({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#c9d0e2]/70 pt-3.5 dark:border-[#262c3e]">
-            {onSimulate ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {onSimulate ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    onSimulate(def.key);
+                    onOpenChange(false);
+                  }}
+                >
+                  Open in Combat simulator →
+                </Button>
+              ) : (
+                <Link
+                  to="/abilities"
+                  search={{ tab: "fx", ability: def.key }}
+                  onClick={() => onOpenChange(false)}
+                  className="text-xs font-medium text-[#5e42b8] underline-offset-4 hover:underline dark:text-[#b79cff]"
+                >
+                  Open matching Codex Plate →
+                </Link>
+              )}
               <Button
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 onClick={() => {
-                  onSimulate(def.key);
-                  onOpenChange(false);
+                  const url = `${window.location.origin}/abilities?tab=fx&ability=${encodeURIComponent(def.key)}`;
+                  void navigator.clipboard?.writeText(url).catch(() => undefined);
+                  toast.success(`Copied link for ${def.label}`);
                 }}
               >
-                Open in Combat simulator →
+                Share link
               </Button>
-            ) : (
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/silk"
+                onClick={() => onOpenChange(false)}
+                className="text-xs font-medium text-[#5a6378] underline-offset-4 hover:text-[#161923] hover:underline dark:text-[#98a2bc] dark:hover:text-[#eadfff]"
+              >
+                Silk Studio
+              </Link>
               <Link
                 to="/abilities"
-                search={{ tab: "fx", ability: def.key }}
+                search={{ tab: "action", ability: def.key }}
                 onClick={() => onOpenChange(false)}
                 className="text-xs font-medium text-[#5e42b8] underline-offset-4 hover:underline dark:text-[#b79cff]"
               >
-                Open matching Codex Plate →
+                Test in Ability in Action →
               </Link>
-            )}
-            <Link
-              to="/abilities"
-              search={{ tab: "action", ability: def.key }}
-              onClick={() => onOpenChange(false)}
-              className="text-xs font-medium text-[#5e42b8] underline-offset-4 hover:underline dark:text-[#b79cff]"
-            >
-              Test in Ability in Action →
-            </Link>
+            </div>
           </div>
         </div>
       </DialogContent>

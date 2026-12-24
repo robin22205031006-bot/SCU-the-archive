@@ -1,7 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Box, Gauge, Layers, Pause, Play, SkipBack, SkipForward, Swords, Zap } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  Box,
+  Gauge,
+  Layers,
+  Pause,
+  Play,
+  RotateCcw,
+  Search,
+  Share2,
+  SkipBack,
+  SkipForward,
+  Swords,
+  Zap,
+} from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { timelineQuery } from "@/lib/entities";
 import { ABILITY_GROUP_LABELS, abilityDef, normalizeAbilityKey } from "@/lib/abilities";
 import { abilityFxRecipe, simulateCombat } from "@/lib/ability-fx";
@@ -85,8 +101,35 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
   const [backdrop, setBackdrop] = useState<CombatBackdrop>("rooftop");
   const [frame, setFrame] = useState<number | undefined>();
   const [stageMode, setStageMode] = useState<"2d" | "3d">("2d");
+  const [pickerQuery, setPickerQuery] = useState("");
   const [localPerformanceMode, setLocalPerformanceMode] = useState(false);
   const performanceMode = ctx ? ctx.performanceMode : localPerformanceMode;
+
+  const trimmedPicker = pickerQuery.trim().toLowerCase();
+  const filteredScenes = useMemo(
+    () =>
+      trimmedPicker
+        ? CHARACTER_COMBAT.filter(
+            (s) =>
+              s.label.toLowerCase().includes(trimmedPicker) ||
+              s.note.toLowerCase().includes(trimmedPicker) ||
+              abilityDef(s.ability).label.toLowerCase().includes(trimmedPicker),
+          )
+        : CHARACTER_COMBAT,
+    [trimmedPicker],
+  );
+  const filteredAbilities = useMemo(
+    () =>
+      trimmedPicker
+        ? defs.filter(
+            (x) =>
+              x.label.toLowerCase().includes(trimmedPicker) ||
+              x.tier.toLowerCase().includes(trimmedPicker) ||
+              ABILITY_GROUP_LABELS[x.group].toLowerCase().includes(trimmedPicker),
+          )
+        : defs,
+    [defs, trimmedPicker],
+  );
 
   const fireImpact = useCallback(
     (key: string, rank: AbilityEmblemRank, force = false) => {
@@ -194,10 +237,47 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
     fg = scene?.gender ?? cur?.gender ?? gender,
     fs: FightStyleId = cur ? styleFor(cur.who) : fstyle;
   const frameCount = Math.ceil(totalDuration(scene?.beats ?? choreography(ability, fg, fs)) * 24);
-  const step = (delta: number) => {
-    setPlaying(false);
-    setFrame((f) => Math.max(0, Math.min(frameCount - 1, (f ?? 0) + delta)));
-  };
+  const step = useCallback(
+    (delta: number) => {
+      setPlaying(false);
+      setFrame((f) => Math.max(0, Math.min(frameCount - 1, (f ?? 0) + delta)));
+    },
+    [frameCount],
+  );
+
+  // Keyboard controls for frame study (ignored while typing or interacting with selects).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        setFrame(undefined);
+        setPlaying((p) => !p);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        step(e.shiftKey ? -6 : -1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        step(e.shiftKey ? 6 : 1);
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        setPlaying(false);
+        setFrame(0);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [step]);
   const d = abilityDef(ability);
   const activeRank: AbilityEmblemRank =
     ctx && ctx.abilityKey === d.key
@@ -236,6 +316,19 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
         </p>
       </MotionSection>
       <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[190px] max-w-xs flex-1">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            value={pickerQuery}
+            onChange={(e) => setPickerQuery(e.target.value)}
+            placeholder="Filter scenes or abilities…"
+            aria-label="Filter combat scenes or abilities"
+            className="h-9 pl-8 text-sm"
+          />
+        </div>
         <select
           className={`${sel} max-w-full`}
           value={sceneId ?? "free"}
@@ -250,7 +343,7 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
           aria-label="Combat scene"
         >
           <option value="free">Free practice</option>
-          {CHARACTER_COMBAT.map((s) => (
+          {filteredScenes.map((s) => (
             <option key={s.id} value={s.id}>
               {s.label}
             </option>
@@ -276,12 +369,25 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
           }}
           aria-label="Ability"
         >
-          {defs.map((x) => (
+          {!filteredAbilities.some((x) => x.key === k) && (
+            <option value={k}>{abilityDef(k).label}</option>
+          )}
+          {filteredAbilities.map((x) => (
             <option key={x.key} value={x.key}>
               {x.label}
             </option>
           ))}
         </select>
+        {trimmedPicker && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setPickerQuery("")}
+            className="text-xs text-muted-foreground"
+          >
+            Clear ({filteredAbilities.length})
+          </Button>
+        )}
         <select
           className={sel}
           value={activeRank}
@@ -356,6 +462,7 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
           <option value={0.25}>0.25× (frame study)</option>
           <option value={0.5}>0.5×</option>
           <option value={1}>1×</option>
+          <option value={1.5}>1.5×</option>
         </select>
         <select
           className={`${sel} max-w-full`}
@@ -430,6 +537,18 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
             <Layers className="mr-1 h-4 w-4" />
           )}
           {stageMode === "3d" ? "3D Cel Arena" : "2D Canvas"}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            const url = `${window.location.origin}/abilities?tab=action&ability=${encodeURIComponent(d.key)}`;
+            void navigator.clipboard?.writeText(url).catch(() => undefined);
+            toast.success(`Copied combat stage link for ${d.label}`);
+          }}
+        >
+          <Share2 className="mr-1 h-4 w-4" aria-hidden="true" />
+          Share
         </Button>
       </div>
 
@@ -559,12 +678,48 @@ function AbilityActionPanelBody({ initialAbility }: { initialAbility?: string | 
         <Button
           variant="outline"
           size="icon"
-          title="Next frame"
+          title="Next frame (Right arrow)"
           aria-label="Next frame"
           onClick={() => step(1)}
         >
           <SkipForward className="size-4" />
         </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Reset to frame 1 (R)"
+          aria-label="Reset frame"
+          onClick={() => {
+            setPlaying(false);
+            setFrame(0);
+          }}
+        >
+          <RotateCcw className="size-4" />
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Shortcuts: Space play/pause · ←/→ frame step (Shift ±6) · R reset</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/abilities"
+            search={{ tab: "fx", ability: d.key }}
+            className="rounded-full border border-border px-3 py-1 text-foreground transition hover:border-accent hover:text-accent"
+          >
+            Inspect in Ability FX
+          </Link>
+          <Link
+            to="/compare"
+            className="rounded-full border border-border px-3 py-1 text-foreground transition hover:border-accent hover:text-accent"
+          >
+            Compare fighters
+          </Link>
+          <Link
+            to="/silk"
+            className="rounded-full border border-border px-3 py-1 text-foreground transition hover:border-accent hover:text-accent"
+          >
+            Silk Studio
+          </Link>
+        </div>
       </div>
       {scene && (
         <section className="border-l-2 border-primary pl-4">

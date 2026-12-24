@@ -46,10 +46,10 @@
 
   /* ---------- state ---------- */
   var KEY = "cx-atlas";
-  var st = { mode: "world", loc: A.locations[0].id, era: 0, sel: null };
+  var st = { mode: "world", loc: A.locations[0].id, era: 0, sel: null, q: "" };
   try {
     var saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
-    if (saved && saved.mode) st = Object.assign(st, saved, { sel: null });
+    if (saved && saved.mode) st = Object.assign(st, saved, { sel: null, q: "" });
   } catch (e) {}
   var save = function () {
     try {
@@ -152,12 +152,30 @@
         '" aria-pressed="' + (st.mode === m[0]) + '">' + m[1] + "</button>"
       );
     }).join("");
-    var places = A.locations.map(function (l) {
-      return (
-        '<button type="button" class="ca-place' + (l.id === st.loc && st.mode !== "world" ? " on" : "") +
-        '" data-caloc="' + esc(l.id) + '"><b>' + esc(l.name) + "</b><small>" + esc(l.epithet) + "</small></button>"
-      );
-    }).join("");
+    function locMatches(l, q) {
+      if (!q) return true;
+      var parts = [l.name, l.epithet, l.id];
+      (l.eras || []).forEach(function (er) {
+        parts.push(er.label || "", er.summary || "");
+        (er.landmarks || []).forEach(function (mk) {
+          parts.push(mk.name || "", mk.note || "", mk.faction || "", (mk.characters || []).join(" "));
+        });
+      });
+      ((l.top && l.top.landmarks) || []).forEach(function (mk) {
+        parts.push(mk.name || "", mk.note || "", mk.faction || "", (mk.characters || []).join(" "));
+      });
+      return parts.join(" ").toLowerCase().indexOf(q) >= 0;
+    }
+    var qNorm = (st.q || "").trim().toLowerCase();
+    var matchedLocs = A.locations.filter(function (l) { return locMatches(l, qNorm); });
+    var places = matchedLocs.length
+      ? matchedLocs.map(function (l) {
+          return (
+            '<button type="button" class="ca-place' + (l.id === st.loc && st.mode !== "world" ? " on" : "") +
+            '" data-caloc="' + esc(l.id) + '"><b>' + esc(l.name) + "</b><small>" + esc(l.epithet) + "</small></button>"
+          );
+        }).join("")
+      : '<p class="note ca-empty">No realms match &ldquo;' + esc(st.q) + '&rdquo;.</p>';
     var eras =
       st.mode === "scenic"
         ? '<div class="ca-eras" role="tablist" aria-label="Eras">' +
@@ -189,7 +207,8 @@
       '<div class="ca-rose" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M20 4 L24 20 L20 17 L16 20Z"/><path class="s" d="M20 36 L24 20 L20 23 L16 20Z"/><text x="20" y="3">N</text></svg></div>' +
       "</div>" +
       eras +
-      '<div class="ca-places" role="group" aria-label="Realms">' + places + "</div>" +
+      '<div class="ca-searchbar"><input id="caSearch" type="search" value="' + esc(st.q || "") + '" placeholder="Search realms, landmarks, factions, or characters…" aria-label="Search Atlas places"><span id="caSearchCount">' + matchedLocs.length + '/' + A.locations.length + '</span></div>' +
+      '<div class="ca-places" id="caPlaces" role="group" aria-label="Realms">' + places + "</div>" +
       '<section class="ca-detail" id="caDetail" aria-live="polite"></section>' +
       "</div>"
     );
@@ -532,6 +551,35 @@
       st.mode === "plan"
         ? '<h4>Legend</h4><ul class="ca-legend"><li><i class="struct"></i>Structure</li><li><i class="water"></i>Water</li><li><i class="rise"></i>High ground</li><li><i class="point"></i>Point of interest</li><li><i class="dimk"></i>Route, length in grid units</li></ul>'
         : "";
+    var evHTML = "";
+    try {
+      var apiNow = window.__codexApi;
+      if (apiNow && Array.isArray(apiNow.EV) && apiNow.EV.length) {
+        var cut = typeof window.__codexShieldCut === "function" ? window.__codexShieldCut(apiNow.EV) : Infinity;
+        var stem = String(L.name || "").replace(/['’]s\s+realm$/i, "").replace(/\b1417\b/g, "").replace(/\b\d{1,2}(?:st|nd|rd|th)[- ]century\b/gi, "").trim();
+        var terms = [];
+        if (stem.length >= 4) terms.push(stem.toLowerCase());
+        (sc.marks || []).forEach(function (m) {
+          if (m.name && m.name.length >= 5) terms.push(m.name.toLowerCase());
+        });
+        var linked = [];
+        for (var ei = 0; ei < apiNow.EV.length && ei < cut; ei++) {
+          var ev = apiNow.EV[ei];
+          if (!ev) continue;
+          var txt = ((ev.t || ev.title || "") + " " + (ev.d || ev.desc || "")).toLowerCase();
+          if (terms.some(function (tm) { return txt.indexOf(tm) >= 0; })) {
+            linked.push({ idx: ei, title: ev.t || ev.title || "Event", era: ev.e || ev.era || "" });
+          }
+          if (linked.length >= 6) break;
+        }
+        if (linked.length) {
+          evHTML = '<h4>Linked Chronicle events</h4><div class="ca-evchips">' +
+            linked.map(function (ev) {
+              return '<button type="button" class="chip" data-caev="' + ev.idx + '">' + esc(ev.title) + "</button>";
+            }).join("") + "</div>";
+        }
+      }
+    } catch (e) {}
     box.innerHTML =
       card + note +
       (sc.marks.length
@@ -539,7 +587,7 @@
           sc.marks.map(function (m, i) {
             return '<button type="button" class="ca-ix' + (st.sel === m.id ? " on" : "") + '" data-camk="' + esc(m.id) + '"><span>' + String(i + 1).padStart(2, "0") + "</span>" + esc(m.name) + "</button>";
           }).join("") + "</div>"
-        : "") + legend + pinsHTML;
+        : "") + evHTML + legend + pinsHTML;
   }
 
   /* ---------- weather canvas ---------- */
@@ -754,6 +802,12 @@
       else V.zoomAt(V.z * (dz > 0 ? 1.5 : 1 / 1.5), V.W / 2, V.H / 2, true);
       return;
     }
+    var caev = t.closest && t.closest("[data-caev]");
+    if (caev && window.__codexApi && typeof window.__codexApi.showTab === "function") {
+      if (typeof window.__codexApi.setCe === "function") window.__codexApi.setCe(+caev.dataset.caev);
+      window.__codexApi.showTab("story");
+      return;
+    }
     var mk = t.closest && t.closest("[data-camk]");
     if (mk) {
       var sc = scene();
@@ -766,6 +820,38 @@
       if (V) V.focus(it.x, it.y);
       var card = document.querySelector(".ca-card");
       if (card && mk.classList.contains("ca-ix")) card.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "nearest" });
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (!e.target || e.target.id !== "caSearch") return;
+    st.q = e.target.value || "";
+    var qNorm = st.q.trim().toLowerCase();
+    var matched = A.locations.filter(function (l) {
+      if (!qNorm) return true;
+      var parts = [l.name, l.epithet, l.id];
+      (l.eras || []).forEach(function (er) {
+        parts.push(er.label || "", er.summary || "");
+        (er.landmarks || []).forEach(function (mk) {
+          parts.push(mk.name || "", mk.note || "", mk.faction || "", (mk.characters || []).join(" "));
+        });
+      });
+      ((l.top && l.top.landmarks) || []).forEach(function (mk) {
+        parts.push(mk.name || "", mk.note || "", mk.faction || "", (mk.characters || []).join(" "));
+      });
+      return parts.join(" ").toLowerCase().indexOf(qNorm) >= 0;
+    });
+    var cnt = $("caSearchCount");
+    if (cnt) cnt.textContent = matched.length + "/" + A.locations.length;
+    var box = $("caPlaces");
+    if (box) {
+      box.innerHTML = matched.length
+        ? matched.map(function (l) {
+            return (
+              '<button type="button" class="ca-place' + (l.id === st.loc && st.mode !== "world" ? " on" : "") +
+              '" data-caloc="' + esc(l.id) + '"><b>' + esc(l.name) + "</b><small>" + esc(l.epithet) + "</small></button>"
+            );
+          }).join("")
+        : '<p class="note ca-empty">No realms match &ldquo;' + esc(st.q) + '&rdquo;.</p>';
     }
   });
   window.addEventListener("resize", function () {

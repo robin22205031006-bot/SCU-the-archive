@@ -39,7 +39,14 @@ import {
   lineageFor,
   simulateCombat,
   type FxLineage,
+  type FxMotif,
 } from "@/lib/ability-fx";
+import {
+  collectAvailableMotifs,
+  filterAndSortFxAbilities,
+  formatMotifLabel,
+  type FxSortMode,
+} from "@/lib/ability-fx-filter";
 import { AbilityFxCanvas } from "@/components/ability-fx-canvas";
 import { AbilityFxShowcase } from "@/components/ability-fx-showcase";
 import { AbilityRankEmblem } from "@/components/ability-rank-emblem";
@@ -123,7 +130,7 @@ const FxCard = memo(function FxCard({
         </div>
 
         <p className="text-[11px] text-[#5a6378] dark:text-[#98a2bc]">
-          {d.tier} · {ABILITY_GROUP_LABELS[d.group]} · {recipe.power}/8
+          {d.tier} · {formatMotifLabel(recipe.motif)} · {recipe.power}/8
         </p>
 
         {summary && (
@@ -157,6 +164,8 @@ export function FxLibrary({
   const deferredQ = useDeferredValue(q);
   const [tier, setTier] = useState<"all" | AbilityTier>("all");
   const [group, setGroup] = useState<"all" | AbilityGroup>("all");
+  const [motif, setMotif] = useState<"all" | FxMotif>("all");
+  const [sortMode, setSortMode] = useState<FxSortMode>("tier");
   const [previewRank, setPreviewRank] = useState<AbilityEmblemRank | undefined>(undefined);
   const [localPerformanceMode, setLocalPerformanceMode] = useState(false);
   const performanceMode = ctx ? ctx.performanceMode : localPerformanceMode;
@@ -178,47 +187,52 @@ export function FxLibrary({
     [ctx, previewRank],
   );
 
-  const recipeNotes = useMemo(() => {
-    const map = new Map<string, string>();
+  const recipeMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof abilityFxRecipe>>();
     for (const d of allDefs) {
-      map.set(d.key, abilityFxRecipe(d.key).note.toLowerCase());
+      map.set(d.key, abilityFxRecipe(d.key));
     }
     return map;
   }, [allDefs]);
 
-  const defs = useMemo(() => {
-    const needle = deferredQ.trim().toLowerCase();
-    return allDefs
-      .filter((d) => {
-        if (tier !== "all" && d.tier !== tier) return false;
-        if (group !== "all" && d.group !== group) return false;
-        if (!needle) return true;
-        if (
-          d.label.toLowerCase().includes(needle) ||
-          d.tier.toLowerCase().includes(needle) ||
-          ABILITY_GROUP_LABELS[d.group].toLowerCase().includes(needle) ||
-          (d.description ?? "").toLowerCase().includes(needle) ||
-          (recipeNotes.get(d.key) ?? "").includes(needle)
-        ) {
-          return true;
-        }
-        if (!holdersMasked) {
-          const nk = normalizeAbilityKey(d.key);
-          const dbMatch = (holdersMap.get(nk) ?? []).some((e) =>
-            e.name.toLowerCase().includes(needle),
-          );
-          const canonMatch = (canonNamesMap.get(nk) ?? []).some((n) =>
-            n.toLowerCase().includes(needle),
-          );
-          if (dbMatch || canonMatch) return true;
-        }
-        return false;
-      })
-      .sort(
-        (a, b) =>
-          TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier) || a.label.localeCompare(b.label),
-      );
-  }, [allDefs, tier, group, deferredQ, holdersMasked, holdersMap, canonNamesMap, recipeNotes]);
+  const availableMotifs = useMemo(
+    () => collectAvailableMotifs(allDefs, (k) => recipeMap.get(k) ?? abilityFxRecipe(k)),
+    [allDefs, recipeMap],
+  );
+
+  const getWielderNames = useCallback(
+    (nk: string) => [
+      ...(holdersMap.get(nk) ?? []).map((e) => e.name),
+      ...(canonNamesMap.get(nk) ?? []),
+    ],
+    [holdersMap, canonNamesMap],
+  );
+
+  const defs = useMemo(
+    () =>
+      filterAndSortFxAbilities(allDefs, {
+        query: deferredQ,
+        tier,
+        group,
+        motif,
+        sort: sortMode,
+        holdersMasked,
+        getRecipe: (k) => recipeMap.get(k) ?? abilityFxRecipe(k),
+        getWielderNames,
+      }),
+    [allDefs, deferredQ, tier, group, motif, sortMode, holdersMasked, recipeMap, getWielderNames],
+  );
+
+  const hasFilters =
+    q.trim() !== "" || tier !== "all" || group !== "all" || motif !== "all" || sortMode !== "tier";
+
+  const clearFilters = () => {
+    setQ("");
+    setTier("all");
+    setGroup("all");
+    setMotif("all");
+    setSortMode("tier");
+  };
 
   const {
     visible: visibleDefs,
@@ -227,7 +241,7 @@ export function FxLibrary({
   } = useProgressiveList(defs, {
     initial: 16,
     step: 16,
-    resetKey: `${deferredQ}|${tier}|${group}|${previewRank ?? "auto"}`,
+    resetKey: `${deferredQ}|${tier}|${group}|${motif}|${sortMode}|${previewRank ?? "auto"}`,
   });
 
   return (
@@ -268,6 +282,29 @@ export function FxLibrary({
         </select>
         <select
           className={codexSelect}
+          value={motif}
+          onChange={(e) => setMotif(e.target.value as "all" | FxMotif)}
+          aria-label="Filter by FX motif"
+        >
+          <option value="all">All motifs</option>
+          {availableMotifs.map((m) => (
+            <option key={m} value={m}>
+              {formatMotifLabel(m)}
+            </option>
+          ))}
+        </select>
+        <select
+          className={codexSelect}
+          value={sortMode}
+          onChange={(e) => setSortMode(e.target.value as FxSortMode)}
+          aria-label="Sort abilities"
+        >
+          <option value="tier">Sort: Tier</option>
+          <option value="power">Sort: Power</option>
+          <option value="name">Sort: A–Z</option>
+        </select>
+        <select
+          className={codexSelect}
           value={previewRank ?? "auto"}
           onChange={(e) =>
             setPreviewRank(e.target.value === "auto" ? undefined : parseAbilityRank(e.target.value))
@@ -297,23 +334,47 @@ export function FxLibrary({
         >
           {performanceMode ? "Quiet FX: On" : "Quiet FX"}
         </button>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="h-9 rounded-full border border-[#c9d0e2] px-3.5 text-xs font-medium text-[#5e42b8] transition-colors hover:border-[#6b4fc4] dark:border-[#262c3e] dark:text-[#b79cff] dark:hover:border-[#b79cff]"
+          >
+            Clear filters
+          </button>
+        )}
         <span className="ml-auto text-xs text-[#5a6378] dark:text-[#98a2bc]">
           {defs.length} {defs.length === 1 ? "plate" : "plates"} · hover to animate
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {visibleDefs.map((d) => (
-          <FxCard
-            key={d.key}
-            k={d.key}
-            previewRank={previewRank}
-            performanceMode={performanceMode}
-            holdersMasked={holdersMasked}
-            onOpen={handleOpen}
-          />
-        ))}
-      </div>
+      {defs.length === 0 ? (
+        <div className="rounded-[20px] border border-dashed border-[#c9d0e2] bg-[#f3f5fb]/70 p-8 text-center dark:border-[#262c3e] dark:bg-[#11141d]/60">
+          <p className="text-sm text-[#434b5f] dark:text-[#c7d0e6]">
+            No ability plates match your current filters.
+          </p>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="mt-3 rounded-full border border-[#6b4fc4] bg-[#6b4fc4]/10 px-4 py-1.5 text-xs font-medium text-[#5e42b8] transition-colors hover:bg-[#6b4fc4]/20 dark:border-[#b79cff] dark:bg-[#b79cff]/15 dark:text-[#eadfff]"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {visibleDefs.map((d) => (
+            <FxCard
+              key={d.key}
+              k={d.key}
+              previewRank={previewRank}
+              performanceMode={performanceMode}
+              holdersMasked={holdersMasked}
+              onOpen={handleOpen}
+            />
+          ))}
+        </div>
+      )}
 
       {!done && (
         <div
