@@ -2168,12 +2168,18 @@
     "float brush=fbm(vec2(v*12.0,u*3.5));" +
     "c=mix(u_p*0.72,u_s,0.28+sweep*0.5)+u_g*sweep*0.45;" +
     "a=clamp((rail*0.52+(1.0-smoothstep(0.0,0.34,u))*(0.18+0.12*brush+sweep*0.18))*ef,0.0,0.62);" +
-    "}else if(u_mode>7.5){" + // 8: Aether / Arcane / Order-Chaos dual wash
-    "float riff=fbm(vec2(v*4.8-t*0.55,u*3.6+t*0.28));" +
-    "float lyr=0.5+0.5*sin(v*6.2-t*0.85+u*3.2+riff*u_chaos*3.5);" +
-    "float band=1.0-smoothstep(0.28,0.66+u_chaos*0.12,u+sin(v*5.0-t)*0.06);" +
-    "c=mix(u_p,u_s,lyr*0.42)+u_g*pow(lyr,2.8)*0.45;" +
-    "a=clamp(band*ef*(0.42+0.26*riff)*(1.0-smoothstep(0.75,1.0,u)),0.0,0.68);" +
+    "}else if(u_mode>7.5){" + // 8: Aether / Order-Chaos — 1200ms morph between laminar amethyst silk and volatile crimson rift
+    "float rf=mix(4.2,8.8,u_chaos);" +
+    "float rn=fbm(vec2(v*mix(3.0,5.8,u_chaos)-t*mix(0.32,0.78,u_chaos),u*2.8+t*0.22));" +
+    "float asy=sin(v*rf-t*mix(0.9,1.95,u_chaos)+u*2.4+rn*u_chaos*3.8);" +
+    "float hm=sin(v*3.14159-t*0.65)*(1.0-u_chaos)*0.08;" +
+    "float ed=0.54+hm+asy*mix(0.08,0.19,u_chaos)*smoothstep(0.0,0.78,u)*u_amp;" +
+    "float sb=1.0-smoothstep(ed-0.34,ed+mix(0.24,0.12,u_chaos),u);" +
+    "float ih=1.0-smoothstep(0.12+hm*0.8,0.44+u_chaos*0.1,u);" +
+    "float rg=smoothstep(ed-mix(0.16,0.09,u_chaos),ed-0.01,u)*(1.0-smoothstep(ed-0.01,ed+mix(0.1,0.06,u_chaos),u));" +
+    "float fr=pow(max(0.0,1.0-abs(rn-0.5)*2.0),3.0)*u_chaos*sb;" +
+    "c=mix(u_p,u_s,clamp(ih*0.36+(0.5+0.5*asy)*0.28,0.0,1.0))+u_g*(rg*mix(0.58,0.92,u_chaos)+fr*0.75);" +
+    "a=clamp(max(sb*0.64,ih*0.42)*ef*(1.0-smoothstep(0.78,1.0,u)),0.0,0.74);" +
     "}else{" + // 0: Silk / Nature
     "float pin=smoothstep(0.0,0.78,u);" +
     "float r=(sin(v*4.8-t*1.05+u*2.0)*0.14+sin(v*9.8-t*1.55+u*3.2)*0.055+(fbm(vec2(v*3.1-t*0.32,u*2.4+t*0.16))-0.5)*0.24)*pin*u_amp;" +
@@ -2251,9 +2257,38 @@
       s: gl.getUniformLocation(prog, "u_s"),
       g: gl.getUniformLocation(prog, "u_g"),
     };
-    var pr = hexRgb(theme.primary);
-    var sr = hexRgb(theme.secondary);
-    var gr = hexRgb(theme.glow);
+    function easeIOC(x) {
+      var c = Math.max(0, Math.min(1, x));
+      return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+    }
+    function lerp3(a, b, k) {
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    }
+    function snapOf(th) {
+      var ch =
+        th.physics === "aether"
+          ? th.altState
+            ? 1.0
+            : 0.0
+          : th.physics === "order-chaos"
+            ? (1 - th.balance) * 0.5
+            : 0.35;
+      return {
+        p: hexRgb(th.primary),
+        s: hexRgb(th.secondary),
+        g: hexRgb(th.glow),
+        sp: th.waveSpeed,
+        am: th.waveAmp,
+        vil: th.alignment === "villain" ? 1 : 0,
+        chaos: ch,
+        mode: typeof th.mode === "number" ? th.mode : shaderModeForPhys(th.physics),
+      };
+    }
+    var cur = snapOf(theme);
+    var mFrom = cur;
+    var mTo = cur;
+    var mStart = 0;
+    var mDur = 0;
     var el = Math.random() * 10;
     function resize() {
       var r = canvas.getBoundingClientRect();
@@ -2265,40 +2300,270 @@
       }
       gl.viewport(0, 0, w, h);
     }
+    function advMorph(nowMs) {
+      if (mDur <= 0) return false;
+      var k = (nowMs - mStart) / mDur;
+      if (k >= 1) {
+        cur = mTo;
+        mDur = 0;
+        return false;
+      }
+      var e = easeIOC(k);
+      cur = {
+        p: lerp3(mFrom.p, mTo.p, e),
+        s: lerp3(mFrom.s, mTo.s, e),
+        g: lerp3(mFrom.g, mTo.g, e),
+        sp: mFrom.sp + (mTo.sp - mFrom.sp) * e,
+        am: mFrom.am + (mTo.am - mFrom.am) * e,
+        vil: mFrom.vil + (mTo.vil - mFrom.vil) * e,
+        chaos: mFrom.chaos + (mTo.chaos - mFrom.chaos) * e,
+        mode: mTo.mode,
+      };
+      return true;
+    }
     function draw() {
       gl.useProgram(prog);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(u.t, el);
       gl.uniform1f(u.side, side === "left" ? 0 : 1);
-      gl.uniform1f(u.sp, theme.waveSpeed);
-      gl.uniform1f(u.am, theme.waveAmp);
-      gl.uniform1f(u.vil, theme.alignment === "villain" ? 1 : 0);
-      gl.uniform1f(
-        u.mode,
-        typeof theme.mode === "number" ? theme.mode : shaderModeForPhys(theme.physics),
-      );
-      gl.uniform1f(
-        u.chaos,
-        theme.physics === "aether"
-          ? theme.altState
-            ? 0.9
-            : 0.2
-          : theme.physics === "order-chaos"
-            ? (1 - theme.balance) * 0.5
-            : 0.35,
-      );
-      gl.uniform3f(u.p, pr[0], pr[1], pr[2]);
-      gl.uniform3f(u.s, sr[0], sr[1], sr[2]);
-      gl.uniform3f(u.g, gr[0], gr[1], gr[2]);
+      gl.uniform1f(u.sp, cur.sp);
+      gl.uniform1f(u.am, cur.am);
+      gl.uniform1f(u.vil, cur.vil);
+      gl.uniform1f(u.mode, cur.mode);
+      gl.uniform1f(u.chaos, cur.chaos);
+      gl.uniform3f(u.p, cur.p[0], cur.p[1], cur.p[2]);
+      gl.uniform3f(u.s, cur.s[0], cur.s[1], cur.s[2]);
+      gl.uniform3f(u.g, cur.g[0], cur.g[1], cur.g[2]);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
     resize();
     draw();
     return {
       resize: resize,
+      isMorphing: function () {
+        return mDur > 0;
+      },
+      setTarget: function (nextTheme, durMs) {
+        var tgt = snapOf(nextTheme);
+        if (!durMs || durMs <= 0 || motionOff() || typeof performance === "undefined") {
+          cur = tgt;
+          mFrom = tgt;
+          mTo = tgt;
+          mDur = 0;
+          draw();
+          return;
+        }
+        var nowMs = performance.now();
+        if (mDur > 0) advMorph(nowMs);
+        mFrom = {
+          p: [cur.p[0], cur.p[1], cur.p[2]],
+          s: [cur.s[0], cur.s[1], cur.s[2]],
+          g: [cur.g[0], cur.g[1], cur.g[2]],
+          sp: cur.sp,
+          am: cur.am,
+          vil: cur.vil,
+          chaos: cur.chaos,
+          mode: cur.mode,
+        };
+        mTo = tgt;
+        mStart = nowMs;
+        mDur = durMs;
+      },
+      step: function (dt, nowMs) {
+        el += dt;
+        if (mDur > 0) {
+          advMorph(nowMs || (typeof performance !== "undefined" ? performance.now() : 0));
+        }
+        draw();
+      },
+      destroy: function () {
+        if (buf) gl.deleteBuffer(buf);
+        gl.deleteProgram(prog);
+      },
+    };
+  }
+
+  /* WebGL point-sprite particle burst engine for Elizah's Blood Manipulation */
+  var BB_VERT =
+    "attribute vec2 a_o,a_v;attribute float a_b,a_l,a_sz,a_sd;" +
+    "uniform float u_t,u_dpr;uniform vec2 u_res;" +
+    "varying float v_a,v_sd;varying vec2 v_vd;" +
+    "void main(){float e=u_t-a_b;float ag=e/max(0.001,a_l);" +
+    "if(e<0.0||ag>=1.0){gl_Position=vec4(-2.0,-2.0,0.0,1.0);gl_PointSize=0.0;v_a=1.0;v_sd=a_sd;v_vd=vec2(0.0,1.0);return;}" +
+    "float dr=mix(2.3,3.8,a_sd);float tr=(1.0-exp(-dr*e))/dr;" +
+    "float asp=u_res.y>0.0?u_res.x/u_res.y:1.0;" +
+    "float lub=exp(-pow((fract(u_t*0.42)-0.14)*14.0,2.0));" +
+    "vec2 p=vec2(a_o.x+(a_v.x*tr)/max(0.6,asp),a_o.y+a_v.y*tr+0.14*e*e);" +
+    "gl_Position=vec4(p.x*2.0-1.0,1.0-p.y*2.0,0.0,1.0);" +
+    "float sw=smoothstep(0.0,0.12,ag)*(1.0-smoothstep(0.45,1.0,ag));" +
+    "gl_PointSize=clamp(a_sz*u_dpr*(0.45+0.72*sw)*(1.0+lub*0.14),0.0,64.0);" +
+    "v_a=ag;v_sd=a_sd;float vl=length(a_v);v_vd=vl>0.0001?a_v/vl:vec2(0.0,1.0);}";
+  var BB_FRAG =
+    "precision mediump float;uniform vec3 u_p,u_s,u_g;varying float v_a,v_sd;varying vec2 v_vd;" +
+    "void main(){if(v_a>=1.0)discard;vec2 p=gl_PointCoord*2.0-1.0;float r=length(p);" +
+    "float d=r+sin(atan(p.y,p.x)*3.0+v_sd*12.0)*0.06+dot(p,-v_vd)*0.14*(1.0-v_a);" +
+    "if(d>1.0)discard;" +
+    "float core=1.0-smoothstep(0.1,0.72,d);" +
+    "float rim=smoothstep(0.42,0.72,d)*(1.0-smoothstep(0.72,0.94,d));" +
+    "float sp=pow(max(0.0,dot(normalize(vec2(-p.x,p.y)+0.001),normalize(vec2(-0.55,0.65)))),8.0)*smoothstep(0.28,0.62,d)*(1.0-smoothstep(0.68,0.9,d));" +
+    "vec3 col=mix(u_p*0.55,u_g,core*0.35+v_sd*0.2)+u_g*rim*0.42+u_s*sp*0.85;" +
+    "float al=(1.0-smoothstep(0.76,1.0,d))*smoothstep(0.0,0.08,v_a)*(1.0-smoothstep(0.48,1.0,v_a))*mix(0.68,0.88,v_sd);" +
+    "gl_FragColor=vec4(col*al,al);}";
+
+  function mkBloodBurst(canvas, theme) {
+    var gl = null;
+    try {
+      gl = canvas.getContext("webgl", {
+        alpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        premultipliedAlpha: true,
+        powerPreference: "low-power",
+      });
+    } catch (e) {
+      gl = null;
+    }
+    if (!gl) return null;
+    function comp(type, src) {
+      var sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    }
+    var vs = comp(gl.VERTEX_SHADER, BB_VERT);
+    var fs = comp(gl.FRAGMENT_SHADER, BB_FRAG);
+    if (!vs || !fs) return null;
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      return null;
+    }
+    var MAX = 180;
+    var STRIDE = 8;
+    var pool = new Float32Array(MAX * STRIDE);
+    for (var i = 0; i < MAX; i++) {
+      pool[i * STRIDE + 4] = -999;
+      pool[i * STRIDE + 5] = 0.001;
+    }
+    gl.useProgram(prog);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, pool, gl.DYNAMIC_DRAW);
+    function bind(nm, sz, off) {
+      var loc = gl.getAttribLocation(prog, nm);
+      if (loc < 0) return;
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, STRIDE * 4, off * 4);
+    }
+    bind("a_o", 2, 0);
+    bind("a_v", 2, 2);
+    bind("a_b", 1, 4);
+    bind("a_l", 1, 5);
+    bind("a_sz", 1, 6);
+    bind("a_sd", 1, 7);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    var u = {
+      t: gl.getUniformLocation(prog, "u_t"),
+      dpr: gl.getUniformLocation(prog, "u_dpr"),
+      res: gl.getUniformLocation(prog, "u_res"),
+      p: gl.getUniformLocation(prog, "u_p"),
+      s: gl.getUniformLocation(prog, "u_s"),
+      g: gl.getUniformLocation(prog, "u_g"),
+    };
+    var pr = hexRgb(theme.primary);
+    var sr = hexRgb(theme.secondary);
+    var gr = hexRgb(theme.glow);
+    var el = 0;
+    var dpr = 1;
+    var w = 2;
+    var h = 2;
+    var curIdx = 0;
+    var dirty = true;
+    var nextAmb = 1.6;
+    function resize() {
+      var r = canvas.getBoundingClientRect();
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      w = Math.max(2, Math.round(r.width * dpr));
+      h = Math.max(2, Math.round(r.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      gl.viewport(0, 0, w, h);
+    }
+    function burst(nx, ny, cnt, pwr) {
+      var ox = Math.max(0.02, Math.min(0.98, nx));
+      var oy = Math.max(0.02, Math.min(0.98, ny));
+      var lobe = Math.random() * Math.PI * 2;
+      var k = Math.min(MAX, cnt || 42);
+      var pw = pwr || 1;
+      for (var j = 0; j < k; j++) {
+        var b = curIdx * STRIDE;
+        var spray = Math.random() < 0.35;
+        var ang = spray ? lobe + (Math.random() - 0.5) * 1.4 : Math.random() * Math.PI * 2;
+        var spd = (spray ? 0.24 + Math.random() * 0.32 : 0.08 + Math.random() * 0.2) * pw;
+        pool[b] = ox;
+        pool[b + 1] = oy;
+        pool[b + 2] = Math.cos(ang) * spd;
+        pool[b + 3] = Math.sin(ang) * spd;
+        pool[b + 4] = el;
+        pool[b + 5] = spray ? 0.65 + Math.random() * 0.55 : 0.95 + Math.random() * 0.85;
+        pool[b + 6] = spray ? 4.5 + Math.random() * 7.5 : 10 + Math.random() * 14;
+        pool[b + 7] = Math.random();
+        curIdx = (curIdx + 1) % MAX;
+      }
+      dirty = true;
+    }
+    function draw() {
+      gl.useProgram(prog);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (dirty) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, pool);
+        dirty = false;
+      }
+      gl.uniform1f(u.t, el);
+      gl.uniform1f(u.dpr, dpr);
+      gl.uniform2f(u.res, w, h);
+      gl.uniform3f(u.p, pr[0], pr[1], pr[2]);
+      gl.uniform3f(u.s, sr[0], sr[1], sr[2]);
+      gl.uniform3f(u.g, gr[0], gr[1], gr[2]);
+      gl.drawArrays(gl.POINTS, 0, MAX);
+    }
+    resize();
+    if (!motionOff()) burst(0.09, 0.34, 34, 0.8);
+    draw();
+    return {
+      resize: resize,
+      trigger: function (nx, ny) {
+        if (motionOff()) return;
+        burst(nx, ny, 44, 1.0);
+      },
       step: function (dt) {
         el += dt;
+        if (el >= nextAmb) {
+          var left = Math.random() < 0.5;
+          burst(
+            left ? 0.06 + Math.random() * 0.08 : 0.86 + Math.random() * 0.08,
+            0.14 + Math.random() * 0.68,
+            30,
+            0.72,
+          );
+          nextAmb = el + 2.8 + Math.random() * 2.2;
+        }
         draw();
       },
       destroy: function () {
@@ -3280,7 +3545,11 @@
         var key = togBtn.getAttribute("data-sk-tog");
         prefs[key] = !prefs[key];
         savePrefs(prefs);
-        onUpdate(prefs, key === "fg" || key === "corners" || key === "altState");
+        onUpdate(
+          prefs,
+          key === "fg" || key === "corners" || (key === "altState" && theme.physics !== "aether"),
+          key,
+        );
         return;
       }
       if (ev.target.closest("[data-sk-reset]")) {
@@ -3431,7 +3700,7 @@
         (theme.alignment === "villain" ? "Villain" : "Hero") +
         " Theme";
       var eye = idBox.querySelector(".cxf-eye");
-      var studio = buildStudioWrap(theme, prefs, function (nextPrefs, needsRebuild) {
+      var studio = buildStudioWrap(theme, prefs, function (nextPrefs, needsRebuild, changedKey) {
         if (needsRebuild) {
           apply(sh, root, name);
           return;
@@ -3439,6 +3708,31 @@
         var nxInt = INTENSITY[nextPrefs.intensity] || INTENSITY.balanced;
         sh.style.setProperty("--sk-bg-a", String(nxInt.bg));
         sh.style.setProperty("--sk-fg-a", String(nxInt.fg));
+        if (changedKey === "altState" && theme.physics === "aether") {
+          var nextTheme = resolveTheme(name, nextPrefs);
+          theme = nextTheme;
+          sh.dataset.silkAlign = nextTheme.alignment;
+          sh.style.setProperty("--sk-p", nextTheme.primary);
+          sh.style.setProperty("--sk-s", nextTheme.secondary);
+          sh.style.setProperty("--sk-g", nextTheme.glow);
+          sh.style.setProperty("--sk-ink", nextTheme.ink);
+          if (rL) rL.setTarget(nextTheme, 1200);
+          if (rR) rR.setTarget(nextTheme, 1200);
+          var curBadge = idBox.querySelector(".cxsk-badge");
+          if (curBadge) {
+            curBadge.textContent =
+              nextTheme.label +
+              (nextPrefs.previewPhysics ? " (Preview)" : "") +
+              " · " +
+              (nextTheme.alignment === "villain" ? "Villain" : "Hero") +
+              " Theme";
+          }
+          var aBtn = idBox.querySelector('[data-sk-tog="altState"]');
+          if (aBtn) {
+            aBtn.classList.toggle("on", !!nextPrefs.altState);
+            aBtn.setAttribute("aria-pressed", String(!!nextPrefs.altState));
+          }
+        }
         var curBar = idBox.querySelector(".cxsk-studio");
         if (curBar) {
           curBar.querySelectorAll("[data-sk-int]").forEach(function (b) {
@@ -3474,6 +3768,7 @@
       '<div class="cxsk-wash"></div>' +
       '<canvas class="cxsk-rib cxsk-rib-l"></canvas>' +
       '<canvas class="cxsk-rib cxsk-rib-r"></canvas>' +
+      (theme.physics === "blood" ? '<canvas class="cxsk-burst"></canvas>' : "") +
       '<canvas class="cxsk-world"></canvas>';
     sh.insertBefore(stage, sh.firstChild);
 
@@ -3488,6 +3783,9 @@
     var rL = mkRibbon(stage.querySelector(".cxsk-rib-l"), "left", theme);
     var rR = mkRibbon(stage.querySelector(".cxsk-rib-r"), "right", theme);
     if (!rL || !rR) stage.classList.add("cxsk-css-fb");
+
+    var burstCanvas = stage.querySelector(".cxsk-burst");
+    var bloodBurst = burstCanvas ? mkBloodBurst(burstCanvas, theme) : null;
 
     var settleTimer = 0;
     function triggerBorderSettle() {
@@ -3520,11 +3818,14 @@
         raf = 0;
         return;
       }
-      if (now - last >= 33) {
+      var morphing = (rL && rL.isMorphing()) || (rR && rR.isMorphing());
+      var stepMs = morphing ? 16 : 33;
+      if (now - last >= stepMs) {
         var dt = last ? Math.min(0.05, Math.max(0, (now - last) / 1000)) : 0.016;
         last = now;
-        if (rL) rL.step(dt);
-        if (rR) rR.step(dt);
+        if (rL) rL.step(dt, now);
+        if (rR) rR.step(dt, now);
+        if (bloodBurst) bloodBurst.step(dt);
         if (world) world.step(dt);
       }
       raf = requestAnimationFrame(tick);
@@ -3532,6 +3833,7 @@
     function onResize() {
       if (rL) rL.resize();
       if (rR) rR.resize();
+      if (bloodBurst) bloodBurst.resize();
       if (world) world.resize();
     }
     function onPointer(e) {
@@ -3541,6 +3843,13 @@
           (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 10,
         );
       }
+    }
+    function onBurstDown(e) {
+      if (!bloodBurst || e.target.closest("button,a,input,select")) return;
+      bloodBurst.trigger(
+        e.clientX / Math.max(1, window.innerWidth),
+        e.clientY / Math.max(1, window.innerHeight),
+      );
     }
     function onVis() {
       if (document.hidden) {
@@ -3557,6 +3866,7 @@
 
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
+    if (bloodBurst) sh.addEventListener("pointerdown", onBurstDown, { passive: true });
     document.addEventListener("visibilitychange", onVis);
     if (!reduced) raf = requestAnimationFrame(tick);
 
@@ -3567,9 +3877,11 @@
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointer);
+      if (bloodBurst) sh.removeEventListener("pointerdown", onBurstDown);
       document.removeEventListener("visibilitychange", onVis);
       if (rL) rL.destroy();
       if (rR) rR.destroy();
+      if (bloodBurst) bloodBurst.destroy();
     };
   }
 

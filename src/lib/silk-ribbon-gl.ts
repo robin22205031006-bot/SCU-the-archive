@@ -37,9 +37,63 @@ export interface SilkRibbonOptions {
   fpsCap?: number;
 }
 
+export const AETHER_MORPH_DURATION_MS = 1200;
+
+export function easeInOutCubic(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+export function lerpRgb(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number,
+): [number, number, number] {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+export interface RibbonUniformSnapshot {
+  primary: [number, number, number];
+  secondary: [number, number, number];
+  glow: [number, number, number];
+  chaos: number;
+  speed: number;
+  amp: number;
+  villain: number;
+}
+
+export function interpolateUniformSnapshots(
+  from: RibbonUniformSnapshot,
+  to: RibbonUniformSnapshot,
+  progress01: number,
+): RibbonUniformSnapshot {
+  const e = easeInOutCubic(progress01);
+  return {
+    primary: lerpRgb(from.primary, to.primary, e),
+    secondary: lerpRgb(from.secondary, to.secondary, e),
+    glow: lerpRgb(from.glow, to.glow, e),
+    chaos: from.chaos + (to.chaos - from.chaos) * e,
+    speed: from.speed + (to.speed - from.speed) * e,
+    amp: from.amp + (to.amp - from.amp) * e,
+    villain: from.villain + (to.villain - from.villain) * e,
+  };
+}
+
+export interface SilkMorphTarget {
+  theme: DossierTheme;
+  chaosMix?: number;
+  balance?: number;
+  viscosity?: number;
+  pulse?: number;
+  meniscus?: number;
+  turbulence?: number;
+  smoke?: number;
+}
+
 export interface SilkRibbonController {
   isWebGL: boolean;
   setTheme: (theme: DossierTheme) => void;
+  setMorphState: (target: SilkMorphTarget, durationMs?: number) => void;
   setReducedMotion: (reduced: boolean) => void;
   setVisible: (visible: boolean) => void;
   resize: () => void;
@@ -196,8 +250,24 @@ void main() {
     col = mix(u_primary, u_secondary, lineA * 0.6 + sheen * 0.7);
     col += u_glow * sheen * 0.45 * (lineA + lineB);
     alpha = clamp(softWash + (lineA * 0.68 + lineB * 0.45) * (0.6 + 0.4 * sheen), 0.0, 0.78) * endFade;
+  } else if (u_mode > 7.5) {
+    // AETHER (Xinea): smooth 1200ms morph between laminar amethyst astral silk (u_chaos=0)
+    // and volatile crimson-rift fracture ripples (u_chaos=1)
+    float riftFreq = mix(4.2, 8.8, u_chaos);
+    float riftNoise = fbm(vec2(v * mix(3.0, 5.8, u_chaos) - t * mix(0.32, 0.78, u_chaos), u * 2.8 + t * 0.22));
+    float asym = sin(v * riftFreq - t * mix(0.9, 1.95, u_chaos) + u * 2.4 + riftNoise * u_chaos * 3.8);
+    float harmonic = sin(v * 3.14159 - t * 0.65) * (1.0 - u_chaos) * 0.08;
+    float edge = 0.54 + harmonic + asym * mix(0.08, 0.19, u_chaos) * pin * u_amp;
+    float silkBody = 1.0 - smoothstep(edge - 0.34, edge + mix(0.24, 0.12, u_chaos), u);
+    float innerHalo = 1.0 - smoothstep(0.32 + harmonic * 0.8 - 0.2, 0.44 + u_chaos * 0.1, u);
+    float ridge = smoothstep(edge - mix(0.16, 0.09, u_chaos), edge - 0.01, u) *
+                  (1.0 - smoothstep(edge - 0.01, edge + mix(0.1, 0.06, u_chaos), u));
+    float fracture = pow(max(0.0, abs(riftNoise - 0.5) * -2.0 + 1.0), 3.0) * u_chaos * silkBody;
+    col = mix(u_primary, u_secondary, clamp(innerHalo * 0.36 + (0.5 + 0.5 * asym) * 0.28, 0.0, 1.0));
+    col += u_glow * (ridge * mix(0.58, 0.92, u_chaos) + fracture * 0.75);
+    alpha = max(silkBody * 0.64, innerHalo * 0.42) * endFade * (1.0 - smoothstep(0.78, 1.0, u));
   } else {
-    // SILK / AETHER / ORDER-CHAOS
+    // SILK / NATURE / ORDER-CHAOS
     float wave1 = sin(v * 5.2 - t * (1.15 + u_chaos * 0.7) + u * 2.1) * (0.14 + u_chaos * 0.08);
     float wave2 = sin(v * 10.6 - t * 1.72 + u * 3.4) * (0.055 + u_chaos * 0.05);
     float n = (fbm(vec2(v * 3.4 - t * 0.36, u * 2.6 + t * 0.18)) - 0.5) * 0.24;
@@ -260,6 +330,29 @@ export function createSilkRibbonController(
   let lastFrameMs = 0;
   let elapsed = Math.random() * 12;
   const minFrameMs = 1000 / Math.max(12, Math.min(60, options.fpsCap ?? 30));
+
+  const snapshotFromOptions = (t: DossierTheme, chaosVal: number): RibbonUniformSnapshot => ({
+    primary: hexToRgb01(t.primary),
+    secondary: hexToRgb01(t.secondary),
+    glow: hexToRgb01(t.glow),
+    chaos: chaosVal,
+    speed: t.waveSpeed,
+    amp: t.waveAmp,
+    villain: t.alignment === "villain" ? 1 : 0,
+  });
+
+  const initialChaos =
+    options.chaosMix ?? (options.balance !== undefined ? Math.max(0, -options.balance) : 0);
+  let curUniforms: RibbonUniformSnapshot = snapshotFromOptions(theme, initialChaos);
+  let morphFrom: RibbonUniformSnapshot = curUniforms;
+  let morphTo: RibbonUniformSnapshot = curUniforms;
+  let morphStartMs = 0;
+  let morphDurationMs = 0;
+  let viscosity = options.viscosity ?? 0.85;
+  let pulse = options.pulse ?? 0.78;
+  let meniscus = options.meniscus ?? 0.75;
+  let turbulence = options.turbulence ?? (options.physicsMode === "blue-flame" ? 0.3 : 0.6);
+  let smoke = options.smoke ?? (options.physicsMode === "blue-flame" ? 0.04 : 0.35);
 
   let gl: WebGLRenderingContext | null = null;
   try {
@@ -365,6 +458,9 @@ export function createSilkRibbonController(
       case "steel":
       case "card-magic":
         return 7;
+      case "aether":
+      case "order-chaos":
+        return 8;
       default:
         return 0;
     }
@@ -388,34 +484,37 @@ export function createSilkRibbonController(
     gl.useProgram(program);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const [pr, pg, pb] = hexToRgb01(theme.primary);
-    const [sr, sg, sb] = hexToRgb01(theme.secondary);
-    const [gr, gg, gb] = hexToRgb01(theme.glow);
+    const [pr, pg, pb] = curUniforms.primary;
+    const [sr, sg, sb] = curUniforms.secondary;
+    const [gr, gg, gb] = curUniforms.glow;
     gl.uniform1f(uniforms.time ?? null, elapsed);
     gl.uniform1f(uniforms.side ?? null, sideToFloat(options.side));
-    gl.uniform1f(uniforms.speed ?? null, theme.waveSpeed);
-    gl.uniform1f(uniforms.amp ?? null, theme.waveAmp);
-    gl.uniform1f(uniforms.villain ?? null, theme.alignment === "villain" ? 1 : 0);
+    gl.uniform1f(uniforms.speed ?? null, curUniforms.speed);
+    gl.uniform1f(uniforms.amp ?? null, curUniforms.amp);
+    gl.uniform1f(uniforms.villain ?? null, curUniforms.villain);
     gl.uniform1f(uniforms.mode ?? null, physicsModeFloat(options.physicsMode));
-    gl.uniform1f(uniforms.viscosity ?? null, options.viscosity ?? 0.85);
-    gl.uniform1f(uniforms.pulse ?? null, options.pulse ?? 0.78);
-    gl.uniform1f(uniforms.meniscus ?? null, options.meniscus ?? 0.75);
-    gl.uniform1f(
-      uniforms.chaos ?? null,
-      options.chaosMix ?? (options.balance !== undefined ? Math.max(0, -options.balance) : 0),
-    );
-    gl.uniform1f(
-      uniforms.turbulence ?? null,
-      options.turbulence ?? (options.physicsMode === "blue-flame" ? 0.3 : 0.6),
-    );
-    gl.uniform1f(
-      uniforms.smoke ?? null,
-      options.smoke ?? (options.physicsMode === "blue-flame" ? 0.04 : 0.35),
-    );
+    gl.uniform1f(uniforms.viscosity ?? null, viscosity);
+    gl.uniform1f(uniforms.pulse ?? null, pulse);
+    gl.uniform1f(uniforms.meniscus ?? null, meniscus);
+    gl.uniform1f(uniforms.chaos ?? null, curUniforms.chaos);
+    gl.uniform1f(uniforms.turbulence ?? null, turbulence);
+    gl.uniform1f(uniforms.smoke ?? null, smoke);
     gl.uniform3f(uniforms.primary ?? null, pr, pg, pb);
     gl.uniform3f(uniforms.secondary ?? null, sr, sg, sb);
     gl.uniform3f(uniforms.glow ?? null, gr, gg, gb);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  function advanceMorph(nowMs: number): boolean {
+    if (morphDurationMs <= 0) return false;
+    const rawT = (nowMs - morphStartMs) / morphDurationMs;
+    if (rawT >= 1) {
+      curUniforms = morphTo;
+      morphDurationMs = 0;
+      return false;
+    }
+    curUniforms = interpolateUniformSnapshots(morphFrom, morphTo, rawT);
+    return true;
   }
 
   function stopLoop() {
@@ -430,10 +529,13 @@ export function createSilkRibbonController(
       rafId = 0;
       return;
     }
-    if (now - lastFrameMs >= minFrameMs) {
+    const morphing = morphDurationMs > 0;
+    const stepMs = morphing ? 16 : minFrameMs;
+    if (now - lastFrameMs >= stepMs) {
       const dt = lastFrameMs ? Math.min(0.05, Math.max(0, (now - lastFrameMs) / 1000)) : 0.016;
       lastFrameMs = now;
       elapsed += dt;
+      advanceMorph(now);
       renderFrame();
     }
     rafId = requestAnimationFrame(tick);
@@ -482,10 +584,58 @@ export function createSilkRibbonController(
     isWebGL,
     setTheme(next: DossierTheme) {
       theme = next;
+      curUniforms = snapshotFromOptions(next, curUniforms.chaos);
+      morphFrom = curUniforms;
+      morphTo = curUniforms;
+      morphDurationMs = 0;
       renderFrame();
+    },
+    setMorphState(target: SilkMorphTarget, durationMs = AETHER_MORPH_DURATION_MS) {
+      theme = target.theme;
+      if (target.viscosity !== undefined) viscosity = target.viscosity;
+      if (target.pulse !== undefined) pulse = target.pulse;
+      if (target.meniscus !== undefined) meniscus = target.meniscus;
+      if (target.turbulence !== undefined) turbulence = target.turbulence;
+      if (target.smoke !== undefined) smoke = target.smoke;
+
+      const targetChaos =
+        target.chaosMix ??
+        (target.balance !== undefined ? Math.max(0, -target.balance) : curUniforms.chaos);
+      const nextSnap = snapshotFromOptions(target.theme, targetChaos);
+
+      if (reduced || durationMs <= 0 || typeof performance === "undefined") {
+        curUniforms = nextSnap;
+        morphFrom = nextSnap;
+        morphTo = nextSnap;
+        morphDurationMs = 0;
+        renderFrame();
+        return;
+      }
+
+      const now = performance.now();
+      if (morphDurationMs > 0) {
+        advanceMorph(now);
+      }
+      morphFrom = {
+        primary: [...curUniforms.primary],
+        secondary: [...curUniforms.secondary],
+        glow: [...curUniforms.glow],
+        chaos: curUniforms.chaos,
+        speed: curUniforms.speed,
+        amp: curUniforms.amp,
+        villain: curUniforms.villain,
+      };
+      morphTo = nextSnap;
+      morphStartMs = now;
+      morphDurationMs = durationMs;
+      startLoop();
     },
     setReducedMotion(next: boolean) {
       reduced = next;
+      if (next && morphDurationMs > 0) {
+        curUniforms = morphTo;
+        morphDurationMs = 0;
+      }
       startLoop();
     },
     setVisible(next: boolean) {

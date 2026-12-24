@@ -12,8 +12,13 @@ import type {
   VampiricState,
   WeaponClass,
 } from "@/lib/dossier-presets";
+import { createBloodBurstController, type BloodBurstController } from "@/lib/blood-burst-gl";
 import { createPhysicsOverlayController } from "@/lib/dossier-physics-canvas";
-import { createSilkRibbonController } from "@/lib/silk-ribbon-gl";
+import {
+  AETHER_MORPH_DURATION_MS,
+  createSilkRibbonController,
+  type SilkRibbonController,
+} from "@/lib/silk-ribbon-gl";
 import { cn } from "@/lib/utils";
 
 export interface DossierFrameProps {
@@ -48,6 +53,8 @@ export interface DossierFrameProps {
   vampiricState?: VampiricState;
   beastArchetype?: BeastArchetype;
   flameTier?: FlameTier;
+  /** Incrementing trigger to fire a WebGL blood particle burst on demand. */
+  burstSignal?: number;
 }
 
 function useReducedMotion(override?: boolean): boolean {
@@ -302,14 +309,19 @@ export function DossierFrame(props: DossierFrameProps) {
     domainState = "sealed",
     duality,
     vampiricState,
+    burstSignal,
   } = props;
 
   const safeTheme = useMemo(() => clampDossierTheme(theme), [theme]);
   const physics = resolveEffectivePhysics(props);
   const reduced = useReducedMotion(reducedMotion);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const leftCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const rightCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const bloodBurstCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fxCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ribbonCtrlsRef = useRef<SilkRibbonController[]>([]);
+  const bloodBurstCtrlRef = useRef<BloodBurstController | null>(null);
   const overlayCtrlRef = useRef<ReturnType<typeof createPhysicsOverlayController> | null>(null);
   const [borderSettle, setBorderSettle] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -325,24 +337,59 @@ export function DossierFrame(props: DossierFrameProps) {
   const effGlow =
     aetherState === "chaos" ? "#ff3b5c" : vampiricState === "awakened" ? "#e0506b" : safeTheme.glow;
 
-  // Layer 2: WebGL ability-specific ribbon/border shader
+  const mergedTheme = useMemo(
+    () => ({ ...safeTheme, primary: effPrimary, glow: effGlow }),
+    [safeTheme, effPrimary, effGlow],
+  );
+
+  // Keep latest options in a ref so WebGL creation stays decoupled from 1200ms morph updates
+  const latestStateRef = useRef({
+    mergedTheme,
+    chaosMix,
+    balance: duality?.balance,
+    viscosity: theme.viscosity,
+    pulseRate: theme.pulseRate,
+    turbulence: theme.turbulence,
+    smokeDensity: theme.smokeDensity,
+    secondaryPhysics: theme.secondaryPhysics,
+    effPrimary,
+    effSecondary: safeTheme.secondary,
+    effGlow,
+    reduced,
+  });
+  latestStateRef.current = {
+    mergedTheme,
+    chaosMix,
+    balance: duality?.balance,
+    viscosity: theme.viscosity,
+    pulseRate: theme.pulseRate,
+    turbulence: theme.turbulence,
+    smokeDensity: theme.smokeDensity,
+    secondaryPhysics: theme.secondaryPhysics,
+    effPrimary,
+    effSecondary: safeTheme.secondary,
+    effGlow,
+    reduced,
+  };
+
+  // Layer 2: Persistent WebGL ability-specific ribbon/border shaders (never recreated on morph)
   useEffect(() => {
     if (!useShaders) return;
-    const mergedTheme = { ...safeTheme, primary: effPrimary, glow: effGlow };
-    const ctrls: ReturnType<typeof createSilkRibbonController>[] = [];
+    const init = latestStateRef.current;
+    const ctrls: SilkRibbonController[] = [];
     if (leftCanvasRef.current) {
       ctrls.push(
         createSilkRibbonController(leftCanvasRef.current, {
           side: mode === "page" ? "left" : "top",
-          theme: mergedTheme,
+          theme: init.mergedTheme,
           physicsMode: physics,
-          viscosity: theme.viscosity,
-          pulse: theme.pulseRate,
-          chaosMix,
-          balance: duality?.balance,
-          turbulence: theme.turbulence,
-          smoke: theme.smokeDensity,
-          reducedMotion: reduced,
+          viscosity: init.viscosity,
+          pulse: init.pulseRate,
+          chaosMix: init.chaosMix,
+          balance: init.balance,
+          turbulence: init.turbulence,
+          smoke: init.smokeDensity,
+          reducedMotion: init.reduced,
           fpsCap: 30,
         }),
       );
@@ -351,55 +398,114 @@ export function DossierFrame(props: DossierFrameProps) {
       ctrls.push(
         createSilkRibbonController(rightCanvasRef.current, {
           side: "right",
-          theme: mergedTheme,
+          theme: init.mergedTheme,
           physicsMode: physics,
-          viscosity: theme.viscosity,
-          pulse: theme.pulseRate,
-          chaosMix,
-          balance: duality?.balance,
-          turbulence: theme.turbulence,
-          smoke: theme.smokeDensity,
-          reducedMotion: reduced,
+          viscosity: init.viscosity,
+          pulse: init.pulseRate,
+          chaosMix: init.chaosMix,
+          balance: init.balance,
+          turbulence: init.turbulence,
+          smoke: init.smokeDensity,
+          reducedMotion: init.reduced,
           fpsCap: 30,
         }),
       );
     }
+    ribbonCtrlsRef.current = ctrls;
     const onResize = () => ctrls.forEach((c) => c.resize());
     window.addEventListener("resize", onResize, { passive: true });
     return () => {
       window.removeEventListener("resize", onResize);
       ctrls.forEach((c) => c.destroy());
+      ribbonCtrlsRef.current = [];
     };
+  }, [mode, physics, useShaders]);
+
+  // Smooth 1200ms shader uniform interpolation (e.g. Xinea Aether chaos <-> true)
+  const isFirstMorphRef = useRef(true);
+  useEffect(() => {
+    if (isFirstMorphRef.current) {
+      isFirstMorphRef.current = false;
+      return;
+    }
+    const target = {
+      theme: mergedTheme,
+      chaosMix,
+      balance: duality?.balance,
+      viscosity: theme.viscosity,
+      pulse: theme.pulseRate,
+      turbulence: theme.turbulence,
+      smoke: theme.smokeDensity,
+    };
+    ribbonCtrlsRef.current.forEach((c) => c.setMorphState(target, AETHER_MORPH_DURATION_MS));
   }, [
-    mode,
-    safeTheme,
-    effPrimary,
-    effGlow,
-    physics,
+    mergedTheme,
+    chaosMix,
+    duality?.balance,
     theme.viscosity,
     theme.pulseRate,
     theme.turbulence,
     theme.smokeDensity,
-    chaosMix,
-    duality?.balance,
-    reduced,
-    useShaders,
   ]);
 
-  // Layer 4: Ability-specific 2D physics overlay (arcs, shears, droplets, wards, scanlines, inward pull)
+  // Sync reducedMotion into persistent ribbon controllers
+  useEffect(() => {
+    ribbonCtrlsRef.current.forEach((c) => c.setReducedMotion(reduced));
+  }, [reduced]);
+
+  // Layer 2.5: Custom WebGL particle burst engine for Elizah's Blood Manipulation
+  const isPage = mode === "page";
+  useEffect(() => {
+    if (!isPage || physics !== "blood" || !bloodBurstCanvasRef.current) return;
+    const init = latestStateRef.current;
+    const ctrl = createBloodBurstController(bloodBurstCanvasRef.current, {
+      primary: init.effPrimary,
+      secondary: init.effSecondary,
+      glow: init.effGlow,
+      reducedMotion: init.reduced,
+      ambient: true,
+    });
+    bloodBurstCtrlRef.current = ctrl;
+    const onResize = () => ctrl.resize();
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.removeEventListener("resize", onResize);
+      ctrl.destroy();
+      bloodBurstCtrlRef.current = null;
+    };
+  }, [isPage, physics]);
+
+  useEffect(() => {
+    bloodBurstCtrlRef.current?.setColors(effPrimary, safeTheme.secondary, effGlow);
+  }, [effPrimary, safeTheme.secondary, effGlow]);
+
+  useEffect(() => {
+    bloodBurstCtrlRef.current?.setReducedMotion(reduced);
+  }, [reduced]);
+
+  const prevBurstSignalRef = useRef(burstSignal);
+  useEffect(() => {
+    if (burstSignal !== undefined && burstSignal !== prevBurstSignalRef.current) {
+      bloodBurstCtrlRef.current?.triggerBurst();
+    }
+    prevBurstSignalRef.current = burstSignal;
+  }, [burstSignal]);
+
+  // Layer 4: Ability-specific 2D physics overlay (persistent across state morphs)
   useEffect(() => {
     if (mode !== "page" || !fxCanvasRef.current) return;
+    const init = latestStateRef.current;
     const ctrl = createPhysicsOverlayController(fxCanvasRef.current, {
       physics,
-      secondaryPhysics: theme.secondaryPhysics,
-      primary: effPrimary,
-      secondary: safeTheme.secondary,
-      glow: effGlow,
-      chaosMix,
-      balance: duality?.balance,
-      reducedMotion: reduced,
+      secondaryPhysics: init.secondaryPhysics,
+      primary: init.effPrimary,
+      secondary: init.effSecondary,
+      glow: init.effGlow,
+      chaosMix: init.chaosMix,
+      balance: init.balance,
+      reducedMotion: init.reduced,
       onBorderSettle: (px) => {
-        if (reduced) return;
+        if (latestStateRef.current.reduced) return;
         setBorderSettle(px);
         window.setTimeout(() => setBorderSettle(0), 210);
       },
@@ -412,9 +518,19 @@ export function DossierFrame(props: DossierFrameProps) {
       ctrl.destroy();
       overlayCtrlRef.current = null;
     };
+  }, [mode, physics]);
+
+  useEffect(() => {
+    overlayCtrlRef.current?.update({
+      secondaryPhysics: theme.secondaryPhysics,
+      primary: effPrimary,
+      secondary: safeTheme.secondary,
+      glow: effGlow,
+      chaosMix,
+      balance: duality?.balance,
+      reducedMotion: reduced,
+    });
   }, [
-    mode,
-    physics,
     theme.secondaryPhysics,
     effPrimary,
     safeTheme.secondary,
@@ -424,6 +540,15 @@ export function DossierFrame(props: DossierFrameProps) {
     reduced,
   ]);
 
+  const triggerBloodAtPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!bloodBurstCtrlRef.current || !frameRef.current) return;
+    const rect = frameRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const normX = (e.clientX - rect.left) / rect.width;
+    const normY = (e.clientY - rect.top) / rect.height;
+    bloodBurstCtrlRef.current.triggerBurst(normX, normY);
+  };
+
   const vars = {
     "--df-p": effPrimary,
     "--df-s": safeTheme.secondary,
@@ -431,7 +556,6 @@ export function DossierFrame(props: DossierFrameProps) {
     "--df-ink": safeTheme.ink,
   } as React.CSSProperties;
 
-  const isPage = mode === "page";
   const isDomain = domainState === "domain" || domainState === "manifesting";
   const stanceActive =
     (hovered || eagleVision || bladeState === "drawn") &&
@@ -442,6 +566,7 @@ export function DossierFrame(props: DossierFrameProps) {
 
   return (
     <div
+      ref={frameRef}
       style={vars}
       data-dossier-mode={mode}
       data-dossier-alignment={safeTheme.alignment}
@@ -451,8 +576,10 @@ export function DossierFrame(props: DossierFrameProps) {
       onMouseEnter={() => {
         setHovered(true);
         overlayCtrlRef.current?.triggerPulse();
+        bloodBurstCtrlRef.current?.triggerBurst();
       }}
       onMouseLeave={() => setHovered(false)}
+      onPointerDown={triggerBloodAtPointer}
       className={cn(
         "relative isolate overflow-hidden rounded-2xl border transition-all duration-500",
         isDomain
@@ -475,7 +602,7 @@ export function DossierFrame(props: DossierFrameProps) {
       {/* Layer 1: Calm breathing ink-wash center aura & soft vignette */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-20 transition-all duration-700"
+        className="pointer-events-none absolute inset-0 -z-20 transition-all duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
         style={{
           background:
             "radial-gradient(62% 48% at 50% 18%, color-mix(in srgb, var(--df-g) 22%, transparent), transparent 72%), radial-gradient(58% 46% at 15% 88%, color-mix(in srgb, var(--df-p) 24%, transparent), transparent 70%), radial-gradient(58% 46% at 88% 82%, color-mix(in srgb, var(--df-s) 12%, transparent), transparent 72%)",
@@ -562,6 +689,15 @@ export function DossierFrame(props: DossierFrameProps) {
           physics={theme.secondaryPhysics ?? physics}
         />
       </div>
+
+      {/* Layer 2.5: WebGL Blood Manipulation particle bursts */}
+      {isPage && physics === "blood" && (
+        <canvas
+          ref={bloodBurstCanvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
+        />
+      )}
 
       {/* Layer 4: Dedicated ability-physics 2D canvas overlay */}
       {isPage && (
