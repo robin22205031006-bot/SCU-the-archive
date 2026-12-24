@@ -106,13 +106,33 @@ export function WorldAtlasSections() {
             <p className="text-[10px] uppercase tracking-[0.3em] text-accent">The known world</p>
             <h2 className="text-3xl font-medium glow-text">{ATLAS.length} Realms</h2>
           </div>
-          <button
-            type="button"
-            onClick={() => setOpen({ id: "world" })}
-            className="rounded-full bg-primary px-4 py-2 text-xs text-primary-foreground"
-          >
-            Explore full screen
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/timeline"
+              className="rounded-full border border-border/80 bg-background/75 px-3 py-2 text-xs text-foreground backdrop-blur hover:border-accent hover:text-accent"
+            >
+              Timeline
+            </Link>
+            <Link
+              to="/story"
+              className="rounded-full border border-border/80 bg-background/75 px-3 py-2 text-xs text-foreground backdrop-blur hover:border-accent hover:text-accent"
+            >
+              Story
+            </Link>
+            <Link
+              to="/compare"
+              className="rounded-full border border-border/80 bg-background/75 px-3 py-2 text-xs text-foreground backdrop-blur hover:border-accent hover:text-accent"
+            >
+              Compare
+            </Link>
+            <button
+              type="button"
+              onClick={() => setOpen({ id: "world" })}
+              className="rounded-full bg-primary px-4 py-2 text-xs text-primary-foreground"
+            >
+              Explore full screen
+            </button>
+          </div>
         </div>
       </motion.section>
 

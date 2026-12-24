@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { ArrowLeftRight, ArrowRight, Network, Plus, Search, Sparkles, X } from "lucide-react";
 import { abilityDef, allAbilityDefs } from "@/lib/abilities";
 import { ABILITY_RANK_META, type AbilityEmblemRank } from "@/lib/ability-rank";
@@ -632,6 +633,37 @@ export function AbilitySynergyGraph({
               </span>
             </button>
           ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/40 pt-2 text-[11px]">
+          <Link
+            to="/compare"
+            search={{
+              mode: "powers",
+              pa: focalKey,
+              ...(selectedConnection ? { pb: selectedConnection.partnerKey } : {}),
+            }}
+            className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/60 px-2.5 py-1 text-foreground hover:border-accent hover:text-accent"
+          >
+            <ArrowLeftRight className="h-3 w-3" aria-hidden="true" />
+            Compare{" "}
+            {selectedConnection
+              ? `${focalDef.label} vs ${selectedConnection.partnerLabel}`
+              : "powers"}
+          </Link>
+          <Link
+            to="/ability-fx"
+            className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/60 px-2.5 py-1 text-muted-foreground hover:border-accent hover:text-foreground"
+          >
+            <Sparkles className="h-3 w-3" aria-hidden="true" />
+            FX Library
+          </Link>
+          <Link
+            to="/silk"
+            className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background/60 px-2.5 py-1 text-muted-foreground hover:border-accent hover:text-foreground"
+          >
+            Silk Studio
+          </Link>
         </div>
       </div>
     </section>

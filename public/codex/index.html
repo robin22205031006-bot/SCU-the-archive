@@ -522,6 +522,26 @@ button.lrow:hover{background:var(--panel2)}.lrow .lt{display:grid;min-width:0;fl
 .dq{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0 0 12px}.dq b{font-family:"Cormorant Garamond",serif;font-size:1.25rem;line-height:1.2}.sealedq{border-style:dashed;color:var(--muted)}
 .dzone{border:1px solid var(--danger);border-radius:12px;padding:16px;display:grid;gap:12px}.dzone p{margin:0;color:var(--muted)}.dz{color:var(--danger)}
 .cmp .vr{display:grid;grid-template-columns:minmax(80px,.7fr) 1fr 1fr;gap:12px;padding:12px 16px;align-items:start}.cmp .vr .vl{color:var(--muted);font-size:.875rem}.cmp .vspan{grid-column:2/4}.cmp .vh b{display:block}.cmp .vh .tile{margin-bottom:4px}
+.cmp .vr.vstat{align-items:center}
+.cmp .vbar-cell{display:grid;gap:6px;min-width:0}
+.cmp .vbar-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.cmp .vval{font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cmp .vbar-cell.is-lead .vval{color:var(--c1)}
+.cmp .vdelta{font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--c1) 18%,transparent);color:var(--c1);border:1px solid color-mix(in srgb,var(--c1) 42%,transparent)}
+.cmp .vtrk{position:relative;height:8px;width:100%;border-radius:999px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.cmp .vfill{display:block;height:100%;width:100%;border-radius:inherit;transform-origin:left center;transform:scaleX(var(--p,0));background:color-mix(in srgb,var(--ink) 42%,transparent);transition:transform 680ms cubic-bezier(.34,1.56,.64,1);will-change:transform}
+.cmp .vbar-cell.is-lead .vfill{background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 78%,var(--ink)),var(--c1))}
+.cmp .vbar-cell.is-tie .vfill{background:color-mix(in srgb,var(--c1) 58%,var(--ink))}
+.cmp .vr.vanalysis{background:color-mix(in srgb,var(--panel2) 55%,transparent)}
+.cmp .vr.vanalysis .vl{padding-top:8px}
+.cmp .vsnote-inp{width:100%;min-height:84px;resize:vertical;line-height:1.45;transition:border-color 160ms,box-shadow 160ms}
+.cmp .vsnote-inp:focus{outline:none;border-color:var(--c1);box-shadow:0 0 0 3px color-mix(in srgb,var(--c1) 20%,transparent)}
+.cmp .vsnote-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;min-height:18px;font-size:.75rem;color:var(--muted)}
+.cmp .vsnote-saved{color:var(--c1);font-weight:600;opacity:0;transform:translateY(2px);transition:opacity 180ms,transform 180ms}
+.cmp .vsnote-saved.on{opacity:1;transform:none}
+@media (max-width:520px){.cmp .vr.vstat{grid-template-columns:1fr 1fr;gap:8px 12px}.cmp .vr.vstat .vl{grid-column:1/3}.cmp .vr.vanalysis{grid-template-columns:1fr;gap:6px}.cmp .vr.vanalysis .vspan{grid-column:1/2}.cmp .vr.vanalysis .vl{padding-top:0}}
+@media (prefers-reduced-motion:reduce){.cmp .vfill,.cmp .vsnote-saved{transition:none!important}}
+html[data-motion="off"] .cmp .vfill,html[data-motion="off"] .cmp .vsnote-saved{transition:none!important}
 .vnotes{display:grid;gap:12px;grid-template-columns:1fr}
 @media (min-width:768px){.vnotes{grid-template-columns:1fr 1fr}}
 
@@ -3310,21 +3330,32 @@ document.addEventListener("click",e=>{if(tab!=="orgs")return;const t=e.target;le
 // ----- versus: two characters side by side, with counter notes you write
 const powersOf=n=>[...new Set((HOLD[n]||[]).map(x=>x.k).concat(mineKeys(n)))];
 const cnKey=(a,b)=>a+">"+b;
-let vsA=null,vsB=null;
+const vsPairKey=(a,b)=>"pair::"+[a,b].sort((x,y)=>x.localeCompare(y)).join("::");
+const vsMotionOff=()=>document.documentElement.getAttribute("data-motion")==="off"||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function animateVsBars(){const fills=document.querySelectorAll("#vsOut .cmp .vfill[data-p]");if(!fills.length)return;if(vsMotionOff()){fills.forEach(f=>{f.style.transitionDelay="0ms";f.style.setProperty("--p",f.dataset.p||"0");});return;}fills.forEach(f=>{f.style.setProperty("--p","0");});requestAnimationFrame(()=>requestAnimationFrame(()=>{fills.forEach((f,i)=>{f.style.transitionDelay=Math.min(i,5)*45+"ms";f.style.setProperty("--p",f.dataset.p||"0");});}));}
+let vsA=null,vsB=null,vsSaveT=0;
 function vsPick(){const opts=CASTN.filter(n=>S.pos==null||stAt(n)!=="unseen");if(!vsA||!opts.includes(vsA))vsA=(S.vs&&opts.includes(S.vs[0]))?S.vs[0]:opts[0];if(!vsB||!opts.includes(vsB)||vsB===vsA)vsB=(S.vs&&opts.includes(S.vs[1])&&S.vs[1]!==vsA)?S.vs[1]:(opts.find(n=>n!==vsA)||opts[0]);return opts;}
+function vsBarCell(label,ratio,diff,suffix,cls){const p=Math.max(0,Math.min(1,ratio)).toFixed(4);const delta=diff>0?`<span class="vdelta" aria-label="leads by ${diff}${suffix}">+${diff}${suffix}</span>`:"";return`<div class="vbar-cell${cls}"><div class="vbar-top"><span class="vval">${label}</span>${delta}</div><div class="vtrk" aria-hidden="true"><i class="vfill" data-p="${p}" style="--p:${vsMotionOff()?p:"0"}"></i></div></div>`;}
+function vsBarRow(title,aVal,bVal,maxVal,suffix){const suf=suffix||"";const den=Math.max(maxVal||Math.max(aVal,bVal,1),1);const diff=aVal-bVal;const aCls=diff>0?" is-lead":diff===0&&aVal>0?" is-tie":"";const bCls=diff<0?" is-lead":diff===0&&bVal>0?" is-tie":"";return`<div class="vr vstat"><span class="vl">${title}</span>${vsBarCell(aVal+suf,aVal/den,diff>0?diff:0,suf,aCls)}${vsBarCell(bVal+suf,bVal/den,diff<0?-diff:0,suf,bCls)}</div>`;}
 function vsResult(){const A=vsA,B=vsB,ra=castRow(A),rb=castRow(B),pa=powersOf(A),pb=powersOf(B),sh=pa.filter(k=>pb.includes(k)),oa=pa.filter(k=>!pb.includes(k)),ob=pb.filter(k=>!pa.includes(k));
- const together=(EVC[A]||[]).filter(i=>(EVC[B]||[]).includes(i)&&(S.pos==null||i<=S.pos));const cn=S.ed.cn||{};
+ const together=(EVC[A]||[]).filter(i=>(EVC[B]||[]).includes(i)&&(S.pos==null||i<=S.pos));const cn=S.ed.cn||{};const pk=vsPairKey(A,B);const pairNote=cn[pk]||"";
+ const ovA=pa.length?Math.round((sh.length/pa.length)*100):0,ovB=pb.length?Math.round((sh.length/pb.length)*100):0;
  const ch=ks=>ks.length?`<div class="chips">${ks.map(k=>`<span class="chip">${esc(info(k).name)}</span>`).join("")}</div>`:'<span class="note">None on record</span>';
  const row=(l,a,b)=>`<div class="vr"><span class="vl">${l}</span><div>${a}</div><div>${b}</div></div>`;const st=n=>({alive:"Alive",dead:"Dead",returned:"Returned",unseen:"Not yet in the story"})[stAt(n)];
  return`<div class="lst cmp"><div class="vr vh"><span class="vl"></span><div><span class="tile ch" style="${charVars(A)}">${emC(A,34)}</span><b>${esc(A)}</b></div><div><span class="tile ch" style="${charVars(B)}">${emC(B,34)}</span><b>${esc(B)}</b></div></div>
- ${row("Group",esc((GRP[ra[5]]||GRP.custom)[0]),esc((GRP[rb[5]]||GRP.custom)[0]))}${row("Title",esc(ra[2]||"None recorded"),esc(rb[2]||"None recorded"))}${row("Bloodline",esc(ra[3]||"None recorded"),esc(rb[3]||"None recorded"))}${row("Status",st(A),st(B))}${row("Powers on record",String(pa.length),String(pb.length))}${row("Only theirs",ch(oa),ch(ob))}
+ ${row("Group",esc((GRP[ra[5]]||GRP.custom)[0]),esc((GRP[rb[5]]||GRP.custom)[0]))}${row("Title",esc(ra[2]||"None recorded"),esc(rb[2]||"None recorded"))}${row("Bloodline",esc(ra[3]||"None recorded"),esc(rb[3]||"None recorded"))}${row("Status",st(A),st(B))}
+ ${vsBarRow("Powers on record",pa.length,pb.length,Math.max(pa.length,pb.length,1),"")}
+ ${vsBarRow("Unique powers",oa.length,ob.length,Math.max(oa.length,ob.length,1),"")}
+ ${vsBarRow("Kit overlap",ovA,ovB,100,"%")}
+ ${row("Only theirs",ch(oa),ch(ob))}
  <div class="vr"><span class="vl">Shared powers</span><div class="vspan">${ch(sh)}</div></div>
- <div class="vr"><span class="vl">Events together</span><div class="vspan">${together.length?together.length+" · first in “"+esc(EV[together[0]].t)+"”":"None recorded"}</div></div></div>
+ <div class="vr"><span class="vl">Events together</span><div class="vspan">${together.length?together.length+" · first in “"+esc(EV[together[0]].t)+"”":"None recorded"}</div></div>
+ <div class="vr vanalysis"><label class="vl" for="vsNotePair">Matchup analysis</label><div class="vspan"><textarea class="inp vsnote-inp" id="vsNotePair" rows="3" placeholder="Write custom matchup analysis, win conditions, or terrain advantages for ${esc(A)} vs ${esc(B)}…" data-vsnote="${esc(pk)}">${esc(pairNote)}</textarea><div class="vsnote-meta"><span id="vsNoteCount">${pairNote.length} ${pairNote.length===1?"character":"characters"}</span><span class="vsnote-saved" id="vsNoteStatus" role="status" aria-live="polite">Saved</span></div></div></div></div>
  <h4 class="xh">Counters, in your words</h4><div class="vnotes"><label class="fld"><span>How ${esc(A)} counters ${esc(B)} (optional)</span><textarea class="inp" id="cnAB" rows="3" data-cn="${esc(cnKey(A,B))}">${esc(cn[cnKey(A,B)]||"")}</textarea></label><label class="fld"><span>How ${esc(B)} counters ${esc(A)} (optional)</span><textarea class="inp" id="cnBA" rows="3" data-cn="${esc(cnKey(B,A))}">${esc(cn[cnKey(B,A)]||"")}</textarea></label></div>`;}
 function versusHTML(){const opts=vsPick(),o=sl=>opts.map(n=>`<option${n===sl?" selected":""}>${esc(n)}</option>`).join("");
  return page("versus",[[opts.length,"characters to compare"]],`<form class="ctl" id="vsForm" onsubmit="return false"><label class="sfield"><span>Character A</span><select class="inp" id="vsA">${o(vsA)}</select></label><label class="sfield"><span>Character B</span><select class="inp" id="vsB">${o(vsB)}</select></label><button class="btn" id="vsGo" type="button">Compare characters</button></form><div id="vsOut">${vsResult()}</div>`);}
-document.addEventListener("click",e=>{if(tab==="versus"&&e.target.closest("#vsGo")){vsA=$("vsA").value;vsB=$("vsB").value;if(vsA===vsB)return fieldErr("vsB","Choose two different characters to compare.");S.vs=[vsA,vsB];save();$("vsOut").innerHTML=vsResult();}});
-document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.cn;if(k&&tab==="versus"){eds("cn")[k]=e.target.value;save();}});
+document.addEventListener("click",e=>{if(tab==="versus"&&e.target.closest("#vsGo")){vsA=$("vsA").value;vsB=$("vsB").value;if(vsA===vsB)return fieldErr("vsB","Choose two different characters to compare.");S.vs=[vsA,vsB];save();$("vsOut").innerHTML=vsResult();animateVsBars();}});
+document.addEventListener("input",e=>{if(tab!=="versus"||!e.target.dataset)return;const k=e.target.dataset.cn;if(k){eds("cn")[k]=e.target.value;save();return;}const pk=e.target.dataset.vsnote;if(pk){const val=e.target.value;const box=eds("cn");if(val)box[pk]=val;else delete box[pk];save();const cnt=$("vsNoteCount");if(cnt)cnt.textContent=val.length+" "+(val.length===1?"character":"characters");const st=$("vsNoteStatus");if(st){st.textContent=val?"Saved":"Cleared";st.classList.add("on");clearTimeout(vsSaveT);vsSaveT=setTimeout(()=>{st.classList.remove("on");},1400);}}});
 
 // ----- ability builder: a form page with its own address, drafts kept apart from the tree
 const LVL=[["1","Technique"],["2","Skill"],["3","Core"],["4","Prime"],["5","Godly"]];
@@ -3384,7 +3415,7 @@ adminHTML=function(){const tabs=[["cont","Continuity"],["gaps","Gaps"],["q","Que
  return page("admin",[[continuity().length,"continuity findings"]],`<div class="xopt"><span><b>Admin editing</b><i>Edit series, seasons, events, people, status and characters. In the app this follows real admin roles.</i></span><div class="xseg" role="radiogroup" aria-label="Admin editing"><button role="radio" aria-checked="${isAdm()}" data-adm="on" class="${isAdm()?"on":""}">On</button><button role="radio" aria-checked="${!isAdm()}" data-adm="off" class="${isAdm()?"":"on"}">Off</button></div></div><div class="adm"><nav class="snav" aria-label="Sections"><label class="snsel fld"><span>Section</span><select class="inp" id="admSel">${tabs.map(t=>`<option value="${t[0]}"${deskTab===t[0]?" selected":""}>${t[1]}</option>`).join("")}</select></label><div class="snl" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${deskTab===t[0]}" class="${deskTab===t[0]?"on":""}" data-dtp="${t[0]}">${t[1]}</button>`).join("")}</div></nav><section id="dpage" aria-live="polite">${deskBody()}</section></div>`);};
 document.addEventListener("change",e=>{if(e.target.id==="admSel"){deskTab=e.target.value;render();}});
 document.addEventListener("click",e=>{const t=e.target;let x;if(x=t.closest("[data-aqclr]")){aq[x.dataset.aqclr]="";render();return;}if(t.closest("[data-qcclr]")){qChars="";render();}});
-const _render5=render;render=function(){_render5();tipify();};
+const _render5=render;render=function(){_render5();tipify();if(tab==="versus")animateVsBars();};
 let tipT=0;new MutationObserver(()=>{clearTimeout(tipT);tipT=setTimeout(tipify,30);}).observe($("view"),{childList:true,subtree:true});
 const _vh5=viewHTML;viewHTML=function(){if(tab==="years")return yearsHTML();if(tab==="versus")return versusHTML();if(tab==="builder")return builderHTML();if(!allowedTab(NT.find(n=>n[5]===tab)?NT.find(n=>n[5]===tab)[0]:"home")){tab="home";return homeHTML();}return _vh5();};
 
@@ -9856,11 +9887,27 @@ html[data-motion="off"] .cxed-dlg {
 .cxe-vs-trk i {
   display: block;
   height: 100%;
+  width: 100%;
   border-radius: 999px;
   background: color-mix(in srgb, var(--c1, #7fa8dc) 65%, transparent);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 1));
+  transition: transform 680ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+.cxe-vs-side.l .cxe-vs-trk i {
+  transform-origin: right center;
 }
 .cxe-vs-side.win .cxe-vs-trk i {
   background: #4fcb97;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cxe-vs-trk i {
+    transition: none !important;
+  }
+}
+html[data-motion="off"] .cxe-vs-trk i {
+  transition: none !important;
 }
 .cxe-rtrk {
   display: flex;
@@ -28974,18 +29021,18 @@ try {
               (aWin ? " win" : "") +
               '"><b>' +
               aObj.v +
-              '</b><span class="cxe-vs-trk"><i style="width:' +
-              aObj.v +
-              '%"></i></span></div>' +
+              '</b><span class="cxe-vs-trk"><i data-p="' +
+              (aObj.v / 100).toFixed(4) +
+              '" style="--p:0"></i></span></div>' +
               '<span class="cxe-vs-lbl">' +
               esc(aObj.l) +
               (diff !== 0 ? "<em>" + (diff > 0 ? "+" : "") + diff + "</em>" : "") +
               "</span>" +
               '<div class="cxe-vs-side r' +
               (bWin ? " win" : "") +
-              '"><span class="cxe-vs-trk"><i style="width:' +
-              bObj.v +
-              '%"></i></span><b>' +
+              '"><span class="cxe-vs-trk"><i data-p="' +
+              (bObj.v / 100).toFixed(4) +
+              '" style="--p:0"></i></span><b>' +
               bObj.v +
               "</b></div>" +
               "</div>"
@@ -29033,6 +29080,26 @@ try {
       var cmp = out.querySelector(".cmp");
       if (cmp && cmp.nextSibling) out.insertBefore(wrap, cmp.nextSibling);
       else out.appendChild(wrap);
+      var vsBars = wrap.querySelectorAll(".cxe-vs-trk i[data-p]");
+      if (vsBars.length) {
+        var noMotion =
+          document.documentElement.getAttribute("data-motion") === "off" ||
+          (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (noMotion) {
+          vsBars.forEach(function (el) {
+            el.style.setProperty("--p", el.dataset.p || "0");
+          });
+        } else {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              vsBars.forEach(function (el, idx) {
+                el.style.transitionDelay = Math.min(Math.floor(idx / 2), 6) * 45 + "ms";
+                el.style.setProperty("--p", el.dataset.p || "0");
+              });
+            });
+          });
+        }
+      }
     }
   }
 

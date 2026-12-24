@@ -2,7 +2,16 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { ArrowLeftRight, ExternalLink, Link2, Network, Users } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ExternalLink,
+  Link2,
+  Network,
+  Shuffle,
+  Sparkles,
+  Swords,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   describeEntityRelation,
@@ -32,6 +41,16 @@ import {
 } from "@/lib/ability-branch";
 import { applySealToCharacters } from "@/lib/spoiler-settings";
 import { PowerComparePanel } from "@/components/power-compare-panel";
+import { VersusClashPanel } from "@/components/versus-clash-panel";
+import { getCombatStats } from "@/lib/combat-stats";
+import { resolveDossierTheme } from "@/lib/dossier-theme";
+import {
+  computeCompareRadarMetrics,
+  computeMatchupSummary,
+  resolveFeaturedRivalries,
+} from "@/lib/compare-matchup";
+import { CompareRadarChart } from "@/components/compare-radar-chart";
+import { MatchupNotesCard } from "@/components/matchup-notes-card";
 
 type CompareSearch = {
   mode?: "characters" | "powers" | undefined;
@@ -257,13 +276,94 @@ function ComparePage() {
     return new Set((left.abilities ?? []).filter((ab) => rSet.has(ab)));
   }, [left, right]);
 
+  const [showClash, setShowClash] = useState(true);
+  const leftTheme = useMemo(
+    () =>
+      left
+        ? resolveDossierTheme({
+            name: left.name,
+            role: left.role,
+            title: left.alias,
+            status: left.status,
+            themeColor: left.theme_color,
+            accentGlow: left.accent_glow,
+          })
+        : null,
+    [left],
+  );
+  const rightTheme = useMemo(
+    () =>
+      right
+        ? resolveDossierTheme({
+            name: right.name,
+            role: right.role,
+            title: right.alias,
+            status: right.status,
+            themeColor: right.theme_color,
+            accentGlow: right.accent_glow,
+          })
+        : null,
+    [right],
+  );
+  const featuredRivalries = useMemo(() => resolveFeaturedRivalries(chars), [chars]);
+  const statRowsForSummary = useMemo(
+    () =>
+      nexusComparison.length > 0
+        ? nexusComparison.map((row) => ({ l: row.l || undefined, r: row.r || undefined }))
+        : statKeys.map((k) => ({ l: leftTopStats[k], r: rightTopStats[k] })),
+    [nexusComparison, statKeys, leftTopStats, rightTopStats],
+  );
+  const matchupSummary = useMemo(
+    () =>
+      left && right
+        ? computeMatchupSummary(left.abilities ?? [], right.abilities ?? [], statRowsForSummary)
+        : null,
+    [left, right, statRowsForSummary],
+  );
+  const compareRadarData = useMemo(() => {
+    if (!left || !right) return [];
+    const pickStats = (
+      entity: Entity,
+      top: Record<string, number>,
+    ): Record<string, number | undefined> => {
+      const resolved = resolveNexusStats(
+        entity.stats,
+        activeSeason === "all" ? null : activeSeason,
+        null,
+      );
+      const out: Record<string, number | undefined> = { ...top };
+      NEXUS_STATS.forEach((s, idx) => {
+        const v = resolved[idx]?.value ?? 0;
+        if (v > 0 || out[s.key] === undefined) out[s.key] = v;
+      });
+      return out;
+    };
+    return computeCompareRadarMetrics(
+      left.abilities ?? [],
+      right.abilities ?? [],
+      pickStats(left, leftTopStats),
+      pickStats(right, rightTopStats),
+    );
+  }, [left, right, activeSeason, leftTopStats, rightTopStats]);
+  const pickRandomMatchup = () => {
+    if (chars.length < 2) return;
+    const i = Math.floor(Math.random() * chars.length);
+    let j = Math.floor(Math.random() * (chars.length - 1));
+    if (j >= i) j += 1;
+    const ca = chars[i];
+    const cb = chars[j];
+    if (ca && cb) {
+      void navigate({ search: (prev: CompareSearch) => ({ ...prev, a: ca.id, b: cb.id }) });
+    }
+  };
+
   const leftDossier = useMemo(() => (left ? readStoryDossier(left) : null), [left]);
   const rightDossier = useMemo(() => (right ? readStoryDossier(right) : null), [right]);
   const hasDossierSnap = Boolean(
     leftDossier?.summary ||
-      rightDossier?.summary ||
-      leftDossier?.sections.some((s) => s.key === "origin" || s.key === "quotes") ||
-      rightDossier?.sections.some((s) => s.key === "origin" || s.key === "quotes"),
+    rightDossier?.summary ||
+    leftDossier?.sections.some((s) => s.key === "origin" || s.key === "quotes") ||
+    rightDossier?.sections.some((s) => s.key === "origin" || s.key === "quotes"),
   );
 
   const copyShareUrl = async () => {
@@ -454,6 +554,61 @@ function ComparePage() {
             />
           </div>
 
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {chars.length >= 2 && (
+              <button
+                type="button"
+                onClick={pickRandomMatchup}
+                className={`inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium transition ${
+                  isManga
+                    ? "border-2 border-foreground bg-card text-foreground hover:bg-foreground hover:text-background"
+                    : "rounded-full border border-border bg-secondary/50 text-foreground hover:border-accent hover:text-accent"
+                }`}
+              >
+                <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                Random
+              </button>
+            )}
+            {featuredRivalries.map((r) => {
+              const activePair =
+                (left?.id === r.left.id && right?.id === r.right.id) ||
+                (left?.id === r.right.id && right?.id === r.left.id);
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() =>
+                    void navigate({
+                      search: (prev: CompareSearch) => ({ ...prev, a: r.left.id, b: r.right.id }),
+                    })
+                  }
+                  className={`inline-flex h-8 items-center px-3 text-xs transition ${
+                    isManga
+                      ? `border-2 border-foreground font-mono font-semibold ${
+                          activePair
+                            ? "bg-foreground text-background"
+                            : "bg-card text-foreground hover:bg-secondary"
+                        }`
+                      : `rounded-full border ${
+                          activePair
+                            ? "border-accent bg-accent/15 text-foreground"
+                            : "border-border/80 bg-card/50 text-muted-foreground hover:border-accent/60 hover:text-foreground"
+                        }`
+                  }`}
+                >
+                  {r.label}
+                </button>
+              );
+            })}
+            <Link
+              to="/silk"
+              className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-secondary/40 px-3 text-xs text-muted-foreground transition hover:border-accent hover:text-foreground"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Silk Studio
+            </Link>
+          </div>
+
           {!left || !right ? (
             <p
               className={`mt-12 p-8 text-center text-sm text-muted-foreground ${
@@ -468,6 +623,128 @@ function ComparePage() {
             </p>
           ) : (
             <div className="mt-8 grid gap-6" data-spoiler="char">
+              {/* Silk World Matchup Banner & Summary Strip */}
+              {leftTheme && rightTheme && matchupSummary && (
+                <section
+                  aria-label="Matchup overview"
+                  className={`grid gap-4 p-4 sm:p-5 ${panelClass}`}
+                >
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {[
+                      {
+                        e: left,
+                        theme: leftTheme,
+                        unique: matchupSummary.uniqueLeft,
+                        wins: matchupSummary.winsLeft,
+                      },
+                      {
+                        e: right,
+                        theme: rightTheme,
+                        unique: matchupSummary.uniqueRight,
+                        wins: matchupSummary.winsRight,
+                      },
+                    ].map(({ e, theme, unique, wins }) => (
+                      <div
+                        key={e.id}
+                        className="relative overflow-hidden rounded-xl border p-3.5 transition-all"
+                        style={{
+                          borderColor: `${theme.glow}66`,
+                          background: `radial-gradient(80% 100% at 15% 15%, ${theme.primary}38, transparent 72%), radial-gradient(70% 90% at 90% 85%, ${theme.glow}22, transparent 75%), color-mix(in oklab, var(--card) 86%, transparent)`,
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p
+                              className="text-[10px] font-semibold uppercase tracking-[0.22em]"
+                              style={{ color: theme.glow }}
+                            >
+                              {theme.physics ?? theme.worldStyle ?? "silk"} · {theme.alignment}
+                            </p>
+                            <Link
+                              to="/character"
+                              search={{ e: e.id }}
+                              className="mt-0.5 inline-flex items-center gap-1 text-base font-semibold text-foreground hover:underline"
+                            >
+                              <span className="truncate">{e.name}</span>
+                              <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
+                            </Link>
+                          </div>
+                          <div className="shrink-0 text-right font-mono text-[11px] text-foreground/85">
+                            <div>
+                              {wins} stat lead{wins === 1 ? "" : "s"}
+                            </div>
+                            <div className="text-muted-foreground">{unique} unique</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3 text-xs">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-muted-foreground">
+                        Stat balance:{" "}
+                        <strong className="text-foreground">
+                          {matchupSummary.winsLeft} – {matchupSummary.winsRight}
+                        </strong>
+                        {matchupSummary.ties > 0 ? ` (${matchupSummary.ties} tied)` : ""}
+                      </span>
+                      {matchupSummary.totalLeft + matchupSummary.totalRight > 0 && (
+                        <span className="font-mono text-foreground">
+                          {matchupSummary.leadSide === "even"
+                            ? "Even total"
+                            : `${matchupSummary.leadSide === "left" ? left.name : right.name} +${Math.abs(matchupSummary.delta)} total`}
+                        </span>
+                      )}
+                      <span className="text-muted-foreground">
+                        Ability overlap:{" "}
+                        <strong className="text-accent">
+                          {matchupSummary.sharedCount} ({matchupSummary.overlapPct}%)
+                        </strong>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowClash((v) => !v)}
+                      aria-expanded={showClash}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 text-xs font-medium text-foreground hover:border-accent hover:text-accent"
+                    >
+                      <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+                      {showClash ? "Hide clash" : "Versus clash"}
+                    </button>
+                  </div>
+
+                  {showClash && (
+                    <VersusClashPanel
+                      nameA={left.name}
+                      nameB={right.name}
+                      statsA={getCombatStats(left.stats)}
+                      statsB={getCombatStats(right.stats)}
+                      colorA={leftTheme.glow}
+                      colorB={rightTheme.glow}
+                    />
+                  )}
+                </section>
+              )}
+
+              {leftTheme && rightTheme && compareRadarData.length > 0 && (
+                <CompareRadarChart
+                  nameLeft={left.name}
+                  nameRight={right.name}
+                  colorLeft={leftTheme.glow}
+                  colorRight={rightTheme.glow}
+                  data={compareRadarData}
+                  seasonLabel={
+                    activeSeason === "all"
+                      ? "All-time profile"
+                      : activeSeason.includes(":")
+                        ? `Season ${activeSeason.split(":")[1]}`
+                        : activeSeason
+                  }
+                  panelClass={panelClass}
+                />
+              )}
+
               {/* Mobile stacked comparison (no horizontal scrolling on phones) */}
               <div className="grid gap-4 sm:hidden">
                 <div className={`grid grid-cols-2 gap-3 p-3.5 ${panelClass}`}>
@@ -622,11 +899,14 @@ function ComparePage() {
                           ) : (
                             <div key={side.id} className="flex items-center gap-1.5">
                               <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                                <div
-                                  className={`h-full rounded-full ${side.lead ? "bg-accent" : "bg-accent/55"}`}
-                                  style={{
-                                    width: `${Math.max(0, Math.min(100, (side.v / s.max) * 100))}%`,
+                                <motion.div
+                                  key={`${left.id}-${right.id}-${activeSeason}-${side.id}-${s.key}`}
+                                  className={`h-full origin-left rounded-full ${side.lead ? "bg-accent" : "bg-accent/55"}`}
+                                  initial={motionActive ? { scaleX: 0 } : false}
+                                  animate={{
+                                    scaleX: Math.max(0, Math.min(1, side.v / s.max)),
                                   }}
+                                  transition={motionActive ? STAT_BAR_SPRING : { duration: 0 }}
                                 />
                               </div>
                               <span
@@ -701,27 +981,36 @@ function ComparePage() {
                       ? nexusComparison.map((row) => (
                           <StatRow
                             key={row.key}
+                            animKey={`${left.id}-${right.id}-${activeSeason}-${row.key}`}
                             label={row.label}
                             l={row.l || undefined}
                             r={row.r || undefined}
                             maxScale={100}
                             motionActive={motionActive}
-                            duration={spec.transition.duration ?? 0.35}
                           />
                         ))
                       : statKeys.map((k) => (
                           <StatRow
                             key={k}
+                            animKey={`${left.id}-${right.id}-${activeSeason}-${k}`}
                             label={k}
                             l={leftTopStats[k]}
                             r={rightTopStats[k]}
                             motionActive={motionActive}
-                            duration={spec.transition.duration ?? 0.35}
                           />
                         ))}
                   </tbody>
                 </table>
               </div>
+
+              <MatchupNotesCard
+                leftId={left.id}
+                rightId={right.id}
+                leftName={left.name}
+                rightName={right.name}
+                panelClass={panelClass}
+                isManga={isManga}
+              />
 
               {hasDossierSnap && (
                 <section
@@ -740,7 +1029,10 @@ function ComparePage() {
                       const origin = d?.sections.find((s) => s.key === "origin");
                       const quote = d?.sections.find((s) => s.key === "quotes")?.items[0];
                       return (
-                        <div key={e.id} className="grid content-start gap-2 text-xs leading-relaxed">
+                        <div
+                          key={e.id}
+                          className="grid content-start gap-2 text-xs leading-relaxed"
+                        >
                           <Link
                             to="/character"
                             search={{ e: e.id }}
@@ -787,16 +1079,34 @@ function ComparePage() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Link
+                      to="/abilities"
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
+                    >
+                      Abilities <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      to="/timeline"
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
+                    >
+                      Timeline <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      to="/atlas"
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
+                    >
+                      Atlas <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                    <Link
                       to="/graph"
                       className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
                     >
-                      Open graph <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      Graph <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </Link>
                     <Link
                       to="/clans"
                       className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
                     >
-                      Clans &amp; bloodlines <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      Clans <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   </div>
                 </div>
@@ -1092,38 +1402,48 @@ function AbilityRow({ l, r, shared }: { l: string[]; r: string[]; shared: Set<st
   );
 }
 
+const STAT_BAR_SPRING = {
+  type: "spring" as const,
+  stiffness: 260,
+  damping: 20,
+  mass: 0.75,
+};
+
 function StatRow({
+  animKey,
   label,
   l,
   r,
   maxScale,
   motionActive,
-  duration,
 }: {
+  animKey: string;
   label: string;
   l?: number | undefined;
   r?: number | undefined;
   maxScale?: number;
   motionActive: boolean;
-  duration: number;
 }) {
   const max = maxScale ?? Math.max(l ?? 0, r ?? 0, 1);
   const leftLead = (l ?? -1) > (r ?? -1);
   const rightLead = (r ?? -1) > (l ?? -1);
-  const bar = (v: number | undefined, other: number | undefined, lead: boolean) =>
+  const bar = (side: "l" | "r", v: number | undefined, other: number | undefined, lead: boolean) =>
     v === undefined ? (
       "—"
     ) : (
       <div className="flex items-center gap-2">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
           <motion.div
+            key={`${animKey}-${side}`}
             className={`h-full origin-left rounded-full ${lead ? "bg-accent" : "bg-accent/55"}`}
             initial={motionActive ? { scaleX: 0 } : false}
             animate={{ scaleX: Math.max(0, Math.min(1, v / max)) }}
-            transition={motionActive ? { duration, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
+            transition={motionActive ? STAT_BAR_SPRING : { duration: 0 }}
           />
         </div>
-        <span className={`shrink-0 text-right tabular-nums ${lead ? "font-semibold text-accent" : ""}`}>
+        <span
+          className={`shrink-0 text-right tabular-nums ${lead ? "font-semibold text-accent" : ""}`}
+        >
           {v}
           {lead && other !== undefined && v > other && (
             <span className="ml-1 text-[10px] opacity-80">+{v - other}</span>
@@ -1139,8 +1459,8 @@ function StatRow({
       >
         {label.replace(/_/g, " ")}
       </th>
-      <td className="p-3">{bar(l, r, leftLead)}</td>
-      <td className="p-3">{bar(r, l, rightLead)}</td>
+      <td className="p-3">{bar("l", l, r, leftLead)}</td>
+      <td className="p-3">{bar("r", r, l, rightLead)}</td>
     </tr>
   );
 }

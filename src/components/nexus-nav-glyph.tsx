@@ -191,6 +191,7 @@ const BY_PATH: Record<string, string> = {
   "/abilities": "abilities",
   "/arsenal": "arsenal",
   "/ability-fx": "fx",
+  "/silk": "fx",
   "/ability-action": "action",
   "/archive": "archive",
   "/story": "story",

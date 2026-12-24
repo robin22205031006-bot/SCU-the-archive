@@ -60,6 +60,14 @@ import {
 } from "@/lib/codex-cards";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import { resolveDossierTheme } from "@/lib/dossier-theme";
+import type { AetherState } from "@/lib/dossier-presets";
+import { ReadingTrackerControl } from "@/components/reading-tracker-control";
+import {
+  DossierAbilityActions,
+  DossierBloodBurstOverlay,
+  resolveAetherPalette,
+  resolveBurstDiscipline,
+} from "@/components/dossier-ability-actions";
 import { useOptionalAbilityContext } from "@/context/AbilityContext";
 import { StatRadar } from "@/components/stat-radar";
 import { JourneyLine } from "@/components/journey-line";
@@ -811,6 +819,9 @@ export function MangaCharacterSpread({
       return next;
     });
   };
+  const [aetherState, setAetherState] = useState<AetherState>("true");
+  const [bloodBurstSignal, setBloodBurstSignal] = useState(0);
+  const [bloodOverlayOn, setBloodOverlayOn] = useState(false);
   const [, setFavTick] = useState(0);
   const spoilerMasked = useSpoilerMask("characters");
   const abilityCtx = useOptionalAbilityContext();
@@ -819,6 +830,8 @@ export function MangaCharacterSpread({
     setAvatarIdx(0);
     setView3d(false);
     setComparingSeasons(false);
+    setAetherState("true");
+    setBloodOverlayOn(false);
   }, [id]);
   useEffect(() => {
     if (!motionActive) return;
@@ -921,6 +934,10 @@ export function MangaCharacterSpread({
           })
         : null,
     [e],
+  );
+  const activeSilkTheme = useMemo(
+    () => (silkTheme ? resolveAetherPalette(silkTheme, aetherState) : null),
+    [silkTheme, aetherState],
   );
 
   if (!e) {
@@ -1729,14 +1746,36 @@ export function MangaCharacterSpread({
             : "bg-card hover:bg-foreground hover:text-background"
         }`}
         style={
-          silkAura && silkTheme
-            ? { borderColor: silkTheme.glow, boxShadow: `0 0 0 1px ${silkTheme.glow}55` }
+          silkAura && activeSilkTheme
+            ? {
+                borderColor: activeSilkTheme.glow,
+                boxShadow: `0 0 0 1px ${activeSilkTheme.glow}55`,
+              }
             : undefined
         }
       >
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         {silkAura ? "SILK ON" : "SILK AURA"}
       </button>
+      <ReadingTrackerControl name={e.name} />
+      <DossierAbilityActions
+        name={e.name}
+        physics={activeSilkTheme?.physics}
+        aetherState={aetherState}
+        variant="manga"
+        onToggleAether={() => setAetherState((s) => (s === "true" ? "chaos" : "true"))}
+        onBloodBurst={() => {
+          setBloodOverlayOn(true);
+          setBloodBurstSignal((n) => n + 1);
+        }}
+      />
+      <Link
+        to="/silk"
+        className={`${variantClass} inline-flex items-center gap-1 border border-border bg-card px-2.5 py-1 font-mono text-[10px] font-bold uppercase hover:bg-foreground hover:text-background`}
+      >
+        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+        SILK STUDIO
+      </Link>
       <button
         type="button"
         onClick={(ev) => void handleExportPdf(ev)}
@@ -1786,15 +1825,29 @@ export function MangaCharacterSpread({
       className="relative mx-auto max-w-6xl px-3 pb-24 pt-5 sm:px-5"
       data-dossier-layout={dossierLayout}
     >
-      {silkAura && silkTheme && (
+      {silkAura && activeSilkTheme && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 opacity-45"
+          className="pointer-events-none fixed inset-0 z-0 opacity-45 transition-all duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
           style={{
-            background: `radial-gradient(54% 44% at 18% 18%, ${silkTheme.primary}3d, transparent 72%), radial-gradient(48% 40% at 84% 24%, ${silkTheme.secondary}2e, transparent 72%), radial-gradient(60% 38% at 50% 88%, ${silkTheme.glow}2a, transparent 76%)`,
+            background: `radial-gradient(54% 44% at 18% 18%, ${activeSilkTheme.primary}3d, transparent 72%), radial-gradient(48% 40% at 84% 24%, ${activeSilkTheme.secondary}2e, transparent 72%), radial-gradient(60% 38% at 50% 88%, ${activeSilkTheme.glow}2a, transparent 76%)`,
           }}
         />
       )}
+      {(() => {
+        const burstKind = resolveBurstDiscipline(e.name, activeSilkTheme?.physics);
+        return (
+          <DossierBloodBurstOverlay
+            active={Boolean(burstKind && (silkAura || bloodOverlayOn))}
+            discipline={burstKind ?? "blood"}
+            burstSignal={bloodBurstSignal}
+            primary={activeSilkTheme?.primary ?? "#8c1728"}
+            secondary={activeSilkTheme?.secondary ?? "#e8c4ca"}
+            glow={activeSilkTheme?.glow ?? "#d92b4b"}
+            reducedMotion={!motionActive}
+          />
+        );
+      })()}
       {/* Top Anthology Bar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b-2 border-border pb-2.5">
         <div className="flex flex-wrap items-center gap-2">

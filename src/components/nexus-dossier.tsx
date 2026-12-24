@@ -67,6 +67,13 @@ import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { LoreBreadcrumb } from "@/components/lore-breadcrumb";
 import { ReadingTrackerControl } from "@/components/reading-tracker-control";
 import { resolveDossierTheme } from "@/lib/dossier-theme";
+import type { AetherState } from "@/lib/dossier-presets";
+import {
+  DossierAbilityActions,
+  DossierBloodBurstOverlay,
+  resolveAetherPalette,
+  resolveBurstDiscipline,
+} from "@/components/dossier-ability-actions";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import {
   ABILITY_RANKS,
@@ -343,6 +350,13 @@ export function NexusDossier({
       return next;
     });
   };
+  const [aetherState, setAetherState] = useState<AetherState>("true");
+  const [bloodBurstSignal, setBloodBurstSignal] = useState(0);
+  const [bloodOverlayOn, setBloodOverlayOn] = useState(false);
+  useEffect(() => {
+    setAetherState("true");
+    setBloodOverlayOn(false);
+  }, [e.id]);
   const silkTheme = useMemo(
     () =>
       resolveDossierTheme({
@@ -355,6 +369,10 @@ export function NexusDossier({
         accentGlow: e.accent_glow,
       }),
     [e.name, e.alias, e.theme_color, e.accent_glow, roleBadge, status, mainAbility],
+  );
+  const activeSilkTheme = useMemo(
+    () => resolveAetherPalette(silkTheme, aetherState),
+    [silkTheme, aetherState],
   );
 
   return (
@@ -394,12 +412,26 @@ export function NexusDossier({
             transition={
               moving ? { duration: 9, repeat: Infinity, ease: "easeInOut" } : { duration: 0 }
             }
-            className="pointer-events-none fixed inset-0"
+            className="pointer-events-none fixed inset-0 transition-all duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
             style={{
-              background: `radial-gradient(52% 42% at 22% 18%, ${silkTheme.primary}44, transparent 72%), radial-gradient(48% 40% at 82% 28%, ${silkTheme.secondary}33, transparent 72%), radial-gradient(62% 38% at 50% 88%, ${silkTheme.glow}2e, transparent 76%)`,
+              background: `radial-gradient(52% 42% at 22% 18%, ${activeSilkTheme.primary}44, transparent 72%), radial-gradient(48% 40% at 82% 28%, ${activeSilkTheme.secondary}33, transparent 72%), radial-gradient(62% 38% at 50% 88%, ${activeSilkTheme.glow}2e, transparent 76%)`,
             }}
           />
         )}
+        {(() => {
+          const burstKind = resolveBurstDiscipline(e.name, activeSilkTheme.physics);
+          return (
+            <DossierBloodBurstOverlay
+              active={Boolean(burstKind && (silkAura || bloodOverlayOn))}
+              discipline={burstKind ?? "blood"}
+              burstSignal={bloodBurstSignal}
+              primary={activeSilkTheme.primary}
+              secondary={activeSilkTheme.secondary}
+              glow={activeSilkTheme.glow}
+              reducedMotion={!moving}
+            />
+          );
+        })()}
 
         <div aria-hidden className="nx-status-field pointer-events-none fixed inset-0" />
         {/* ═════ TOP: hero + stat wheel + series cards ═════ */}
@@ -521,12 +553,12 @@ export function NexusDossier({
               initial={{ opacity: 0, scale: 0.85 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, ease: EASE }}
-              className="group order-1 mx-auto aspect-[3/4] w-56 overflow-hidden rounded-[40%_40%_8px_8px] border border-border md:order-2 md:w-72"
+              className="group order-1 mx-auto aspect-[3/4] w-56 overflow-hidden rounded-[40%_40%_8px_8px] border border-border transition-shadow duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none md:order-2 md:w-72"
               style={{
                 boxShadow: silkAura
-                  ? `0 0 90px -14px ${silkTheme.glow}, 0 0 36px -12px ${silkTheme.primary}`
+                  ? `0 0 90px -14px ${activeSilkTheme.glow}, 0 0 36px -12px ${activeSilkTheme.primary}`
                   : `0 0 80px -20px ${coreColor}`,
-                borderColor: silkAura ? `${silkTheme.secondary}88` : undefined,
+                borderColor: silkAura ? `${activeSilkTheme.secondary}88` : undefined,
               }}
             >
               <Character3dFrame
@@ -596,7 +628,10 @@ export function NexusDossier({
                   className="h-8 whitespace-nowrap px-2.5 text-xs"
                   style={
                     silkAura
-                      ? { borderColor: `${silkTheme.glow}99`, color: silkTheme.secondary }
+                      ? {
+                          borderColor: `${activeSilkTheme.glow}99`,
+                          color: activeSilkTheme.secondary,
+                        }
                       : undefined
                   }
                 >
@@ -604,6 +639,28 @@ export function NexusDossier({
                   {silkAura ? "Silk On" : "Silk Aura"}
                 </Button>
                 <ReadingTrackerControl name={e.name} />
+                <DossierAbilityActions
+                  name={e.name}
+                  physics={activeSilkTheme.physics}
+                  aetherState={aetherState}
+                  onToggleAether={() => setAetherState((s) => (s === "true" ? "chaos" : "true"))}
+                  onBloodBurst={() => {
+                    setBloodOverlayOn(true);
+                    setBloodBurstSignal((n) => n + 1);
+                  }}
+                />
+                <Button
+                  asChild
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 px-2.5 text-xs"
+                >
+                  <Link to="/silk">
+                    <Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Silk Studio
+                  </Link>
+                </Button>
               </div>
             </div>
           </div>

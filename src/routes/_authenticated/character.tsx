@@ -73,6 +73,14 @@ import {
   useCodexCards,
 } from "@/lib/codex-cards";
 import { resolveDossierTheme } from "@/lib/dossier-theme";
+import type { AetherState } from "@/lib/dossier-presets";
+import { ReadingTrackerControl } from "@/components/reading-tracker-control";
+import {
+  DossierAbilityActions,
+  DossierBloodBurstOverlay,
+  resolveAetherPalette,
+  resolveBurstDiscipline,
+} from "@/components/dossier-ability-actions";
 
 // Manga-only dossier layout (~200 KB); other styles never download it.
 const MangaCharacterSpread = lazy(() =>
@@ -419,6 +427,13 @@ function ClassicDossier() {
       return next;
     });
   };
+  const [aetherState, setAetherState] = useState<AetherState>("true");
+  const [bloodBurstSignal, setBloodBurstSignal] = useState(0);
+  const [bloodOverlayOn, setBloodOverlayOn] = useState(false);
+  useEffect(() => {
+    setAetherState("true");
+    setBloodOverlayOn(false);
+  }, [id]);
   const [, setFavTick] = useState(0);
   useEffect(() => onFavoritesChange(() => setFavTick((t) => t + 1)), []);
   const stepChar = (dir: 1 | -1) => {
@@ -595,6 +610,10 @@ function ClassicDossier() {
         : null,
     [e, chosenMainAbility],
   );
+  const activeSilkTheme = useMemo(
+    () => (silkTheme ? resolveAetherPalette(silkTheme, aetherState) : null),
+    [silkTheme, aetherState],
+  );
 
   if (entityError) {
     return (
@@ -651,7 +670,7 @@ function ClassicDossier() {
     // Full viewport height (not `fixed`): the page-transition wrapper's transform would collapse a fixed box to zero height.
     <div className="relative grid h-dvh w-full grid-rows-[auto_1fr] overflow-hidden bg-background text-foreground">
       <ElementalWallpaper element={element} enabled={animOn} />
-      {silkAura && silkTheme && (
+      {silkAura && activeSilkTheme && (
         <motion.div
           aria-hidden
           initial={{ opacity: 0 }}
@@ -659,12 +678,26 @@ function ClassicDossier() {
           transition={
             animOn ? { duration: 9, repeat: Infinity, ease: "easeInOut" } : { duration: 0 }
           }
-          className="pointer-events-none fixed inset-0 z-[1]"
+          className="pointer-events-none fixed inset-0 z-[1] transition-all duration-[1200ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
           style={{
-            background: `radial-gradient(54% 44% at 18% 20%, ${silkTheme.primary}44, transparent 72%), radial-gradient(48% 40% at 84% 26%, ${silkTheme.secondary}33, transparent 72%), radial-gradient(60% 38% at 50% 88%, ${silkTheme.glow}2e, transparent 76%)`,
+            background: `radial-gradient(54% 44% at 18% 20%, ${activeSilkTheme.primary}44, transparent 72%), radial-gradient(48% 40% at 84% 26%, ${activeSilkTheme.secondary}33, transparent 72%), radial-gradient(60% 38% at 50% 88%, ${activeSilkTheme.glow}2e, transparent 76%)`,
           }}
         />
       )}
+      {(() => {
+        const burstKind = resolveBurstDiscipline(e.name, activeSilkTheme?.physics);
+        return (
+          <DossierBloodBurstOverlay
+            active={Boolean(burstKind && (silkAura || bloodOverlayOn))}
+            discipline={burstKind ?? "blood"}
+            burstSignal={bloodBurstSignal}
+            primary={activeSilkTheme?.primary ?? "#8c1728"}
+            secondary={activeSilkTheme?.secondary ?? "#e8c4ca"}
+            glow={activeSilkTheme?.glow ?? "#d92b4b"}
+            reducedMotion={!animOn}
+          />
+        );
+      })()}
       {/* TOP HEADER */}
       <header className="scu-hdr relative z-20 flex items-center justify-between gap-2 border-b border-border/60 bg-background/75 px-3 py-2 backdrop-blur-md sm:px-4">
         <Link to="/" className="shrink-0 font-display text-sm tracking-[0.3em] text-accent">
@@ -689,8 +722,8 @@ function ClassicDossier() {
             onClick={toggleSilkAura}
             className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 bg-secondary/60 px-2.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
             style={
-              silkAura && silkTheme
-                ? { borderColor: `${silkTheme.glow}99`, color: silkTheme.secondary }
+              silkAura && activeSilkTheme
+                ? { borderColor: `${activeSilkTheme.glow}99`, color: activeSilkTheme.secondary }
                 : undefined
             }
           >
@@ -934,13 +967,13 @@ function ClassicDossier() {
             className="pointer-events-none absolute inset-0 opacity-[0.05]"
             style={{
               backgroundImage:
-                "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
+                "linear-gradient(color-mix(in oklab, var(--foreground) 50%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--foreground) 50%, transparent) 1px, transparent 1px)",
               backgroundSize: "48px 48px",
             }}
           />
           <div className="relative">
             <h1
-              className="font-display text-5xl font-black uppercase leading-[0.95] tracking-tight text-white sm:text-6xl"
+              className="font-display text-5xl font-black uppercase leading-[0.95] tracking-tight text-foreground sm:text-6xl"
               style={{ textShadow: `0 0 30px ${accent}66` }}
             >
               <KineticText text={e.name.toUpperCase()} />
@@ -1031,6 +1064,27 @@ function ClassicDossier() {
                 />
               </div>
             )}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <ReadingTrackerControl name={e.name} />
+              <DossierAbilityActions
+                name={e.name}
+                physics={activeSilkTheme?.physics}
+                aetherState={aetherState}
+                onToggleAether={() => setAetherState((s) => (s === "true" ? "chaos" : "true"))}
+                onBloodBurst={() => {
+                  setBloodOverlayOn(true);
+                  setBloodBurstSignal((n) => n + 1);
+                }}
+              />
+              <Link
+                to="/silk"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border/70 bg-secondary/60 px-2.5 text-xs text-muted-foreground transition-colors hover:border-accent/60 hover:text-foreground"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Silk Studio
+              </Link>
+            </div>
 
             {/* Mobile series/season selector — left rail is desktop-only */}
             {e.kind === "character" && seasons.length > 0 && (

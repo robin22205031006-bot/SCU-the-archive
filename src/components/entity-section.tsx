@@ -137,6 +137,12 @@ import {
   useLoreBreadcrumbParent,
   type LoreBreadcrumbSegment,
 } from "@/components/lore-breadcrumb";
+import {
+  getReadingEntry,
+  normalizeTrackerKey,
+  onReadingTrackerChange,
+  readAllTrackerEntries,
+} from "@/lib/reading-tracker";
 
 // Manga-only layout (~200 KB); other styles never download it.
 const MangaEntitySpread = lazy(() =>
@@ -1924,6 +1930,11 @@ export function EntitySection({
   const [statusFilter, setStatusFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
   const [genderFilter, setGenderFilter] = useState("all");
+  const [readingFilter, setReadingFilter] = useState<
+    "all" | "bookmarked" | "reading" | "read" | "unread"
+  >("all");
+  const [trackerTick, setTrackerTick] = useState(0);
+  useEffect(() => onReadingTrackerChange(() => setTrackerTick((n) => n + 1)), []);
   // SCU Cast grouping (Sentinels, Redline, …) shared by every UI style.
   const [castGroup, setCastGroup] = useState<CastGroup | "all">("all");
   const [rosterSeriesId, setRosterSeriesId] = useState(initialSeries);
@@ -2001,7 +2012,27 @@ export function EntitySection({
     );
   }, [data, rosterSeriesId, rosterSeason, view, seriesCharRows]);
 
+  const trackerCounts = useMemo(() => {
+    void trackerTick;
+    if (view !== "characters") return { bookmarked: 0, reading: 0, read: 0 };
+    const map = readAllTrackerEntries();
+    let bookmarked = 0;
+    let reading = 0;
+    let read = 0;
+    for (const e of projectedBase) {
+      const entry = map[normalizeTrackerKey(e.name)];
+      if (!entry) continue;
+      if (entry.bookmarked) bookmarked += 1;
+      if (entry.status === "reading") reading += 1;
+      if (entry.status === "read") read += 1;
+    }
+    return { bookmarked, reading, read };
+  }, [projectedBase, view, trackerTick]);
+
   const list = useMemo(() => {
+    void trackerTick;
+    const trackerMap =
+      view === "characters" && readingFilter !== "all" ? readAllTrackerEntries() : null;
     const filtered = projectedBase.filter((e) => {
       if (cat !== "all" && e.category !== cat) return false;
       const meta =
@@ -2014,6 +2045,13 @@ export function EntitySection({
       if (statusFilter !== "all" && effStatus !== statusFilter.toLowerCase()) return false;
       if (roleFilter !== "all" && effRole !== roleFilter.toLowerCase()) return false;
       if (genderFilter !== "all" && effGender !== genderFilter.toLowerCase()) return false;
+      if (trackerMap && e.kind === "character") {
+        const entry = trackerMap[normalizeTrackerKey(e.name)];
+        if (readingFilter === "bookmarked" && !entry?.bookmarked) return false;
+        if (readingFilter === "reading" && entry?.status !== "reading") return false;
+        if (readingFilter === "read" && entry?.status !== "read") return false;
+        if (readingFilter === "unread" && entry && entry.status !== "unread") return false;
+      }
       return matchesSearch(e, q) || matchesCast(e, q);
     });
     if (view !== "characters") return filtered;
@@ -2025,6 +2063,8 @@ export function EntitySection({
     statusFilter,
     roleFilter,
     genderFilter,
+    readingFilter,
+    trackerTick,
     q,
     rosterSeriesId,
     rosterSeason,
@@ -2039,7 +2079,7 @@ export function EntitySection({
     sentinelRef: gridSentinelRef,
     done: gridDone,
   } = useProgressiveList(gridList, {
-    resetKey: `${cat}|${statusFilter}|${roleFilter}|${genderFilter}|${castGroup}|${q}|${rosterSeriesId}|${rosterSeason}|${viewMode}`,
+    resetKey: `${cat}|${statusFilter}|${roleFilter}|${genderFilter}|${readingFilter}|${castGroup}|${q}|${rosterSeriesId}|${rosterSeason}|${viewMode}`,
   });
   const deferredCastGroup = useDeferredValue(castGroup);
   const nexusCast = useMemo(
@@ -2092,6 +2132,7 @@ export function EntitySection({
     statusFilter !== "all" ||
     roleFilter !== "all" ||
     genderFilter !== "all" ||
+    readingFilter !== "all" ||
     castGroup !== "all" ||
     !!rosterSeriesId ||
     q.trim().length > 0;
@@ -2167,13 +2208,18 @@ export function EntitySection({
   };
 
   const parentSegments = useLoreBreadcrumbParent();
-  const hasAttrFilter = statusFilter !== "all" || roleFilter !== "all" || genderFilter !== "all";
+  const hasAttrFilter =
+    statusFilter !== "all" ||
+    roleFilter !== "all" ||
+    genderFilter !== "all" ||
+    readingFilter !== "all";
   const showEntityBreadcrumb = parentSegments.length > 0 || isFiltered || Boolean(opened);
   const clearBelowSeries = () => {
     setCat("all");
     setStatusFilter("all");
     setRoleFilter("all");
     setGenderFilter("all");
+    setReadingFilter("all");
     setQ("");
     setOpen(null);
   };
@@ -2237,6 +2283,9 @@ export function EntitySection({
                   statusFilter !== "all" ? statusFilter : null,
                   roleFilter !== "all" ? roleFilter : null,
                   genderFilter !== "all" ? genderFilter : null,
+                  readingFilter !== "all"
+                    ? readingFilter.charAt(0).toUpperCase() + readingFilter.slice(1)
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(" · "),
@@ -2621,6 +2670,22 @@ export function EntitySection({
                         </option>
                       ))}
                     </select>
+                    <select
+                      aria-label="Filter by reading tracker"
+                      value={readingFilter}
+                      onChange={(ev) =>
+                        setReadingFilter(
+                          ev.target.value as "all" | "bookmarked" | "reading" | "read" | "unread",
+                        )
+                      }
+                      className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                    >
+                      <option value="all">All Reading</option>
+                      <option value="bookmarked">Bookmarked ({trackerCounts.bookmarked})</option>
+                      <option value="reading">Reading ({trackerCounts.reading})</option>
+                      <option value="read">Read ({trackerCounts.read})</option>
+                      <option value="unread">Unread</option>
+                    </select>
                   </>
                 )}
 
@@ -2722,7 +2787,9 @@ export function EntitySection({
               ) : list.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-16 text-center">
                   <p className="text-sm text-muted-foreground">
-                    {data?.length ? "No matches for the current filters." : "Nothing in the archive yet."}
+                    {data?.length
+                      ? "No matches for the current filters."
+                      : "Nothing in the archive yet."}
                   </p>
                   {data?.length ? (
                     <Button
@@ -2734,6 +2801,7 @@ export function EntitySection({
                         setStatusFilter("all");
                         setRoleFilter("all");
                         setGenderFilter("all");
+                        setReadingFilter("all");
                         setCastGroup("all");
                         setRosterSeriesId("");
                         setRosterSeason(1);
@@ -2927,6 +2995,31 @@ const EntityGridCard = memo(function EntityGridCard({
         <Avatar e={e} size="h-16 w-16" />
         <CardBody e={e} showKind={showKind} seriesId={seriesId} seasonNumber={seasonNumber} />
       </Link>
+      {e.kind === "character" &&
+        (() => {
+          const entry = getReadingEntry(e.name);
+          if (!entry.bookmarked && entry.status === "unread") return null;
+          return (
+            <div className="pointer-events-none absolute right-2 top-2 flex items-center gap-1">
+              {entry.bookmarked && (
+                <span className="rounded-full border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-200">
+                  Saved
+                </span>
+              )}
+              {entry.status !== "unread" && (
+                <span
+                  className={`rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${
+                    entry.status === "read"
+                      ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-200"
+                      : "border-sky-500/45 bg-sky-500/15 text-sky-700 dark:text-sky-200"
+                  }`}
+                >
+                  {entry.status === "read" ? "Read" : "Reading"}
+                </span>
+              )}
+            </div>
+          );
+        })()}
       {e.theme_song_url && <ThemeSongButton url={e.theme_song_url} />}
       {isAdmin && (
         <div className="flex shrink-0 flex-col gap-1">

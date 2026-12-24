@@ -636,18 +636,18 @@
               (aWin ? " win" : "") +
               '"><b>' +
               aObj.v +
-              '</b><span class="cxe-vs-trk"><i style="width:' +
-              aObj.v +
-              '%"></i></span></div>' +
+              '</b><span class="cxe-vs-trk"><i data-p="' +
+              (aObj.v / 100).toFixed(4) +
+              '" style="--p:0"></i></span></div>' +
               '<span class="cxe-vs-lbl">' +
               esc(aObj.l) +
               (diff !== 0 ? "<em>" + (diff > 0 ? "+" : "") + diff + "</em>" : "") +
               "</span>" +
               '<div class="cxe-vs-side r' +
               (bWin ? " win" : "") +
-              '"><span class="cxe-vs-trk"><i style="width:' +
-              bObj.v +
-              '%"></i></span><b>' +
+              '"><span class="cxe-vs-trk"><i data-p="' +
+              (bObj.v / 100).toFixed(4) +
+              '" style="--p:0"></i></span><b>' +
               bObj.v +
               "</b></div>" +
               "</div>"
@@ -695,6 +695,26 @@
       var cmp = out.querySelector(".cmp");
       if (cmp && cmp.nextSibling) out.insertBefore(wrap, cmp.nextSibling);
       else out.appendChild(wrap);
+      var vsBars = wrap.querySelectorAll(".cxe-vs-trk i[data-p]");
+      if (vsBars.length) {
+        var noMotion =
+          document.documentElement.getAttribute("data-motion") === "off" ||
+          (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (noMotion) {
+          vsBars.forEach(function (el) {
+            el.style.setProperty("--p", el.dataset.p || "0");
+          });
+        } else {
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              vsBars.forEach(function (el, idx) {
+                el.style.transitionDelay = Math.min(Math.floor(idx / 2), 6) * 45 + "ms";
+                el.style.setProperty("--p", el.dataset.p || "0");
+              });
+            });
+          });
+        }
+      }
     }
   }
 

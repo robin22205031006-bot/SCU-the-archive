@@ -49,11 +49,15 @@ export function VersusClashPanel({
   nameB,
   statsA,
   statsB,
+  colorA,
+  colorB,
 }: {
   nameA: string;
   nameB: string;
   statsA: CombatStats | null;
   statsB: CombatStats | null;
+  colorA?: string | undefined;
+  colorB?: string | undefined;
 }) {
   const { primarySystem, motionActive } = useAppMotion();
   const reduced = useReducedMotion();
@@ -62,7 +66,12 @@ export function VersusClashPanel({
   const [localClashes, setLocalClashes] = useState(0);
 
   const system = resolveClashSystem(primarySystem);
-  const palette = CLASH_PALETTES[system];
+  const basePalette = CLASH_PALETTES[system];
+  const palette = {
+    ...basePalette,
+    ...(colorA ? { a: colorA } : {}),
+    ...(colorB ? { b: colorB } : {}),
+  };
   const motion = motionActive && !reduced;
   const powerA = clashPower(statsA);
   const powerB = clashPower(statsB);
