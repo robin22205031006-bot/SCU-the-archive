@@ -20,6 +20,19 @@ import { roleEmblemDef } from "@/lib/role-emblems";
 import { resolveCustomAbilityEmblem } from "@/lib/ability-emblem-resolver";
 import { emblemCatalogEntry } from "@/lib/emblem-catalog";
 import { AbilityCustomEmblem } from "@/components/ability-custom-emblem";
+import { RelicEmblem } from "@/components/relic-emblem";
+import { isMajorRelicMatch, resolveRelicEmblem } from "@/lib/relic-emblems";
+
+/** Legacy painted Nexus crests kept on their SVG atlas path for established test/style contracts. */
+const NEXUS_LEGACY_CREST_KEYS = new Set<string>([
+  "sky_guardian",
+  "wind_guardian",
+  "reality_bend",
+  "aether_dominion",
+  "omni_ergon",
+  "vampire",
+  "shishjutsu",
+]);
 
 /** Bespoke crests that deserve their own glowing Nexus vector emblem instead of sharing a generic atlas tile. */
 const NEXUS_BESPOKE_VECTOR_EMBLEMS = new Set<string>([
@@ -220,12 +233,76 @@ export function NexusAbilitySymbol({
       ? elementalAtlas
       : skillAtlas;
   const emblemStage = resolvedRank ?? 0;
-  // Rank glow is a gradient halo rather than a CSS drop-shadow: filters repaint the
-  // whole emblem every animated frame, and keyframes on the svg used to override it.
   // Stable per-emblem phase so a roster of emblems never sweeps in lockstep.
   let phaseSeed = 0;
   for (const ch of name) phaseSeed = (phaseSeed * 31 + ch.charCodeAt(0)) % 997;
   const sweepDelay = `-${((phaseSeed % 70) / 10).toFixed(1)}s`;
+
+  const relicSprite =
+    !adminEmblem && !NEXUS_LEGACY_CREST_KEYS.has(def.key)
+      ? resolveRelicEmblem(label ?? def.label ?? name, effectiveDescription)
+      : null;
+  const useRelic = Boolean(
+    relicSprite && isMajorRelicMatch(relicSprite, label ?? def.label ?? name, effectiveDescription),
+  );
+  if (useRelic && relicSprite) {
+    const relicLabel = rankMeta
+      ? `${label ?? def.label} (${rankMeta.label})`
+      : label
+        ? label
+        : undefined;
+    return (
+      <NexusSign
+        symbolName={name}
+        anime={previewAnime ?? appearance.anime}
+        className={`nexus-ability-symbol nexus-ability-symbol-relic ${className}`}
+      >
+        <span
+          className="relative inline-grid h-full w-full place-items-center"
+          data-relic-match={relicSprite.id}
+          data-ability-rank={resolvedRank}
+          role={relicLabel ? "img" : undefined}
+          aria-label={relicLabel}
+        >
+          <RelicEmblem
+            sprite={relicSprite}
+            className="h-full w-full"
+            phaseDelay={sweepDelay}
+            accentColor={previewColor ?? appearance.color}
+          />
+          {resolvedRank && rankMeta && (
+            <svg
+              viewBox="0 0 100 100"
+              aria-hidden="true"
+              data-nexus-rank-arc={resolvedRank}
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              {ABILITY_RANKS.map((n, idx) => {
+                const deg = 54 + idx * 18;
+                const rad = (deg * Math.PI) / 180;
+                const cx = 50 + Math.cos(rad) * 47;
+                const cy = 50 + Math.sin(rad) * 47;
+                const filled = n <= resolvedRank;
+                return (
+                  <circle
+                    key={n}
+                    cx={cx}
+                    cy={cy}
+                    r={filled ? "3.2" : "1.9"}
+                    fill={filled ? rankMeta.ringColor : "#0f172a"}
+                    fillOpacity={filled ? 1 : 0.7}
+                    stroke={filled ? "#ffffff" : rankMeta.ringColor}
+                    strokeOpacity={filled ? 0.85 : 0.45}
+                    strokeWidth="0.9"
+                  />
+                );
+              })}
+            </svg>
+          )}
+        </span>
+      </NexusSign>
+    );
+  }
   // Arts that rotate or sway (see styles.css) carry a square tile whose corners
   // would swing outside the round emblem, so they also get a circular clip.
   const turningArt = ["wind", "aether", "water", "spirit"].includes(art);

@@ -53,6 +53,8 @@ import {
 import { CompareRadarChart } from "@/components/compare-radar-chart";
 import { MatchupNotesCard } from "@/components/matchup-notes-card";
 import { computeAbilityInsights } from "@/lib/ability-insights";
+import { buildCharacterElementalCluster } from "@/lib/elemental-cluster";
+import { ElementalClusterGraph } from "@/components/elemental-cluster-graph";
 import { findRelationshipPath } from "@/lib/relationship-path";
 import { downloadMatchupSnapshot, type SnapshotStyle } from "@/lib/snapshot-card";
 
@@ -912,6 +914,17 @@ function ComparePage() {
                         )}
                       </div>
                     )}
+
+                    <ElementalClusterGraph
+                      title="Elemental relationship cluster"
+                      data={buildCharacterElementalCluster(
+                        left.name,
+                        right.name,
+                        abilityInsights,
+                        leftTheme?.glow,
+                        rightTheme?.glow,
+                      )}
+                    />
                   </section>
                 )}
 

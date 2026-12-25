@@ -23,6 +23,8 @@ import { useIsManga } from "@/hooks/use-ui-mode";
 import { useUiStyle } from "@/lib/ui-style";
 import { AbilityRankEmblem } from "@/components/ability-rank-emblem";
 import { NexusAbilitySymbol } from "@/components/nexus-ability-symbol";
+import { buildPowerElementalCluster } from "@/lib/elemental-cluster";
+import { ElementalClusterGraph } from "@/components/elemental-cluster-graph";
 
 export interface PowerComparisonSummary {
   sharedHolderIds: string[];
@@ -150,6 +152,11 @@ export function PowerComparePanel({
       sharedChainLabels,
     );
   }, [left, right, leftHolders, rightHolders, leftChains, rightChains]);
+
+  const powerCluster = useMemo(() => {
+    if (!left || !right) return null;
+    return buildPowerElementalCluster(left, right, summary?.sharedHolderIds.length ?? 0);
+  }, [left, right, summary?.sharedHolderIds.length]);
 
   const holderById = useMemo(() => {
     const m = new Map<string, { id: string; name: string }>();
@@ -384,6 +391,14 @@ export function PowerComparePanel({
               </tbody>
             </table>
           </div>
+
+          {powerCluster && (
+            <ElementalClusterGraph
+              title="Elemental relationship cluster"
+              data={powerCluster}
+              height={265}
+            />
+          )}
 
           <section
             className={

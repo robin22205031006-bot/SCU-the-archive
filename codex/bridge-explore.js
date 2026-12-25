@@ -598,57 +598,106 @@
             "</div></div>",
         );
       }
-      // Shared ability branches & elemental/law contrasts
+      // Shared ability branches & elemental/law contrasts + D3 cluster diagram
+      var brColors = {
+        aether: "#b79cff",
+        judgement: "#ffc93d",
+        sun: "#ff9f1c",
+        moon: "#9db4ff",
+        balance: "#7dd3fc",
+        order: "#a5f3fc",
+        chaos: "#fb7185",
+        light: "#fde047",
+        shadow: "#94a3b8",
+        fire: "#f97316",
+        water: "#38bdf8",
+        earth: "#d97706",
+        air: "#6ee7b7",
+        lightning: "#60a5fa",
+        life: "#4ade80",
+        time: "#22d3ee",
+        space: "#818cf8",
+        blood: "#f43f5e",
+        curse: "#d946ef",
+        mind: "#c084fc",
+        arcane: "#60a5fa",
+        energy: "#38bdf8",
+      };
       var brOf = function (n) {
-        var set = {};
+        var map = {};
         var list = holdOf(n);
         for (var i = 0; i < list.length; i++) {
           try {
             var inf = typeof info === "function" ? info(list[i].k) : null;
             if (!inf) continue;
-            var txt = ((inf.br || inf.branch || "") + " " + (inf.name || "")).toLowerCase();
-            if (/aether|void/.test(txt)) set.aether = "Aether";
-            if (/judgement|verdict/.test(txt)) set.judgement = "Judgement";
-            if (/order/.test(txt)) set.order = "Order";
-            if (/chaos/.test(txt)) set.chaos = "Chaos";
-            if (/light|solar|radiant/.test(txt)) set.light = "Light";
-            if (/shadow|dark|umbr|night/.test(txt)) set.shadow = "Shadow";
-            if (/fire|flame|pyro|inferno/.test(txt)) set.fire = "Fire";
-            if (/water|hydro|cryo|ice|aqua/.test(txt)) set.water = "Water";
-            if (/earth|geo|stone|quake/.test(txt)) set.earth = "Earth";
-            if (/air|wind|gale|storm|sky/.test(txt)) set.air = "Air";
-            if (/lightning|electro|thunder|astrapo/.test(txt)) set.lightning = "Lightning";
-            if (/time|chrono|tempo/.test(txt)) set.time = "Time";
-            if (/space|spatial|rift|portal/.test(txt)) set.space = "Space";
-            if (/blood|hemom|crimson/.test(txt)) set.blood = "Blood";
-            if (/curse|hex|demonic/.test(txt)) set.curse = "Curse";
+            var brId = inf.br && typeof inf.br === "object" ? inf.br.id : "";
+            var brNm = inf.br && typeof inf.br === "object" ? inf.br.nm : String(inf.br || "");
+            var txt = (brId + " " + brNm + " " + (inf.name || "")).toLowerCase();
+            var addB = function (k, lbl) {
+              map[k] = map[k] ? { lbl: lbl, c: map[k].c + 1 } : { lbl: lbl, c: 1 };
+            };
+            if (/aether|void/.test(txt)) addB("aether", "Aether");
+            else if (/judgement|verdict/.test(txt)) addB("judgement", "Judgement");
+            else if (/order/.test(txt)) addB("order", "Order");
+            else if (/chaos/.test(txt)) addB("chaos", "Chaos");
+            else if (/sun|solar/.test(txt)) addB("sun", "Sun");
+            else if (/moon|lunar/.test(txt)) addB("moon", "Moon");
+            else if (/light|radiant/.test(txt)) addB("light", "Light");
+            else if (/shadow|dark|umbr|night/.test(txt)) addB("shadow", "Shadow");
+            else if (/fire|flame|pyro|inferno/.test(txt)) addB("fire", "Fire");
+            else if (/water|hydro|cryo|ice|aqua/.test(txt)) addB("water", "Water");
+            else if (/earth|geo|stone|quake/.test(txt)) addB("earth", "Earth");
+            else if (/air|wind|gale|storm|sky/.test(txt)) addB("air", "Air");
+            else if (/lightning|electro|thunder|astrapo/.test(txt)) addB("lightning", "Lightning");
+            else if (/time|chrono|tempo/.test(txt)) addB("time", "Time");
+            else if (/space|spatial|rift|portal/.test(txt)) addB("space", "Space");
+            else if (/blood|hemom|crimson/.test(txt)) addB("blood", "Blood");
+            else if (/curse|hex|demonic/.test(txt)) addB("curse", "Curse");
+            else if (/life|heal|vital/.test(txt)) addB("life", "Life");
+            else if (/mind|dream|psych/.test(txt)) addB("mind", "Mind");
+            else if (/energy|ergon/.test(txt)) addB("energy", "Energy");
+            else if (/arcane|seal|rune/.test(txt)) addB("arcane", "Arcane");
           } catch (e) {}
         }
-        return set;
+        return map;
       };
       var bA = brOf(A);
       var bB = brOf(B);
       var sharedBr = Object.keys(bA).filter(function (k) {
         return !!bB[k];
       });
-      var pairs = [
-        ["order", "chaos", "Order vs Chaos"],
-        ["light", "shadow", "Light vs Shadow"],
-        ["fire", "water", "Fire vs Water"],
-        ["earth", "air", "Earth vs Air"],
-        ["time", "space", "Time vs Space"],
-        ["aether", "blood", "Aether vs Blood"],
-        ["judgement", "curse", "Judgement vs Curse"],
+      var relPairs = [
+        ["order", "chaos", "opposition", "Order vs Chaos"],
+        ["light", "shadow", "opposition", "Light vs Shadow"],
+        ["sun", "moon", "opposition", "Sun vs Moon"],
+        ["fire", "water", "opposition", "Fire vs Water"],
+        ["earth", "air", "opposition", "Earth vs Air"],
+        ["time", "space", "opposition", "Time vs Space"],
+        ["aether", "blood", "opposition", "Aether vs Blood"],
+        ["judgement", "curse", "opposition", "Judgement vs Curse"],
+        ["fire", "lightning", "affinity", "Combustion & Storm"],
+        ["air", "lightning", "affinity", "Tempest Conduit"],
+        ["water", "life", "affinity", "Tidal Renewal"],
+        ["sun", "light", "affinity", "Solar Radiance"],
+        ["light", "judgement", "affinity", "Radiant Verdict"],
+        ["moon", "shadow", "affinity", "Lunar Veil"],
+        ["moon", "aether", "affinity", "Veil of Aether"],
+        ["space", "aether", "affinity", "Folded Layer"],
+        ["blood", "curse", "affinity", "Crimson Hex"],
+        ["mind", "arcane", "affinity", "Focus & Sigil"],
       ];
       var contrasts = [];
-      pairs.forEach(function (pr) {
-        if ((bA[pr[0]] && bB[pr[1]]) || (bA[pr[1]] && bB[pr[0]])) contrasts.push(pr[2]);
+      relPairs.forEach(function (pr) {
+        if (pr[2] === "opposition" && ((bA[pr[0]] && bB[pr[1]]) || (bA[pr[1]] && bB[pr[0]]))) {
+          contrasts.push(pr[3]);
+        }
       });
-      if (sharedBr.length || contrasts.length) {
+      var vsClusterData = { A: A, B: B, bA: bA, bB: bB, sharedBr: sharedBr, relPairs: relPairs, brColors: brColors };
+      if (sharedBr.length || contrasts.length || Object.keys(bA).length || Object.keys(bB).length) {
         var synChips = sharedBr
           .slice(0, 4)
           .map(function (k) {
-            return '<span class="chip">Shared: ' + esc(bA[k]) + "</span>";
+            return '<span class="chip">Shared: ' + esc(bA[k].lbl) + "</span>";
           })
           .concat(
             contrasts.slice(0, 3).map(function (lbl) {
@@ -656,9 +705,14 @@
             }),
           );
         parts.push(
-          '<div class="cxe-vs-ties"><small>Ability synergy &amp; contrasts</small><div class="chips">' +
-            synChips.join("") +
-            "</div></div>",
+          '<div class="cxe-vs-ties"><small>Ability synergy &amp; contrasts</small>' +
+            (synChips.length ? '<div class="chips">' + synChips.join("") + "</div>" : "") +
+            '<div class="cxe-vs-cluster"><div class="cxe-vc-legend">' +
+            '<span><i style="background:#fde047"></i>Shared</span>' +
+            '<span><i style="background:#38bdf8"></i>Affinity</span>' +
+            '<span><i style="background:#fb7185"></i>Opposition</span>' +
+            '</div><svg class="cxe-vc-svg" viewBox="0 0 560 250" role="img" aria-label="Elemental relationship cluster diagram"></svg>' +
+            '<div class="cxe-vc-info">Hover or drag nodes to inspect elemental relationships.</div></div></div>',
         );
       }
     }
@@ -758,6 +812,84 @@
       var cmp = out.querySelector(".cmp");
       if (cmp && cmp.nextSibling) out.insertBefore(wrap, cmp.nextSibling);
       else out.appendChild(wrap);
+      if (typeof vsClusterData !== "undefined" && typeof d3 !== "undefined") {
+        var vcSvg = wrap.querySelector(".cxe-vc-svg");
+        var vcInfo = wrap.querySelector(".cxe-vc-info");
+        if (vcSvg) {
+          var W = 560, H = 250, PAD = 30;
+          var nodes = [
+            { id: "e:A", label: vsClusterData.A, side: "left", kind: "entity", color: "#38bdf8", r: 22, detail: "Combatant" },
+            { id: "e:B", label: vsClusterData.B, side: "right", kind: "entity", color: "#f472b6", r: 22, detail: "Combatant" },
+          ];
+          var links = [];
+          var byBr = {};
+          var regBr = function (k, nid) {
+            byBr[k] = byBr[k] || [];
+            byBr[k].push(nid);
+          };
+          var sharedSet = {};
+          vsClusterData.sharedBr.slice(0, 5).forEach(function (k) {
+            sharedSet[k] = true;
+            var nid = "s:" + k;
+            var cnt = (vsClusterData.bA[k].c || 1) + (vsClusterData.bB[k].c || 1);
+            nodes.push({ id: nid, label: vsClusterData.bA[k].lbl, side: "shared", kind: "branch", color: vsClusterData.brColors[k] || "#fde047", r: Math.min(18, 11 + cnt), detail: "Shared branch (" + cnt + " entries)" });
+            regBr(k, nid);
+            links.push({ source: "e:A", target: nid, kind: "shared", note: "Shared " + vsClusterData.bA[k].lbl });
+            links.push({ source: "e:B", target: nid, kind: "shared", note: "Shared " + vsClusterData.bA[k].lbl });
+          });
+          Object.keys(vsClusterData.bA).slice(0, 6).forEach(function (k) {
+            if (sharedSet[k]) return;
+            var nid = "a:" + k;
+            nodes.push({ id: nid, label: vsClusterData.bA[k].lbl, side: "left", kind: "branch", color: vsClusterData.brColors[k] || "#60a5fa", r: Math.min(17, 10 + (vsClusterData.bA[k].c || 1)), detail: vsClusterData.A + " · " + vsClusterData.bA[k].lbl });
+            regBr(k, nid);
+            links.push({ source: "e:A", target: nid, kind: "membership", note: vsClusterData.A + " holds " + vsClusterData.bA[k].lbl });
+          });
+          Object.keys(vsClusterData.bB).slice(0, 6).forEach(function (k) {
+            if (sharedSet[k]) return;
+            var nid = "b:" + k;
+            nodes.push({ id: nid, label: vsClusterData.bB[k].lbl, side: "right", kind: "branch", color: vsClusterData.brColors[k] || "#f472b6", r: Math.min(17, 10 + (vsClusterData.bB[k].c || 1)), detail: vsClusterData.B + " · " + vsClusterData.bB[k].lbl });
+            regBr(k, nid);
+            links.push({ source: "e:B", target: nid, kind: "membership", note: vsClusterData.B + " holds " + vsClusterData.bB[k].lbl });
+          });
+          vsClusterData.relPairs.forEach(function (pr) {
+            var aIds = byBr[pr[0]] || [];
+            var bIds = byBr[pr[1]] || [];
+            aIds.forEach(function (aid) {
+              bIds.forEach(function (bid) {
+                if (aid !== bid) links.push({ source: aid, target: bid, kind: pr[2], note: pr[3] });
+              });
+            });
+          });
+          var sel = d3.select(vcSvg);
+          sel.selectAll("*").remove();
+          var noMot = document.documentElement.getAttribute("data-motion") === "off" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+          var sim = d3.forceSimulation(nodes)
+            .force("link", d3.forceLink(links).id(function (d) { return d.id; }).distance(function (l) { return l.kind === "membership" ? 60 : l.kind === "shared" ? 86 : 114; }).strength(function (l) { return l.kind === "opposition" ? 0.25 : l.kind === "affinity" ? 0.35 : 0.65; }))
+            .force("charge", d3.forceManyBody().strength(-190))
+            .force("collide", d3.forceCollide().radius(function (d) { return d.r + 16; }))
+            .force("x", d3.forceX(function (d) { return d.side === "left" ? W * 0.25 : d.side === "right" ? W * 0.75 : W * 0.5; }).strength(function (d) { return d.kind === "entity" ? 0.32 : 0.12; }))
+            .force("y", d3.forceY(H * 0.5).strength(0.14));
+          var lEls = sel.append("g").selectAll("line").data(links).join("line")
+            .attr("stroke", function (l) { return l.kind === "opposition" ? "#fb7185" : l.kind === "shared" ? "#fde047" : l.kind === "affinity" ? "#38bdf8" : "rgba(255,255,255,0.28)"; })
+            .attr("stroke-width", function (l) { return l.kind === "shared" ? 2.4 : l.kind === "opposition" ? 2 : l.kind === "affinity" ? 1.7 : 1.2; })
+            .attr("stroke-dasharray", function (l) { return l.kind === "opposition" ? "5 4" : l.kind === "affinity" ? "2 3" : null; });
+          var nEls = sel.append("g").selectAll("g").data(nodes).join("g").style("cursor", noMot ? "pointer" : "grab");
+          nEls.append("circle").attr("r", function (d) { return d.r; }).attr("fill", "rgba(10,14,24,0.88)").attr("stroke", function (d) { return d.color; }).attr("stroke-width", function (d) { return d.kind === "entity" ? 2.4 : 1.8; });
+          nEls.append("text").attr("text-anchor", "middle").attr("y", function (d) { return d.kind === "entity" ? 4 : d.r + 12; }).attr("font-size", 9.5).attr("font-weight", 600).attr("fill", "var(--ink,#f8fafc)").attr("paint-order", "stroke").attr("stroke", "rgba(8,12,22,0.9)").attr("stroke-width", 3).text(function (d) { return d.label.length > 11 ? d.label.slice(0, 10) + "…" : d.label; });
+          nEls.on("mouseenter", function (ev, d) { if (vcInfo) vcInfo.textContent = d.label + " — " + d.detail; }).on("mouseleave", function () { if (vcInfo) vcInfo.textContent = "Hover or drag nodes to inspect elemental relationships."; });
+          var cx = function (v) { return Math.max(PAD, Math.min(W - PAD, v)); };
+          var cy = function (v) { return Math.max(PAD, Math.min(H - PAD, v)); };
+          var draw = function () {
+            lEls.attr("x1", function (d) { return cx(d.source.x || W / 2); }).attr("y1", function (d) { return cy(d.source.y || H / 2); }).attr("x2", function (d) { return cx(d.target.x || W / 2); }).attr("y2", function (d) { return cy(d.target.y || H / 2); });
+            nEls.attr("transform", function (d) { return "translate(" + cx(d.x || W / 2) + "," + cy(d.y || H / 2) + ")"; });
+          };
+          if (noMot) { sim.stop(); sim.tick(180); draw(); }
+          else {
+            nEls.call(d3.drag().on("start", function (ev, d) { if (!ev.active) sim.alphaTarget(0.28).restart(); d.fx = d.x; d.fy = d.y; }).on("drag", function (ev, d) { d.fx = cx(ev.x); d.fy = cy(ev.y); }).on("end", function (ev, d) { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+            sim.on("tick", draw);
+          }
+        }
+      }
       var vsBars = wrap.querySelectorAll(".cxe-vs-trk i[data-p]");
       if (vsBars.length) {
         var noMotion =

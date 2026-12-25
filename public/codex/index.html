@@ -2016,7 +2016,7 @@ function composeBody(style,g,rng,o){
 function compose(style,g,rng,o){return pdeco(o.lvl||0,rng)+composeBody(style,g,rng,o);}
 const sw_=sz=>sz<28?7:sz<48?4.4:2.2;
 function wrapSvg(style,inner,sz,lvl){const w=sw_(sz);return `<svg class="em sty-${style} pw${lvl||0}" viewBox="0 0 100 100" width="${sz}" height="${sz}" style="--sw:${w};--sw2:${(w*2.1).toFixed(1)};--sw3:${(w*1.5).toFixed(1)}" aria-hidden="true">${inner}</svg>`;}
-const em=(id,sz,st)=>{st=st||S.style;const key=`B|${st}|${id}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS("b"+id));return EC[key]=wrapSvg(st,compose(st,GLY[id],rng,{sc:st==="flat"?.94:.74,orn:false,sz}),sz,0);};
+let em=(id,sz,st)=>{st=st||S.style;if(st==="relic"&&window.__codexRelic)return window.__codexRelic.em(id,sz);st=st||S.style;const key=`B|${st}|${id}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS("b"+id));return EC[key]=wrapSvg(st,compose(st,GLY[id],rng,{sc:st==="flat"?.94:.74,orn:false,sz}),sz,0);};
 function powerOf(i){const n=i.name.toLowerCase();const t=i.br.tier;
  if(/sovereign|domain|realm|cathedral|final inferno|ruin quake|endless fount|eternal venom|overgrowth|hall of masks|ultimate|cataclysm form|pall of decay/.test(n))return 5;
  if(t==="Godly"||t==="Exceptional")return i.leaf?4:5;
@@ -2025,9 +2025,10 @@ function powerOf(i){const n=i.name.toLowerCase();const t=i.br.tier;
  if(!i.leaf)return 3;
  return /verdict|edict|erasure|collapse|rewrite|sever|oath|ruin|requiem|howl|genesis|maw|throne|verdict/.test(n)?3:(i.desc&&i.desc.length>70?2:1);}
 const SCL=[0,.66,.7,.64,.62,.6];
-const emA=(k,sz,st)=>{st=st||S.style;const i=info(k);const gd=(i.gr&&i.gr.gd&&S.gcrest!==false)?i.gr.gd:null;const key=`A|${gd?"G":st}|${k}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS(i.br.id+"|"+i.name));const m=pickMotif(i.name,i.desc,i.br.id,rng);const lvl=powerOf(i);const sty=gd?"guardian":st;const o={sc:SCL[lvl],orn:lvl<3,flip:rng()<.3&&FLIPOK.has(m),swap:rng()<.22,lvl,sz,gd};return EC[key]=wrapSvg(sty,compose(sty,MOT[m],rng,o),sz,lvl);};
-const emP=(m,lvl,sz,st)=>{st=st||S.style;const key=`P|${st}|${m}|${lvl}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS("p"+m+lvl));return EC[key]=wrapSvg(st,compose(st,MOT[m],rng,{sc:SCL[lvl],orn:lvl<3,lvl,sz}),sz,lvl);};
+let emA=(k,sz,st)=>{st=st||S.style;const _i=info(k);if(st==="relic"&&window.__codexRelic)return window.__codexRelic.emA(_i.name,_i.desc,_i.br.id,sz,powerOf(_i));st=st||S.style;const i=info(k);const gd=(i.gr&&i.gr.gd&&S.gcrest!==false)?i.gr.gd:null;const key=`A|${gd?"G":st}|${k}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS(i.br.id+"|"+i.name));const m=pickMotif(i.name,i.desc,i.br.id,rng);const lvl=powerOf(i);const sty=gd?"guardian":st;const o={sc:SCL[lvl],orn:lvl<3,flip:rng()<.3&&FLIPOK.has(m),swap:rng()<.22,lvl,sz,gd};return EC[key]=wrapSvg(sty,compose(sty,MOT[m],rng,o),sz,lvl);};
+let emP=(m,lvl,sz,st)=>{st=st||S.style;if(st==="relic"&&window.__codexRelic)return window.__codexRelic.emP(m,lvl,sz);st=st||S.style;const key=`P|${st}|${m}|${lvl}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS("p"+m+lvl));return EC[key]=wrapSvg(st,compose(st,MOT[m],rng,{sc:SCL[lvl],orn:lvl<3,lvl,sz}),sz,lvl);};
 const STY=[
+{id:"relic",nm:"Relic Sigils",ds:"Unaltered frameless arcane crests, domain circles, hand seals, and elemental orbs with living motion.",ref:"Uploaded SCU sigil sheets"},
 {id:"flat",nm:"Flat Rune",ds:"Bold two-tone glyphs with sharp edges. Clean and readable at any size.",ref:"Rune masteries and element icon sheets"},
 {id:"neon",nm:"Neon Line",ds:"Glowing outlines on a thin ring, like light drawn on glass.",ref:"Neon sigil wheels and gradient line icons"},
 {id:"ring",nm:"Gradient Ring",ds:"A gradient circle with fine line-art inside, like a natural-elements icon set.",ref:"Gradient linear element symbols"},
@@ -2618,7 +2619,7 @@ function renderBloodInto(svg,opts){
  const edges=gE.selectAll("path").data(BL.E).join("path").attr("d",ep).attr("fill","none").attr("stroke",e=>ETYPE[e[2]]).attr("stroke-width",e=>e[2]==="blood"?2:1.5).attr("stroke-dasharray",e=>e[2]==="bond"?"2 5":e[2]==="contract"?"8 6":null).attr("stroke-linecap","round").attr("opacity",e=>(bSel?(e[0]===bSel||e[1]===bSel):(inH(bById[e[0]])||inH(bById[e[1]])))?.9:.12).style("display",e=>bHidden.has(e[2])?"none":null);
  const nodes=gN.selectAll("g").data(BL.N).join("g").attr("transform",n=>`translate(${P[n.id][0]},${P[n.id][1]})`).attr("tabindex",0).attr("role","button").attr("aria-label",n=>n.n).style("cursor","pointer").attr("opacity",n=>{if(!matchQ(n))return .14;if(bSel){const nb=BL.E.some(e=>(e[0]===bSel&&e[1]===n.id)||(e[1]===bSel&&e[0]===n.id));return(n.id===bSel||nb)?1:.2;}return inH(n)?1:.22;})
   .on("click",(ev,n)=>{ev.stopPropagation();bSel=n.id;if(opts.onSelect)opts.onSelect(n.id);else{openBlood(n.id);drawBlood();}}).on("keydown",(ev,n)=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();bSel=n.id;if(opts.onSelect)opts.onSelect(n.id);else{openBlood(n.id);drawBlood();}}});
- nodes.each(function(n){const g=d3.select(this);const big=!!n.big,r=big?24:16,sz=big?36:24;const hc=HC[n.h];const cn=castOf(n.n);const x=cn?emC(cn,sz):em(HG[n.h],sz);
+ nodes.each(function(n){const g=d3.select(this);const big=!!n.big,r=big?24:16,sz=big?36:24;const hc=HC[n.h];const cn=castOf(n.n);const x=(S.style==="relic"&&window.__codexRelic)?window.__codexRelic.renderSvg(window.__codexRelic.resolve(cn||n.n,n.t||"",HG[n.h]),sz):(cn?emC(cn,sz):em(HG[n.h],sz));
   g.append("circle").attr("r",r+3).attr("fill","none").attr("stroke",n.id===bSel?"#fff":hc).attr("stroke-width",n.id===bSel?3:(big?2.4:1.8)).attr("opacity",.92);
   g.append("circle").attr("r",r).attr("fill",lite(hc,.0)).attr("fill-opacity",.16);
   g.append("g").attr("transform",`translate(${-sz/2},${-sz/2})`).attr("style",cn&&primaryKey(cn)?charVars(cn):`--c1:${hc};--c2:${lite(hc)}`).html(x);
@@ -3730,7 +3731,7 @@ const _render6=render;render=function(){_render6();setTimeout(fitHit,80);};
 applyPrefs();applyReader();try{routeFromHash();}catch(e){if(window.console)console.warn("[codex] start page skipped",e);tab="home";}
 
 $("bMenu").onclick=openMenu2;
-try{const _cxOrigStAt=stAt;stAt=function(n,pp){if(pp===undefined&&typeof window.__codexShieldCut==="function"){const sh=window.__codexShieldCut(EV);if(sh<Infinity){const p=S.pos==null?sh:Math.min(S.pos,sh);return _cxOrigStAt(n,p);}}return _cxOrigStAt(n,pp);};if(typeof primaryKey==="function"){const _cxOrigPK=primaryKey;window.__codexOrigPrimaryKey=_cxOrigPK;primaryKey=function(n){if(typeof window.__codexMainKey==="function"){try{const mk=window.__codexMainKey(n);if(mk)return mk;}catch(err){}}return _cxOrigPK(n);};}window.__codexMOT=typeof MOT!=="undefined"?MOT:null;window.__codexPickMotif=typeof pickMotif==="function"?pickMotif:null;window.__codexClearEmblemCache=function(){try{Object.keys(EC).forEach(function(k){delete EC[k];});}catch(err){}};window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,origStAt:_cxOrigStAt,editChar:typeof editChar==="function"?editChar:null,editOrg:typeof editOrg==="function"?editOrg:null,editEvent:typeof editEvent==="function"?editEvent:null,editStatus:typeof editStatus==="function"?editStatus:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,EV:EV,ERAS:ERAS,EVC:EVC,getCastNames:function(){return typeof CASTN!=="undefined"?CASTN.slice():[];},getHold:function(n){return typeof HOLD!=="undefined"?(HOLD[n]||[]):[];},getTab:function(){return tab;},getPos:function(){return S.pos;},getCe:function(){return S.ce;},setCe:function(i){S.ce=i;},render:function(){try{render.keep=false;}catch(err){}render();},setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
+try{const _cxOrigStAt=stAt;stAt=function(n,pp){if(pp===undefined&&typeof window.__codexShieldCut==="function"){const sh=window.__codexShieldCut(EV);if(sh<Infinity){const p=S.pos==null?sh:Math.min(S.pos,sh);return _cxOrigStAt(n,p);}}return _cxOrigStAt(n,pp);};if(typeof primaryKey==="function"){const _cxOrigPK=primaryKey;window.__codexOrigPrimaryKey=_cxOrigPK;primaryKey=function(n){if(typeof window.__codexMainKey==="function"){try{const mk=window.__codexMainKey(n);if(mk)return mk;}catch(err){}}return _cxOrigPK(n);};}window.__codexMOT=typeof MOT!=="undefined"?MOT:null;window.__codexPickMotif=typeof pickMotif==="function"?pickMotif:null;window.__codexClearEmblemCache=function(){try{Object.keys(EC).forEach(function(k){delete EC[k];});}catch(err){}};window.__codexApi={NT:NT,showTab:showTab,ntNow:ntNow,drawDock:drawDock,stAt:stAt,origStAt:_cxOrigStAt,editChar:typeof editChar==="function"?editChar:null,editOrg:typeof editOrg==="function"?editOrg:null,editEvent:typeof editEvent==="function"?editEvent:null,editStatus:typeof editStatus==="function"?editStatus:null,isAdm:typeof isAdm==="function"?isAdm:null,deathAt:DEATH_AT,returnAt:RETURN_AT,EV:EV,ERAS:ERAS,EVC:EVC,getCastNames:function(){return typeof CASTN!=="undefined"?CASTN.slice():[];},getHold:function(n){return typeof HOLD!=="undefined"?(HOLD[n]||[]):[];},getTab:function(){return tab;},getStyle:function(){return S.style;},getPos:function(){return S.pos;},getCe:function(){return S.ce;},setCe:function(i){S.ce=i;},render:function(){try{render.keep=false;}catch(err){}render();},setVs:function(a,b){vsA=a;vsB=b;S.vs=[a,b];}}}catch(e){}
 render();
 })();
 </script>
@@ -10214,6 +10215,44 @@ html[data-motion="off"] .cxed-dlg {
   letter-spacing: 0.1em;
   color: var(--muted);
 }
+.cxe-vs-cluster {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink, #fff) 10%, transparent);
+  background: rgba(6, 10, 18, 0.52);
+}
+.cxe-vc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+.cxe-vc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cxe-vc-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  border-radius: 2px;
+}
+.cxe-vc-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.cxe-vc-info {
+  margin-top: 4px;
+  min-height: 1.1em;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
 .cxe-tie-blood {
   border-color: rgba(229, 84, 74, 0.5) !important;
 }
@@ -10454,6 +10493,617 @@ html[data-motion="off"] .cxe-vs-trk i {
   font-size: 11px;
   line-height: 1;
   pointer-events: none;
+}
+
+/* SCU Codex: Unaltered Frameless Relic Sigils & Ability Cast FX
+ * Zero frames, zero borders, zero boxes. Black backgrounds melt away cleanly
+ * via mix-blend-mode: screen + soft radial mask. Strictly respects motion-off
+ * and prefers-reduced-motion. Never uses data-sty. */
+
+/* Strip any parent tile chrome when displaying a frameless Relic Sigil */
+.tile:has(.cx-relic),
+.lem:has(.cx-relic),
+.mo:has(.cx-relic),
+.orb .core:has(.cx-relic),
+.stycard .prev > div:has(.cx-relic) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.cx-relic {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible;
+  isolation: isolate;
+  vertical-align: middle;
+}
+.cx-relic-halo {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--re-glow, var(--c1, #60a5fa)) 58%, transparent) 0%,
+    color-mix(in srgb, var(--re-glow, var(--c1, #60a5fa)) 18%, transparent) 44%,
+    transparent 72%
+  );
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+}
+.cx-relic-stage {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+  will-change: transform;
+}
+.cx-relic-crop {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: transparent;
+  -webkit-mask-image: radial-gradient(circle, #000 66%, transparent 98%);
+  mask-image: radial-gradient(circle, #000 66%, transparent 98%);
+}
+.cx-relic-img {
+  position: absolute;
+  max-width: none !important;
+  max-height: none !important;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  mix-blend-mode: screen;
+}
+/* Higher power tiers gently amplify halo presence without adding any box/frame */
+.cx-relic.pw4 .cx-relic-halo,
+.cx-relic.pw5 .cx-relic-halo {
+  inset: -30%;
+  opacity: 0.72;
+}
+.cx-relic.pw1 .cx-relic-halo {
+  opacity: 0.36;
+}
+
+@keyframes cx-relic-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cx-relic-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.94;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+@keyframes cx-relic-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -3.5%, 0) scale(1.035);
+  }
+}
+@keyframes cx-relic-breathe {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+@keyframes cx-relic-halo-breathe {
+  0%,
+  100% {
+    transform: scale(0.9);
+    opacity: 0.36;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.72;
+  }
+}
+
+.cx-relic[data-ra="spin"] .cx-relic-stage {
+  animation: cx-relic-spin 15s linear infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.cx-relic[data-ra="spin-slow"] .cx-relic-stage {
+  animation: cx-relic-spin 34s linear infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.cx-relic[data-ra="pulse"] .cx-relic-stage {
+  animation: cx-relic-pulse 3.2s ease-in-out infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.cx-relic[data-ra="float"] .cx-relic-stage {
+  animation: cx-relic-float 4s ease-in-out infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.cx-relic[data-ra="breathe"] .cx-relic-stage {
+  animation: cx-relic-breathe 4.6s ease-in-out infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.cx-relic .cx-relic-halo {
+  animation: cx-relic-halo-breathe 4s ease-in-out infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+
+/* Cast FX button inside Codex ability sheet */
+.cx-cast-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--re-glow, var(--c1, #60a5fa)) 55%, transparent);
+  background: color-mix(in srgb, var(--re-glow, var(--c1, #60a5fa)) 14%, transparent);
+  color: #f8fafc;
+  font: 600 0.76rem/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.cx-cast-btn:hover,
+.cx-cast-btn:focus-visible {
+  background: color-mix(in srgb, var(--re-glow, var(--c1, #60a5fa)) 26%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--re-glow, var(--c1, #60a5fa)) 42%, transparent);
+  transform: translateY(-1px);
+  outline: none;
+}
+.cx-cast-btn .cx-cast-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--re-glow, var(--c1, #60a5fa));
+  box-shadow: 0 0 10px var(--re-glow, var(--c1, #60a5fa));
+}
+
+/* Full-stage frameless Ability Cast FX Burst Overlay */
+.cx-relic-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--re-glow, #60a5fa) 18%, rgba(2, 4, 10, 0.76)) 0%,
+    rgba(2, 4, 10, 0.88) 70%
+  );
+  animation: cx-fx-fade 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.cx-relic-fx-wrap {
+  position: relative;
+  width: min(74vw, 390px);
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.cx-relic-fx-bloom {
+  position: absolute;
+  inset: -34%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--re-glow, #60a5fa) 65%, #fff) 0%,
+    color-mix(in srgb, var(--re-glow, #60a5fa) 32%, transparent) 34%,
+    transparent 68%
+  );
+  opacity: 0;
+  animation: cx-fx-bloom 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.cx-relic-fx-shock {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--re-glow, #60a5fa) 75%, #fff);
+  opacity: 0;
+  animation: cx-fx-shock 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards;
+}
+.cx-relic-fx-shock2 {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--re-glow, #60a5fa) 55%, #fff);
+  opacity: 0;
+  animation: cx-fx-shock 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.24s forwards;
+}
+.cx-relic-fx-main {
+  position: relative;
+  width: 78%;
+  height: 78%;
+  animation: cx-fx-main 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.cx-relic-fx-seal {
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  right: 2%;
+  bottom: 2%;
+  opacity: 0;
+  animation: cx-fx-seal 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.04s forwards;
+}
+.cx-relic-fx-title {
+  position: absolute;
+  bottom: -48px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(1.35rem, 4.5vw, 2.05rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #f8fafc;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--re-glow, #60a5fa) 70%, transparent);
+  opacity: 0;
+  animation: cx-fx-label 1.35s ease 0.14s forwards;
+}
+.cx-relic-fx-sub {
+  position: absolute;
+  bottom: -70px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 600 0.66rem/1 system-ui, sans-serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--re-glow, #60a5fa) 85%, #fff);
+  opacity: 0;
+  animation: cx-fx-label 1.35s ease 0.22s forwards;
+}
+
+@keyframes cx-fx-fade {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cx-fx-bloom {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  26% {
+    transform: scale(1.08);
+    opacity: 0.88;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+@keyframes cx-fx-shock {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+@keyframes cx-fx-main {
+  0% {
+    transform: scale(0.28) rotate(-36deg);
+    opacity: 0;
+  }
+  26% {
+    transform: scale(1.06) rotate(4deg);
+    opacity: 1;
+  }
+  78% {
+    transform: scale(1.12) rotate(18deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.24) rotate(28deg);
+    opacity: 0;
+  }
+}
+@keyframes cx-fx-seal {
+  0% {
+    transform: scale(0.4) translateY(18px);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.05) translateY(0);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1) translateY(0);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(0.92) translateY(-10px);
+    opacity: 0;
+  }
+}
+@keyframes cx-fx-label {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+  24% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  76% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-4px);
+  }
+}
+
+/* Strictly static under motion-off / reduced-motion */
+html[data-motion="off"] .cx-relic-stage,
+html[data-motion="off"] .cx-relic-halo,
+html[data-lightweight="on"] .cx-relic-stage,
+html[data-lightweight="on"] .cx-relic-halo {
+  animation: none !important;
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-relic-stage,
+  .cx-relic-halo {
+    animation: none !important;
+    will-change: auto;
+  }
+  .cx-relic-fx,
+  .cx-relic-fx-bloom,
+  .cx-relic-fx-shock,
+  .cx-relic-fx-shock2,
+  .cx-relic-fx-main,
+  .cx-relic-fx-seal,
+  .cx-relic-fx-title,
+  .cx-relic-fx-sub {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* SCU Codex: Subtle Continuous CSS/SVG Animations & Hover Glows for Custom Emblem Styles.
+ * Strictly preserves every SVG path, coordinate, viewBox, and geometric vector structure.
+ * NEVER sets transform-box or CSS transform on inner SVG children (<g class="em-g">, <path>,
+ * <circle>) so every glyph and outer ring stays 100% centered on every browser and phone.
+ * Animates only outer svg.em opacity/filter/translateY and dashed ring stroke-dashoffset.
+ * Disabled automatically under data-motion="off", data-lightweight="on", and prefers-reduced-motion.
+ * Never uses data-sty. */
+
+svg.em {
+  transform-origin: center center;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+}
+
+@keyframes cx-em-breathe {
+  0%,
+  100% {
+    opacity: 0.9;
+    filter: drop-shadow(0 0 2px var(--c1));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6.5px var(--c1));
+  }
+}
+@keyframes cx-em-glow-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2.5px var(--c1)) drop-shadow(0 0 6px var(--c1));
+  }
+  50% {
+    filter: drop-shadow(0 0 4.5px var(--c2)) drop-shadow(0 0 11px var(--c1));
+  }
+}
+@keyframes cx-em-neon-hum {
+  0%,
+  100% {
+    opacity: 0.92;
+    filter: drop-shadow(0 0 2px var(--c1));
+  }
+  45% {
+    opacity: 1;
+    filter: drop-shadow(0 0 5.5px var(--c1));
+  }
+  52% {
+    opacity: 0.87;
+    filter: drop-shadow(0 0 3px var(--c2));
+  }
+}
+@keyframes cx-em-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes cx-em-dash-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes cx-em-shimmer {
+  0%,
+  100% {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 1px var(--c2));
+  }
+  50% {
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4)) drop-shadow(0 0 5.5px var(--c2));
+  }
+}
+@keyframes cx-em-wing-soft {
+  0%,
+  100% {
+    opacity: 0.94;
+    filter: drop-shadow(0 0 1.5px var(--c1));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 5px var(--c2));
+  }
+}
+@keyframes cx-em-flat-sheen {
+  0%,
+  100% {
+    opacity: 0.96;
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 3.5px var(--c1));
+  }
+}
+
+/* Per-style subtle continuous animations (zero geometry / origin shifts) */
+svg.em.sty-flat {
+  animation: cx-em-flat-sheen 4.8s ease-in-out infinite;
+}
+svg.em.sty-neon {
+  animation: cx-em-neon-hum 3.8s ease-in-out infinite;
+}
+svg.em.sty-ring {
+  animation: cx-em-breathe 4.4s ease-in-out infinite;
+}
+svg.em.sty-ring > circle[stroke-dasharray] {
+  animation: cx-em-dash-flow 12s linear infinite;
+}
+svg.em.sty-orb {
+  animation: cx-em-float 4.2s ease-in-out infinite, cx-em-breathe 4.6s ease-in-out infinite;
+}
+svg.em.sty-crest {
+  animation: cx-em-shimmer 4.5s ease-in-out infinite;
+}
+svg.em.sty-wing {
+  animation: cx-em-wing-soft 3.6s ease-in-out infinite;
+}
+svg.em.sty-seal {
+  animation: cx-em-breathe 4.8s ease-in-out infinite;
+}
+svg.em.sty-seal > circle[stroke-dasharray] {
+  animation: cx-em-dash-flow 14s linear infinite;
+}
+svg.em.sty-aura {
+  animation: cx-em-breathe 3.6s ease-in-out infinite;
+}
+svg.em.sty-aura > circle[stroke-dasharray] {
+  animation: cx-em-dash-flow 10s linear infinite;
+}
+svg.em.sty-mast {
+  animation: cx-em-shimmer 5.2s ease-in-out infinite;
+}
+svg.em.sty-path {
+  animation: cx-em-breathe 4.4s ease-in-out infinite;
+}
+svg.em.sty-frame {
+  animation: cx-em-neon-hum 4.2s ease-in-out infinite;
+}
+svg.em.sty-frame > path[stroke-dasharray] {
+  animation: cx-em-dash-flow 9s linear infinite;
+}
+svg.em.sty-totem {
+  animation: cx-em-float 4.8s ease-in-out infinite;
+}
+svg.em.sty-glow {
+  animation: cx-em-glow-pulse 3.8s ease-in-out infinite;
+}
+svg.em.sty-stk {
+  animation: cx-em-float 5.4s ease-in-out infinite;
+}
+svg.em.sty-stk > circle[stroke-dasharray] {
+  animation: cx-em-dash-flow 16s linear infinite;
+}
+svg.em.sty-guardian {
+  animation: cx-em-shimmer 3.8s ease-in-out infinite;
+}
+
+/* Keep navigation dock icons calm so the bottom bar never flickers */
+.dk svg.em,
+.ni svg.em {
+  animation: none !important;
+}
+
+/* Refined hover glow effects across cards, lists, chips, orbs, and direct hovers */
+@media (hover: hover) and (pointer: fine) {
+  svg.em:hover,
+  .gh:hover svg.em,
+  .leaf:hover svg.em,
+  .ab:hover svg.em,
+  .chip:hover svg.em,
+  .mini:hover svg.em,
+  .stycard:hover svg.em,
+  .orb:hover svg.em {
+    transform: scale(1.09);
+    filter: drop-shadow(0 0 6px var(--c1)) drop-shadow(0 0 13px var(--c2, var(--c1))) !important;
+  }
+  .stycard:hover svg.em.pw5,
+  .gh:hover svg.em.pw5,
+  .orb:hover svg.em.pw5,
+  svg.em.pw5:hover {
+    transform: scale(1.11);
+    filter: drop-shadow(0 0 8px var(--c2, var(--c1))) drop-shadow(0 0 18px var(--c1)) !important;
+  }
+}
+
+/* Strict accessibility & low-power guards */
+html[data-motion="off"] svg.em,
+html[data-motion="off"] svg.em *,
+html[data-lightweight="on"] svg.em,
+html[data-lightweight="on"] svg.em * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  svg.em,
+  svg.em * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 </style>
@@ -29503,57 +30153,106 @@ try {
             "</div></div>",
         );
       }
-      // Shared ability branches & elemental/law contrasts
+      // Shared ability branches & elemental/law contrasts + D3 cluster diagram
+      var brColors = {
+        aether: "#b79cff",
+        judgement: "#ffc93d",
+        sun: "#ff9f1c",
+        moon: "#9db4ff",
+        balance: "#7dd3fc",
+        order: "#a5f3fc",
+        chaos: "#fb7185",
+        light: "#fde047",
+        shadow: "#94a3b8",
+        fire: "#f97316",
+        water: "#38bdf8",
+        earth: "#d97706",
+        air: "#6ee7b7",
+        lightning: "#60a5fa",
+        life: "#4ade80",
+        time: "#22d3ee",
+        space: "#818cf8",
+        blood: "#f43f5e",
+        curse: "#d946ef",
+        mind: "#c084fc",
+        arcane: "#60a5fa",
+        energy: "#38bdf8",
+      };
       var brOf = function (n) {
-        var set = {};
+        var map = {};
         var list = holdOf(n);
         for (var i = 0; i < list.length; i++) {
           try {
             var inf = typeof info === "function" ? info(list[i].k) : null;
             if (!inf) continue;
-            var txt = ((inf.br || inf.branch || "") + " " + (inf.name || "")).toLowerCase();
-            if (/aether|void/.test(txt)) set.aether = "Aether";
-            if (/judgement|verdict/.test(txt)) set.judgement = "Judgement";
-            if (/order/.test(txt)) set.order = "Order";
-            if (/chaos/.test(txt)) set.chaos = "Chaos";
-            if (/light|solar|radiant/.test(txt)) set.light = "Light";
-            if (/shadow|dark|umbr|night/.test(txt)) set.shadow = "Shadow";
-            if (/fire|flame|pyro|inferno/.test(txt)) set.fire = "Fire";
-            if (/water|hydro|cryo|ice|aqua/.test(txt)) set.water = "Water";
-            if (/earth|geo|stone|quake/.test(txt)) set.earth = "Earth";
-            if (/air|wind|gale|storm|sky/.test(txt)) set.air = "Air";
-            if (/lightning|electro|thunder|astrapo/.test(txt)) set.lightning = "Lightning";
-            if (/time|chrono|tempo/.test(txt)) set.time = "Time";
-            if (/space|spatial|rift|portal/.test(txt)) set.space = "Space";
-            if (/blood|hemom|crimson/.test(txt)) set.blood = "Blood";
-            if (/curse|hex|demonic/.test(txt)) set.curse = "Curse";
+            var brId = inf.br && typeof inf.br === "object" ? inf.br.id : "";
+            var brNm = inf.br && typeof inf.br === "object" ? inf.br.nm : String(inf.br || "");
+            var txt = (brId + " " + brNm + " " + (inf.name || "")).toLowerCase();
+            var addB = function (k, lbl) {
+              map[k] = map[k] ? { lbl: lbl, c: map[k].c + 1 } : { lbl: lbl, c: 1 };
+            };
+            if (/aether|void/.test(txt)) addB("aether", "Aether");
+            else if (/judgement|verdict/.test(txt)) addB("judgement", "Judgement");
+            else if (/order/.test(txt)) addB("order", "Order");
+            else if (/chaos/.test(txt)) addB("chaos", "Chaos");
+            else if (/sun|solar/.test(txt)) addB("sun", "Sun");
+            else if (/moon|lunar/.test(txt)) addB("moon", "Moon");
+            else if (/light|radiant/.test(txt)) addB("light", "Light");
+            else if (/shadow|dark|umbr|night/.test(txt)) addB("shadow", "Shadow");
+            else if (/fire|flame|pyro|inferno/.test(txt)) addB("fire", "Fire");
+            else if (/water|hydro|cryo|ice|aqua/.test(txt)) addB("water", "Water");
+            else if (/earth|geo|stone|quake/.test(txt)) addB("earth", "Earth");
+            else if (/air|wind|gale|storm|sky/.test(txt)) addB("air", "Air");
+            else if (/lightning|electro|thunder|astrapo/.test(txt)) addB("lightning", "Lightning");
+            else if (/time|chrono|tempo/.test(txt)) addB("time", "Time");
+            else if (/space|spatial|rift|portal/.test(txt)) addB("space", "Space");
+            else if (/blood|hemom|crimson/.test(txt)) addB("blood", "Blood");
+            else if (/curse|hex|demonic/.test(txt)) addB("curse", "Curse");
+            else if (/life|heal|vital/.test(txt)) addB("life", "Life");
+            else if (/mind|dream|psych/.test(txt)) addB("mind", "Mind");
+            else if (/energy|ergon/.test(txt)) addB("energy", "Energy");
+            else if (/arcane|seal|rune/.test(txt)) addB("arcane", "Arcane");
           } catch (e) {}
         }
-        return set;
+        return map;
       };
       var bA = brOf(A);
       var bB = brOf(B);
       var sharedBr = Object.keys(bA).filter(function (k) {
         return !!bB[k];
       });
-      var pairs = [
-        ["order", "chaos", "Order vs Chaos"],
-        ["light", "shadow", "Light vs Shadow"],
-        ["fire", "water", "Fire vs Water"],
-        ["earth", "air", "Earth vs Air"],
-        ["time", "space", "Time vs Space"],
-        ["aether", "blood", "Aether vs Blood"],
-        ["judgement", "curse", "Judgement vs Curse"],
+      var relPairs = [
+        ["order", "chaos", "opposition", "Order vs Chaos"],
+        ["light", "shadow", "opposition", "Light vs Shadow"],
+        ["sun", "moon", "opposition", "Sun vs Moon"],
+        ["fire", "water", "opposition", "Fire vs Water"],
+        ["earth", "air", "opposition", "Earth vs Air"],
+        ["time", "space", "opposition", "Time vs Space"],
+        ["aether", "blood", "opposition", "Aether vs Blood"],
+        ["judgement", "curse", "opposition", "Judgement vs Curse"],
+        ["fire", "lightning", "affinity", "Combustion & Storm"],
+        ["air", "lightning", "affinity", "Tempest Conduit"],
+        ["water", "life", "affinity", "Tidal Renewal"],
+        ["sun", "light", "affinity", "Solar Radiance"],
+        ["light", "judgement", "affinity", "Radiant Verdict"],
+        ["moon", "shadow", "affinity", "Lunar Veil"],
+        ["moon", "aether", "affinity", "Veil of Aether"],
+        ["space", "aether", "affinity", "Folded Layer"],
+        ["blood", "curse", "affinity", "Crimson Hex"],
+        ["mind", "arcane", "affinity", "Focus & Sigil"],
       ];
       var contrasts = [];
-      pairs.forEach(function (pr) {
-        if ((bA[pr[0]] && bB[pr[1]]) || (bA[pr[1]] && bB[pr[0]])) contrasts.push(pr[2]);
+      relPairs.forEach(function (pr) {
+        if (pr[2] === "opposition" && ((bA[pr[0]] && bB[pr[1]]) || (bA[pr[1]] && bB[pr[0]]))) {
+          contrasts.push(pr[3]);
+        }
       });
-      if (sharedBr.length || contrasts.length) {
+      var vsClusterData = { A: A, B: B, bA: bA, bB: bB, sharedBr: sharedBr, relPairs: relPairs, brColors: brColors };
+      if (sharedBr.length || contrasts.length || Object.keys(bA).length || Object.keys(bB).length) {
         var synChips = sharedBr
           .slice(0, 4)
           .map(function (k) {
-            return '<span class="chip">Shared: ' + esc(bA[k]) + "</span>";
+            return '<span class="chip">Shared: ' + esc(bA[k].lbl) + "</span>";
           })
           .concat(
             contrasts.slice(0, 3).map(function (lbl) {
@@ -29561,9 +30260,14 @@ try {
             }),
           );
         parts.push(
-          '<div class="cxe-vs-ties"><small>Ability synergy &amp; contrasts</small><div class="chips">' +
-            synChips.join("") +
-            "</div></div>",
+          '<div class="cxe-vs-ties"><small>Ability synergy &amp; contrasts</small>' +
+            (synChips.length ? '<div class="chips">' + synChips.join("") + "</div>" : "") +
+            '<div class="cxe-vs-cluster"><div class="cxe-vc-legend">' +
+            '<span><i style="background:#fde047"></i>Shared</span>' +
+            '<span><i style="background:#38bdf8"></i>Affinity</span>' +
+            '<span><i style="background:#fb7185"></i>Opposition</span>' +
+            '</div><svg class="cxe-vc-svg" viewBox="0 0 560 250" role="img" aria-label="Elemental relationship cluster diagram"></svg>' +
+            '<div class="cxe-vc-info">Hover or drag nodes to inspect elemental relationships.</div></div></div>',
         );
       }
     }
@@ -29663,6 +30367,84 @@ try {
       var cmp = out.querySelector(".cmp");
       if (cmp && cmp.nextSibling) out.insertBefore(wrap, cmp.nextSibling);
       else out.appendChild(wrap);
+      if (typeof vsClusterData !== "undefined" && typeof d3 !== "undefined") {
+        var vcSvg = wrap.querySelector(".cxe-vc-svg");
+        var vcInfo = wrap.querySelector(".cxe-vc-info");
+        if (vcSvg) {
+          var W = 560, H = 250, PAD = 30;
+          var nodes = [
+            { id: "e:A", label: vsClusterData.A, side: "left", kind: "entity", color: "#38bdf8", r: 22, detail: "Combatant" },
+            { id: "e:B", label: vsClusterData.B, side: "right", kind: "entity", color: "#f472b6", r: 22, detail: "Combatant" },
+          ];
+          var links = [];
+          var byBr = {};
+          var regBr = function (k, nid) {
+            byBr[k] = byBr[k] || [];
+            byBr[k].push(nid);
+          };
+          var sharedSet = {};
+          vsClusterData.sharedBr.slice(0, 5).forEach(function (k) {
+            sharedSet[k] = true;
+            var nid = "s:" + k;
+            var cnt = (vsClusterData.bA[k].c || 1) + (vsClusterData.bB[k].c || 1);
+            nodes.push({ id: nid, label: vsClusterData.bA[k].lbl, side: "shared", kind: "branch", color: vsClusterData.brColors[k] || "#fde047", r: Math.min(18, 11 + cnt), detail: "Shared branch (" + cnt + " entries)" });
+            regBr(k, nid);
+            links.push({ source: "e:A", target: nid, kind: "shared", note: "Shared " + vsClusterData.bA[k].lbl });
+            links.push({ source: "e:B", target: nid, kind: "shared", note: "Shared " + vsClusterData.bA[k].lbl });
+          });
+          Object.keys(vsClusterData.bA).slice(0, 6).forEach(function (k) {
+            if (sharedSet[k]) return;
+            var nid = "a:" + k;
+            nodes.push({ id: nid, label: vsClusterData.bA[k].lbl, side: "left", kind: "branch", color: vsClusterData.brColors[k] || "#60a5fa", r: Math.min(17, 10 + (vsClusterData.bA[k].c || 1)), detail: vsClusterData.A + " · " + vsClusterData.bA[k].lbl });
+            regBr(k, nid);
+            links.push({ source: "e:A", target: nid, kind: "membership", note: vsClusterData.A + " holds " + vsClusterData.bA[k].lbl });
+          });
+          Object.keys(vsClusterData.bB).slice(0, 6).forEach(function (k) {
+            if (sharedSet[k]) return;
+            var nid = "b:" + k;
+            nodes.push({ id: nid, label: vsClusterData.bB[k].lbl, side: "right", kind: "branch", color: vsClusterData.brColors[k] || "#f472b6", r: Math.min(17, 10 + (vsClusterData.bB[k].c || 1)), detail: vsClusterData.B + " · " + vsClusterData.bB[k].lbl });
+            regBr(k, nid);
+            links.push({ source: "e:B", target: nid, kind: "membership", note: vsClusterData.B + " holds " + vsClusterData.bB[k].lbl });
+          });
+          vsClusterData.relPairs.forEach(function (pr) {
+            var aIds = byBr[pr[0]] || [];
+            var bIds = byBr[pr[1]] || [];
+            aIds.forEach(function (aid) {
+              bIds.forEach(function (bid) {
+                if (aid !== bid) links.push({ source: aid, target: bid, kind: pr[2], note: pr[3] });
+              });
+            });
+          });
+          var sel = d3.select(vcSvg);
+          sel.selectAll("*").remove();
+          var noMot = document.documentElement.getAttribute("data-motion") === "off" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+          var sim = d3.forceSimulation(nodes)
+            .force("link", d3.forceLink(links).id(function (d) { return d.id; }).distance(function (l) { return l.kind === "membership" ? 60 : l.kind === "shared" ? 86 : 114; }).strength(function (l) { return l.kind === "opposition" ? 0.25 : l.kind === "affinity" ? 0.35 : 0.65; }))
+            .force("charge", d3.forceManyBody().strength(-190))
+            .force("collide", d3.forceCollide().radius(function (d) { return d.r + 16; }))
+            .force("x", d3.forceX(function (d) { return d.side === "left" ? W * 0.25 : d.side === "right" ? W * 0.75 : W * 0.5; }).strength(function (d) { return d.kind === "entity" ? 0.32 : 0.12; }))
+            .force("y", d3.forceY(H * 0.5).strength(0.14));
+          var lEls = sel.append("g").selectAll("line").data(links).join("line")
+            .attr("stroke", function (l) { return l.kind === "opposition" ? "#fb7185" : l.kind === "shared" ? "#fde047" : l.kind === "affinity" ? "#38bdf8" : "rgba(255,255,255,0.28)"; })
+            .attr("stroke-width", function (l) { return l.kind === "shared" ? 2.4 : l.kind === "opposition" ? 2 : l.kind === "affinity" ? 1.7 : 1.2; })
+            .attr("stroke-dasharray", function (l) { return l.kind === "opposition" ? "5 4" : l.kind === "affinity" ? "2 3" : null; });
+          var nEls = sel.append("g").selectAll("g").data(nodes).join("g").style("cursor", noMot ? "pointer" : "grab");
+          nEls.append("circle").attr("r", function (d) { return d.r; }).attr("fill", "rgba(10,14,24,0.88)").attr("stroke", function (d) { return d.color; }).attr("stroke-width", function (d) { return d.kind === "entity" ? 2.4 : 1.8; });
+          nEls.append("text").attr("text-anchor", "middle").attr("y", function (d) { return d.kind === "entity" ? 4 : d.r + 12; }).attr("font-size", 9.5).attr("font-weight", 600).attr("fill", "var(--ink,#f8fafc)").attr("paint-order", "stroke").attr("stroke", "rgba(8,12,22,0.9)").attr("stroke-width", 3).text(function (d) { return d.label.length > 11 ? d.label.slice(0, 10) + "…" : d.label; });
+          nEls.on("mouseenter", function (ev, d) { if (vcInfo) vcInfo.textContent = d.label + " — " + d.detail; }).on("mouseleave", function () { if (vcInfo) vcInfo.textContent = "Hover or drag nodes to inspect elemental relationships."; });
+          var cx = function (v) { return Math.max(PAD, Math.min(W - PAD, v)); };
+          var cy = function (v) { return Math.max(PAD, Math.min(H - PAD, v)); };
+          var draw = function () {
+            lEls.attr("x1", function (d) { return cx(d.source.x || W / 2); }).attr("y1", function (d) { return cy(d.source.y || H / 2); }).attr("x2", function (d) { return cx(d.target.x || W / 2); }).attr("y2", function (d) { return cy(d.target.y || H / 2); });
+            nEls.attr("transform", function (d) { return "translate(" + cx(d.x || W / 2) + "," + cy(d.y || H / 2) + ")"; });
+          };
+          if (noMot) { sim.stop(); sim.tick(180); draw(); }
+          else {
+            nEls.call(d3.drag().on("start", function (ev, d) { if (!ev.active) sim.alphaTarget(0.28).restart(); d.fx = d.x; d.fy = d.y; }).on("drag", function (ev, d) { d.fx = cx(ev.x); d.fy = cy(ev.y); }).on("end", function (ev, d) { if (!ev.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+            sim.on("tick", draw);
+          }
+        }
+      }
       var vsBars = wrap.querySelectorAll(".cxe-vs-trk i[data-p]");
       if (vsBars.length) {
         var noMotion =
@@ -30047,6 +30829,535 @@ try {
     }).observe(shEl, { childList: true });
   }
   requestAnimationFrame(runAll);
+})();
+
+/* SCU Codex: Unaltered Frameless Relic Sigils & Context-Aware Ability Cast FX.
+ * Uses the exact user-uploaded black-background sheets in /assets/aistudio/
+ * unaltered, with zero borders/frames and mix-blend-mode: screen.
+ * Mirrors src/lib/relic-emblems.ts (skips the watermarked Overwatch sheet).
+ * Never uses data-sty or window.alert. */
+(function () {
+  "use strict";
+
+  var SHEETS = {
+    windHero: { src: "/assets/aistudio/41bf9a94e14a7c7b4970dbb116eaae1e_365cf1c2.jpg", w: 735, h: 1057 },
+    waterHero: { src: "/assets/aistudio/998a24f7ada33358a56eae4dc60d35fe_4c88d694.jpg", w: 735, h: 1057 },
+    balanceSet: { src: "/assets/aistudio/b6434437ffd742ffc45110f5e51f5d7d_5403cefd.jpg", w: 736, h: 1104 },
+    handSeals: { src: "/assets/aistudio/65809cd873958b1c3fb53b681b95ffe4_a236319c.jpg", w: 735, h: 570 },
+    orbs: { src: "/assets/aistudio/a8fdb0110ea1da052d9764110afa0d49_baded8f1.jpg", w: 736, h: 952 },
+    occult: { src: "/assets/aistudio/3a426abd8a0465f5b9507d5d193f7486_84a809a4.jpg", w: 736, h: 1308 },
+    elements: { src: "/assets/aistudio/ebdea245ee4678c5d67d8a8997685006__2__fc6def6a.jpg", w: 735, h: 453 },
+    circles: { src: "/assets/aistudio/87d59f357fda464668f0ca2fe6eb8d1e_60de4c54.jpg", w: 736, h: 736 },
+    beasts: { src: "/assets/aistudio/b676837189a69e1a1e4bebc21b7502f7_3f9dbad0.jpg", w: 736, h: 718 },
+    goldCosmic: { src: "/assets/aistudio/afe2ea9e221434794863a2dd23e59aff_702ff12b.jpg", w: 736, h: 984 },
+    spacetime: { src: "/assets/aistudio/9a533d4b0a031077450f26d09a94ea63_45bd6bef.jpg", w: 736, h: 874 },
+    goldAstral: { src: "/assets/aistudio/e4878922fdb1e216067663329cbf7f1d_d4acd8f5.jpg", w: 736, h: 984 },
+  };
+
+  function mk(id, label, sheet, cx, cy, d, glow, anim, category) {
+    return { id: id, label: label, sheet: sheet, cx: cx, cy: cy, d: d, glow: glow, anim: anim, category: category };
+  }
+
+  var SPRITES = [
+    mk("wind_guardian_crest", "Wind Guardian Crest", "windHero", 368, 580, 660, "#4ade80", "float", "guardian"),
+    mk("water_guardian_crest", "Water Guardian Crest", "waterHero", 368, 560, 660, "#38bdf8", "pulse", "guardian"),
+
+    mk("seal_teal_hex", "Aether Hex Circle", "balanceSet", 185, 270, 290, "#2dd4bf", "spin-slow", "magic"),
+    mk("seal_violet_lotus", "Lotus Domain Mandala", "balanceSet", 553, 270, 290, "#c084fc", "spin-slow", "domain"),
+    mk("seal_balance_yinyang", "Balance Sovereign Circle", "balanceSet", 368, 560, 410, "#60a5fa", "spin-slow", "domain"),
+    mk("seal_fire_hex", "Crimson Fire Hexagram", "balanceSet", 185, 862, 290, "#ef4444", "spin-slow", "magic"),
+    mk("seal_blue_arcane", "Arcane Star Circle", "balanceSet", 553, 862, 290, "#3b82f6", "spin-slow", "magic"),
+
+    mk("hand_wind", "Gale Hand Seal", "handSeals", 104, 100, 156, "#2dd4bf", "pulse", "seal"),
+    mk("hand_nature", "Vitality Hand Seal", "handSeals", 280, 100, 156, "#4ade80", "pulse", "seal"),
+    mk("hand_water", "Tide Clash Seal", "handSeals", 456, 100, 156, "#38bdf8", "pulse", "seal"),
+    mk("hand_blood", "Blood Bind Seal", "handSeals", 632, 100, 156, "#ec4899", "pulse", "seal"),
+    mk("hand_barrier", "Aegis Barrier Seal", "handSeals", 104, 268, 156, "#22d3ee", "pulse", "seal"),
+    mk("hand_lightning", "Flash Aim Seal", "handSeals", 280, 268, 156, "#818cf8", "pulse", "seal"),
+    mk("hand_light", "Verdict Palm Seal", "handSeals", 456, 268, 156, "#fbbf24", "pulse", "seal"),
+    mk("hand_thunder", "Thunder Brace Seal", "handSeals", 632, 268, 156, "#60a5fa", "pulse", "seal"),
+    mk("hand_lotus", "Mind Lotus Seal", "handSeals", 104, 436, 156, "#d946ef", "pulse", "seal"),
+    mk("hand_earth", "Iron Clasp Seal", "handSeals", 280, 436, 156, "#22c55e", "pulse", "seal"),
+    mk("hand_void", "Void Twist Seal", "handSeals", 456, 436, 156, "#a855f7", "pulse", "seal"),
+    mk("hand_fire", "Flame Spire Seal", "handSeals", 632, 436, 156, "#f97316", "pulse", "seal"),
+
+    mk("orb_light", "Celestial Light Orb", "orbs", 132, 120, 215, "#f8fafc", "spin-slow", "orb"),
+    mk("orb_dark", "Void Shadow Vortex", "orbs", 368, 120, 215, "#94a3b8", "spin-slow", "orb"),
+    mk("orb_ice", "Frost Tide Sphere", "orbs", 608, 120, 215, "#7dd3fc", "spin-slow", "orb"),
+    mk("orb_nature", "Verdant Spiral Orb", "orbs", 132, 355, 215, "#4ade80", "spin-slow", "orb"),
+    mk("orb_earth", "Terra Boulder Core", "orbs", 368, 355, 215, "#d97706", "breathe", "orb"),
+    mk("orb_fire", "Solar Flame Core", "orbs", 608, 355, 215, "#fb923c", "spin", "orb"),
+    mk("orb_lightning", "Storm Surge Core", "orbs", 132, 595, 215, "#38bdf8", "pulse", "orb"),
+    mk("orb_flora", "Crimson Thorn Lotus", "orbs", 368, 595, 215, "#f43f5e", "spin-slow", "orb"),
+    mk("orb_cosmos", "Cosmic Nebula Core", "orbs", 608, 595, 215, "#c084fc", "spin-slow", "orb"),
+    mk("orb_mind", "Silver Mind Mandala", "orbs", 132, 830, 215, "#cbd5e1", "breathe", "orb"),
+    mk("orb_blood", "Crimson Blood Vortex", "orbs", 368, 830, 215, "#e11d48", "spin-slow", "orb"),
+    mk("orb_psychic", "All-Seeing Psychic Eye", "orbs", 608, 830, 215, "#ec4899", "pulse", "orb"),
+
+    mk("magic_blood_eye", "Blood Eye Ritual Seal", "occult", 184, 170, 300, "#ef4444", "spin-slow", "magic"),
+    mk("magic_eldritch_white", "Sovereign Eldritch Eye", "occult", 552, 170, 300, "#e2e8f0", "spin-slow", "domain"),
+    mk("magic_curse_violet", "Violet Curse Hexagram", "occult", 184, 490, 300, "#d946ef", "spin-slow", "magic"),
+    mk("magic_rune_purple", "Runic Binding Circle", "occult", 552, 490, 300, "#a855f7", "spin-slow", "magic"),
+    mk("magic_alchemy_white", "Alchemical Law Circle", "occult", 184, 810, 300, "#f8fafc", "spin-slow", "domain"),
+    mk("magic_crimson_blade", "Crimson Demon Ring", "occult", 552, 810, 300, "#dc2626", "spin-slow", "magic"),
+    mk("magic_scarlet_hex", "Scarlet Verdict Star", "occult", 184, 1130, 300, "#f87171", "spin-slow", "domain"),
+    mk("magic_hell_ring", "Abyssal Seal Ring", "occult", 552, 1130, 300, "#dc2626", "spin-slow", "magic"),
+
+    mk("elem_fire", "Fire Symbol", "elements", 80, 136, 100, "#f97316", "float", "element"),
+    mk("elem_water", "Water Symbol", "elements", 224, 136, 100, "#3b82f6", "float", "element"),
+    mk("elem_earth", "Earth Symbol", "elements", 368, 136, 100, "#b45309", "breathe", "element"),
+    mk("elem_wind", "Wind Symbol", "elements", 514, 136, 100, "#6ee7b7", "float", "element"),
+    mk("elem_ice", "Ice Symbol", "elements", 658, 136, 100, "#bae6fd", "spin-slow", "element"),
+    mk("elem_darkness", "Darkness Symbol", "elements", 80, 250, 100, "#7c3aed", "breathe", "element"),
+    mk("elem_light", "Light Symbol", "elements", 224, 250, 100, "#fde047", "pulse", "element"),
+    mk("elem_thunder", "Thunder Symbol", "elements", 368, 250, 100, "#818cf8", "pulse", "element"),
+    mk("elem_nature", "Nature Symbol", "elements", 514, 250, 100, "#4ade80", "float", "element"),
+    mk("elem_metal", "Metal Symbol", "elements", 658, 250, 100, "#94a3b8", "breathe", "element"),
+    mk("elem_time", "Time Symbol", "elements", 80, 368, 100, "#22d3ee", "pulse", "element"),
+    mk("elem_sound", "Sound Symbol", "elements", 224, 368, 100, "#fb923c", "pulse", "element"),
+    mk("elem_psychic", "Psychic Symbol", "elements", 368, 368, 100, "#ec4899", "pulse", "element"),
+    mk("elem_fairy", "Fairy Symbol", "elements", 514, 368, 100, "#f9a8d4", "float", "element"),
+    mk("elem_spirit", "Spirit Symbol", "elements", 658, 368, 100, "#cbd5e1", "float", "element"),
+
+    mk("geo_astrolabe", "Celestial Astrolabe", "circles", 124, 122, 230, "#67e8f9", "spin-slow", "domain"),
+    mk("geo_chaos", "Chaos Sigil Wheel", "circles", 368, 122, 230, "#4ade80", "spin-slow", "magic"),
+    mk("geo_gold_knot", "Golden Knot Crest", "circles", 612, 122, 230, "#fde68a", "spin-slow", "domain"),
+    mk("geo_amber_tri", "Solar Triad Seal", "circles", 124, 368, 230, "#fb923c", "spin-slow", "magic"),
+    mk("geo_magenta_grid", "Domain Matrix Circle", "circles", 368, 368, 230, "#e879f9", "spin-slow", "domain"),
+    mk("geo_green_moon", "Verdant Moon Circle", "circles", 612, 368, 230, "#34d399", "spin-slow", "magic"),
+    mk("geo_crimson_web", "Crimson Web Domain", "circles", 124, 614, 230, "#f87171", "spin-slow", "domain"),
+    mk("geo_cyan_hex", "Hex Shield Matrix", "circles", 368, 614, 230, "#22d3ee", "spin-slow", "magic"),
+    mk("geo_blue_yinyang", "Dual Law Balance", "circles", 612, 614, 230, "#60a5fa", "spin-slow", "domain"),
+
+    mk("beast_tiger", "Golden Tiger Totem", "beasts", 168, 180, 215, "#fbbf24", "float", "beast"),
+    mk("beast_phoenix", "Silver Phoenix Totem", "beasts", 368, 224, 205, "#e2e8f0", "float", "beast"),
+    mk("beast_flame_sun", "Crimson Flame Crest", "beasts", 616, 155, 205, "#ef4444", "pulse", "beast"),
+    mk("beast_dragon", "Violet Dragon Totem", "beasts", 162, 540, 265, "#a855f7", "float", "beast"),
+    mk("beast_wave_moon", "Wave Moon Crest", "beasts", 406, 558, 200, "#60a5fa", "float", "beast"),
+    mk("beast_eagle", "Emerald Eagle Totem", "beasts", 622, 412, 215, "#4ade80", "float", "beast"),
+
+    mk("gold_galaxy", "Golden Galaxy Swirl", "goldCosmic", 132, 100, 185, "#fcd34d", "spin", "astral"),
+    mk("gold_orbit_rings", "Orbital Astrolabe", "goldCosmic", 368, 100, 185, "#fde68a", "spin-slow", "astral"),
+    mk("gold_accretion", "Runic Accretion Disk", "goldCosmic", 608, 100, 185, "#fbbf24", "spin-slow", "astral"),
+    mk("gold_nova", "Starburst Nova", "goldCosmic", 132, 290, 185, "#fde047", "pulse", "astral"),
+    mk("gold_runic_vortex", "Golden Rune Vortex", "goldCosmic", 368, 290, 185, "#fbbf24", "spin", "astral"),
+    mk("gold_star_flare", "Radiant Star Sigil", "goldCosmic", 608, 290, 185, "#fef08a", "pulse", "astral"),
+    mk("gold_hex_halo", "Judgement Rune Halo", "goldCosmic", 132, 485, 185, "#fbbf24", "spin-slow", "domain"),
+    mk("gold_constellation", "Constellation Sigil", "goldCosmic", 368, 485, 185, "#fde68a", "breathe", "astral"),
+    mk("gold_ribbon_seal", "Solar Ribbon Seal", "goldCosmic", 608, 485, 185, "#fcd34d", "float", "astral"),
+    mk("gold_crystal", "Crystal Reactor", "goldCosmic", 132, 680, 185, "#fde047", "pulse", "astral"),
+    mk("gold_blackhole", "Event Horizon Spiral", "goldCosmic", 368, 680, 185, "#f59e0b", "spin", "astral"),
+    mk("gold_rune_shards", "Runic Shard Array", "goldCosmic", 608, 680, 185, "#fde68a", "float", "astral"),
+    mk("gold_coil", "Orbital Coil Sigil", "goldCosmic", 132, 880, 185, "#fcd34d", "spin-slow", "astral"),
+    mk("gold_eight_star", "Celestial Eight Star", "goldCosmic", 368, 880, 185, "#fef08a", "spin-slow", "astral"),
+    mk("gold_metatron", "Sacred Metatron Cube", "goldCosmic", 608, 880, 185, "#fde047", "spin-slow", "domain"),
+
+    mk("st_reality_star", "Reality Fracture Star", "spacetime", 562, 162, 280, "#fb7185", "spin-slow", "spacetime"),
+    mk("st_tesseract", "Spatial Tesseract", "spacetime", 218, 355, 230, "#c084fc", "float", "spacetime"),
+    mk("st_hourglass", "Chrono Hourglass", "spacetime", 508, 515, 295, "#e2e8f0", "pulse", "spacetime"),
+    mk("st_quantum", "Quantum Atom Core", "spacetime", 240, 725, 295, "#38bdf8", "spin-slow", "spacetime"),
+
+    mk("ast_rings", "Triple Sovereign Rings", "goldAstral", 132, 128, 215, "#fde68a", "spin-slow", "astral"),
+    mk("ast_six_star", "Judgement Star Flare", "goldAstral", 368, 128, 215, "#fef08a", "pulse", "astral"),
+    mk("ast_spiral", "Astral Rune Spiral", "goldAstral", 608, 128, 215, "#fcd34d", "spin", "astral"),
+    mk("ast_shatter", "Prism Reality Shatter", "goldAstral", 132, 370, 215, "#fbbf24", "pulse", "spacetime"),
+    mk("ast_path", "Golden Astral Path", "goldAstral", 368, 370, 215, "#fde68a", "breathe", "astral"),
+    mk("ast_diamond", "Sacred Diamond Flare", "goldAstral", 608, 370, 215, "#fef08a", "pulse", "astral"),
+    mk("ast_vortex", "Core Singularity", "goldAstral", 132, 616, 215, "#f59e0b", "spin", "astral"),
+    mk("ast_portal", "Dimensional Gate", "goldAstral", 368, 616, 215, "#fcd34d", "spin-slow", "domain"),
+    mk("ast_comet", "Solar Comet Strike", "goldAstral", 608, 616, 215, "#fbbf24", "float", "astral"),
+    mk("ast_crescent", "Celestial Crescent Ring", "goldAstral", 132, 862, 215, "#fde68a", "spin-slow", "astral"),
+    mk("ast_supernova", "Supernova Bloom", "goldAstral", 368, 862, 215, "#fef08a", "pulse", "astral"),
+    mk("ast_cube", "Golden Tesseract Cube", "goldAstral", 608, 862, 215, "#fbbf24", "spin-slow", "domain"),
+  ];
+
+  var BY_ID = {};
+  for (var i = 0; i < SPRITES.length; i++) BY_ID[SPRITES[i].id] = SPRITES[i];
+
+  var RULES = [
+    [/\bwind\s+guardian\b|\bsky\s+guardian\b|\bgale\s+warden\b/i, "wind_guardian_crest"],
+    [/\bwater\s+guardian\b|\baqua\s+guardian\b|\bvelonda\b/i, "water_guardian_crest"],
+    [/\baether\s+dominion\b|\baether\s+sovereignty\b|\bbalance\s+requiem\b/i, "gold_metatron"],
+    [/\bathena['’]?s\s+judgement\b|\bjudicium\s+aureum\b|\bgolden\s+court\b/i, "gold_hex_halo"],
+    [/\blex\s+ultima\b|\bverdict\b|\babsolution\s+light\b|\bscales\s+of\s+ruin\b/i, "ast_six_star"],
+    [/\bomni[- ]?ergon\b|\benergy\s+(absorb|convert|store)\b/i, "st_quantum"],
+    [/\bqahr\s+al[- ]?wujud\b|\bcommand\b|\bauthority\b/i, "magic_scarlet_hex"],
+
+    [/\bdomain\s+expansion\b|\bdomain\b|\bterritory\b|\breality\s+marble\b/i, "geo_magenta_grid"],
+    [/\breality\s+bend|\breality\s+fracture|\bprism\s+reality|\bshatter\s+reality/i, "st_reality_star"],
+    [/\bportal\b|\bgate\b|\brift\b|\bdimension|\bwarp\b/i, "ast_portal"],
+    [/\bspatial\b|\bspace\b|\btesseract\b|\bcube\b/i, "st_tesseract"],
+    [/\btime\b|\bchrono\b|\btempo\b|\bhourglass\b|\bstop\s+time\b/i, "st_hourglass"],
+    [/\bconstellation\b|\bstar\s*forge\b|\bcelestial\b|\bastrolog/i, "gold_constellation"],
+    [/\bgalaxy\b|\bnebula\b|\bcosmos\b|\bcosmic\b/i, "gold_galaxy"],
+    [/\bblack\s*hole\b|\bsingularity\b|\bevent\s+horizon\b|\bgravity\b/i, "gold_blackhole"],
+    [/\bsupernova\b|\bnova\b/i, "ast_supernova"],
+    [/\bcomet\b|\bmeteor\b/i, "ast_comet"],
+    [/\balchem|\btransmut|\blaw\s+circle\b/i, "magic_alchemy_white"],
+    [/\bbalance\b|\byin[- ]?yang\b|\bharmony\b/i, "seal_balance_yinyang"],
+
+    [/\bhand\s*seal\b|\bmudra\b|\bcast\s+seal\b/i, "hand_wind"],
+    [/\bforce\s*field\b|\baegis\b|\bbarrier\b|\bshield\b|\bsafehouse\s+dome\b|\bprism\s+wall\b/i, "geo_cyan_hex"],
+    [/\bvoid[- ]?lace\b|\bbind\b|\brestraint\b|\bchain\b/i, "magic_rune_purple"],
+    [/\bseal\b|\bsigil\b|\bward\b|\bhex\b/i, "magic_curse_violet"],
+
+    [/\bdragon\b|\bdraconic\b|\bwyrm\b/i, "beast_dragon"],
+    [/\bphoenix\b|\bcrane\b|\bimmortal\s+bird\b/i, "beast_phoenix"],
+    [/\beagle\b|\bgaruda\b|\bhawk\b|\bfalcon\b|\bgriffin\b|\bwing/i, "beast_eagle"],
+    [/\btiger\b|\blion\b|\bleopard\b|\bpanther\b|\bfang\b|\bbeast\b/i, "beast_tiger"],
+    [/\bwhale\b|\bleviathan\b|\bshark\b|\bwave\b/i, "beast_wave_moon"],
+
+    [/\bblood\s+curse\b|\bblood\s+art\b|\bhemom|\bblood\s+magic\b|\bblood\s+eye\b/i, "magic_blood_eye"],
+    [/\bblood\b|\bcrimson\b|\bvampir/i, "orb_blood"],
+    [/\bcurse\b|\bhex\b|\bforbidden\b/i, "magic_curse_violet"],
+    [/\bdemon|\bdiablo\b|\bhell|\babyss|\beldritch\b/i, "magic_crimson_blade"],
+    [/\bchaos\b|\bentropy\b|\bdisorder\b/i, "geo_chaos"],
+    [/\bvoid\b|\berasure\b|\bphase\b|\babsence\b/i, "orb_dark"],
+
+    [/\bpsychic\b|\btelepath|\bhypno|\bvision\b|\ball[- ]?seeing\b/i, "orb_psychic"],
+    [/\bmind\b|\bdream\b|\bmemory\b|\billusion\b|\blotus\b/i, "seal_violet_lotus"],
+    [/\bspirit\b|\bsoul\b|\bghost\b|\bphantom\b|\bastral\b/i, "elem_spirit"],
+    [/\bsound\b|\becho\b|\bresonance\b|\bsonic\b|\brhythm\b/i, "elem_sound"],
+
+    [/\bblue\s+flame\b|\barcane\s+fire\b/i, "seal_blue_arcane"],
+    [/\bfire\b|\bflame\b|\bpyro\b|\binferno\b|\bember\b|\bscorched\b|\bsolar\b/i, "orb_fire"],
+    [/\bice\b|\bcryo\b|\bfrost\b|\bsnow\b|\bglacial\b/i, "orb_ice"],
+    [/\bwater\b|\bhydro\b|\baqua\b|\btide\b|\brain\b/i, "water_guardian_crest"],
+    [/\bwind\b|\bgale\b|\bair\b|\baero\b|\bbreeze\b|\btempest\b/i, "wind_guardian_crest"],
+    [/\blightning\b|\belectro\b|\bthunder\b|\bastrapo\b|\bvolt\b|\bstorm\b/i, "orb_lightning"],
+    [/\bearth\b|\bgeo\b|\bstone\b|\bquake\b|\bterrain\b|\bground\b/i, "orb_earth"],
+    [/\bnature\b|\bflora\b|\bplant\b|\bwood\b|\bvine\b|\bpoison\b|\bvenom\b|\bspore\b/i, "orb_flora"],
+    [/\bmetal\b|\bsteel\b|\biron\b|\bblade\b|\bsword\b/i, "elem_metal"],
+    [/\bshadow\b|\bdark|\bumbr|\bnight\b|\beclipse\b/i, "orb_dark"],
+    [/\bmoon\b|\blunar\b|\bcrescent\b/i, "ast_crescent"],
+    [/\bsun\b|\bsolar\b|\bradiant\b|\blight\b|\bglow\b/i, "orb_light"],
+    [/\bfairy\b|\bhealing\b|\brecover|\bregen|\bmend\b/i, "elem_fairy"],
+    [/\baether\b/i, "seal_teal_hex"],
+  ];
+
+  var BRANCH_DEFAULTS = {
+    aether: "gold_metatron",
+    judgement: "gold_hex_halo",
+    sun: "orb_fire",
+    moon: "ast_crescent",
+    balance: "seal_balance_yinyang",
+    time: "st_hourglass",
+    order: "geo_astrolabe",
+    chaos: "geo_chaos",
+    mind: "seal_violet_lotus",
+    space: "st_tesseract",
+    curse: "magic_curse_violet",
+    reality: "st_reality_star",
+    domain: "geo_magenta_grid",
+    guardian: "wind_guardian_crest",
+    fire: "seal_fire_hex",
+    water: "water_guardian_crest",
+    earth: "orb_earth",
+    air: "wind_guardian_crest",
+    lightning: "orb_lightning",
+    light: "ast_diamond",
+    shadow: "orb_dark",
+    life: "orb_nature",
+    beast: "beast_tiger",
+    venom: "orb_flora",
+    blood: "magic_blood_eye",
+    arcane: "seal_blue_arcane",
+    energy: "st_quantum",
+    resonance: "elem_sound",
+    assassin: "hand_void",
+    soldier: "hand_thunder",
+    blade: "magic_crimson_blade",
+    seal: "hand_barrier",
+    tech: "geo_cyan_hex",
+  };
+
+  var MOTIF_DEFAULTS = {
+    blade: "magic_crimson_blade",
+    star4: "gold_star_flare",
+    figure: "gold_constellation",
+    hourglass: "st_hourglass",
+    drop: "water_guardian_crest",
+    pulse: "elem_sound",
+    flame: "orb_fire",
+    wind: "wind_guardian_crest",
+    frost: "orb_ice",
+    bolt: "orb_lightning",
+    shield: "geo_cyan_hex",
+    moon: "ast_crescent",
+    sun: "orb_light",
+    eye: "orb_psychic",
+    skull: "magic_blood_eye",
+    lotus: "seal_violet_lotus",
+    crown: "gold_hex_halo",
+  };
+
+  function hashStr(s) {
+    var h = 0;
+    s = String(s || "");
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+    return h;
+  }
+
+  function resolve(name, desc, branchId) {
+    var n = String(name || "").trim();
+    var full = n + " " + String(desc || "");
+    for (var i = 0; i < RULES.length; i++) {
+      if (RULES[i][0].test(n)) return BY_ID[RULES[i][1]] || null;
+    }
+    for (var j = 0; j < RULES.length; j++) {
+      if (RULES[j][0].test(full)) return BY_ID[RULES[j][1]] || null;
+    }
+    if (branchId && BRANCH_DEFAULTS[branchId]) return BY_ID[BRANCH_DEFAULTS[branchId]] || null;
+    if (branchId && MOTIF_DEFAULTS[branchId]) return BY_ID[MOTIF_DEFAULTS[branchId]] || null;
+    return SPRITES[hashStr(full) % SPRITES.length] || BY_ID.gold_hex_halo;
+  }
+
+  function companionSeal(sprite, text) {
+    var t = String(text || "").toLowerCase();
+    if (/blood|crimson|vampir|curse/.test(t)) return BY_ID.hand_blood;
+    if (/fire|flame|pyro|inferno|solar/.test(t)) return BY_ID.hand_fire;
+    if (/water|tide|ice|frost|cryo/.test(t)) return BY_ID.hand_water;
+    if (/wind|gale|air|sky/.test(t)) return BY_ID.hand_wind;
+    if (/lightning|thunder|bolt|storm/.test(t)) return BY_ID.hand_lightning;
+    if (/earth|geo|stone|iron/.test(t)) return BY_ID.hand_earth;
+    if (/nature|flora|heal|vital|venom/.test(t)) return BY_ID.hand_nature;
+    if (/mind|lotus|dream|psychic/.test(t)) return BY_ID.hand_lotus;
+    if (/light|judg|verdict|sun|athena/.test(t)) return BY_ID.hand_light;
+    if (/barrier|shield|aegis|guard/.test(t)) return BY_ID.hand_barrier;
+    if (sprite && (sprite.category === "domain" || sprite.category === "magic" || sprite.category === "spacetime")) {
+      return BY_ID.hand_void;
+    }
+    return null;
+  }
+
+  function escAttr(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function renderHtml(sprite, sz, lvl, seedKey, extraClass) {
+    if (!sprite) return "";
+    var sh = SHEETS[sprite.sheet];
+    if (!sh) return "";
+    var w = ((sh.w / sprite.d) * 100).toFixed(3) + "%";
+    var h = ((sh.h / sprite.d) * 100).toFixed(3) + "%";
+    var l = ((0.5 - sprite.cx / sprite.d) * 100).toFixed(3) + "%";
+    var t = ((0.5 - sprite.cy / sprite.d) * 100).toFixed(3) + "%";
+    var delay = "-" + ((hashStr(seedKey || sprite.id) % 70) / 10).toFixed(1) + "s";
+    var sizeStyle = sz ? "width:" + sz + "px;height:" + sz + "px;" : "";
+    var cls = "cx-relic pw" + (lvl || 0) + (extraClass ? " " + extraClass : "");
+    return (
+      '<span class="' +
+      cls +
+      '" data-relic-id="' +
+      escAttr(sprite.id) +
+      '" data-ra="' +
+      escAttr(sprite.anim) +
+      '" style="' +
+      sizeStyle +
+      "--re-glow:" +
+      escAttr(sprite.glow) +
+      ";--re-delay:" +
+      delay +
+      '" aria-hidden="true">' +
+      '<span class="cx-relic-halo"></span>' +
+      '<span class="cx-relic-stage">' +
+      '<span class="cx-relic-crop">' +
+      '<img class="cx-relic-img" src="' +
+      escAttr(sh.src) +
+      '" alt="" draggable="false" loading="lazy" decoding="async" style="width:' +
+      w +
+      ";height:" +
+      h +
+      ";left:" +
+      l +
+      ";top:" +
+      t +
+      '"/>' +
+      "</span></span></span>"
+    );
+  }
+
+  function renderSvg(sprite, sz) {
+    if (!sprite) return "";
+    var sh = SHEETS[sprite.sheet];
+    if (!sh) return "";
+    var scale = 100 / sprite.d;
+    var ix = (50 - sprite.cx * scale).toFixed(2);
+    var iy = (50 - sprite.cy * scale).toFixed(2);
+    var iw = (sh.w * scale).toFixed(2);
+    var ih = (sh.h * scale).toFixed(2);
+    var cid = "cxrc-" + sprite.id + "-" + Math.floor(Math.random() * 1e5);
+    return (
+      '<svg class="em sty-relic" viewBox="0 0 100 100" width="' +
+      sz +
+      '" height="' +
+      sz +
+      '" aria-hidden="true">' +
+      '<defs><clipPath id="' +
+      cid +
+      '"><circle cx="50" cy="50" r="46"/></clipPath></defs>' +
+      '<g clip-path="url(#' +
+      cid +
+      ')">' +
+      '<image href="' +
+      escAttr(sh.src) +
+      '" x="' +
+      ix +
+      '" y="' +
+      iy +
+      '" width="' +
+      iw +
+      '" height="' +
+      ih +
+      '" style="mix-blend-mode:screen" preserveAspectRatio="xMidYMid meet"/>' +
+      "</g></svg>"
+    );
+  }
+
+  function motionOff() {
+    var html = document.documentElement;
+    if (html.getAttribute("data-motion") === "off" || html.getAttribute("data-lightweight") === "on") return true;
+    try {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  var activeFx = null;
+  var activeFxTimer = null;
+
+  function clearFx() {
+    if (activeFxTimer) {
+      clearTimeout(activeFxTimer);
+      activeFxTimer = null;
+    }
+    if (activeFx && activeFx.parentNode) activeFx.parentNode.removeChild(activeFx);
+    activeFx = null;
+  }
+
+  function playCastFx(name, desc, branchId) {
+    var sprite = resolve(name, desc, branchId);
+    if (!sprite) return;
+    clearFx();
+    var overlay = document.createElement("div");
+    overlay.className = "cx-relic-fx";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", name + " cast visual");
+    overlay.style.setProperty("--re-glow", sprite.glow);
+
+    var seal = companionSeal(sprite, (name || "") + " " + (desc || ""));
+    var catLabel =
+      sprite.category === "domain"
+        ? "DOMAIN EXPANSION"
+        : sprite.category === "magic"
+          ? "ARCANE CAST"
+          : sprite.category === "spacetime"
+            ? "SPACE-TIME LAW"
+            : sprite.category === "guardian"
+              ? "GUARDIAN CREST"
+              : sprite.category === "astral"
+                ? "ASTRAL VERDICT"
+                : sprite.category === "beast"
+                  ? "BEAST TOTEM"
+                  : sprite.label.toUpperCase();
+
+    overlay.innerHTML =
+      '<div class="cx-relic-fx-wrap">' +
+      '<div class="cx-relic-fx-bloom"></div>' +
+      '<div class="cx-relic-fx-shock"></div>' +
+      '<div class="cx-relic-fx-shock2"></div>' +
+      '<div class="cx-relic-fx-main">' +
+      renderHtml(sprite, 0, 5, name) +
+      "</div>" +
+      (seal ? '<div class="cx-relic-fx-seal">' + renderHtml(seal, 0, 3, name + ":seal") + "</div>" : "") +
+      '<div class="cx-relic-fx-title">' +
+      escAttr(name || sprite.label) +
+      "</div>" +
+      '<div class="cx-relic-fx-sub">' +
+      escAttr(catLabel) +
+      "</div>" +
+      "</div>";
+
+    overlay.addEventListener("click", clearFx);
+    document.body.appendChild(overlay);
+    activeFx = overlay;
+    activeFxTimer = setTimeout(clearFx, motionOff() ? 700 : 1580);
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && activeFx) clearFx();
+  });
+
+  window.__codexRelic = {
+    sheets: SHEETS,
+    sprites: SPRITES,
+    resolve: resolve,
+    renderHtml: renderHtml,
+    renderSvg: renderSvg,
+    playCastFx: playCastFx,
+    em: function (id, sz) {
+      var sp = resolve(id, "", id);
+      return renderHtml(sp, sz, 0, "b:" + id);
+    },
+    emA: function (name, desc, brId, sz, lvl) {
+      var sp = resolve(name, desc, brId);
+      return renderHtml(sp, sz, lvl, brId + "|" + name);
+    },
+    emP: function (motif, lvl, sz) {
+      var sp = resolve(motif, "", motif);
+      return renderHtml(sp, sz, lvl, "p:" + motif + lvl);
+    },
+  };
+
+  /* Inject frameless "Cast FX" button whenever an ability sheet is opened */
+  function decorateSheet() {
+    var sheet = document.getElementById("sheet");
+    if (!sheet || sheet.hidden) return;
+    if (sheet.querySelector(".cx-cast-btn")) return;
+    var row = sheet.querySelector(".row");
+    var titleEl = sheet.querySelector(".sh-top h3");
+    if (!row || !titleEl) return;
+    /* Only decorate ability sheets (not character/event/bloodline sheets) */
+    var descEl = sheet.querySelector(".desc");
+    var isAbility = !!sheet.querySelector("#bAdd") || !!sheet.querySelector("#bCanon");
+    if (!isAbility) return;
+    var abName = titleEl.textContent.trim();
+    var abDesc = descEl ? descEl.textContent.trim() : "";
+    var sprite = resolve(abName, abDesc, "");
+    if (!sprite) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cx-cast-btn";
+    btn.style.setProperty("--re-glow", sprite.glow);
+    btn.innerHTML = '<span class="cx-cast-dot" aria-hidden="true"></span>Cast FX';
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      playCastFx(abName, abDesc, "");
+    });
+    row.insertBefore(btn, row.firstChild);
+  }
+
+  var sheetEl = document.getElementById("sheet");
+  if (sheetEl && typeof MutationObserver !== "undefined") {
+    var obs = new MutationObserver(function () {
+      try {
+        decorateSheet();
+      } catch (e) {}
+    });
+    obs.observe(sheetEl, { childList: true, attributes: true, attributeFilter: ["hidden"] });
+  }
+
+  /* Clear emblem cache & refresh once on boot if the user already selected Relic Sigils */
+  try {
+    if (window.__codexClearEmblemCache) window.__codexClearEmblemCache();
+    var api = window.__codexApi;
+    if (api && typeof api.getStyle === "function" && api.getStyle() === "relic") {
+      api.render();
+    }
+  } catch (e) {}
 })();
 
 </script>

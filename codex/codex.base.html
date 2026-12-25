@@ -1135,6 +1135,7 @@ const SCL=[0,.66,.7,.64,.62,.6];
 const emA=(k,sz,st)=>{st=st||S.style;const i=info(k);const gd=(i.gr&&i.gr.gd&&S.gcrest!==false)?i.gr.gd:null;const key=`A|${gd?"G":st}|${k}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS(i.br.id+"|"+i.name));const m=pickMotif(i.name,i.desc,i.br.id,rng);const lvl=powerOf(i);const sty=gd?"guardian":st;const o={sc:SCL[lvl],orn:lvl<3,flip:rng()<.3&&FLIPOK.has(m),swap:rng()<.22,lvl,sz,gd};return EC[key]=wrapSvg(sty,compose(sty,MOT[m],rng,o),sz,lvl);};
 const emP=(m,lvl,sz,st)=>{st=st||S.style;const key=`P|${st}|${m}|${lvl}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS("p"+m+lvl));return EC[key]=wrapSvg(st,compose(st,MOT[m],rng,{sc:SCL[lvl],orn:lvl<3,lvl,sz}),sz,lvl);};
 const STY=[
+{id:"relic",nm:"Relic Sigils",ds:"Unaltered frameless arcane crests, domain circles, hand seals, and elemental orbs with living motion.",ref:"Uploaded SCU sigil sheets"},
 {id:"flat",nm:"Flat Rune",ds:"Bold two-tone glyphs with sharp edges. Clean and readable at any size.",ref:"Rune masteries and element icon sheets"},
 {id:"neon",nm:"Neon Line",ds:"Glowing outlines on a thin ring, like light drawn on glass.",ref:"Neon sigil wheels and gradient line icons"},
 {id:"ring",nm:"Gradient Ring",ds:"A gradient circle with fine line-art inside, like a natural-elements icon set.",ref:"Gradient linear element symbols"},

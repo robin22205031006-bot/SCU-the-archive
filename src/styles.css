@@ -8429,3 +8429,183 @@ html[data-motion="on"]:not([data-lightweight="on"]) [data-ui-mode="manga"] .mang
   }
 }
 
+/* --- Unaltered Frameless Relic Emblems (zero border/frame, screen-blended black removal) --- */
+.nexus-ability-symbol-relic,
+.relic-emblem {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  overflow: visible;
+  isolation: isolate;
+}
+.relic-emblem-halo {
+  position: absolute;
+  inset: -16%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--re-glow, #60a5fa) 55%, transparent) 0%,
+    color-mix(in srgb, var(--re-glow, #60a5fa) 18%, transparent) 44%,
+    transparent 72%
+  );
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+}
+.relic-emblem-stage {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  transform-origin: center center;
+  will-change: transform;
+}
+.relic-emblem-crop {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-mask-image: radial-gradient(circle, #000 66%, transparent 98%);
+  mask-image: radial-gradient(circle, #000 66%, transparent 98%);
+}
+.relic-emblem-img {
+  position: absolute;
+  max-width: none !important;
+  max-height: none !important;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  mix-blend-mode: screen;
+}
+/* Subtle non-destructive edge presentation on light themes (never inverts/alters artwork) */
+html.light .relic-emblem-crop,
+html[data-theme="light"] .relic-emblem-crop {
+  -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 92%);
+  mask-image: radial-gradient(circle, #000 58%, transparent 92%);
+}
+html.light .relic-emblem-img,
+html[data-theme="light"] .relic-emblem-img {
+  mix-blend-mode: normal;
+}
+
+@keyframes relic-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes relic-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.94;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+@keyframes relic-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -3%, 0) scale(1.03);
+  }
+}
+@keyframes relic-breathe {
+  0%,
+  100% {
+    transform: scale(0.97);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+@keyframes relic-halo-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.36;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.68;
+  }
+}
+
+.relic-emblem[data-relic-anim="spin"] .relic-emblem-stage {
+  animation: relic-spin 16s linear infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.relic-emblem[data-relic-anim="spin-slow"] .relic-emblem-stage {
+  animation: relic-spin 36s linear infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.relic-emblem[data-relic-anim="pulse"] .relic-emblem-stage {
+  animation: relic-pulse 3.4s ease-in-out infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.relic-emblem[data-relic-anim="float"] .relic-emblem-stage {
+  animation: relic-float 4.2s ease-in-out infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.relic-emblem[data-relic-anim="breathe"] .relic-emblem-stage {
+  animation: relic-breathe 4.8s ease-in-out infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+.relic-emblem:not([data-relic-anim="static"]) .relic-emblem-halo {
+  animation: relic-halo-breathe 4.2s ease-in-out infinite;
+  animation-delay: var(--re-delay, 0s);
+}
+
+/* Hover boost on fine pointers */
+@media (hover: hover) and (pointer: fine) {
+  .relic-emblem:not([data-relic-anim="static"]):hover .relic-emblem-halo {
+    opacity: 0.85;
+  }
+}
+
+/* Strict static compliance across all accessibility & preference guards */
+.relic-emblem[data-relic-anim="static"] .relic-emblem-stage,
+.relic-emblem[data-relic-anim="static"] .relic-emblem-halo,
+[data-sign-static="on"] .relic-emblem-stage,
+[data-sign-static="on"] .relic-emblem-halo,
+html[data-motion="off"] .relic-emblem-stage,
+html[data-motion="off"] .relic-emblem-halo,
+html[data-lightweight="on"] .relic-emblem-stage,
+html[data-lightweight="on"] .relic-emblem-halo,
+html[data-ui="minimal"] .relic-emblem-stage,
+html[data-ui="minimal"] .relic-emblem-halo,
+[data-ui-mode="minimal"] .relic-emblem-stage,
+[data-ui-mode="minimal"] .relic-emblem-halo {
+  animation: none !important;
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .relic-emblem-stage,
+  .relic-emblem-halo {
+    animation: none !important;
+    will-change: auto;
+  }
+}
+
+
