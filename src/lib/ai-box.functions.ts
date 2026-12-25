@@ -19,7 +19,10 @@ const input = z.object({
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) }))
     .min(1)
-    .max(30),
+    .max(30)
+    .refine((msgs) => msgs[msgs.length - 1]?.role === "user", {
+      message: "The latest message must come from the user.",
+    }),
   model: z.enum(GEMINI_CHAT_MODELS).optional(),
   role: z.enum(["archivist", "tactician", "historian", "guide"]).optional(),
 });
@@ -44,17 +47,17 @@ async function loadAuthenticatedArchive(token: string) {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
   });
 
-  const claims = await sb.auth.getClaims(token);
-  if (claims.error || !claims.data?.claims?.sub) return null;
-  return { sb, uid: claims.data.claims.sub as string };
+  const { data: userData, error: userErr } = await sb.auth.getUser(token);
+  if (userErr || !userData?.user?.id) return null;
+  return { sb, uid: userData.user.id };
 }
 
 async function loadBundledLoreSummary(): Promise<string> {
   try {
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
-    const entitiesPath = path.resolve(process.cwd(), "public/lore-export/entities.json");
-    const timelinePath = path.resolve(process.cwd(), "public/lore-export/timeline_events.json");
+    const entitiesPath = path.resolve(process.cwd(), "src/data/lore-export/entities.json");
+    const timelinePath = path.resolve(process.cwd(), "src/data/lore-export/timeline_events.json");
     const [rawEntities, rawTimeline] = await Promise.all([
       fs.readFile(entitiesPath, "utf8").catch(() => "[]"),
       fs.readFile(timelinePath, "utf8").catch(() => "[]"),
@@ -123,6 +126,16 @@ export const askLore = createServerFn({ method: "POST" })
     }
 
     const { sb, uid } = archive;
+
+    // Banned accounts cannot spend model calls or query archive lore.
+    const { data: banned } = await sb.rpc("is_banned", { _uid: uid });
+    if (banned === true) {
+      return {
+        reply: "This account cannot use the AI Box.",
+        sources: [] as string[],
+        model: "",
+      };
+    }
 
     // Same rule as askSeriesLore: lore answers pause while any spoiler mask or the
     // story seal is on, so the model never sees (or repeats) hidden lore.

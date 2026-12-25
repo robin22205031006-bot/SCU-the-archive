@@ -22,7 +22,11 @@ import {
 import { useSession } from "@/hooks/use-admin";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { syncSessionCache } from "@/lib/session-cache";
-import { sendUsernameLink, signInWithUsername } from "@/lib/username-login.functions";
+import {
+  sendEmailAuthLink,
+  sendUsernameLink,
+  signInWithUsername,
+} from "@/lib/username-login.functions";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { MotionPage, MotionPresence, MotionSection } from "@/components/app-motion";
 
@@ -303,21 +307,11 @@ function AuthPage() {
       } catch {
         /* storage optional */
       }
-      const redirectTo =
-        new URL("/auth", window.location.origin).href +
-        (hasNext ? `?next=${encodeURIComponent(next)}` : "");
-      const { error } = await supabase.auth.signInWithOtp({
-        email: targetEmail,
-        options: { emailRedirectTo: redirectTo },
+      const { message } = await sendEmailAuthLink({
+        data: { email: targetEmail, kind: "magic", next: hasNext ? next : "" },
       });
-      if (error) {
-        setFormFeedback({ type: "error", message: error.message });
-        toast.error(error.message);
-        return;
-      }
-      const okMsg = `Sign-in link sent to ${targetEmail}. Check your Gmail inbox.`;
-      setFormFeedback({ type: "success", message: okMsg });
-      toast.success(okMsg);
+      setFormFeedback({ type: "success", message });
+      toast.success(message);
     } catch {
       const msg = "Unable to send sign-in link right now.";
       setFormFeedback({ type: "error", message: msg });
@@ -624,18 +618,11 @@ function AuthPage() {
                       toast.success(message);
                       return;
                     }
-                    const targetEmail = id;
-                    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
-                      redirectTo: new URL("/auth", window.location.origin).href,
+                    const { message } = await sendEmailAuthLink({
+                      data: { email: id, kind: "reset", next: "" },
                     });
-                    if (error) {
-                      setFormFeedback({ type: "error", message: error.message });
-                      toast.error(error.message);
-                    } else {
-                      const okMsg = "Password reset link sent — check your email.";
-                      setFormFeedback({ type: "success", message: okMsg });
-                      toast.success(okMsg);
-                    }
+                    setFormFeedback({ type: "success", message });
+                    toast.success(message);
                   } catch {
                     const msg = "Unable to send password reset right now.";
                     setFormFeedback({ type: "error", message: msg });

@@ -21,27 +21,60 @@ export const resolvePinterestWallpaper = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((raw) => inputSchema.parse(raw))
   .handler(async ({ data, context }) => {
-    const { data: roleRows, error: roleErr } = await context.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId);
-    if (roleErr) throw new Error(roleErr.message);
-    const isAdmin = (roleRows ?? []).some((r) => r.role === "admin");
-    if (!isAdmin) throw new Error("Forbidden: admin access required.");
+    const [{ data: banned }, { data: isAdmin, error: roleErr }] = await Promise.all([
+      context.supabase.rpc("is_banned", { _uid: context.userId }),
+      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    ]);
+    if (roleErr) throw new Error("Could not verify permissions.");
+    if (banned === true || !isAdmin) throw new Error("Forbidden: admin access required.");
 
     if (!isPinterestPinUrl(data.url)) {
       throw new Error("Only Pinterest URLs (pin.it or pinterest.com) can be resolved here.");
     }
 
-    const res = await fetch(data.url, {
-      redirect: "follow",
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`Could not fetch Pinterest link (status ${res.status}).`);
+    const allowedRedirectHost = (rawUrl: string) => {
+      try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol !== "https:") return false;
+        const h = parsed.hostname.toLowerCase();
+        return (
+          h === "pin.it" ||
+          h === "pinterest.com" ||
+          h.endsWith(".pinterest.com") ||
+          h === "pinimg.com" ||
+          h.endsWith(".pinimg.com")
+        );
+      } catch {
+        return false;
+      }
+    };
+
+    let currentUrl = data.url;
+    let res: Response | null = null;
+    for (let hop = 0; hop < 4; hop++) {
+      if (!allowedRedirectHost(currentUrl)) {
+        throw new Error("Blocked unsafe redirect target outside Pinterest.");
+      }
+      const attempt = await fetch(currentUrl, {
+        redirect: "manual",
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        },
+      });
+      if (attempt.status >= 300 && attempt.status < 400) {
+        const loc = attempt.headers.get("location");
+        if (!loc) throw new Error("Pinterest redirect had no location header.");
+        currentUrl = new URL(loc, currentUrl).href;
+        continue;
+      }
+      res = attempt;
+      break;
+    }
+    if (!res || !res.ok) {
+      throw new Error(
+        `Could not fetch Pinterest link (status ${res?.status ?? "redirect limit"}).`,
+      );
     }
 
     const html = await res.text();
@@ -89,7 +122,9 @@ export const resolvePinterestWallpaper = createServerFn({ method: "POST" })
           `https://v1.pinimg.com/videos/mc/expMp4/${hash}_t1.mp4`,
         ];
         for (const candidate of candidates) {
-          const check = await fetch(candidate, { method: "HEAD" }).catch(() => null);
+          const check = await fetch(candidate, { method: "HEAD", redirect: "manual" }).catch(
+            () => null,
+          );
           if (check?.ok) {
             mediaUrl = candidate;
             break;

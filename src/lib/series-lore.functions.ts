@@ -26,11 +26,14 @@ async function assertSeriesAdmin(
   context: { supabase: SupabaseClient<Database>; userId: string },
   message: string,
 ) {
-  const { data: admin, error: roleError } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (roleError || !admin) throw new Error(message);
+  const [{ data: banned }, { data: admin, error: roleError }] = await Promise.all([
+    context.supabase.rpc("is_banned", { _uid: context.userId }),
+    context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    }),
+  ]);
+  if (banned === true || roleError || !admin) throw new Error(message);
 }
 
 export const saveSeasonTitles = createServerFn({ method: "POST" })
@@ -201,6 +204,10 @@ export const askSeriesLore = createServerFn({ method: "POST" })
   .handler(
     async ({ data, context }): Promise<{ answer: string; sources: string[]; error?: string }> => {
       const sb = context.supabase;
+      const { data: banned } = await sb.rpc("is_banned", { _uid: context.userId });
+      if (banned === true) {
+        return { answer: "", sources: [], error: "This account cannot query series lore." };
+      }
       const { data: setting, error: settingError } = await sb
         .from("app_settings")
         .select("value")

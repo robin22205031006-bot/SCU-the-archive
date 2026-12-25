@@ -27,8 +27,11 @@ const kinds = ["character", "organization", "clan", "bloodline", "faction"] as c
  * never grants access.
  */
 async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
-  const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (error || !data) throw new Error("Only the admin can do this.");
+  const [{ data: banned }, { data, error }] = await Promise.all([
+    supabase.rpc("is_banned", { _uid: userId }),
+    supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+  ]);
+  if (banned === true || error || !data) throw new Error("Only the admin can do this.");
 }
 
 /** Load custom runtime aliases from entity_name_aliases if the table exists. */
@@ -255,6 +258,29 @@ const consolidatedEvent = z.object({
  * planner: inserts new entities, appends lore_notes for known names, patches only
  * unlocked status/alias fields, and appends deduplicated timeline events.
  */
+/** Admin-only server read of bundled lore-export JSON (moved out of public/). */
+export const loadBundledLoreExport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({}).parse(d ?? {}))
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const base = path.resolve(process.cwd(), "src/data/lore-export");
+    const readJson = async (name: string) => {
+      const target = path.resolve(base, name);
+      if (!target.startsWith(base + path.sep)) throw new Error("Invalid export path.");
+      const raw = await fs.readFile(target, "utf8");
+      return JSON.parse(raw) as unknown[];
+    };
+    const [entities, updates, events] = await Promise.all([
+      readJson("entities.json"),
+      readJson("updates.json"),
+      readJson("timeline_events.json"),
+    ]);
+    return { entities, updates, events };
+  });
+
 export const syncLoreExport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
@@ -408,7 +434,9 @@ function asObj(v: unknown): Record<string, unknown> {
 }
 
 const CODEX_BASE_CAST_BY_NORM = new Map(codexCanon.cast.map((c) => [normalize(c.name), c]));
-const CODEX_BASE_EV_BY_NORM = new Map((codexCanon.events ?? []).map((e) => [normalize(e.title), e]));
+const CODEX_BASE_EV_BY_NORM = new Map(
+  (codexCanon.events ?? []).map((e) => [normalize(e.title), e]),
+);
 
 export const applySmartLore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -675,13 +703,17 @@ export const applySmartLore = createServerFn({ method: "POST" })
                 }
                 merged++;
               }
-              const { error } = await sb.from("entities").update(patch as never).eq("id", existing.id);
+              const { error } = await sb
+                .from("entities")
+                .update(patch as never)
+                .eq("id", existing.id);
               if (error) throw error;
               if (ent.description) await addLoreNote(existing.id, ent.description);
               if (ent.kind === "character") {
                 upsertCodexCharacter({
                   name: existing.name,
-                  alias: typeof patch["alias"] === "string" ? (patch["alias"] as string) : ent.alias,
+                  alias:
+                    typeof patch["alias"] === "string" ? (patch["alias"] as string) : ent.alias,
                   desc:
                     typeof patch["description"] === "string"
                       ? (patch["description"] as string)
@@ -696,7 +728,9 @@ export const applySmartLore = createServerFn({ method: "POST" })
           const existing = findEntity(d.targetName) ?? findEntity(upd.existing_name);
           const inCodex =
             CODEX_BASE_CAST_BY_NORM.has(normalize(d.targetName)) ||
-            CODEX_BASE_CAST_BY_NORM.has(normalize(codexCastName(upd.existing_name) ?? upd.existing_name)) ||
+            CODEX_BASE_CAST_BY_NORM.has(
+              normalize(codexCastName(upd.existing_name) ?? upd.existing_name),
+            ) ||
             codexNewCast.some(
               (r) => typeof r[0] === "string" && normalize(r[0]) === normalize(d.targetName),
             );
@@ -753,7 +787,10 @@ export const applySmartLore = createServerFn({ method: "POST" })
                 }
               }
               patch["locked_fields"] = [...locked];
-              const { error } = await sb.from("entities").update(patch as never).eq("id", existing.id);
+              const { error } = await sb
+                .from("entities")
+                .update(patch as never)
+                .eq("id", existing.id);
               if (error) throw error;
               if (upd.new_facts.trim()) await addLoreNote(existing.id, upd.new_facts);
               if (d.resolution === "incoming") updated++;

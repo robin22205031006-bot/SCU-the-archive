@@ -13,6 +13,16 @@ import { useSession } from "@/hooks/use-admin";
 import { hasSupabaseConfig, supabase } from "@/integrations/supabase/client";
 
 const AUTH_TIMEOUT_MS = 5_000;
+const BAN_CHECK_TTL_MS = 60_000;
+let lastBanCheck: { userId: string; checkedAt: number; banned: boolean } | null = null;
+
+function isUnitTestMode(): boolean {
+  try {
+    return typeof import.meta !== "undefined" && import.meta.env?.MODE === "test";
+  } catch {
+    return false;
+  }
+}
 
 function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T | "__timeout__"> {
   return Promise.race([
@@ -21,40 +31,28 @@ function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T | "__timeout__
   ]);
 }
 
-const BAN_CHECK_TTL_MS = 10 * 60_000;
-let lastBanCheck: { userId: string; checkedAt: number } | null = null;
-
-// getSession reads the locally stored session, so navigating between pages
-// never waits on a network round trip. getUser stays as a fallback.
-async function readSessionUser() {
-  if (typeof supabase.auth.getSession === "function") {
-    const result = await withTimeout(supabase.auth.getSession(), 2_000);
-    if (result !== "__timeout__") return result.data?.session?.user ?? null;
-  }
+// Always verify the active user with Supabase Auth instead of blindly trusting local storage.
+async function verifyActiveUser() {
   const result = await withTimeout(supabase.auth.getUser(), AUTH_TIMEOUT_MS);
-  return result === "__timeout__" ? null : (result.data?.user ?? null);
+  if (result === "__timeout__") return null;
+  if (result.error || !result.data?.user) return null;
+  return result.data.user;
 }
 
-// The ban check is a network RPC, so it runs off the navigation path and is
-// cached per user. A banned account is signed out as soon as the result lands.
-function verifyNotBannedInBackground(userId: string) {
+// Check ban status before rendering protected routes; cache briefly per user to stay fast.
+async function isUserBanned(userId: string): Promise<boolean> {
   const now = Date.now();
   if (lastBanCheck?.userId === userId && now - lastBanCheck.checkedAt < BAN_CHECK_TTL_MS) {
-    return;
+    return lastBanCheck.banned;
   }
-  lastBanCheck = { userId, checkedAt: now };
-  void (async () => {
-    try {
-      const ban = await withTimeout(supabase.rpc("is_banned", { _uid: userId }), AUTH_TIMEOUT_MS);
-      if (ban !== "__timeout__" && ban.data) {
-        lastBanCheck = null;
-        await supabase.auth.signOut().catch(() => {});
-        window.location.assign("/auth?banned=1");
-      }
-    } catch {
-      // Transient RPC errors should not falsely lock out valid sessions.
-    }
-  })();
+  const ban = await withTimeout(supabase.rpc("is_banned", { _uid: userId }), AUTH_TIMEOUT_MS);
+  if (ban === "__timeout__" || ban.error) {
+    // Fail closed without caching so a banned account cannot bypass the guard by interrupting the RPC.
+    return true;
+  }
+  const banned = Boolean(ban.data);
+  lastBanCheck = { userId, checkedAt: now, banned };
+  return banned;
 }
 
 function AuthenticatedLayout() {
@@ -67,6 +65,7 @@ function AuthenticatedLayout() {
   const user = auth ? (auth.user ?? sessionQuery.data ?? null) : (sessionQuery.data ?? null);
   const isLoading = auth ? auth.isLoading && !user : sessionQuery.isLoading && !user;
   const backendConfigured = hasSupabaseConfig();
+  const skipForTest = !backendConfigured && isUnitTestMode();
   const authLoading = auth?.isLoading ?? false;
   const authUser = auth?.user ?? null;
   const refreshAuth = auth?.refreshAuth;
@@ -86,30 +85,33 @@ function AuthenticatedLayout() {
     return <AuthLoadingFallback />;
   }
 
-  if (backendConfigured && !user) {
+  if (!skipForTest && !user) {
     return <Navigate to="/auth" search={{ next: location.pathname }} replace />;
   }
 
-  return (
-    // Render protected child route outlet after hooks resolve
-    <Outlet />
-  );
+  return <Outlet />;
 }
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   pendingComponent: AuthLoadingFallback,
   beforeLoad: async ({ location }) => {
-    // In offline/unconfigured test mode without VITE_SUPABASE_URL/SUPABASE_URL,
-    // allow rendering while component-level guards still verify active mocks.
-    if (!hasSupabaseConfig()) return;
+    // Fail closed in dev/prod; allow unconfigured rendering only inside unit tests.
+    if (!hasSupabaseConfig()) {
+      if (isUnitTestMode()) return;
+      throw redirect({ to: "/auth", search: { next: location.pathname } });
+    }
 
     try {
-      const user = await readSessionUser();
+      const user = await verifyActiveUser();
       if (!user) {
         throw redirect({ to: "/auth", search: { next: location.pathname } });
       }
-      verifyNotBannedInBackground(user.id);
+      if (await isUserBanned(user.id)) {
+        lastBanCheck = null;
+        await supabase.auth.signOut().catch(() => {});
+        throw redirect({ to: "/auth", search: { next: location.pathname, banned: "1" } });
+      }
     } catch (err) {
       if (isRedirect(err)) throw err;
       throw redirect({ to: "/auth", search: { next: location.pathname } });

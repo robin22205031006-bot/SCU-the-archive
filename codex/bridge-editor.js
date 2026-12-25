@@ -10,9 +10,21 @@
     return document.getElementById(id);
   };
   var esc = function (s) {
-    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
+  };
+  var safeMediaUrl = function (u) {
+    var s = String(u == null ? "" : u).trim();
+    if (!s) return "";
+    if (/^data:image\/(png|jpe?g|webp|gif);/i.test(s)) return s;
+    if (/^\//.test(s) && !/^\/\//.test(s)) return s;
+    try {
+      var parsed = new URL(s);
+      return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+    } catch (_e) {
+      return "";
+    }
   };
   var host = function () {
     return (
@@ -334,8 +346,8 @@
         : "") +
       "</div>" +
       '<div class="cxed-pt-wrap">' +
-      (e.image_url
-        ? '<img class="cxed-pt-prev" alt="" src="' + esc(e.image_url) + '">'
+      (safeMediaUrl(e.image_url)
+        ? '<img class="cxed-pt-prev" alt="" src="' + esc(safeMediaUrl(e.image_url)) + '">'
         : '<div class="cxed-pt-prev">No portrait</div>') +
       '<div class="cxed-fld" style="flex:1 1 220px">' +
       "<span>Upload or paste image URL</span>" +
@@ -358,7 +370,7 @@
             .map(function (u, i) {
               return (
                 '<div class="cxed-sketch"><img alt="" src="' +
-                esc(u) +
+                esc(safeMediaUrl(u)) +
                 '"><button type="button" data-cxed-rmsketch="' +
                 i +
                 '" aria-label="Remove sketch">&times;</button></div>'
@@ -1300,7 +1312,7 @@
       }
       if (b.dataset.cxedAddsketch !== undefined) {
         var si = ov.querySelector('[data-cxed-tmp="sketchUrl"]');
-        var sv = si ? si.value.trim() : "";
+        var sv = safeMediaUrl(si ? si.value.trim() : "");
         if (!sv) return;
         state.sketches.push(sv);
         renderBody();
@@ -1314,7 +1326,7 @@
       if (b.dataset.cxedAdd3d !== undefined) {
         var ai = ov.querySelector('[data-cxed-tmp="avUrl"]');
         var al = ov.querySelector('[data-cxed-tmp="avLabel"]');
-        var au = ai ? ai.value.trim() : "";
+        var au = safeMediaUrl(ai ? ai.value.trim() : "");
         if (!au) return;
         state.avatars3d.push({
           id: "av-" + Date.now(),

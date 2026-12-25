@@ -9,10 +9,70 @@ const isLovable =
   Boolean(process.env["DEV_SERVER__PROJECT_PATH"]) ||
   Boolean(process.env["LOVABLE_NITRO_PRESET"]);
 
+function denyPrivatePathsPlugin() {
+  const blocked = [
+    /^\/lore-export(\/|$)/i,
+    /^\/drizzle(\/|$)/i,
+    /^\/src\/data(\/|$)/i,
+    /^\/\.env/i,
+    /^\/@fs\/.*\/(lore-export|drizzle|src\/data|\.env)/i,
+  ];
+  const middleware = (
+    req: { url?: string },
+    res: { statusCode: number; end: (s: string) => void },
+    next: () => void,
+  ) => {
+    const rawPath = (req.url ?? "").split("?")[0] ?? "";
+    let pathname = rawPath;
+    try {
+      pathname = decodeURIComponent(rawPath);
+    } catch {
+      res.statusCode = 400;
+      res.end("Bad Request");
+      return;
+    }
+    if (blocked.some((re) => re.test(pathname))) {
+      res.statusCode = 403;
+      res.end("Forbidden");
+      return;
+    }
+    next();
+  };
+  return {
+    name: "deny-private-paths",
+    configureServer(server: { middlewares: { use: (fn: typeof middleware) => void } }) {
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server: { middlewares: { use: (fn: typeof middleware) => void } }) {
+      server.middlewares.use(middleware);
+    },
+  };
+}
+
 export default defineConfig(async (env): Promise<UserConfig> => {
   if (isLovable) {
     const { defineConfig: lovableDefineConfig } = await import("@lovable.dev/vite-tanstack-config");
-    return lovableDefineConfig()(env);
+    const base = (await lovableDefineConfig()(env)) as UserConfig;
+    const prevDeny = base.server?.fs?.deny ?? [];
+    return {
+      ...base,
+      plugins: [denyPrivatePathsPlugin(), ...(base.plugins ?? [])],
+      server: {
+        ...base.server,
+        fs: {
+          ...base.server?.fs,
+          deny: [
+            ...prevDeny,
+            ".env",
+            ".env.*",
+            "lore-export",
+            "lore-export/**",
+            "drizzle/**",
+            "src/data/**",
+          ],
+        },
+      },
+    };
   }
 
   return {
@@ -34,6 +94,9 @@ export default defineConfig(async (env): Promise<UserConfig> => {
       port: 3000,
       allowedHosts: true,
       hmr: false,
+      fs: {
+        deny: [".env", ".env.*", "lore-export", "lore-export/**", "drizzle/**", "src/data/**"],
+      },
     },
     preview: {
       host: "0.0.0.0",
@@ -41,6 +104,7 @@ export default defineConfig(async (env): Promise<UserConfig> => {
       allowedHosts: true,
     },
     plugins: [
+      denyPrivatePathsPlugin(),
       tailwindcss(),
       tanstackStart({
         importProtection: {

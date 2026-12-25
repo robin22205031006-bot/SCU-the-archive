@@ -21,8 +21,11 @@ export const draftSeasonStory = createServerFn({ method: "POST" })
       context,
     }): Promise<{ story: string; impact?: string; philosophy?: string; error?: string }> => {
       const sb = context.supabase;
-      const { data: staff } = await sb.rpc("is_staff", { _uid: context.userId });
-      if (!staff)
+      const [{ data: banned }, { data: staff }] = await Promise.all([
+        sb.rpc("is_banned", { _uid: context.userId }),
+        sb.rpc("is_staff", { _uid: context.userId }),
+      ]);
+      if (banned === true || !staff)
         return { story: "", error: "Only admins and moderators can draft season stories." };
       const [ent, ser, notes] = await Promise.all([
         sb.from("entities").select("name, alias, description").eq("id", data.entityId).single(),

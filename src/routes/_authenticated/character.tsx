@@ -11,6 +11,7 @@ import { seriesSeasonNames } from "@/lib/series-seasons";
 import { ArrowLeft, Heart, Pencil, Sparkles, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { characterSeriesQuery, seriesQuery } from "@/lib/series";
+import dossierFallbackPlate from "@/assets/images/dossier_fallback_plate_1798182289486.jpg";
 import {
   entityByIdQuery,
   notesQuery,
@@ -45,7 +46,7 @@ import { useUiToggles } from "@/lib/ui-toggles";
 import { useAnimationsEnabled, setAnimationsEnabled } from "@/lib/animations";
 import { sfx } from "@/lib/scu-audio";
 import { toast } from "sonner";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { useUiStyle } from "@/lib/ui-style";
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { NexusDossier, SeasonEditor } from "@/components/nexus-dossier";
@@ -973,34 +974,30 @@ function ClassicDossier() {
           />
           <div className="relative">
             <h1
-              className="font-display text-5xl font-black uppercase leading-[0.95] tracking-tight text-foreground sm:text-6xl"
-              style={{ textShadow: `0 0 30px ${accent}66` }}
+              className="text-balance font-display text-5xl font-bold leading-[0.98] tracking-tight text-foreground sm:text-6xl"
+              style={{ textShadow: `0 0 28px color-mix(in oklab, ${accent} 32%, transparent)` }}
             >
-              <KineticText text={e.name.toUpperCase()} />
+              <KineticText text={e.name} />
             </h1>
-            <p className="mt-1 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
+            <p className="mt-1.5 text-xs font-medium tracking-[0.2em] text-muted-foreground">
               {ctxSeason ?? activeSeason?.series?.title ?? "Overview"} ·{" "}
               {TABS.find(([t]) => t === tab)?.[1]}
             </p>
 
-            {/* Badges — tier, status, role emblems, gender, alias, weapons */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {/* Unboxed editorial metadata line + role emblems + interactive Roles toggle */}
+            <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-border/60 pb-3 text-xs text-muted-foreground">
               {e.character_tier && (
                 <StatusTooltip label={e.character_tier}>
-                  <span className="rounded-full border border-accent/50 bg-accent/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-accent">
-                    {e.character_tier}
-                  </span>
+                  <span className="font-semibold text-accent">{e.character_tier}</span>
                 </StatusTooltip>
               )}
               {resolvedMeta?.status && (
-                <StatusTooltip label={resolvedMeta.status}>
-                  <span className="rounded-full border border-border bg-secondary/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                    {resolvedMeta.status}
-                  </span>
-                </StatusTooltip>
-              )}
-              {resolvedRoles.length > 0 && (
-                <RoleEmblemStrip roles={resolvedRoles} masked={masked} size="xs" showLabels />
+                <>
+                  {e.character_tier && <span aria-hidden="true">·</span>}
+                  <StatusTooltip label={resolvedMeta.status}>
+                    <span className="font-medium text-foreground">{resolvedMeta.status}</span>
+                  </StatusTooltip>
+                </>
               )}
               {[
                 resolvedRoles.length === 0 ? resolvedMeta?.role || e.role : null,
@@ -1009,29 +1006,25 @@ function ClassicDossier() {
                 resolvedMeta?.codename ||
                   e.alias ||
                   (e.stats as Record<string, string> | null)?.["alias"],
+                ...(resolvedMeta?.weapons ?? []),
               ]
                 .filter(Boolean)
                 .map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-border/70 bg-secondary/50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-foreground/85"
-                  >
-                    {t}
+                  <span key={t} className="inline-flex items-center gap-2.5 text-foreground/85">
+                    <span aria-hidden="true" className="text-muted-foreground">
+                      ·
+                    </span>
+                    <span>{t}</span>
                   </span>
                 ))}
-              {(resolvedMeta?.weapons ?? []).map((w) => (
-                <span
-                  key={w}
-                  className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-200"
-                >
-                  {w}
-                </span>
-              ))}
+              {resolvedRoles.length > 0 && (
+                <RoleEmblemStrip roles={resolvedRoles} masked={masked} size="xs" showLabels />
+              )}
               {isStaff && (
                 <button
                   type="button"
                   onClick={() => setEditingRoles((v) => !v)}
-                  className="rounded-full border border-border bg-secondary/60 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent hover:bg-accent/15"
+                  className="ml-auto rounded-md border border-border bg-secondary/60 px-2.5 py-1 text-[11px] font-medium text-accent transition-colors hover:bg-accent/15"
                 >
                   {editingRoles ? "Done roles" : "+ Roles"}
                 </button>
@@ -1103,52 +1096,98 @@ function ClassicDossier() {
 
             {/* Mobile series/season selector — left rail is desktop-only */}
             {e.kind === "character" && seasons.length > 0 && (
-              <div className="mt-3 flex gap-1.5 overflow-x-auto min-[860px]:hidden [scrollbar-width:none]">
-                <button
-                  onClick={() => {
-                    setSeasonIdx(-1);
-                    setSeasonNum(null);
-                    setCtxSeason(null);
-                    abilityCtx?.setSeasonScope(null, null);
-                  }}
-                  className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === -1 ? "bg-accent text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
-                >
-                  Overview
-                </button>
-                {seasons.map((r, i) => (
+              <LayoutGroup id="dossier-mobile-seasons">
+                <div className="mt-3 flex gap-1.5 overflow-x-auto min-[860px]:hidden [scrollbar-width:none]">
                   <button
-                    key={r.id}
                     onClick={() => {
-                      setSeasonIdx(i);
+                      setSeasonIdx(-1);
                       setSeasonNum(null);
                       setCtxSeason(null);
-                      abilityCtx?.setSeasonScope(r.series_id ?? null, null);
+                      abilityCtx?.setSeasonScope(null, null);
                     }}
-                    className={`shrink-0 rounded-full px-3 py-1 text-[10px] uppercase ${seasonIdx === i ? "bg-accent text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
+                    className={`isolate relative shrink-0 rounded-full px-3 py-1 text-[10px] uppercase transition-colors ${seasonIdx === -1 ? "text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
                   >
-                    {r.series?.title}
+                    {seasonIdx === -1 &&
+                      (animOn ? (
+                        <motion.span
+                          layoutId="dossier-season-pill"
+                          transition={{ type: "spring", stiffness: 460, damping: 32, mass: 0.7 }}
+                          className="absolute inset-0 -z-10 rounded-full bg-accent"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <span
+                          className="absolute inset-0 -z-10 rounded-full bg-accent"
+                          aria-hidden="true"
+                        />
+                      ))}
+                    Overview
                   </button>
-                ))}
-              </div>
+                  {seasons.map((r, i) => (
+                    <button
+                      key={r.id}
+                      onClick={() => {
+                        setSeasonIdx(i);
+                        setSeasonNum(null);
+                        setCtxSeason(null);
+                        abilityCtx?.setSeasonScope(r.series_id ?? null, null);
+                      }}
+                      className={`isolate relative shrink-0 rounded-full px-3 py-1 text-[10px] uppercase transition-colors ${seasonIdx === i ? "text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
+                    >
+                      {seasonIdx === i &&
+                        (animOn ? (
+                          <motion.span
+                            layoutId="dossier-season-pill"
+                            transition={{ type: "spring", stiffness: 460, damping: 32, mass: 0.7 }}
+                            className="absolute inset-0 -z-10 rounded-full bg-accent"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <span
+                            className="absolute inset-0 -z-10 rounded-full bg-accent"
+                            aria-hidden="true"
+                          />
+                        ))}
+                      {r.series?.title}
+                    </button>
+                  ))}
+                </div>
+              </LayoutGroup>
             )}
 
             {/* Mobile/tablet tab bar — right rail is desktop-only */}
-            <div className="mt-4 flex gap-1.5 min-[860px]:hidden" role="tablist">
-              {TABS.map(([t, label]) => (
-                <button
-                  key={t}
-                  role="tab"
-                  aria-selected={tab === t}
-                  onClick={() => {
-                    sfx.pop();
-                    setTab(t);
-                  }}
-                  className={`rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider ${tab === t ? "bg-accent text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
-                >
-                  {label.split(" /")[0]}
-                </button>
-              ))}
-            </div>
+            <LayoutGroup id="dossier-mobile-tabs">
+              <div className="mt-4 flex gap-1.5 min-[860px]:hidden" role="tablist">
+                {TABS.map(([t, label]) => (
+                  <button
+                    key={t}
+                    role="tab"
+                    aria-selected={tab === t}
+                    onClick={() => {
+                      sfx.pop();
+                      setTab(t);
+                    }}
+                    className={`isolate relative rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider transition-colors ${tab === t ? "text-accent-foreground" : "bg-secondary/70 text-muted-foreground"}`}
+                  >
+                    {tab === t &&
+                      (animOn ? (
+                        <motion.span
+                          layoutId="dossier-mobile-tab-pill"
+                          transition={{ type: "spring", stiffness: 480, damping: 34, mass: 0.65 }}
+                          className="absolute inset-0 -z-10 rounded-full bg-accent shadow-sm"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <span
+                          className="absolute inset-0 -z-10 rounded-full bg-accent"
+                          aria-hidden="true"
+                        />
+                      ))}
+                    {label.split(" /")[0]}
+                  </button>
+                ))}
+              </div>
+            </LayoutGroup>
 
             {/* Season intel */}
             {activeSeason && (
@@ -1177,441 +1216,430 @@ function ClassicDossier() {
               </div>
             )}
 
-            {/* Tab content */}
-            <motion.div
-              key={`${id}-${tab}`}
-              initial={animOn ? { opacity: 0, y: 12 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: "easeOut" }}
-              whileHover={animOn ? { scale: 1.004 } : {}}
-              className="relative mt-6 rounded-2xl border border-border/70 bg-card/80 p-5 backdrop-blur-md will-change-transform"
-              style={
-                animOn
-                  ? {
-                      borderColor: `color-mix(in oklab, ${accent} 45%, transparent)`,
-                      boxShadow: `0 0 24px -6px ${accent}, inset 0 0 0 1px color-mix(in oklab, var(--foreground) 4%, transparent)`,
-                    }
-                  : {}
-              }
-            >
-              {animOn && (
-                <span
-                  className="pointer-events-none absolute right-3 top-3 flex h-2 w-2"
-                  aria-hidden
-                >
-                  <span
-                    className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
-                    style={{ background: accent }}
-                  />
-                  <span
-                    className="relative inline-flex h-2 w-2 rounded-full"
-                    style={{ background: accent }}
-                  />
-                </span>
-              )}
-              {tab === "lore" && (
-                <div className="space-y-4">
-                  {e.description && (
-                    <div>
-                      <p
-                        className={`whitespace-pre-line text-foreground/85 ${!descOpen && e.description.length > 700 ? "line-clamp-6" : ""}`}
-                      >
-                        {stripMerged(e.description)}
-                      </p>
-                      {e.description.length > 700 && (
-                        <button
-                          onClick={() => setDescOpen((o) => !o)}
-                          className="mt-1 text-xs font-semibold uppercase tracking-widest text-accent hover:underline"
+            {/* Tab content with smooth exit/enter cross-fade */}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={`${id}-${tab}`}
+                initial={animOn ? { opacity: 0, y: 10 } : false}
+                animate={{ opacity: 1, y: 0 }}
+                exit={animOn ? { opacity: 0, y: -6 } : undefined}
+                transition={{ duration: animOn ? 0.22 : 0, ease: [0.16, 1, 0.3, 1] }}
+                className="relative mt-6 rounded-2xl border border-border/70 bg-card/80 p-5 backdrop-blur-md will-change-transform"
+                style={
+                  animOn
+                    ? {
+                        borderColor: `color-mix(in oklab, ${accent} 45%, transparent)`,
+                        boxShadow: `0 0 24px -6px ${accent}, inset 0 0 0 1px color-mix(in oklab, var(--foreground) 4%, transparent)`,
+                      }
+                    : {}
+                }
+              >
+                {tab === "lore" && (
+                  <div className="space-y-4">
+                    {e.description && (
+                      <div>
+                        <p
+                          className={`whitespace-pre-line text-foreground/85 ${!descOpen && e.description.length > 700 ? "line-clamp-6" : ""}`}
                         >
-                          {descOpen ? "VER MENOS <<" : "VER MAS >>"}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {e.kind === "character" && (
-                    <>
-                      <StoryDossierPanel entity={e} variant={dossierVariant} />
-                      <CodexNotesPanel entity={e} variant={dossierVariant} />
-                    </>
-                  )}
-                  {scopedNotes.map((n) => (
-                    <div key={n.id} className="border-l-2 border-accent/60 pl-3 text-sm">
-                      <p>{stripMerged(n.text)}</p>
-                      {n.source && (
-                        <p className="mt-1 text-xs text-muted-foreground">From {n.source}</p>
-                      )}
-                    </div>
-                  ))}
-                  {!e.description && scopedNotes.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      No lore recorded for this selection.
-                    </p>
-                  )}
-                </div>
-              )}
-              {tab === "powers" &&
-                (() => {
-                  const resolved = resolveCharacterSeasonAbilities({
-                    entityAbilities: e.abilities,
-                    rows: charAbilities ?? [],
-                    seriesId: activeSeriesId,
-                    seasonNumber: seasonNum,
-                    allowedAbilityKeys: resolvedMeta?.sd.abilityKeys,
-                  });
-                  const orderedKeys = orderWithMainAbility(
-                    resolved.active.map((a) => a.abilityKey),
-                    chosenMainAbility,
-                  );
-                  const byKey = new Map(resolved.active.map((a) => [a.abilityKey, a]));
-                  const orderedActive = orderedKeys
-                    .map((k) => byKey.get(k))
-                    .filter((x): x is (typeof resolved.active)[number] => Boolean(x));
-                  return (
-                    <div className="grid gap-4">
-                      {orderedActive.length > 0 ? (
-                        (() => {
-                          const grouped = partitionByAbilitySector(orderedActive, (item) =>
-                            abilityDef(item.abilityKey),
-                          );
-                          return (
-                            <div className="grid gap-4">
-                              {ABILITY_SECTOR_ORDER.map((sec) => {
-                                const list = grouped[sec];
-                                if (!list.length) return null;
+                          {stripMerged(e.description)}
+                        </p>
+                        {e.description.length > 700 && (
+                          <button
+                            onClick={() => setDescOpen((o) => !o)}
+                            className="mt-1 text-xs font-semibold uppercase tracking-widest text-accent hover:underline"
+                          >
+                            {descOpen ? "VER MENOS <<" : "VER MAS >>"}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {e.kind === "character" && (
+                      <>
+                        <StoryDossierPanel entity={e} variant={dossierVariant} />
+                        <CodexNotesPanel entity={e} variant={dossierVariant} />
+                      </>
+                    )}
+                    {scopedNotes.map((n) => (
+                      <div key={n.id} className="border-l-2 border-accent/60 pl-3 text-sm">
+                        <p>{stripMerged(n.text)}</p>
+                        {n.source && (
+                          <p className="mt-1 text-xs text-muted-foreground">From {n.source}</p>
+                        )}
+                      </div>
+                    ))}
+                    {!e.description && scopedNotes.length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        No lore recorded for this selection.
+                      </p>
+                    )}
+                  </div>
+                )}
+                {tab === "powers" &&
+                  (() => {
+                    const resolved = resolveCharacterSeasonAbilities({
+                      entityAbilities: e.abilities,
+                      rows: charAbilities ?? [],
+                      seriesId: activeSeriesId,
+                      seasonNumber: seasonNum,
+                      allowedAbilityKeys: resolvedMeta?.sd.abilityKeys,
+                    });
+                    const orderedKeys = orderWithMainAbility(
+                      resolved.active.map((a) => a.abilityKey),
+                      chosenMainAbility,
+                    );
+                    const byKey = new Map(resolved.active.map((a) => [a.abilityKey, a]));
+                    const orderedActive = orderedKeys
+                      .map((k) => byKey.get(k))
+                      .filter((x): x is (typeof resolved.active)[number] => Boolean(x));
+                    return (
+                      <div className="grid gap-4">
+                        {orderedActive.length > 0 ? (
+                          (() => {
+                            const grouped = partitionByAbilitySector(orderedActive, (item) =>
+                              abilityDef(item.abilityKey),
+                            );
+                            return (
+                              <div className="grid gap-4">
+                                {ABILITY_SECTOR_ORDER.map((sec) => {
+                                  const list = grouped[sec];
+                                  if (!list.length) return null;
+                                  return (
+                                    <section key={sec} data-sector={sec} className="grid gap-2">
+                                      <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1">
+                                        <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
+                                          {ABILITY_SECTOR_LABELS[sec]}
+                                        </h3>
+                                        <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                                          {list.length}
+                                        </span>
+                                      </div>
+                                      <div className="flex flex-wrap gap-2">
+                                        {list.map((item) => {
+                                          const def = abilityDef(item.abilityKey);
+                                          const isAssigned =
+                                            item.hasSeasonOverride ||
+                                            item.origin === "carried" ||
+                                            item.origin === "newly_acquired" ||
+                                            (charAbilities ?? []).length > 0;
+                                          const effectiveRank = isAssigned
+                                            ? item.level
+                                            : tierToIntrinsicRank(def.tier);
+                                          const isSelected = abilityCtx?.abilityKey === def.key;
+                                          return (
+                                            <button
+                                              key={item.canonKey}
+                                              type="button"
+                                              onClick={() => {
+                                                sfx.pop();
+                                                abilityCtx?.selectAbility(def.key, {
+                                                  rank: effectiveRank,
+                                                  entityId: e.id,
+                                                  seriesId: activeSeriesId,
+                                                  seasonNumber: seasonNum,
+                                                  triggerImpact: true,
+                                                });
+                                              }}
+                                              className={`rounded-full text-left transition ${
+                                                isSelected
+                                                  ? "ring-2 ring-accent/70 ring-offset-1 ring-offset-black"
+                                                  : ""
+                                              }`}
+                                              title={`Inspect ${def.label} (${abilityRankMeta(effectiveRank).label})`}
+                                            >
+                                              <AbilityBadge
+                                                name={item.abilityKey}
+                                                level={isAssigned ? item.level : undefined}
+                                                showRank={isAssigned}
+                                              />
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </section>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })()
+                        ) : (
+                          <p className="text-sm text-muted-foreground">No abilities recorded.</p>
+                        )}
+
+                        {abilityProgression.length > 0 && (
+                          <div className="rounded-xl border border-border/60 bg-background/55 p-3">
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
+                                Season Mastery Progression
+                              </span>
+                              <Link
+                                to="/abilities"
+                                className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-accent"
+                              >
+                                Open FX Engine →
+                              </Link>
+                            </div>
+                            <div className="grid gap-2">
+                              {abilityProgression.map((group) => {
+                                const def = abilityDef(group.displayKey);
                                 return (
-                                  <section key={sec} data-sector={sec} className="grid gap-2">
-                                    <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1">
-                                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
-                                        {ABILITY_SECTOR_LABELS[sec]}
-                                      </h3>
-                                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-                                        {list.length}
+                                  <div
+                                    key={group.canonKey}
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-secondary/40 px-2.5 py-2"
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <span
+                                        className="h-2 w-2 shrink-0 rounded-full"
+                                        style={{ background: def.color }}
+                                      />
+                                      <span className="text-xs font-medium text-foreground">
+                                        {def.label}
                                       </span>
                                     </div>
-                                    <div className="flex flex-wrap gap-2">
-                                      {list.map((item) => {
-                                        const def = abilityDef(item.abilityKey);
-                                        const isAssigned =
-                                          item.hasSeasonOverride ||
-                                          item.origin === "carried" ||
-                                          item.origin === "newly_acquired" ||
-                                          (charAbilities ?? []).length > 0;
-                                        const effectiveRank = isAssigned
-                                          ? item.level
-                                          : tierToIntrinsicRank(def.tier);
-                                        const isSelected = abilityCtx?.abilityKey === def.key;
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      {group.steps.map((step, sIdx) => {
+                                        const activeStep =
+                                          (step.seriesId ?? null) === activeSeriesId &&
+                                          (step.seasonNumber ?? null) === seasonNum;
                                         return (
-                                          <button
-                                            key={item.canonKey}
-                                            type="button"
-                                            onClick={() => {
-                                              sfx.pop();
-                                              abilityCtx?.selectAbility(def.key, {
-                                                rank: effectiveRank,
-                                                entityId: e.id,
-                                                seriesId: activeSeriesId,
-                                                seasonNumber: seasonNum,
-                                                triggerImpact: true,
-                                              });
-                                            }}
-                                            className={`rounded-full text-left transition ${
-                                              isSelected
-                                                ? "ring-2 ring-accent/70 ring-offset-1 ring-offset-black"
-                                                : ""
-                                            }`}
-                                            title={`Inspect ${def.label} (${abilityRankMeta(effectiveRank).label})`}
+                                          <span
+                                            key={step.id}
+                                            className="inline-flex items-center gap-1"
                                           >
-                                            <AbilityBadge
-                                              name={item.abilityKey}
-                                              level={isAssigned ? item.level : undefined}
-                                              showRank={isAssigned}
-                                            />
-                                          </button>
+                                            {sIdx > 0 && (
+                                              <span className="text-[10px] text-muted-foreground">
+                                                →
+                                              </span>
+                                            )}
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                const idx = seasons.findIndex(
+                                                  (s) => s.series_id === step.seriesId,
+                                                );
+                                                setSeasonIdx(idx);
+                                                setSeasonNum(step.seasonNumber);
+                                                setCtxSeason(
+                                                  step.seriesId
+                                                    ? `${step.seriesTitle} ${step.seasonLabel}`
+                                                    : null,
+                                                );
+                                                abilityCtx?.selectAbility(def.key, {
+                                                  rank: step.level,
+                                                  entityId: e.id,
+                                                  seriesId: step.seriesId,
+                                                  seasonNumber: step.seasonNumber,
+                                                  triggerImpact: true,
+                                                });
+                                              }}
+                                              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] transition ${
+                                                activeStep
+                                                  ? "border-accent bg-accent/20 text-accent"
+                                                  : "border-border/70 bg-background/60 text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                                              }`}
+                                            >
+                                              <span>
+                                                {step.seriesId
+                                                  ? `${step.seriesTitle.replace(/^The\s+/i, "")} ${step.seasonLabel}`
+                                                  : step.seasonLabel}
+                                              </span>
+                                              <AbilityRankPips rank={step.level} compact />
+                                            </button>
+                                          </span>
                                         );
                                       })}
                                     </div>
-                                  </section>
+                                  </div>
                                 );
                               })}
                             </div>
-                          );
-                        })()
-                      ) : (
-                        <p className="text-sm text-muted-foreground">No abilities recorded.</p>
-                      )}
-
-                      {abilityProgression.length > 0 && (
-                        <div className="rounded-xl border border-border/60 bg-background/55 p-3">
-                          <div className="mb-2 flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
-                              Season Mastery Progression
-                            </span>
-                            <Link
-                              to="/abilities"
-                              className="text-[10px] uppercase tracking-widest text-muted-foreground hover:text-accent"
-                            >
-                              Open FX Engine →
-                            </Link>
                           </div>
-                          <div className="grid gap-2">
-                            {abilityProgression.map((group) => {
-                              const def = abilityDef(group.displayKey);
-                              return (
-                                <div
-                                  key={group.canonKey}
-                                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-secondary/40 px-2.5 py-2"
+                        )}
+                        {e.kind === "character" && (
+                          <div className="space-y-3 pt-1">
+                            <SeasonStatCharts
+                              stats={e.stats}
+                              seasonKey={
+                                activeSeriesId && seasonNum
+                                  ? `${activeSeriesId}:${seasonNum}`
+                                  : null
+                              }
+                              seasonLabel={
+                                ctxSeason ??
+                                (activeSeriesId
+                                  ? `${seriesTitleMap.get(activeSeriesId) ?? "Series"} · ${
+                                      seasonNum ? `S${seasonNum}` : "All seasons"
+                                    }`
+                                  : "Overview")
+                              }
+                              characterName={e.name}
+                              variant="classic"
+                              comparingSeasons={comparingSeasons}
+                              onToggleCompare={() => setComparingSeasons((v) => !v)}
+                            />
+                            <AnimatePresence initial={false}>
+                              {comparingSeasons && (
+                                <motion.div
+                                  key="classic-season-stat-comparison"
+                                  initial={animOn ? { opacity: 0, height: 0 } : false}
+                                  animate={{ opacity: 1, height: "auto" }}
+                                  {...(animOn ? { exit: { opacity: 0, height: 0 } } : {})}
+                                  transition={{
+                                    duration: animOn ? 0.32 : 0,
+                                    ease: [0.16, 1, 0.3, 1],
+                                  }}
+                                  className="overflow-hidden"
                                 >
-                                  <div className="flex items-center gap-2">
-                                    <span
-                                      className="h-2 w-2 shrink-0 rounded-full"
-                                      style={{ background: def.color }}
-                                    />
-                                    <span className="text-xs font-medium text-foreground">
-                                      {def.label}
-                                    </span>
-                                  </div>
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    {group.steps.map((step, sIdx) => {
-                                      const activeStep =
-                                        (step.seriesId ?? null) === activeSeriesId &&
-                                        (step.seasonNumber ?? null) === seasonNum;
-                                      return (
-                                        <span
-                                          key={step.id}
-                                          className="inline-flex items-center gap-1"
-                                        >
-                                          {sIdx > 0 && (
-                                            <span className="text-[10px] text-muted-foreground">
-                                              →
-                                            </span>
-                                          )}
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              const idx = seasons.findIndex(
-                                                (s) => s.series_id === step.seriesId,
-                                              );
-                                              setSeasonIdx(idx);
-                                              setSeasonNum(step.seasonNumber);
-                                              setCtxSeason(
-                                                step.seriesId
-                                                  ? `${step.seriesTitle} ${step.seasonLabel}`
-                                                  : null,
-                                              );
-                                              abilityCtx?.selectAbility(def.key, {
-                                                rank: step.level,
-                                                entityId: e.id,
-                                                seriesId: step.seriesId,
-                                                seasonNumber: step.seasonNumber,
-                                                triggerImpact: true,
-                                              });
-                                            }}
-                                            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] transition ${
-                                              activeStep
-                                                ? "border-accent bg-accent/20 text-accent"
-                                                : "border-border/70 bg-background/60 text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-                                            }`}
-                                          >
-                                            <span>
-                                              {step.seriesId
-                                                ? `${step.seriesTitle.replace(/^The\s+/i, "")} ${step.seasonLabel}`
-                                                : step.seasonLabel}
-                                            </span>
-                                            <AbilityRankPips rank={step.level} compact />
-                                          </button>
-                                        </span>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              );
-                            })}
+                                  <SeasonStatComparison
+                                    entity={e}
+                                    seriesList={allSeries}
+                                    memberships={memberships}
+                                    activeSeasonKey={
+                                      activeSeriesId && seasonNum
+                                        ? `${activeSeriesId}:${seasonNum}`
+                                        : "all"
+                                    }
+                                    abilities={resolved.active.map((item) => ({
+                                      name: item.abilityKey,
+                                      label: abilityDef(item.abilityKey).label,
+                                    }))}
+                                    variant="nexus"
+                                    onClose={() => setComparingSeasons(false)}
+                                  />
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
                           </div>
-                        </div>
-                      )}
-                      {e.kind === "character" && (
-                        <div className="space-y-3 pt-1">
-                          <SeasonStatCharts
-                            stats={e.stats}
-                            seasonKey={
-                              activeSeriesId && seasonNum ? `${activeSeriesId}:${seasonNum}` : null
-                            }
-                            seasonLabel={
-                              ctxSeason ??
-                              (activeSeriesId
-                                ? `${seriesTitleMap.get(activeSeriesId) ?? "Series"} · ${
-                                    seasonNum ? `S${seasonNum}` : "All seasons"
-                                  }`
-                                : "Overview")
-                            }
-                            characterName={e.name}
-                            variant="classic"
-                            comparingSeasons={comparingSeasons}
-                            onToggleCompare={() => setComparingSeasons((v) => !v)}
-                          />
-                          <AnimatePresence initial={false}>
-                            {comparingSeasons && (
-                              <motion.div
-                                key="classic-season-stat-comparison"
-                                initial={animOn ? { opacity: 0, height: 0 } : false}
-                                animate={{ opacity: 1, height: "auto" }}
-                                {...(animOn ? { exit: { opacity: 0, height: 0 } } : {})}
-                                transition={{
-                                  duration: animOn ? 0.32 : 0,
-                                  ease: [0.16, 1, 0.3, 1],
-                                }}
-                                className="overflow-hidden"
-                              >
-                                <SeasonStatComparison
-                                  entity={e}
-                                  seriesList={allSeries}
-                                  memberships={memberships}
-                                  activeSeasonKey={
-                                    activeSeriesId && seasonNum
-                                      ? `${activeSeriesId}:${seasonNum}`
-                                      : "all"
-                                  }
-                                  abilities={resolved.active.map((item) => ({
-                                    name: item.abilityKey,
-                                    label: abilityDef(item.abilityKey).label,
-                                  }))}
-                                  variant="nexus"
-                                  onClose={() => setComparingSeasons(false)}
-                                />
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              {tab === "bonds" && (
-                <div className="grid gap-2">
-                  {seasons.map((r) => (
-                    <div
-                      key={r.id}
-                      className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2 text-xs"
-                    >
-                      <span className="font-medium">{r.series?.title}</span>
-                      <span className="text-muted-foreground">
-                        {r.arc_role ?? r.role_in_series ?? r.status}
-                      </span>
-                    </div>
-                  ))}
-                  {seasons.length === 0 && (
-                    <p className="text-sm text-muted-foreground">No bonds recorded.</p>
-                  )}
-                </div>
-              )}
-              {tab === "progress" && e.kind === "character" && (
-                <div className="mb-4">
-                  <StatusHistoryTimeline
-                    entity={e}
-                    memberships={memberships}
-                    seriesList={allSeries}
-                    variant="classic"
-                    onSelectSeason={({ seriesId: sid, seasonNumber: sNum }) => {
-                      const idx = seasons.findIndex((s) => s.series_id === sid);
-                      if (idx >= 0) setSeasonIdx(idx);
-                      setSeasonNum(sNum);
-                      const title = seriesTitleMap.get(sid) ?? "Series";
-                      setCtxSeason(sNum ? `${title} S${sNum}` : title);
-                    }}
-                  />
-                </div>
-              )}
-              {tab === "progress" && ui.showJourneyGraph && seasons.length > 0 && (
-                <div className="mb-4">
-                  <JourneyBars rows={journeyRows} />
-                </div>
-              )}
-              {tab === "progress" && seasons.length > 0 && (
-                <CompareJourney
-                  baseName={e.name}
-                  baseRows={journeyRows}
-                  others={(allChars ?? []).filter((c) => c.id !== id)}
-                />
-              )}
-              {tab === "progress" && abilityProgression.length > 0 && (
-                <div className="mb-4 rounded-xl border border-border/60 bg-background/55 p-3">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
-                    Ability Mastery Across Seasons
-                  </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+                {tab === "bonds" && (
                   <div className="grid gap-2">
-                    {abilityProgression.map((group) => {
-                      const def = abilityDef(group.displayKey);
-                      return (
-                        <div
-                          key={group.canonKey}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/45 px-3 py-2 text-xs"
-                        >
-                          <span className="font-medium text-foreground">{def.label}</span>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {group.steps.map((step, sIdx) => (
-                              <span key={step.id} className="inline-flex items-center gap-1">
-                                {sIdx > 0 && (
-                                  <span className="text-[10px] text-muted-foreground">→</span>
-                                )}
-                                <span className="inline-flex items-center gap-1 rounded border border-border/70 bg-card/70 px-1.5 py-0.5 text-[10px]">
-                                  <span>
-                                    {step.seriesId
-                                      ? `${step.seriesTitle.replace(/^The\s+/i, "")} ${step.seasonLabel}`
-                                      : step.seasonLabel}
-                                  </span>
-                                  <AbilityRankPips rank={step.level} compact showLabel />
-                                </span>
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
+                    {seasons.map((r) => (
+                      <div
+                        key={r.id}
+                        className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2 text-xs"
+                      >
+                        <span className="font-medium">{r.series?.title}</span>
+                        <span className="text-muted-foreground">
+                          {r.arc_role ?? r.role_in_series ?? r.status}
+                        </span>
+                      </div>
+                    ))}
+                    {seasons.length === 0 && (
+                      <p className="text-sm text-muted-foreground">No bonds recorded.</p>
+                    )}
                   </div>
-                </div>
-              )}
-              {tab === "progress" && (
-                <ul className="grid gap-1.5 text-xs">
-                  {seasons.map((r, i) => (
-                    <li
-                      key={r.id}
-                      className="flex items-center gap-2 rounded-lg bg-secondary/45 px-3 py-2"
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{
-                          background: `hsl(${SEASON_HUES[i % SEASON_HUES.length]} 85% 60%)`,
-                        }}
-                      />
-                      <span className="font-medium">{r.series?.title}</span>
-                      <span className="ml-auto text-muted-foreground">{r.status}</span>
-                    </li>
-                  ))}
-                  {seasons.length === 0 && (
-                    <li className="text-sm text-muted-foreground">No series data.</li>
-                  )}
-                </ul>
-              )}
-            </motion.div>
+                )}
+                {tab === "progress" && e.kind === "character" && (
+                  <div className="mb-4">
+                    <StatusHistoryTimeline
+                      entity={e}
+                      memberships={memberships}
+                      seriesList={allSeries}
+                      variant="classic"
+                      onSelectSeason={({ seriesId: sid, seasonNumber: sNum }) => {
+                        const idx = seasons.findIndex((s) => s.series_id === sid);
+                        if (idx >= 0) setSeasonIdx(idx);
+                        setSeasonNum(sNum);
+                        const title = seriesTitleMap.get(sid) ?? "Series";
+                        setCtxSeason(sNum ? `${title} S${sNum}` : title);
+                      }}
+                    />
+                  </div>
+                )}
+                {tab === "progress" && ui.showJourneyGraph && seasons.length > 0 && (
+                  <div className="mb-4">
+                    <JourneyBars rows={journeyRows} />
+                  </div>
+                )}
+                {tab === "progress" && seasons.length > 0 && (
+                  <CompareJourney
+                    baseName={e.name}
+                    baseRows={journeyRows}
+                    others={(allChars ?? []).filter((c) => c.id !== id)}
+                  />
+                )}
+                {tab === "progress" && abilityProgression.length > 0 && (
+                  <div className="mb-4 rounded-xl border border-border/60 bg-background/55 p-3">
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-accent">
+                      Ability Mastery Across Seasons
+                    </p>
+                    <div className="grid gap-2">
+                      {abilityProgression.map((group) => {
+                        const def = abilityDef(group.displayKey);
+                        return (
+                          <div
+                            key={group.canonKey}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/45 px-3 py-2 text-xs"
+                          >
+                            <span className="font-medium text-foreground">{def.label}</span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {group.steps.map((step, sIdx) => (
+                                <span key={step.id} className="inline-flex items-center gap-1">
+                                  {sIdx > 0 && (
+                                    <span className="text-[10px] text-muted-foreground">→</span>
+                                  )}
+                                  <span className="inline-flex items-center gap-1 rounded border border-border/70 bg-card/70 px-1.5 py-0.5 text-[10px]">
+                                    <span>
+                                      {step.seriesId
+                                        ? `${step.seriesTitle.replace(/^The\s+/i, "")} ${step.seasonLabel}`
+                                        : step.seasonLabel}
+                                    </span>
+                                    <AbilityRankPips rank={step.level} compact showLabel />
+                                  </span>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {tab === "progress" && (
+                  <ul className="grid gap-1.5 text-xs">
+                    {seasons.map((r, i) => (
+                      <li
+                        key={r.id}
+                        className="flex items-center gap-2 rounded-lg bg-secondary/45 px-3 py-2"
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{
+                            background: `hsl(${SEASON_HUES[i % SEASON_HUES.length]} 85% 60%)`,
+                          }}
+                        />
+                        <span className="font-medium">{r.series?.title}</span>
+                        <span className="ml-auto text-muted-foreground">{r.status}</span>
+                      </li>
+                    ))}
+                    {seasons.length === 0 && (
+                      <li className="text-sm text-muted-foreground">No series data.</li>
+                    )}
+                  </ul>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </section>
 
         {/* RIGHT — render + far-right edge tabs */}
         <div className="relative hidden min-h-0 min-[860px]:block">
           {e.image_url ? (
-            <div className="absolute inset-0 flex items-end justify-center overflow-hidden">
+            <div className="absolute inset-0 flex items-end justify-center overflow-hidden pr-12">
               <div
                 className="absolute inset-0"
                 style={{
-                  background: `radial-gradient(ellipse at 50% 85%, ${accent} 0%, transparent 65%)`,
-                  opacity: 0.25,
+                  background: `radial-gradient(ellipse at 50% 80%, ${accent} 0%, transparent 66%)`,
+                  opacity: 0.22,
                 }}
               />
               <motion.img
                 key={e.id}
-                initial={animOn ? { opacity: 0, x: 30 } : false}
+                initial={animOn ? { opacity: 0, x: 24 } : false}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                 loading="eager"
                 decoding="async"
                 referrerPolicy="no-referrer"
@@ -1619,79 +1647,103 @@ function ClassicDossier() {
                 height={640}
                 src={e.image_url}
                 alt={e.name}
-                className="relative h-[92%] w-auto max-w-full origin-bottom object-contain object-bottom transition-transform duration-500 ease-out will-change-transform hover:scale-[1.04] motion-reduce:transition-none motion-reduce:hover:scale-100 [mask-image:linear-gradient(to_top,black_55%,transparent_98%)]"
+                className="relative h-[92%] w-auto max-w-full origin-bottom object-contain object-top transition-transform duration-500 ease-out will-change-transform hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100 [mask-image:linear-gradient(to_top,black_62%,transparent_100%)]"
               />
             </div>
           ) : (
-            mainAbilityIconKey && (
-              <div className="absolute inset-0 flex items-center justify-center overflow-hidden pr-12">
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background: `radial-gradient(circle at 50% 50%, ${accent} 0%, transparent 58%)`,
-                    opacity: 0.2,
-                  }}
-                />
+            <div className="absolute inset-0 flex items-center justify-center overflow-hidden pr-12">
+              <img
+                src={dossierFallbackPlate}
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 h-full w-full object-cover object-center opacity-55 dark:opacity-40"
+              />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-background/60"
+                aria-hidden="true"
+              />
+              {mainAbilityIconKey && (
                 <motion.div
                   key={`${e.id}-${mainAbilityIconKey}`}
                   initial={animOn ? { opacity: 0, scale: 0.92 } : false}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.4, ease: "easeOut" }}
-                  className="relative grid h-48 w-48 place-items-center rounded-full border bg-card/70 shadow-2xl backdrop-blur-sm"
+                  transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                  className="relative grid h-44 w-44 place-items-center rounded-full border bg-card/85 shadow-2xl backdrop-blur-md"
                   style={{
                     borderColor: customLook?.c2
                       ? `${customLook.c2}99`
-                      : "color-mix(in oklab, var(--foreground) 18%, transparent)",
-                    boxShadow: `0 0 60px ${accent}33`,
+                      : "color-mix(in oklab, var(--foreground) 20%, transparent)",
+                    boxShadow: `0 0 56px color-mix(in oklab, ${accent} 32%, transparent)`,
                   }}
                 >
-                  <NexusAbilitySymbol name={mainAbilityIconKey} className="h-28 w-28" />
+                  <NexusAbilitySymbol name={mainAbilityIconKey} className="h-24 w-24" />
                 </motion.div>
-              </div>
-            )
+              )}
+            </div>
           )}
-          <nav
-            className="absolute right-0 top-0 flex h-full w-12 flex-col border-l border-border/60 bg-card/70 backdrop-blur-sm"
-            aria-label="Sections"
-          >
-            {TABS.map(([t, label], i) => (
-              <button
-                key={t}
-                onClick={() => {
-                  sfx.pop();
-                  setTab(t);
-                }}
-                className="group relative flex h-full flex-1 items-center justify-center"
-                aria-label={label}
-              >
-                <span
-                  className="absolute left-0 top-1/2 h-8 w-[3px] -translate-y-1/2 rounded-r transition-all"
-                  style={{
-                    background:
-                      tab === t
-                        ? accent
-                        : "color-mix(in oklab, var(--foreground) 18%, transparent)",
-                    boxShadow: tab === t ? `0 0 10px ${accent}` : undefined,
+          <LayoutGroup id="dossier-right-rail">
+            <nav
+              className="absolute right-0 top-0 flex h-full w-12 flex-col border-l border-border/60 bg-card/70 backdrop-blur-sm"
+              aria-label="Sections"
+            >
+              {TABS.map(([t, label], i) => (
+                <button
+                  key={t}
+                  onClick={() => {
+                    sfx.pop();
+                    setTab(t);
                   }}
-                />
-                <span
-                  className="text-[9px] font-bold uppercase tracking-[0.2em]"
-                  style={{
-                    writingMode: "vertical-rl",
-                    color:
-                      tab === t
-                        ? accent
-                        : "color-mix(in oklab, var(--foreground) 50%, transparent)",
-                  }}
+                  className="group relative flex h-full flex-1 items-center justify-center"
+                  aria-label={label}
                 >
-                  {label}
-                </span>
-                <span className="absolute right-1 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full border border-border/70 bg-background/75 text-[8px] text-muted-foreground">
-                  {i + 1}
-                </span>
-              </button>
-            ))}
-          </nav>
+                  {tab === t ? (
+                    animOn ? (
+                      <motion.span
+                        layoutId="dossier-rail-indicator"
+                        transition={{ type: "spring", stiffness: 460, damping: 32, mass: 0.7 }}
+                        className="absolute left-0 top-1/2 h-10 w-[3px] -translate-y-1/2 rounded-r"
+                        style={{
+                          background: accent,
+                          boxShadow: `0 0 10px ${accent}`,
+                        }}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span
+                        className="absolute left-0 top-1/2 h-10 w-[3px] -translate-y-1/2 rounded-r"
+                        style={{ background: accent }}
+                        aria-hidden="true"
+                      />
+                    )
+                  ) : (
+                    <span
+                      className="absolute left-0 top-1/2 h-6 w-[2px] -translate-y-1/2 rounded-r transition-colors group-hover:opacity-70"
+                      style={{
+                        background: "color-mix(in oklab, var(--foreground) 18%, transparent)",
+                      }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span
+                    className="text-[9px] font-bold uppercase tracking-[0.2em] transition-colors"
+                    style={{
+                      writingMode: "vertical-rl",
+                      color:
+                        tab === t
+                          ? accent
+                          : "color-mix(in oklab, var(--foreground) 50%, transparent)",
+                    }}
+                  >
+                    {label}
+                  </span>
+                  <span className="absolute right-1 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full border border-border/70 bg-background/75 text-[8px] text-muted-foreground tabular-nums">
+                    {i + 1}
+                  </span>
+                </button>
+              ))}
+            </nav>
+          </LayoutGroup>
         </div>
       </main>
       {isStaff && editingSeason && (

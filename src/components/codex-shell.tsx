@@ -770,6 +770,13 @@ export function CodexStage() {
   const ownEdits = useRef<string | null>(null);
   const syncCodexEdits = useCallback(
     async (edits: unknown): Promise<SyncResult> => {
+      if (!isAdmin) {
+        return {
+          ok: false,
+          changed: false,
+          message: "Only admins can save shared Codex story edits.",
+        };
+      }
       try {
         const stored = await saveCodexEdits(edits);
         ownEdits.current = JSON.stringify(stored);
@@ -781,11 +788,11 @@ export function CodexStage() {
         return {
           ok: false,
           changed: false,
-          message: e instanceof Error ? e.message : "Only staff can save Codex edits.",
+          message: e instanceof Error ? e.message : "Only admins can save Codex edits.",
         };
       }
     },
-    [qc],
+    [isAdmin, qc],
   );
   const findCard = useCallback(
     (codexName: string) => {

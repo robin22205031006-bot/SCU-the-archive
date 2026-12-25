@@ -16,8 +16,11 @@ export const draftFamilyLinks = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ proposals: FamilyProposal[]; error?: string }> => {
     const sb = context.supabase;
-    const { data: staff } = await sb.rpc("is_staff", { _uid: context.userId });
-    if (!staff)
+    const [{ data: banned }, { data: staff }] = await Promise.all([
+      sb.rpc("is_banned", { _uid: context.userId }),
+      sb.rpc("is_staff", { _uid: context.userId }),
+    ]);
+    if (banned === true || !staff)
       return {
         proposals: [],
         error: "Only admins and moderators can read family links from PDFs.",

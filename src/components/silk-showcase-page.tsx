@@ -14,9 +14,13 @@ import {
   Wind,
   Zap,
 } from "lucide-react";
+import { LayoutGroup, motion } from "framer-motion";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { MotionPresence } from "@/components/app-motion";
+import { useAppMotion } from "@/hooks/use-app-motion";
 import { DossierFrame } from "@/components/dossier-frame";
+import silkStudioBackdrop from "@/assets/images/silk_studio_backdrop_1798182290959.jpg";
 import {
   DossierBloodBurstOverlay,
   resolveBurstButtonMeta,
@@ -174,6 +178,8 @@ export function SilkShowcasePage() {
     secondary?: string;
     glow?: string;
   }>({});
+  const { motionActive: appMotionActive, spec } = useAppMotion();
+  const stageAnimate = appMotionActive && !reducedPreview;
 
   const selected = useMemo(
     () => DOSSIER_PRESET_CATALOG.find((p) => p.id === presetId) ?? DOSSIER_PRESET_CATALOG[0]!,
@@ -221,167 +227,95 @@ export function SilkShowcasePage() {
 
   return (
     <main className="mx-auto min-h-dvh max-w-6xl px-4 pb-20 pt-5 sm:px-6">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/characters"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition hover:border-accent"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Characters
-          </Link>
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.35em] text-muted-foreground">
-              Interactive WebGL Sandbox
-            </p>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Silk Showcase
-            </h1>
+      <header className="relative mb-6 overflow-hidden rounded-2xl border border-border/60 bg-slate-950 shadow-xl">
+        <img
+          src={silkStudioBackdrop}
+          alt="Draped obsidian silk ribbons with warm bronze edge highlights"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/70 to-slate-950/55"
+          aria-hidden="true"
+        />
+        <div className="relative flex flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8 sm:py-8">
+          <div className="flex items-center gap-4">
+            <Link
+              to="/characters"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/25 bg-white/10 px-3 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/20"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Characters
+            </Link>
+            <div>
+              <p className="text-xs font-medium tracking-[0.22em] text-amber-200/85">
+                Interactive Shader Gallery
+              </p>
+              <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                Silk Showcase
+              </h1>
+            </div>
           </div>
+          <p className="text-xs text-slate-300/85">
+            {DOSSIER_PRESET_CATALOG.length} disciplines · Live WebGL · Reduced-motion safe
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "blood" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("blood");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Droplets className="h-3.5 w-3.5 text-rose-500" aria-hidden />
-            Elizah
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "aether" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("aether");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Orbit className="h-3.5 w-3.5 text-violet-500" aria-hidden />
-            Xinea
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "lightning" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("lightning");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Zap className="h-3.5 w-3.5 text-sky-500" aria-hidden />
-            Zayn
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "wind" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("wind");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Wind className="h-3.5 w-3.5 text-teal-500" aria-hidden />
-            Ethan
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "flame" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("flame");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Flame className="h-3.5 w-3.5 text-amber-500" aria-hidden />
-            Azwar
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "nature" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("nature");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Leaf className="h-3.5 w-3.5 text-emerald-500" aria-hidden />
-            Nytheris
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "justice" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("justice");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Scale className="h-3.5 w-3.5 text-amber-400" aria-hidden />
-            Grace
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "red-lightning" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("red-lightning");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Zap className="h-3.5 w-3.5 text-red-500" aria-hidden />
-            Alt Zayn
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "dark-magic" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("dark-magic");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Moon className="h-3.5 w-3.5 text-indigo-400" aria-hidden />
-            Lucan
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={presetId === "draconic-flame" ? "secondary" : "outline"}
-            onClick={() => {
-              setPresetId("draconic-flame");
-              setCustomColors({});
-              setBurstSignal((n) => n + 1);
-            }}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <Flame className="h-3.5 w-3.5 text-orange-500" aria-hidden />
-            Diablo
-          </Button>
+      </header>
+
+      <LayoutGroup id="silk-presets">
+        <div className="mb-5 flex flex-wrap items-center gap-1.5 border-b border-border/70 pb-3">
+          {(
+            [
+              ["blood", "Elizah", Droplets, "text-rose-500"],
+              ["aether", "Xinea", Orbit, "text-violet-500"],
+              ["lightning", "Zayn", Zap, "text-sky-500"],
+              ["wind", "Ethan", Wind, "text-teal-500"],
+              ["flame", "Azwar", Flame, "text-amber-500"],
+              ["nature", "Nytheris", Leaf, "text-emerald-500"],
+              ["justice", "Grace", Scale, "text-amber-400"],
+              ["red-lightning", "Alt Zayn", Zap, "text-red-500"],
+              ["dark-magic", "Lucan", Moon, "text-indigo-400"],
+              ["draconic-flame", "Diablo", Flame, "text-orange-500"],
+            ] as const
+          ).map(([id, label, Icon, iconClass]) => {
+            const active = presetId === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setPresetId(id);
+                  setCustomColors({});
+                  setBurstSignal((n) => n + 1);
+                }}
+                className={`isolate relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "text-foreground"
+                    : "border border-border/70 bg-background/60 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {active &&
+                  (stageAnimate ? (
+                    <motion.span
+                      layoutId="silk-preset-active"
+                      transition={spec.tabIndicatorTransition}
+                      className="absolute inset-0 -z-10 rounded-lg border border-foreground/20 bg-secondary shadow-sm"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <span
+                      className="absolute inset-0 -z-10 rounded-lg border border-foreground/20 bg-secondary"
+                      aria-hidden="true"
+                    />
+                  ))}
+                <Icon className={`h-3.5 w-3.5 ${iconClass}`} aria-hidden />
+                {label}
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </LayoutGroup>
 
       {/* Controls Bar */}
       <section
@@ -459,23 +393,39 @@ export function SilkShowcasePage() {
               className="h-9 w-11 cursor-pointer rounded border border-border bg-background p-0.5"
             />
           </label>
-          <div className="flex items-center gap-1 rounded-md border border-border bg-background p-0.5">
-            {(["page", "card"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setFrameMode(m)}
-                aria-pressed={frameMode === m}
-                className={`h-8 rounded px-2.5 text-[11px] font-medium capitalize transition ${
-                  frameMode === m
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
+          <LayoutGroup id="silk-frame-mode">
+            <div className="flex items-center gap-1 rounded-md border border-border bg-background p-0.5">
+              {(["page", "card"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setFrameMode(m)}
+                  aria-pressed={frameMode === m}
+                  className={`isolate relative h-8 rounded px-2.5 text-[11px] font-medium capitalize transition-colors ${
+                    frameMode === m
+                      ? "text-background"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {frameMode === m &&
+                    (stageAnimate ? (
+                      <motion.span
+                        layoutId="silk-frame-mode-pill"
+                        transition={spec.tabIndicatorTransition}
+                        className="absolute inset-0 -z-10 rounded bg-foreground"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span
+                        className="absolute inset-0 -z-10 rounded bg-foreground"
+                        aria-hidden="true"
+                      />
+                    ))}
+                  {m}
+                </button>
+              ))}
+            </div>
+          </LayoutGroup>
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
@@ -612,82 +562,119 @@ export function SilkShowcasePage() {
         </div>
       </section>
 
-      {/* Live DossierFrame Stage */}
-      <DossierFrame
-        mode={frameMode}
-        enableShaderOnCard
-        theme={mergedTheme}
-        aetherState={aetherState}
-        vampiricState={vampiricState}
-        domainState={domainState}
-        bladeState={bladeState}
-        eagleVision={eagleVision}
-        duality={{ balance, mode: "split", tier: "primordial" }}
-        reducedMotion={reducedPreview}
-        burstSignal={burstSignal}
+      {/* Live DossierFrame Stage with layout choreography */}
+      <motion.div
+        layout={stageAnimate ? "position" : false}
+        transition={stageAnimate ? { duration: 0.36, ease: [0.16, 1, 0.3, 1] } : { duration: 0 }}
         className={frameMode === "card" ? "mx-auto max-w-xl" : undefined}
       >
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.3em] text-foreground/70 dark:text-white/70">
-                <Sparkles className="h-3 w-3" aria-hidden />
-                {selected.label}
-                {secondaryId ? ` + ${secondaryId}` : ""}
-              </p>
-              <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground dark:text-white sm:text-5xl">
-                {sample.character}
-              </h2>
-              <p className="mt-1 text-sm text-foreground/75 dark:text-white/75">{sample.epithet}</p>
-            </div>
-            <span className="rounded-full border border-foreground/15 bg-foreground/5 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-foreground/85 dark:border-white/20 dark:bg-white/10 dark:text-white/85">
-              {mergedTheme.alignment} · {frameMode}
-            </span>
-          </div>
-
-          <p className="max-w-2xl text-sm leading-relaxed text-foreground/85 dark:text-white/85 sm:text-base">
-            {sample.summary}
-          </p>
-
-          <div className="grid gap-3 pt-2 sm:grid-cols-3">
-            {sample.stats.map(([label, val]) => (
-              <div
-                key={label}
-                className="rounded-lg border border-foreground/10 bg-foreground/5 p-3 backdrop-blur-sm dark:border-white/15 dark:bg-black/25"
-              >
-                <div className="flex items-center justify-between text-xs text-foreground/75 dark:text-white/75">
-                  <span>{label}</span>
-                  <span className="font-mono font-semibold text-foreground dark:text-white">
-                    {val}
-                  </span>
+        <DossierFrame
+          mode={frameMode}
+          enableShaderOnCard
+          theme={mergedTheme}
+          aetherState={aetherState}
+          vampiricState={vampiricState}
+          domainState={domainState}
+          bladeState={bladeState}
+          eagleVision={eagleVision}
+          duality={{ balance, mode: "split", tier: "primordial" }}
+          reducedMotion={reducedPreview}
+          burstSignal={burstSignal}
+        >
+          <MotionPresence mode="wait" initial={false}>
+            <motion.div
+              key={`${presetId}-${secondaryId}`}
+              initial={stageAnimate ? { opacity: 0, y: 10 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              exit={stageAnimate ? { opacity: 0, y: -8 } : undefined}
+              transition={
+                stageAnimate ? { duration: 0.24, ease: [0.16, 1, 0.3, 1] } : { duration: 0 }
+              }
+              className="space-y-5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.3em] text-foreground/70 dark:text-white/70">
+                    <Sparkles className="h-3 w-3" aria-hidden />
+                    {selected.label}
+                    {secondaryId ? ` + ${secondaryId}` : ""}
+                  </p>
+                  <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-foreground dark:text-white sm:text-5xl">
+                    {sample.character}
+                  </h2>
+                  <p className="mt-1 text-sm text-foreground/75 dark:text-white/75">
+                    {sample.epithet}
+                  </p>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/15 dark:bg-white/15">
-                  <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{ width: `${val}%`, background: mergedTheme.glow }}
-                  />
-                </div>
+                <p className="text-xs font-medium capitalize text-foreground/75 dark:text-white/75">
+                  {mergedTheme.alignment} · {frameMode} view
+                </p>
               </div>
-            ))}
-          </div>
 
-          {presetId === "blood" && (
-            <p className="text-xs text-foreground/65 dark:text-white/65">
-              Click or tap anywhere on this frame to spawn a localized viscous WebGL blood splash.
-            </p>
-          )}
-          {presetId === "aether" && (
-            <p className="text-xs text-foreground/65 dark:text-white/65">
-              Current Aether state:{" "}
-              <strong className="text-foreground dark:text-white">
-                {aetherState.toUpperCase()}
-              </strong>{" "}
-              — toggle above to
-              watch the 1200ms cubic ease-in-out shader morph without reloading WebGL.
-            </p>
-          )}
-        </div>
-      </DossierFrame>
+              <p className="max-w-2xl text-sm leading-relaxed text-foreground/85 dark:text-white/85 sm:text-base">
+                {sample.summary}
+              </p>
+
+              <div className="grid gap-3 pt-2 sm:grid-cols-3">
+                {sample.stats.map(([label, val], idx) => (
+                  <motion.div
+                    key={label}
+                    initial={stageAnimate ? { opacity: 0, y: 8 } : false}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={
+                      stageAnimate
+                        ? {
+                            duration: 0.26,
+                            delay: Math.min(idx * 0.05, 0.15),
+                            ease: [0.22, 1, 0.36, 1],
+                          }
+                        : { duration: 0 }
+                    }
+                    className="rounded-lg border border-foreground/10 bg-foreground/5 p-3 backdrop-blur-sm dark:border-white/15 dark:bg-black/25"
+                  >
+                    <div className="flex items-center justify-between text-xs text-foreground/75 dark:text-white/75">
+                      <span>{label}</span>
+                      <span className="font-mono font-semibold tabular-nums text-foreground dark:text-white">
+                        {val}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/15 dark:bg-white/15">
+                      <motion.div
+                        className="h-full w-full origin-left rounded-full will-change-transform"
+                        initial={stageAnimate ? { scaleX: 0 } : { scaleX: val / 100 }}
+                        animate={{ scaleX: val / 100 }}
+                        transition={
+                          stageAnimate
+                            ? { duration: 0.55, delay: 0.08 + idx * 0.06, ease: [0.16, 1, 0.3, 1] }
+                            : { duration: 0 }
+                        }
+                        style={{ background: mergedTheme.glow }}
+                      />
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+
+              {presetId === "blood" && (
+                <p className="text-xs text-foreground/65 dark:text-white/65">
+                  Click or tap anywhere on this frame to spawn a localized viscous WebGL blood
+                  splash.
+                </p>
+              )}
+              {presetId === "aether" && (
+                <p className="text-xs text-foreground/65 dark:text-white/65">
+                  Current Aether state:{" "}
+                  <strong className="text-foreground dark:text-white">
+                    {aetherState.toUpperCase()}
+                  </strong>{" "}
+                  — toggle above to watch the 1200ms cubic ease-in-out shader morph without
+                  reloading WebGL.
+                </p>
+              )}
+            </motion.div>
+          </MotionPresence>
+        </DossierFrame>
+      </motion.div>
       {(() => {
         const activeKind = resolveBurstDiscipline(sample.character, presetId);
         if (!activeKind || activeKind === "blood") return null;

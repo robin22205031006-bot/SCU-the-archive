@@ -2,7 +2,7 @@ export type SymbolStyle = { color?: string; anime?: boolean };
 export type NexusSymbolSettings = { anime?: boolean; symbols?: Record<string, SymbolStyle> };
 export const NEXUS_SYMBOL_SETTINGS_KEY = "nexus_symbol_presentation";
 export function canEditEmblemColors(roles: readonly string[]) {
-  return roles.includes("admin") || roles.includes("moderator");
+  return roles.includes("admin");
 }
 export function symbolKey(name: string) {
   return name

@@ -11,7 +11,7 @@ import { broadcastSync } from "./realtime-sync";
  * them, and the shared timeline (src/lib/story-dataset.ts) applies the event edits, so a
  * Chronicle edit shows in every style. Fields the archive has columns for (title, text, status,
  * new characters, season titles) are also written to the archive by the Codex host.
- * Writes: staff only (RLS, migration 0018). Values are sanitized here.
+ * Writes: admin only (RLS, migration 0028). Values are sanitized here.
  */
 export const CODEX_EDITS_KEY = "codex_edits";
 
@@ -103,7 +103,7 @@ export const codexEditsQuery = queryOptions({
   queryFn: readCodexEdits,
 });
 
-/** Staff write (RLS refuses anyone else). Returns the sanitized value that was stored. */
+/** Admin write (RLS refuses anyone else). Returns the sanitized value that was stored. */
 export async function saveCodexEdits(next: unknown): Promise<CodexStoryEdits> {
   const value = sanitizeCodexEdits(next);
   const { error } = await supabase.from("app_settings").upsert({

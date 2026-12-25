@@ -8,7 +8,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const TIMEOUT_MS = 30_000;
 const SRC_DIR = process.argv[2] || "./lore-docs";
-const OUT_DIR = path.resolve("lore-export");
+const OUT_DIR = path.resolve("src/data/lore-export-raw");
 const KEYS = ["GOOGLE_API_KEY", "GOOGLE_API_KEY_2", "GOOGLE_API_KEY_3", "GOOGLE_API_KEY_4"]
   .map((n) => process.env[n])
   .filter(Boolean);

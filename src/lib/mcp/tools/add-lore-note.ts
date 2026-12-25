@@ -12,9 +12,19 @@ export default defineTool({
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   handler: async ({ id, text }, ctx) => {
-    const { error } = await supabaseForUser(ctx)
-      .from("lore_notes")
-      .insert({ entity_id: id, text, source: "Agent" });
+    const sb = supabaseForUser(ctx);
+    const { data: userData, error: userErr } = await sb.auth.getUser();
+    if (userErr || !userData.user) {
+      throw new ToolError("Authentication required to add a lore note.");
+    }
+    const [{ data: banned }, { data: isAdmin, error: roleErr }] = await Promise.all([
+      sb.rpc("is_banned", { _uid: userData.user.id }),
+      sb.rpc("has_role", { _user_id: userData.user.id, _role: "admin" }),
+    ]);
+    if (banned === true || roleErr || !isAdmin) {
+      throw new ToolError("Could not add the note — only the admin can edit the archive.");
+    }
+    const { error } = await sb.from("lore_notes").insert({ entity_id: id, text, source: "Agent" });
     if (error) throw new ToolError("Could not add the note — only the admin can edit the archive.");
     return { content: [{ type: "text", text: "Lore note added." }] };
   },

@@ -68,12 +68,16 @@ const MangaChrome = lazy(() =>
   import("@/components/manga-shell").then((m) => ({ default: m.MangaChrome })),
 );
 const StyleEntry = lazy(() => import("@/components/style-entry"));
-const CodexStage = lazy(() =>
-  import("@/components/codex-shell").then((m) => ({ default: m.CodexStage })),
-);
-const CodexReturnBar = lazy(() =>
-  import("@/components/codex-shell").then((m) => ({ default: m.CodexReturnBar })),
-);
+async function loadCodexShell() {
+  try {
+    return await import("@/components/codex-shell");
+  } catch {
+    await new Promise((r) => setTimeout(r, 600));
+    return import("@/components/codex-shell");
+  }
+}
+const CodexStage = lazy(() => loadCodexShell().then((m) => ({ default: m.CodexStage })));
+const CodexReturnBar = lazy(() => loadCodexShell().then((m) => ({ default: m.CodexReturnBar })));
 const NexusSectionRailAside = lazy(() =>
   import("@/components/nexus-section-rail").then((m) => ({ default: m.NexusSectionRailAside })),
 );

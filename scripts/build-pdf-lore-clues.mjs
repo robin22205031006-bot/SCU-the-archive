@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const loreDir = resolve(root, "lore-export");
+const loreDir = resolve(root, "src/data/lore-export-raw");
 const dossiersPath = resolve(root, "src/generated/story-dossiers.json");
 const canonPath = resolve(root, "src/generated/codex-canon.json");
 const outPath = resolve(root, "src/generated/pdf-lore-clues.json");

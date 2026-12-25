@@ -12,7 +12,7 @@ import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { RoleViewToggle } from "@/components/role-view-switch";
 import { isSuperadminEmail } from "@/lib/roles";
 import { listUserRoles, setUserRole } from "@/lib/roles.functions";
-import { syncLoreExport } from "@/lib/ingest.functions";
+import { loadBundledLoreExport, syncLoreExport } from "@/lib/ingest.functions";
 import { invalidateArchive } from "@/lib/archive-sync";
 import { AdminEpisodes } from "@/components/admin-episodes";
 import { AdminSeries } from "@/components/admin-series";
@@ -61,7 +61,13 @@ function Admin() {
   const [syncing, setSyncing] = useState(false);
   const listRoles = useServerFn(listUserRoles);
   const assignRole = useServerFn(setUserRole);
+  const loadExport = useServerFn(loadBundledLoreExport);
   const runSync = useServerFn(syncLoreExport);
+  const { data: currentUser } = useQuery({
+    queryKey: ["session"],
+    queryFn: async () => (await supabase.auth.getUser()).data.user ?? null,
+    staleTime: 60_000,
+  });
 
   const { data } = useQuery({
     queryKey: ["admin"],
@@ -140,12 +146,7 @@ function Admin() {
   };
   const syncExport = () =>
     runArchiveSync("Lore sync", async () => {
-      const [entities, updates, events] = await Promise.all([
-        import("../../../public/lore-export/entities.json").then((m) => m.default),
-        import("../../../public/lore-export/updates.json").then((m) => m.default),
-        import("../../../public/lore-export/timeline_events.json").then((m) => m.default),
-      ]);
-      return { entities, updates, events } as SyncPayload;
+      return (await loadExport({ data: {} })) as SyncPayload;
     });
   // Merges the SCU Cast chart into the archive: existing cards (matched by name or
   // alias) gain notes and their title, missing characters get new cards.
@@ -196,7 +197,12 @@ function Admin() {
   };
 
   const toggleBan = async (id: string) => {
+    if (!isAdmin) return;
     const { data: me } = await supabase.auth.getUser();
+    if (me.user?.id === id) {
+      toast.error("You cannot change your own ban status.");
+      return;
+    }
     const { error } = banned.has(id)
       ? await supabase.from("banned_users").delete().eq("user_id", id)
       : await supabase.from("banned_users").insert({ user_id: id, banned_by: me.user?.id ?? null });
@@ -344,13 +350,15 @@ function Admin() {
                       <option value="admin">Admin</option>
                     </select>
                   ))}
-                <Button
-                  size="sm"
-                  variant={banned.has(p.id) ? "secondary" : "destructive"}
-                  onClick={() => toggleBan(p.id)}
-                >
-                  {banned.has(p.id) ? "Unblock" : "Block"}
-                </Button>
+                {isAdmin && !superadmin && p.id !== currentUser?.id && (
+                  <Button
+                    size="sm"
+                    variant={banned.has(p.id) ? "secondary" : "destructive"}
+                    onClick={() => toggleBan(p.id)}
+                  >
+                    {banned.has(p.id) ? "Unblock" : "Block"}
+                  </Button>
+                )}
               </li>
             );
           })}

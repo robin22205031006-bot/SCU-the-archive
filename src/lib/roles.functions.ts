@@ -15,11 +15,14 @@ async function assertRoleManager(context: {
   claims: unknown;
   supabase: SupabaseClient<Database>;
 }) {
-  const { data, error } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (error || !data) throw new Error("Only admins can manage roles.");
+  const [{ data: banned }, { data, error }] = await Promise.all([
+    context.supabase.rpc("is_banned", { _uid: context.userId }),
+    context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    }),
+  ]);
+  if (banned === true || error || !data) throw new Error("Only admins can manage roles.");
 }
 
 /** Grants the hardcoded Superadmin a real `admin` row so RLS-protected writes keep working. */

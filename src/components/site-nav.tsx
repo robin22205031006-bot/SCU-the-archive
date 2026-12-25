@@ -29,8 +29,8 @@ import {
   Flame,
   Swords,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LayoutGroup, motion } from "framer-motion";
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { useIsStaff, useSession } from "@/hooks/use-admin";
 import { useOptionalAuth } from "@/context/AuthContext";
@@ -156,15 +156,11 @@ export function SiteNav() {
   }, [isStaff, navHidden]);
   const active = tabIndex(pathname, tabs);
   const refs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const [pill, setPill] = useState({ left: 0, width: 0 });
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = refs.current[active];
-    if (el) {
-      setPill({ left: el.offsetLeft, width: el.offsetWidth });
-      if (typeof el.scrollIntoView === "function") {
-        el.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-      }
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     }
   }, [active, tabs.length]);
 
@@ -252,48 +248,63 @@ export function SiteNav() {
       {/* scu-hdr: compact 36px touch controls. Below lg (1024px) the tab strip gives way to the menu (it had
           no room left on phones); below 400px the layout select and Appearance move into the menu. */}
       <div className="scu-hdr glass glow-ring flex w-full max-w-full min-w-0 md:w-auto items-center justify-between gap-0.5 rounded-full px-1.5 py-1 sm:justify-start sm:py-1.5">
-        <div className="relative hidden min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] lg:flex">
-          <span
-            className={`absolute inset-y-0 left-0 origin-left rounded-full bg-secondary will-change-transform ${
-              motionActive
-                ? "transition-[transform,opacity] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
-                : ""
-            }`}
-            style={{
-              width: "1px",
-              transform: `translate3d(${pill.left}px, 0, 0) scaleX(${Math.max(pill.width, 1)})`,
-              opacity: active >= 0 ? 1 : 0,
-            }}
-          />
-          {tabs.map((t, i) => {
-            const Icon = ICONS[t.icon];
-            const on = i === active;
-            return (
-              <Link
-                key={t.to}
-                to={t.to}
-                preload="intent"
-                onClick={(e) => playSnap(e)}
-                aria-label={t.label}
-                title={t.label}
-                ref={(el) => {
-                  refs.current[i] = el;
-                }}
-                className={`scu-tactile relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${on ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                <Icon className={`h-3.5 w-3.5 ${on ? "text-accent" : ""}`} />
-                {/* Inactive labels only on very wide screens: with every label shown the strip
-                    overflowed at 768–1440px and cut tabs off mid-word. Icons keep a title. */}
-                <span aria-hidden="true" className={on ? "" : "hidden 2xl:inline"}>
-                  {t.label}
-                </span>
-                {on && (
-                  <span className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent glow-ring" />
-                )}
-              </Link>
-            );
-          })}
-        </div>
+        <LayoutGroup id="site-nav-tabs">
+          <div className="relative hidden min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none] lg:flex">
+            {tabs.map((t, i) => {
+              const Icon = ICONS[t.icon];
+              const on = i === active;
+              return (
+                <Link
+                  key={t.to}
+                  to={t.to}
+                  preload="intent"
+                  onClick={(e) => playSnap(e)}
+                  aria-label={t.label}
+                  title={t.label}
+                  ref={(el) => {
+                    refs.current[i] = el;
+                  }}
+                  className={`scu-tactile isolate relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${on ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {on &&
+                    (motionActive ? (
+                      <motion.span
+                        layoutId="site-nav-active-pill"
+                        transition={spec.tabIndicatorTransition}
+                        className="absolute inset-0 -z-10 rounded-full bg-secondary shadow-sm"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span
+                        className="absolute inset-0 -z-10 rounded-full bg-secondary"
+                        aria-hidden="true"
+                      />
+                    ))}
+                  <Icon className={`h-3.5 w-3.5 ${on ? "text-accent" : ""}`} />
+                  {/* Inactive labels only on very wide screens: with every label shown the strip
+                      overflowed at 768–1440px and cut tabs off mid-word. Icons keep a title. */}
+                  <span aria-hidden="true" className={on ? "" : "hidden 2xl:inline"}>
+                    {t.label}
+                  </span>
+                  {on &&
+                    (motionActive ? (
+                      <motion.span
+                        layoutId="site-nav-active-dot"
+                        transition={spec.tabIndicatorTransition}
+                        className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent glow-ring"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span
+                        className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent"
+                        aria-hidden="true"
+                      />
+                    ))}
+                </Link>
+              );
+            })}
+          </div>
+        </LayoutGroup>
         <span className="mx-1 hidden h-4 w-px shrink-0 bg-border lg:block" />
         <MobileMenu
           main={tabs.map((t) => ({ to: t.to, label: t.label, icon: ICONS[t.icon] }))}

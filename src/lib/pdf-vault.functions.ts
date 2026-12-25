@@ -10,8 +10,11 @@ import type { Database } from "@/integrations/supabase/types";
  * never grants access.
  */
 async function assertAdmin(supabase: SupabaseClient<Database>, userId: string) {
-  const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (error || !data) throw new Error("Only the admin can do this.");
+  const [{ data: banned }, { data, error }] = await Promise.all([
+    supabase.rpc("is_banned", { _uid: userId }),
+    supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+  ]);
+  if (banned === true || error || !data) throw new Error("Only the admin can do this.");
 }
 
 /**
