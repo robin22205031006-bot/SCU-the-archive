@@ -10,6 +10,11 @@ import {
   type AbilitySynergySummary,
 } from "@/lib/ability-synergy";
 import { Button } from "@/components/ui/button";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 export interface AbilitySynergyGraphProps {
   focalKey: string;
@@ -43,6 +48,7 @@ export function AbilitySynergyGraph({
 
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<string>("all");
+  const { isFull, openFull, closeFull } = useGraphFullView();
 
   const availableKinds = useMemo(() => {
     const seen = new Set<string>();
@@ -207,6 +213,13 @@ export function AbilitySynergyGraph({
                 </button>
               ))}
             </div>
+          )}
+          {filteredConnections.length > 0 && (
+            <GraphFullViewButton
+              onClick={openFull}
+              label={`Full view (${filteredConnections.length})`}
+              className="ml-auto"
+            />
           )}
         </div>
       )}
@@ -666,6 +679,102 @@ export function AbilitySynergyGraph({
           </Link>
         </div>
       </div>
+
+      <GraphFullViewModal
+        open={isFull}
+        onClose={closeFull}
+        title={`${focalDef.label} — Synergy web`}
+        subtitle={`${filteredConnections.length} connection${filteredConnections.length === 1 ? "" : "s"}`}
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="overflow-auto rounded-2xl border border-border bg-background/70 p-3">
+            <svg
+              viewBox="0 0 760 440"
+              className="mx-auto block w-full max-w-4xl"
+              role="img"
+              aria-label={`Full synergy graph for ${focalDef.label}`}
+            >
+              {filteredConnections.map((conn, idx) => {
+                const count = Math.max(1, filteredConnections.length);
+                const angle = -Math.PI / 2 + (idx / count) * Math.PI * 2;
+                const x = 380 + Math.cos(angle) * 260;
+                const y = 220 + Math.sin(angle) * 155;
+                const isSel = selectedConnection?.id === conn.id;
+                return (
+                  <g key={conn.id}>
+                    <line
+                      x1={380}
+                      y1={220}
+                      x2={x}
+                      y2={y}
+                      stroke={isSel ? "var(--accent)" : "var(--border)"}
+                      strokeWidth={isSel ? 2.6 : 1.4}
+                      strokeOpacity={isSel ? 0.95 : 0.7}
+                    />
+                    <g className="cursor-pointer" onClick={() => setSelectedId(conn.id)}>
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={isSel ? 18 : 14}
+                        fill="var(--card)"
+                        stroke={isSel ? "var(--accent)" : "var(--border)"}
+                        strokeWidth={isSel ? 2.5 : 1.5}
+                      />
+                      <text
+                        x={x}
+                        y={y + (y < 180 ? -24 : 28)}
+                        textAnchor="middle"
+                        fontSize={12}
+                        fontWeight={isSel ? 700 : 500}
+                        fill="var(--foreground)"
+                      >
+                        {conn.partnerLabel}
+                      </text>
+                      <text
+                        x={x}
+                        y={y + (y < 180 ? -10 : 41)}
+                        textAnchor="middle"
+                        fontSize={9.5}
+                        fill="var(--muted-foreground)"
+                      >
+                        {conn.kindLabel}
+                      </text>
+                    </g>
+                  </g>
+                );
+              })}
+              <circle
+                cx={380}
+                cy={220}
+                r={26}
+                fill={focalRankMeta.color}
+                fillOpacity={0.22}
+                stroke={focalRankMeta.color}
+                strokeWidth={2.5}
+              />
+              <text
+                x={380}
+                y={224}
+                textAnchor="middle"
+                fontSize={12}
+                fontWeight={700}
+                fill="var(--foreground)"
+              >
+                {focalDef.label}
+              </text>
+            </svg>
+          </div>
+          {selectedConnection && (
+            <div className="rounded-2xl border border-border bg-secondary/40 p-3 text-sm">
+              <p className="font-semibold">
+                {focalDef.label} + {selectedConnection.partnerLabel} ·{" "}
+                <span className="text-accent">{selectedConnection.kindLabel}</span>
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{selectedConnection.description}</p>
+            </div>
+          )}
+        </div>
+      </GraphFullViewModal>
     </section>
   );
 }

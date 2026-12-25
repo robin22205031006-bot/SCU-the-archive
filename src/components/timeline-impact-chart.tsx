@@ -13,6 +13,11 @@ import {
 } from "recharts";
 import { useAppMotion } from "@/hooks/use-app-motion";
 import { IMPACT_TIERS, impactTier, type TimelineChartDatum } from "@/lib/timeline-impact";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 export { IMPACT_TIERS, impactTier, type TimelineChartDatum };
 
@@ -26,6 +31,7 @@ export function TimelineImpactChart({
   onSelect?: (id: string) => void;
 }) {
   const { motionActive, spec } = useAppMotion();
+  const { isFull, openFull, closeFull } = useGraphFullView();
   const avgImpact = useMemo(() => {
     if (!data.length) return 0;
     const sum = data.reduce((acc, d) => acc + (Number.isFinite(d.impact) ? d.impact : 0), 0);
@@ -58,7 +64,7 @@ export function TimelineImpactChart({
             Avg {avgImpact} · Peak {peakImpact}/10
           </span>
         </div>
-        <div className="flex flex-wrap gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           {IMPACT_TIERS.map((t) => (
             <span
               key={t.label}
@@ -71,9 +77,10 @@ export function TimelineImpactChart({
               {t.label}
             </span>
           ))}
+          {!isFull && <GraphFullViewButton onClick={openFull} label="Full view" />}
         </div>
       </div>
-      <ResponsiveContainer width="100%" height="84%">
+      <ResponsiveContainer width="100%" height={isFull ? "90%" : "84%"}>
         <AreaChart
           data={data}
           margin={{ top: 10, right: 10, bottom: 0, left: -18 }}
@@ -223,28 +230,53 @@ export function TimelineImpactChart({
     </>
   );
 
-  if (!motionActive) {
-    return (
-      <div data-no-swipe className={baseClass} data-testid="timeline-impact-chart">
+  const fullModal = (
+    <GraphFullViewModal
+      open={isFull}
+      onClose={closeFull}
+      title="Timeline impact chart"
+      subtitle={`Avg ${avgImpact} · Peak ${peakImpact}/10 · ${data.length} events`}
+    >
+      <div
+        className={
+          isManga
+            ? "manga-panel h-full min-h-[380px] border-[3px] border-foreground bg-card p-4"
+            : "glass h-full min-h-[380px] rounded-2xl p-4"
+        }
+      >
         {chartBody}
       </div>
+    </GraphFullViewModal>
+  );
+
+  if (!motionActive) {
+    return (
+      <>
+        <div data-no-swipe className={baseClass} data-testid="timeline-impact-chart">
+          {chartBody}
+        </div>
+        {fullModal}
+      </>
     );
   }
 
   return (
-    <motion.div
-      data-no-swipe
-      data-testid="timeline-impact-chart"
-      className={baseClass}
-      initial={{ opacity: 0, y: 12, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      whileHover={{ scale: 1.01 }}
-      transition={{
-        ...spec.transition,
-        scale: { type: "spring", stiffness: 320, damping: 26 },
-      }}
-    >
-      {chartBody}
-    </motion.div>
+    <>
+      <motion.div
+        data-no-swipe
+        data-testid="timeline-impact-chart"
+        className={baseClass}
+        initial={{ opacity: 0, y: 12, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        whileHover={{ scale: 1.01 }}
+        transition={{
+          ...spec.transition,
+          scale: { type: "spring", stiffness: 320, damping: 26 },
+        }}
+      >
+        {chartBody}
+      </motion.div>
+      {fullModal}
+    </>
   );
 }

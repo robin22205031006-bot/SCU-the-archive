@@ -30,6 +30,7 @@ export const SHARED_EDIT_KEYS = [
   "orgs",
   "cn",
   "q",
+  "journey",
 ] as const;
 
 const MAX_BYTES = 600_000;

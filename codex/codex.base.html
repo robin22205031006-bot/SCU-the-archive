@@ -240,11 +240,69 @@ svg.sty-orb,svg.sty-crest{filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 #gWeb{display:block;width:100%}
 .ghint{position:absolute;left:10px;bottom:10px;font-size:.75rem;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:4px 10px;border-radius:999px;pointer-events:none}
 .gcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
-.gcard h3{margin:0;font-family:"Cormorant Garamond",serif;font-size:1.45rem}
+.gcard-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px}
+.gcard h3{margin:0;font-family:"Cormorant Garamond",serif;font-size:1.45rem;line-height:1.1}
 .gcard .note{margin:2px 0 8px}
-.legend2{display:flex;gap:14px;font-size:.75rem;color:var(--muted);margin-top:4px}
+.gfull-btn{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;border:1px solid color-mix(in srgb,var(--c1) 55%,var(--line));background:color-mix(in srgb,var(--c1) 12%,var(--panel2));color:var(--ink);border-radius:999px;padding:5px 11px;font-size:.73rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.gfull-btn:hover,.gfull-btn:focus-visible{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 22%,var(--panel2))}
+.gfull-btn svg{width:13px;height:13px;display:block}
+.gtool-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px}
+.gzoom{position:absolute;right:10px;top:10px;z-index:3;display:flex;gap:4px}
+.gzoom button{min-width:30px;height:30px;padding:0 7px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 92%,transparent);color:var(--ink);font-size:.78rem;font-weight:700;cursor:pointer}
+.gzoom button:hover{border-color:var(--c1)}
+/* Scrollable Lifeline Matrix (sticky full names + crisp readable era headers) */
+.lf-wrap{position:relative;overflow:auto;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel2) 72%,transparent);-webkit-overflow-scrolling:touch}
+.lf-wrap.preview{max-height:430px}
+.lf-grid{width:max-content;min-width:100%}
+.lf-row{display:grid;grid-template-columns:var(--lf-name,164px) repeat(var(--lf-cols,9),minmax(74px,1fr));align-items:center;border-bottom:1px solid color-mix(in srgb,var(--line) 42%,transparent);min-height:32px}
+.lf-row:last-child{border-bottom:0}
+.lf-row.lf-hd{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--panel2) 96%,transparent);border-bottom:1px solid var(--line);min-height:46px;align-items:end;padding-bottom:6px}
+.lf-name{position:sticky;left:0;z-index:3;background:color-mix(in srgb,var(--panel2) 96%,transparent);border-right:1px solid color-mix(in srgb,var(--line) 65%,transparent);padding:5px 10px 5px 10px;text-align:left;border-top:0;border-bottom:0;border-left:0;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:6px;min-width:0}
+.lf-hd .lf-name{z-index:5;font-size:.72rem;font-weight:600;color:var(--muted);cursor:default;letter-spacing:.04em;text-transform:uppercase}
+.lf-name .lf-dotcol{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.lf-name .lf-nt{font-size:.78rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lf-name .lf-nc{margin-left:auto;font-size:.66rem;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
+.lf-row.lf-sel .lf-name,.lf-row:hover .lf-name{background:color-mix(in srgb,var(--c1) 14%,var(--panel2))}
+.lf-row.lf-sel{background:color-mix(in srgb,var(--c1) 8%,transparent)}
+.lf-era-hd{font-size:.68rem;font-weight:600;color:var(--muted);text-align:center;padding:0 4px;line-height:1.15;white-space:nowrap}
+.lf-era-hd span{display:block;font-size:.6rem;opacity:.7;font-weight:500}
+.lf-track{position:relative;grid-column:2 / -1;height:30px;display:grid;grid-template-columns:repeat(var(--lf-cols,9),minmax(74px,1fr));align-items:center}
+.lf-track::before{content:"";position:absolute;inset:0;background-image:linear-gradient(to right,color-mix(in srgb,var(--line) 42%,transparent) 1px,transparent 1px);background-size:calc(100% / var(--lf-cols,9)) 100%;pointer-events:none}
+.lf-bar{position:absolute;top:50%;height:3px;border-radius:99px;transform:translateY(-50%);pointer-events:none;opacity:.58}
+.lf-cell{position:relative;z-index:1;display:grid;place-items:center;height:100%}
+.lf-dot{border:2px solid var(--panel2);border-radius:50%;cursor:pointer;padding:0;transition:transform 140ms}
+.lf-dot:hover,.lf-dot:focus-visible,.lf-dot.on{transform:scale(1.28);outline:2px solid var(--ink);outline-offset:1px}
+.lf-dot.est{background:transparent!important;border-width:2px;border-style:solid}
+.lf-empty-cell{font-size:.66rem;color:var(--muted);opacity:.72;grid-column:2 / -1;padding:0 12px}
+.lf-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.lf-insp{margin-top:10px;border:1px solid color-mix(in srgb,var(--c1) 45%,var(--line));border-radius:14px;background:var(--panel2);padding:12px}
+.lf-insp-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.lf-insp h4{margin:0;font-family:"Cormorant Garamond",serif;font-size:1.3rem;line-height:1.1}
+.lf-evlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:170px;overflow:auto}
+/* Full-screen graph overlay */
+.gmodal{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 97%,transparent);padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));backdrop-filter:blur(12px)}
+.gmodal[hidden]{display:none!important}
+.gmodal-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 4px 10px;border-bottom:1px solid var(--line)}
+.gmodal-hd h3{margin:0;font-family:"Cormorant Garamond",serif;font-size:1.65rem;line-height:1.05}
+.gmodal-hd p{margin:2px 0 0;font-size:.76rem;color:var(--muted)}
+.gmodal-x{width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:1.1rem;cursor:pointer;flex-shrink:0}
+.gmodal-x:hover{border-color:var(--c1)}
+.gmodal-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 0 8px}
+.gmodal-ctrl .inp{flex:1 1 170px;min-width:140px;margin:0;height:36px;padding:6px 12px;font-size:.82rem}
+.gmodal-ctrl select{height:36px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:0 12px;font-size:.78rem}
+.gmodal-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.gmodal-body .lf-wrap{flex:1;max-height:none}
+.gmodal-stage{position:relative;flex:1;min-height:260px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 86%,transparent);touch-action:none}
+.gmodal-stage svg{display:block;width:100%;height:100%}
+.gmodal-info{max-height:32vh;overflow:auto;border:1px solid color-mix(in srgb,var(--c1) 45%,var(--line));border-radius:14px;background:var(--panel2);padding:10px 12px}
+.gmodal-info h4{margin:0;font-family:"Cormorant Garamond",serif;font-size:1.25rem;line-height:1.1}
+.w-card-info{margin-top:8px;border:1px solid color-mix(in srgb,var(--c1) 45%,var(--line));border-radius:14px;background:var(--panel2);padding:10px 12px}
+.w-card-info h4{margin:0;font-family:"Cormorant Garamond",serif;font-size:1.25rem}
+.w-ev-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.legend2{display:flex;flex-wrap:wrap;gap:12px;font-size:.75rem;color:var(--muted);margin-top:4px}
 .legend2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .ghead h2{font-family:"Cormorant Garamond",serif;font-size:2.2rem;margin:8px 0 0;line-height:1}
+@media(max-width:520px){.lf-row{grid-template-columns:var(--lf-name,132px) repeat(var(--lf-cols,9),minmax(68px,1fr))}.lf-track{grid-template-columns:repeat(var(--lf-cols,9),minmax(68px,1fr))}.gmodal-info{max-height:36vh}}
 .nav .bar{grid-template-columns:repeat(5,1fr);gap:2px;padding:4px}
 .nav button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.75rem;padding:6px 1px;line-height:1.1}
 .ni{display:block;height:20px}
@@ -1631,10 +1689,21 @@ function chronHTML(){const era=ERAS[S.ce],o=ERB[S.ce];const idx=EV.map((e,i)=>i)
  const rows=idx.map(i=>{const e=EV[i];const people=e.w.slice(0,2).join(", ")+(e.w.length>2?` +${e.w.length-2}`:"");
   return xrow(evVars(i),emE(i,34),e.t,`<span class="pill cn">${esc(e.y)}</span>${esc(people)}`,e.d?'<span class="badge" style="background:#F05A66;color:#fff">†</span>':"",`data-xev="${i}"`);}).join("");
  return heroX(o,[[idx.length,"events"],[deaths,deaths===1?"death":"deaths"],[ERAS.length,"eras"]])+orbsX(ERB,S.ce)+`<div class="tree" id="tree" style="--c1:${o.c1};--c2:${o.c2}">${rows}</div>`;}
+/* ---------- Shared graph helpers ---------- */
+function eraShort(i){const e=ERAS[i];if(!e)return"";if(e.id==="archive")return"Archive";if(ERSH[i])return ERSH[i];const parts=String(e.name||e.id).replace(/^The /,"").split(/[\s,]+/).filter(Boolean);return parts.slice(0,2).join(" ");}
+const GFULL_IC=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>`;
+function gFullBtn(kind,label){return`<button type="button" class="gfull-btn" data-gfull="${kind}" aria-label="${esc(label||"Full view")}">${GFULL_IC}<span>${esc(label||"Full view")}</span></button>`;}
+function allCastNames(){const seen=new Set();const out=[];CAST.forEach(c=>{if(c&&c[0]&&!seen.has(c[0])){seen.add(c[0]);out.push(c[0]);}});(S.custom||[]).forEach(n=>{if(n&&!seen.has(n)){seen.add(n);out.push(n);}});Object.keys(S.journey||{}).forEach(n=>{if(n&&!seen.has(n)){seen.add(n);out.push(n);}});Object.keys(JDEF||{}).forEach(n=>{if(n&&!seen.has(n)){seen.add(n);out.push(n);}});Object.keys(EVC||{}).forEach(n=>{if(n&&!seen.has(n)){seen.add(n);out.push(n);}});return out;}
+function lifelineRows(){
+ const pres={};EV.forEach((e,i)=>{const seen=new Set();const ei=evEra(i);if(ei<0)return;e.w.forEach(w=>{const c=castOf(w);if(!c)return;const k=c+"|"+ei;if(seen.has(k))return;seen.add(k);const o=pres[k]=pres[k]||{n:c,era:ei,c:0,ev:[]};o.c++;o.ev.push(i);});});
+ const per={};Object.values(pres).forEach(o=>{(per[o.n]=per[o.n]||[]).push(o);});
+ return allCastNames().map(n=>{const row=castRow(n);const ji=journeyInfo(n);const dm={};(per[n]||[]).forEach(r=>dm[r.era]=r);const rs=ji.eras.map(e=>({n,era:e,c:dm[e]?dm[e].c:0,ev:dm[e]?dm[e].ev:[]}));const tot=(per[n]||[]).reduce((a,r)=>a+r.c,0);return{n,g:row[5]||"custom",t:row[2]||"",r:row[1]||"",rs,tot,f:rs.length?Math.min(...ji.eras):999,l:rs.length?Math.max(...ji.eras):-1,span:rs.length?Math.max(...ji.eras)-Math.min(...ji.eras)+1:0,custom:ji.custom,canon:ji.canon};});
+}
+function smartShortName(full,all){const f=String(full||"").trim();if(f.length<=16)return f;const first=f.split(" ")[0];if(first==="Isaac’s"||first==="Alt"||first==="The")return f.length>22?f.slice(0,21)+"…":f;const dup=all.some(o=>o!==f&&String(o).split(" ")[0]===first);if(!dup)return first;const parts=f.split(/\s+/);return parts.length>=2?`${parts[0]} ${parts[1][0]}.`:f;}
 /* ---------- Bloodlines ---------- */
 function bloodHTML(){const b=BLB[S.bh];const hid=b.hid;const mem=hid==="all"?BL.N.length:BL.N.filter(n=>n.h===hid).length;
  const chips=Object.keys(ETYPE).map(t=>`<button class="fc" data-bt="${t}" aria-pressed="${!bHidden.has(t)}" style="--c1:${ETYPE[t]}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("");
- return heroX(b,[[mem,"people"],[BL.E.length,"connections"]])+orbsX(BLB,S.bh)+`<div class="fchips" style="margin:2px 0 8px">${chips}</div><div class="gstage"><svg id="bsvg" role="img" aria-label="Web of bloodlines, bonds, contracts and conflicts"></svg><div class="ghint" id="bhint">Pinch or drag to explore, tap a person</div></div>`;}
+ return heroX(b,[[mem,"people"],[BL.E.length,"connections"]])+orbsX(BLB,S.bh)+`<div class="gtool-row"><div class="fchips" style="margin:0">${chips}</div>${gFullBtn("blood","Full view")}</div><div class="gstage"><svg id="bsvg" role="img" aria-label="Web of bloodlines, bonds, contracts and conflicts"></svg><div class="gzoom"><button type="button" id="bZoomOut" aria-label="Zoom out">−</button><button type="button" id="bZoomFit" aria-label="Fit">Fit</button><button type="button" id="bZoomIn" aria-label="Zoom in">+</button></div><div class="ghint" id="bhint">Pinch or drag to explore, tap a person</div></div>`;}
 const bById=Object.fromEntries(BL.N.map(n=>[n.id,n]));const bHouse=id=>BL.HOUSES.find(h=>h.id===id);let BPOS=null,BWIDE=null;
 function bLayout(wide){if(BPOS&&BWIDE===wide)return BPOS;BWIDE=wide;const ring=BL.HOUSES.filter(h=>h.id!=="bridge");const RX=wide?640:400,RY=wide?400:600,P={};const hp={};
  ring.forEach((h,i)=>{const a=-Math.PI/2+i*(2*Math.PI/ring.length);const cx=Math.cos(a)*RX,cy=Math.sin(a)*RY;const members=BL.N.filter(n=>n.h===h.id&&!n.x);const rr=Math.max(92,members.length*16);hp[h.id]={cx,cy};
@@ -1643,69 +1712,248 @@ function bLayout(wide){if(BPOS&&BWIDE===wide)return BPOS;BWIDE=wide;const ring=B
  const bridge=BL.N.filter(n=>n.h==="bridge"&&n.id!=="ethan");P.ethan=[0,0];bridge.forEach((m,j)=>{const a=-Math.PI/2+j*(2*Math.PI/bridge.length);P[m.id]=[Math.cos(a)*180,Math.sin(a)*180];});
  BL.HOUSES.forEach(h=>{if(hp[h.id])h.cx=hp[h.id].cx,h.cy=hp[h.id].cy;});BPOS=P;return P;}
 let bzoom=null,bsvgSel=null;
-function drawBlood(){const svg=document.getElementById("bsvg");if(!svg)return;if(!window.d3){svg.outerHTML='<p class="empty">The graph could not load. Check your connection and reload.</p>';return;}
- const P=bLayout((svg.clientWidth||360)>(svg.clientHeight||540)*1.25);const d=d3.select(svg);d.selectAll("*").remove();const root=d.append("g");const gE=root.append("g"),gN=root.append("g");
+function renderBloodInto(svg,opts){
+ if(!svg)return;if(!window.d3){svg.outerHTML='<p class="empty">The graph could not load. Check your connection and reload.</p>';return;}
+ opts=opts||{};const isFull=!!opts.full;const query=String(opts.q||"").trim().toLowerCase();const hid=opts.hid!==undefined?opts.hid:BLB[S.bh].hid;
+ const P=bLayout((svg.clientWidth||360)>(svg.clientHeight||540)*1.15);const d=d3.select(svg);d.selectAll("*").remove();const root=d.append("g");const gE=root.append("g"),gN=root.append("g");
  const cnt={};BL.E.forEach((e,i)=>{const k=[e[0],e[1]].sort().join("|");cnt[k]=(cnt[k]||0)+1;e.idx=cnt[k]-1+i;});
  const ep=(e)=>{const a=P[e[0]],b=P[e[1]];const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],dd=Math.hypot(dx,dy)||1;const bend=(e.idx%2?-1:1)*Math.min(60,dd*.12)+(e[2]==="conflict"?18:0);return`M${a[0]},${a[1]} Q${mx-dy/dd*bend},${my+dx/dd*bend} ${b[0]},${b[1]}`;};
- const hid=BLB[S.bh].hid;const inH=n=>hid==="all"||n.h===hid;
+ const inH=n=>hid==="all"||n.h===hid;
+ const allNames=BL.N.map(n=>n.n);
+ const matchQ=n=>!query||(n.n+" "+(n.t||"")+" "+(bHouse(n.h)?.name||"")).toLowerCase().includes(query);
  const edges=gE.selectAll("path").data(BL.E).join("path").attr("d",ep).attr("fill","none").attr("stroke",e=>ETYPE[e[2]]).attr("stroke-width",e=>e[2]==="blood"?2:1.5).attr("stroke-dasharray",e=>e[2]==="bond"?"2 5":e[2]==="contract"?"8 6":null).attr("stroke-linecap","round").attr("opacity",e=>(bSel?(e[0]===bSel||e[1]===bSel):(inH(bById[e[0]])||inH(bById[e[1]])))?.9:.12).style("display",e=>bHidden.has(e[2])?"none":null);
- const nodes=gN.selectAll("g").data(BL.N).join("g").attr("transform",n=>`translate(${P[n.id][0]},${P[n.id][1]})`).attr("tabindex",0).attr("role","button").attr("aria-label",n=>n.n).style("cursor","pointer").attr("opacity",n=>{if(bSel){const nb=BL.E.some(e=>(e[0]===bSel&&e[1]===n.id)||(e[1]===bSel&&e[0]===n.id));return(n.id===bSel||nb)?1:.22;}return inH(n)?1:.25;})
-  .on("click",(ev,n)=>{ev.stopPropagation();bSel=n.id;openBlood(n.id);drawBlood();}).on("keydown",(ev,n)=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();bSel=n.id;openBlood(n.id);drawBlood();}});
+ const nodes=gN.selectAll("g").data(BL.N).join("g").attr("transform",n=>`translate(${P[n.id][0]},${P[n.id][1]})`).attr("tabindex",0).attr("role","button").attr("aria-label",n=>n.n).style("cursor","pointer").attr("opacity",n=>{if(!matchQ(n))return .14;if(bSel){const nb=BL.E.some(e=>(e[0]===bSel&&e[1]===n.id)||(e[1]===bSel&&e[0]===n.id));return(n.id===bSel||nb)?1:.2;}return inH(n)?1:.22;})
+  .on("click",(ev,n)=>{ev.stopPropagation();bSel=n.id;if(opts.onSelect)opts.onSelect(n.id);else{openBlood(n.id);drawBlood();}}).on("keydown",(ev,n)=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();bSel=n.id;if(opts.onSelect)opts.onSelect(n.id);else{openBlood(n.id);drawBlood();}}});
  nodes.each(function(n){const g=d3.select(this);const big=!!n.big,r=big?24:16,sz=big?36:24;const hc=HC[n.h];const cn=castOf(n.n);const x=cn?emC(cn,sz):em(HG[n.h],sz);
-  g.append("circle").attr("r",r+3).attr("fill","none").attr("stroke",hc).attr("stroke-width",big?2.4:1.8).attr("opacity",.9);
+  g.append("circle").attr("r",r+3).attr("fill","none").attr("stroke",n.id===bSel?"#fff":hc).attr("stroke-width",n.id===bSel?3:(big?2.4:1.8)).attr("opacity",.92);
   g.append("circle").attr("r",r).attr("fill",lite(hc,.0)).attr("fill-opacity",.16);
   g.append("g").attr("transform",`translate(${-sz/2},${-sz/2})`).attr("style",cn&&primaryKey(cn)?charVars(cn):`--c1:${hc};--c2:${lite(hc)}`).html(x);
   if(n.x)g.append("circle").attr("r",4).attr("fill",HC.demon).attr("cx",r*.7).attr("cy",-r*.7);
-  g.append("text").attr("y",r+14).attr("text-anchor","middle").attr("font-size",12).attr("font-weight",600).attr("fill","var(--ink)").attr("paint-order","stroke").attr("stroke","var(--bg)").attr("stroke-width",3).text(n.n.split(" ")[0]==="Isaac’s"?n.n:n.n.split(" ")[0]);});
- bzoom=d3.zoom().scaleExtent([.25,4]).on("zoom",ev=>root.attr("transform",ev.transform));d.call(bzoom).on("click",()=>{bSel=null;drawBlood();});
- const w=svg.clientWidth||360,h=svg.clientHeight||520;const bb=root.node().getBBox();const s=Math.min((w-16)/bb.width,(h-16)/bb.height);
- if(bSel&&P[bSel]){const k=Math.max(s,1.1);d.call(bzoom.transform,d3.zoomIdentity.translate(w/2-P[bSel][0]*k,h/2-P[bSel][1]*k).scale(k));}
- else if(hid!=="all"){const h0=bHouse(hid);if(h0&&h0.cx!==undefined){const k=Math.max(s*2.1,.9);d.call(bzoom.transform,d3.zoomIdentity.translate(w/2-h0.cx*k,h/2-h0.cy*k).scale(k));}else d.call(bzoom.transform,d3.zoomIdentity.translate(w/2,h/2).scale(Math.max(s*2.2,1)));}
- else d.call(bzoom.transform,d3.zoomIdentity.translate(w/2-(bb.x+bb.width/2)*s,h/2-(bb.y+bb.height/2)*s).scale(s));
- document.querySelectorAll("[data-bt]").forEach(b=>b.onclick=()=>{const t=b.dataset.bt;bHidden.has(t)?bHidden.delete(t):bHidden.add(t);b.setAttribute("aria-pressed",!bHidden.has(t));edges.style("display",e=>bHidden.has(e[2])?"none":null);});
+  const lbl=isFull||n.id===bSel?n.n:smartShortName(n.n,allNames);
+  g.append("text").attr("y",r+14).attr("text-anchor","middle").attr("font-size",isFull?12.5:11.5).attr("font-weight",600).attr("fill","var(--ink)").attr("paint-order","stroke").attr("stroke","var(--bg)").attr("stroke-width",3.5).text(lbl);});
+ const zm=d3.zoom().scaleExtent([.22,4.5]).on("zoom",ev=>root.attr("transform",ev.transform));d.call(zm).on("click",()=>{bSel=null;if(opts.onSelect)opts.onSelect(null);else drawBlood();});
+ const w=svg.clientWidth||360,h=svg.clientHeight||520;const bb=root.node().getBBox();const s=Math.min((w-24)/Math.max(1,bb.width),(h-24)/Math.max(1,bb.height));
+ const fit=()=>{d.call(zm.transform,d3.zoomIdentity.translate(w/2-(bb.x+bb.width/2)*s,h/2-(bb.y+bb.height/2)*s).scale(s));};
+ if(bSel&&P[bSel]){const k=Math.max(s,isFull?1.2:1.1);d.call(zm.transform,d3.zoomIdentity.translate(w/2-P[bSel][0]*k,h/2-P[bSel][1]*k).scale(k));}
+ else if(hid!=="all"){const h0=bHouse(hid);if(h0&&h0.cx!==undefined){const k=Math.max(s*2.1,.9);d.call(zm.transform,d3.zoomIdentity.translate(w/2-h0.cx*k,h/2-h0.cy*k).scale(k));}else d.call(zm.transform,d3.zoomIdentity.translate(w/2,h/2).scale(Math.max(s*2.2,1)));}
+ else fit();
+ return{zoom:zm,svg:d,fit,edges};
+}
+function drawBlood(){const svg=document.getElementById("bsvg");if(!svg)return;const ctx=renderBloodInto(svg,{});if(!ctx)return;bzoom=ctx.zoom;bsvgSel=ctx.svg;
+ const zo=$("bZoomOut"),zi=$("bZoomIn"),zf=$("bZoomFit");
+ if(zo)zo.onclick=()=>bsvgSel.transition().duration(180).call(bzoom.scaleBy,0.8);
+ if(zi)zi.onclick=()=>bsvgSel.transition().duration(180).call(bzoom.scaleBy,1.25);
+ if(zf)zf.onclick=()=>{bSel=null;ctx.fit();};
+ document.querySelectorAll("[data-bt]").forEach(b=>b.onclick=()=>{const t=b.dataset.bt;bHidden.has(t)?bHidden.delete(t):bHidden.add(t);b.setAttribute("aria-pressed",!bHidden.has(t));ctx.edges.style("display",e=>bHidden.has(e[2])?"none":null);});
  setTimeout(()=>{const hh=document.getElementById("bhint");if(hh)hh.style.display="none";},4500);}
 /* ---------- Graphs ---------- */
 const GCOLN=n=>GCOL[castRow(n)[5]]||GCOL.custom;
-function graphsHTML(){return`<div class="ghead"><h2>Chronicle graphs</h2><p class="note" style="margin:2px 0 0">How the story is shaped across its eras. Tap any bar, dot or person to dive in.</p></div>
-<div class="gcards"><section class="gcard"><h3>Events and deaths by era</h3><p class="note">Tap an era to open it in the Chronicle.</p><div id="gEra"></div></section>
-<section class="gcard"><h3>Lifelines</h3><p class="note">Each line runs from a character’s first era to their last. Bigger dots mean more events. Tap a dot for their story.</p><div id="gLife"></div></section>
-<section class="gcard"><h3>Event web</h3><p class="note">People linked by the events they share. Thicker lines mean more shared events.</p><div class="gstage"><svg id="gWeb" role="img" aria-label="Network of characters linked by shared events"></svg></div></section></div>`;}
+window.wSel=window.wSel||null;window.lfSel=window.lfSel||null;
+const GF={open:null,lfQ:"",lfMode:"all",lfGrp:"all",lfSort:"chrono",wbQ:"",wbGrp:"all",blQ:"",blHid:"all"};
+function graphsHTML(){
+ const lfRows=lifelineRows();const withEv=lfRows.filter(p=>p.rs.length).length;
+ const wbCnt=Object.keys(EVC).filter(n=>(EVC[n]||[]).length>0).length;
+ return`<div class="ghead"><h2>Chronicle graphs</h2><p class="note" style="margin:2px 0 0">How the story is shaped across its eras. Open Full view on any graph to explore every character and event.</p></div>
+<div class="gcards">
+ <section class="gcard"><div class="gcard-hd"><div><h3>Events and deaths by era</h3><p class="note">Tap an era to open it in the Chronicle.</p></div>${gFullBtn("era","Full view")}</div><div id="gEra"></div></section>
+ <section class="gcard"><div class="gcard-hd"><div><h3>Lifelines</h3><p class="note">Showing top active characters out of ${lfRows.length} total (${withEv} placed). Tap any dot to inspect that era’s events.</p></div>${gFullBtn("life",`Full view (${lfRows.length})`)}</div><div id="gLife"></div><div id="gLifeInsp"></div></section>
+ <section class="gcard"><div class="gcard-hd"><div><h3>Event web</h3><p class="note">Characters linked by shared events. Tap a node to highlight connections and shared events.</p></div>${gFullBtn("web",`Full view (${wbCnt})`)}</div><div class="gstage"><svg id="gWeb" role="img" aria-label="Network of characters linked by shared events"></svg><div class="gzoom"><button type="button" id="wZoomOut" aria-label="Zoom out">−</button><button type="button" id="wZoomFit" aria-label="Fit">Fit</button><button type="button" id="wZoomIn" aria-label="Zoom in">+</button></div><div class="ghint" id="whint">Drag or pinch · Tap a person</div></div><div id="gWebInsp"></div></section>
+</div>`;}
+function buildEraChartHTML(wide){
+ const ec=ERAS.map((e,i)=>{const idx=EV.filter(x=>x.e===e.id);return{i,n:idx.length,d:idx.filter(x=>x.d).length,nm:e.name,c:(ERAC[e.id]||["#8FB0D8"])[0],sh:eraShort(i)};});
+ const W=wide?Math.max(760,ec.length*96):Math.max(460,ec.length*62),H=wide?360:240,m={t:24,r:14,b:wide?80:64,l:34};
+ const mx=Math.max(...ec.map(x=>x.n))||1;const bw=(W-m.l-m.r)/Math.max(1,ec.length);
+ let s=`<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="min-width:${wide?640:420}px;width:100%;display:block" role="img" aria-label="Bar chart of events and deaths by era">`;
+ for(let t=0;t<=4;t++){const y=m.t+(H-m.t-m.b)*(1-t/4);s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width=".8"/><text x="${m.l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(mx*t/4)}</text>`;}
+ ec.forEach((x,k)=>{const x0=m.l+k*bw+bw*.14,w=bw*.72;const hn=(H-m.t-m.b)*x.n/mx,hd=(H-m.t-m.b)*x.d/mx;const yb=H-m.b;
+  s+=`<g class="hit" data-xera="${x.i}" style="cursor:pointer"><title>${esc(x.nm)}: ${x.n} events, ${x.d} death events</title><rect x="${m.l+k*bw}" y="${m.t}" width="${bw}" height="${H-m.t-m.b+24}" fill="transparent"/><rect x="${x0}" y="${yb-hn}" width="${w*.56}" height="${Math.max(x.n?2:0,hn)}" rx="3" fill="${x.c}"/><rect x="${x0+w*.56}" y="${yb-hd}" width="${w*.44}" height="${Math.max(x.d?2:0,hd)}" rx="3" fill="#F05A66"/><text x="${x0+w*.28}" y="${yb-hn-5}" text-anchor="middle" font-size="${wide?12:11}" font-weight="600" fill="var(--ink)">${x.n}</text>${x.d?`<text x="${x0+w*.78}" y="${yb-hd-5}" text-anchor="middle" font-size="${wide?11:10}" fill="#F05A66">${x.d}</text>`:""}<text x="${x0+w*.5}" y="${yb+16}" text-anchor="${wide?"middle":"end"}" font-size="${wide?12:11}" fill="var(--muted)"${wide?"":` transform="rotate(-32 ${x0+w*.5} ${yb+16})"`}>${esc(x.sh)}</text></g>`;});
+ s+=`</svg></div><div class="legend2"><span><i style="background:var(--c1)"></i>Events</span><span><i style="background:#F05A66"></i>Death events</span></div>`;
+ if(wide){s+=`<div style="margin-top:12px;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${ec.map(x=>`<button type="button" class="ab" data-xera="${x.i}" style="--c1:${x.c};--c2:${lite(x.c)}"><span class="tile ch" style="width:32px;height:32px"><b style="font-size:.82rem">${x.n}</b></span><span><b>${esc(x.nm)}</b><i>${x.n} events · ${x.d} death ${x.d===1?"event":"events"}</i></span></button>`).join("")}</div>`;}
+ return s;
+}
+function buildLifelineMatrix(rows,opts){
+ opts=opts||{};const cols=ERAS.length;const sel=window.lfSel;const mxc=Math.max(1,...rows.flatMap(p=>p.rs.map(r=>r.c||1)));
+ if(!rows.length)return`<p class="empty" style="padding:20px">No characters match your filter.</p>`;
+ const hd=`<div class="lf-row lf-hd"><div class="lf-name">Character (${rows.length})</div>${ERAS.map((e,k)=>{const c=(ERAC[e.id]||["#8FB0D8"])[0];return`<div class="lf-era-hd" title="${esc(e.name)}" style="color:${c}">${esc(eraShort(k))}<span>${EV.filter(ev=>ev.e===e.id).length} ev</span></div>`;}).join("")}</div>`;
+ const body=rows.map(p=>{
+  const col=GCOLN(p.n);const byEra={};p.rs.forEach(r=>byEra[r.era]=r);const isSelRow=sel&&sel.n===p.n;
+  const lineStyle=p.rs.length?`left:calc(${(p.f+0.5)/cols*100}% );width:calc(${(p.l-p.f)/cols*100}%);background:${col}`:"";
+  const track=p.rs.length?`<div class="lf-track">${p.l>p.f?`<div class="lf-bar" style="${lineStyle}"></div>`:""}${ERAS.map((e,k)=>{const r=byEra[k];if(!r)return`<div class="lf-cell"></div>`;const isEst=r.c===0;const sz=isEst?11:Math.round(10+12*Math.sqrt(r.c/mxc));const active=sel&&sel.n===p.n&&sel.era===k;return`<div class="lf-cell"><button type="button" class="lf-dot${isEst?" est":""}${active?" on":""}" data-lf-dot="${esc(p.n)}" data-lf-era="${k}" style="width:${sz}px;height:${sz}px;${isEst?`border-color:${col}`:`background:${col}`}" aria-label="${esc(p.n)} in ${esc(e.name)}: ${r.c} events" title="${esc(p.n)} · ${esc(e.name)}: ${isEst?"Placed (no linked Chronicle event)":`${r.c} event${r.c===1?"":"s"}`}"></button></div>`;}).join("")}</div>`:`<div class="lf-empty-cell">No Chronicle era placed yet — open dossier to assign eras</div>`;
+  return`<div class="lf-row${isSelRow?" lf-sel":""}" style="--c1:${col}"><button type="button" class="lf-name" data-lf-dot="${esc(p.n)}" data-lf-era="${p.rs.length?p.f:-1}" title="${esc(p.n)}"><span class="lf-dotcol" style="background:${col}"></span><span class="lf-nt">${esc(p.n)}</span><span class="lf-nc">${p.tot||""}</span></button>${track}</div>`;
+ }).join("");
+ return`<div class="lf-wrap${opts.full?"":" preview"}" style="--lf-cols:${cols}"><div class="lf-grid">${hd}${body}</div></div>`;
+}
+function buildLifelineInspHTML(){
+ const sel=window.lfSel;if(!sel)return"";const p=lifelineRows().find(x=>x.n===sel.n);if(!p)return"";const col=GCOLN(p.n);
+ const eraIdx=sel.era>=0&&sel.era<ERAS.length?sel.era:null;const era=eraIdx!==null?ERAS[eraIdx]:null;
+ const match=eraIdx!==null?(p.rs.find(r=>r.era===eraIdx)||null):null;
+ const evIds=match?match.ev:(EVC[p.n]||[]).slice(0,18);
+ const evChips=evIds.length?evIds.map(i=>`<button type="button" class="chip" data-xev="${i}" style="${evVars(i)}">${esc(EV[i].t)} <span class="pill cn">${esc(eraShort(evEra(i)))}</span></button>`).join(""):`<p class="note" style="margin:6px 0 0">${era?`Placed in ${esc(era.name)} with no direct Chronicle events linked yet.`:"No Chronicle events linked yet."}</p>`;
+ return`<div class="lf-insp" style="--c1:${col}"><div class="lf-insp-hd"><div><h4>${esc(p.n)}</h4><p class="note" style="margin:2px 0 0">${era?`<b>${esc(era.name)}</b> · `:""}${p.tot} Chronicle event${p.tot===1?"":"s"} · ${p.rs.length} era${p.rs.length===1?"":"s"}${p.custom?" · edited by staff":p.canon?" · canon":""}</p></div><button type="button" class="gmodal-x" style="width:30px;height:30px;font-size:.9rem" data-lf-clear aria-label="Clear selection">×</button></div><div class="lf-evlist">${evChips}</div><div class="row" style="margin-top:8px"><button type="button" class="btn" style="--c1:${col};--c2:${lite(col)}" data-xchar="${esc(p.n)}">Open dossier & edit eras</button></div></div>`;
+}
+function computeWebData(limit,q,grp){
+ const cnt={};Object.keys(EVC).forEach(n=>{if(EVC[n]&&EVC[n].length)cnt[n]=EVC[n].length;});
+ let names=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+ if(grp&&grp!=="all")names=names.filter(n=>castRow(n)[5]===grp);
+ if(limit&&names.length>limit)names=names.slice(0,limit);
+ const T=new Set(names);const lk={};const lkEv={};
+ EV.forEach((e,i)=>{const w=[...new Set(e.w.map(castOf).filter(c=>c&&T.has(c)))];for(let a=0;a<w.length;a++)for(let b=a+1;b<w.length;b++){const k=[w[a],w[b]].sort().join("|");lk[k]=(lk[k]||0)+1;(lkEv[k]=lkEv[k]||[]).push(i);}});
+ const nodes=names.map(n=>({id:n,c:cnt[n],g:castRow(n)[5]||"custom"}));
+ const links=Object.keys(lk).map(k=>{const [a,b]=k.split("|");return{source:a,target:b,w:lk[k],evs:lkEv[k]};});
+ return{nodes,links,cnt,names};
+}
+function buildWebInspHTML(data){
+ const sel=window.wSel;if(!sel||!data)return"";const node=data.nodes.find(n=>n.id===sel);if(!node)return"";const col=GCOLN(sel);
+ const conns=data.links.filter(l=>{const a=typeof l.source==="object"?l.source.id:l.source;const b=typeof l.target==="object"?l.target.id:l.target;return a===sel||b===sel;}).map(l=>{const a=typeof l.source==="object"?l.source.id:l.source;const b=typeof l.target==="object"?l.target.id:l.target;return{other:a===sel?b:a,w:l.w,evs:l.evs};}).sort((a,b)=>b.w-a.w);
+ const evSet=new Set();conns.forEach(c=>c.evs.forEach(i=>evSet.add(i)));
+ const sharedEvs=[...evSet].sort((a,b)=>evEra(a)-evEra(b)).slice(0,18);
+ const peers=conns.slice(0,16).map(c=>`<button type="button" class="chip" data-wb-pick="${esc(c.other)}" style="${charVars(c.other)}">${esc(c.other)} <span class="pill cn">${c.w}</span></button>`).join("");
+ const evs=sharedEvs.map(i=>`<button type="button" class="chip" data-xev="${i}" style="${evVars(i)}">${esc(EV[i].t)}</button>`).join("");
+ return`<div class="w-card-info" style="--c1:${col}"><div class="lf-insp-hd"><div><h4>${esc(sel)}</h4><p class="note" style="margin:2px 0 0">${conns.length} connection${conns.length===1?"":"s"} · ${node.c} Chronicle event${node.c===1?"":"s"} · ${esc((GRP[node.g]||GRP.custom)[0])}</p></div><button type="button" class="gmodal-x" style="width:30px;height:30px;font-size:.9rem" data-wb-clear aria-label="Clear selection">×</button></div>${peers?`<div style="margin-top:8px"><p class="note" style="margin:0 0 4px">Connected people (shared event count)</p><div class="w-ev-row">${peers}</div></div>`:""}${evs?`<div style="margin-top:8px"><p class="note" style="margin:0 0 4px">Shared Chronicle events (${evSet.size})</p><div class="w-ev-row">${evs}</div></div>`:""}<div class="row" style="margin-top:8px"><button type="button" class="btn" style="--c1:${col};--c2:${lite(col)}" data-xchar="${esc(sel)}">Open character</button></div></div>`;
+}
+let wLastData=null,wFullData=null;
+function renderWebInto(svg,opts){
+ if(!svg)return null;if(!window.d3){svg.outerHTML='<p class="empty">The graph could not load. Check your connection and reload.</p>';return null;}
+ opts=opts||{};const isFull=!!opts.full;const query=String(opts.q||"").trim().toLowerCase();
+ const data=computeWebData(isFull?null:24,opts.q,opts.grp);
+ const {nodes,links,names}=data;
+ const baseW=isFull?Math.max(980,Math.round(Math.sqrt(Math.max(1,nodes.length))*135)):640;
+ const baseH=isFull?Math.max(700,Math.round(Math.sqrt(Math.max(1,nodes.length))*105)):460;
+ const svgW=svg.clientWidth||360,svgH=isFull?(svg.clientHeight||560):Math.max(360,Math.min(520,svgW*.88));
+ if(!isFull)svg.style.height=svgH+"px";
+ const rad=d3.scaleSqrt().domain([1,Math.max(2,d3.max(nodes,n=>n.c)||2)]).range(isFull?[9,22]:[10,19]);
+ const sim=d3.forceSimulation(nodes)
+  .force("link",d3.forceLink(links).id(n=>n.id).distance(l=>Math.max(58,135/Math.sqrt(l.w))).strength(.2))
+  .force("charge",d3.forceManyBody().strength(isFull?-340:-260))
+  .force("center",d3.forceCenter(baseW/2,baseH/2))
+  .force("x",d3.forceX(baseW/2).strength(.05))
+  .force("y",d3.forceY(baseH/2).strength(.06))
+  .force("collide",d3.forceCollide(n=>rad(n.c)+(isFull?26:20)))
+  .stop();
+ for(let i=0;i<300;i++)sim.tick();
+ const sel=window.wSel&&nodes.some(n=>n.id===window.wSel)?window.wSel:null;
+ const near=new Set(sel?[sel]:[]);
+ if(sel)links.forEach(l=>{if(l.source.id===sel)near.add(l.target.id);if(l.target.id===sel)near.add(l.source.id);});
+ const matchQ=n=>!query||n.id.toLowerCase().includes(query)||(castRow(n.id)[2]||"").toLowerCase().includes(query);
+ const d=d3.select(svg);d.selectAll("*").remove();const root=d.append("g");
+ root.append("g").selectAll("line").data(links).join("line")
+  .attr("x1",l=>l.source.x).attr("y1",l=>l.source.y).attr("x2",l=>l.target.x).attr("y2",l=>l.target.y)
+  .attr("stroke",l=>sel&&(l.source.id===sel||l.target.id===sel)?"var(--c1)":"var(--line)")
+  .attr("stroke-opacity",l=>!sel?(isFull?.36:.48):(l.source.id===sel||l.target.id===sel)?.95:.06)
+  .attr("stroke-width",l=>sel&&(l.source.id===sel||l.target.id===sel)?1.4+Math.min(4.5,l.w*.85):.8+Math.min(3,l.w*.5));
+ const gn=root.append("g").selectAll("g").data(nodes).join("g")
+  .attr("transform",n=>`translate(${n.x},${n.y})`)
+  .attr("opacity",n=>{if(!matchQ(n))return .12;return !sel||near.has(n.id)?1:.18;})
+  .style("cursor","pointer").attr("tabindex",0).attr("role","button").attr("aria-label",n=>n.id)
+  .on("click",(ev,n)=>{ev.stopPropagation();window.wSel=(window.wSel===n.id?null:n.id);if(opts.onSelect)opts.onSelect(window.wSel);else drawGraphs();})
+  .on("keydown",(ev,n)=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();window.wSel=(window.wSel===n.id?null:n.id);if(opts.onSelect)opts.onSelect(window.wSel);else drawGraphs();}});
+ gn.each(function(n){const r=rad(n.c),sz=r*1.45,gg=d3.select(this),col=GCOLN(n.id),isSel=n.id===sel;
+  gg.append("circle").attr("r",r+3).attr("fill","none").attr("stroke",isSel?"#fff":col).attr("stroke-width",isSel?2.8:1.8);
+  gg.append("circle").attr("r",r).attr("fill",col).attr("fill-opacity",isSel?.32:.16);
+  gg.append("g").attr("transform",`translate(${-sz/2},${-sz/2})`).attr("style",charVars(n.id)).html(emC(n.id,sz));
+  const lbl=isFull||isSel?n.id:smartShortName(n.id,names);
+  gg.append("text").attr("y",r+14).attr("text-anchor","middle").attr("font-size",isSel?13:11.5).attr("font-weight",isSel?700:600).attr("fill","var(--ink)").attr("paint-order","stroke").attr("stroke","var(--bg)").attr("stroke-width",4).text(lbl);});
+ const zm=d3.zoom().scaleExtent([.2,4.5]).on("zoom",ev=>root.attr("transform",ev.transform));
+ d.call(zm).on("click",()=>{if(window.wSel){window.wSel=null;if(opts.onSelect)opts.onSelect(null);else drawGraphs();}});
+ const bb=root.node().getBBox();const s=Math.min((svgW-28)/Math.max(1,bb.width),(svgH-28)/Math.max(1,bb.height));
+ const fit=()=>{d.call(zm.transform,d3.zoomIdentity.translate(svgW/2-(bb.x+bb.width/2)*s,svgH/2-(bb.y+bb.height/2)*s).scale(s));};
+ if(sel){const sn=nodes.find(x=>x.id===sel);if(sn){const k=Math.max(s,isFull?1.05:0.95);d.call(zm.transform,d3.zoomIdentity.translate(svgW/2-sn.x*k,svgH/2-sn.y*k).scale(k));}else fit();}else fit();
+ return{data,zoom:zm,svg:d,fit};
+}
 function drawGraphs(){
- const ec=ERAS.map((e,i)=>{const idx=EV.filter(x=>x.e===e.id);return{i,n:idx.length,d:idx.filter(x=>x.d).length,nm:e.name,c:ERAC[e.id][0],sh:e.name.replace(/^The /,"").split(" ")[0]};});
- const W=340,H=210,m={t:16,r:6,b:46,l:24};const mx=Math.max(...ec.map(x=>x.n))||1;const bw=(W-m.l-m.r)/ec.length;
- let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Bar chart of events and deaths by era">`;
- for(let t=0;t<=4;t++){const y=m.t+(H-m.t-m.b)*(1-t/4);s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width=".7"/><text x="${m.l-4}" y="${y+3}" text-anchor="end" font-size="12" fill="var(--muted)">${Math.round(mx*t/4)}</text>`;}
- ec.forEach((x,k)=>{const x0=m.l+k*bw+bw*.12,w=bw*.76;const hn=(H-m.t-m.b)*x.n/mx,hd=(H-m.t-m.b)*x.d/mx;const yb=H-m.b;
-  s+=`<g class="hit" data-xera="${x.i}" style="cursor:pointer"><rect x="${m.l+k*bw}" y="${m.t}" width="${bw}" height="${H-m.t-m.b+2}" fill="transparent"/><rect x="${x0}" y="${yb-hn}" width="${w*.55}" height="${hn}" rx="2" fill="${x.c}"/><rect x="${x0+w*.55}" y="${yb-hd}" width="${w*.45}" height="${hd}" rx="2" fill="#F05A66"/><text x="${x0+w*.27}" y="${yb-hn-3}" text-anchor="middle" font-size="12" fill="var(--ink)">${x.n}</text><text x="${x0+w*.5}" y="${yb+12}" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(35 ${x0+w*.5} ${yb+12})">${esc(x.sh)}</text></g>`;});
- s+=`</svg><div class="legend2"><span><i style="background:var(--c1)"></i>Events</span><span><i style="background:#F05A66"></i>Death events</span></div>`;document.getElementById("gEra").innerHTML=s;
- /* lifelines */
- const pres={};EV.forEach((e,i)=>{const seen=new Set();e.w.forEach(w=>{const c=castOf(w);if(!c)return;const k=c+"|"+evEra(i);if(seen.has(k))return;seen.add(k);const o=pres[k]=pres[k]||{n:c,era:evEra(i),c:0};o.c++;});});
- const per={};Object.values(pres).forEach(o=>{(per[o.n]=per[o.n]||[]).push(o);});
- const nm=new Set(Object.keys(per));Object.keys(S.journey).forEach(n=>nm.add(n));Object.keys(JDEF).forEach(n=>nm.add(n));
- const allp=[...nm].map(n=>{const ji=journeyInfo(n);const dm={};(per[n]||[]).forEach(r=>dm[r.era]=r.c);const rs=ji.eras.map(e=>({n,era:e,c:dm[e]||1}));const tot=(per[n]||[]).reduce((a,r)=>a+r.c,0)||rs.length;return{n,rs,tot,f:Math.min(...ji.eras),l:Math.max(...ji.eras),forced:ji.custom||ji.canon};}).filter(p=>p.rs.length);
- const ppl=allp.sort((a,b)=>b.tot-a.tot).filter((p,i)=>i<26||p.forced).sort((a,b)=>a.f-b.f||a.l-b.l||a.n.localeCompare(b.n));
- const LW=340,rowH=22,top=84,lab=96;const xs=k=>lab+10+k*((LW-lab-24)/(ERAS.length-1));const LH=top+ppl.length*rowH+8;
- let l=`<svg viewBox="0 0 ${LW} ${LH}" width="100%" role="img" aria-label="Character lifelines across eras">`;
- ERAS.forEach((e,k)=>{l+=`<line x1="${xs(k)}" x2="${xs(k)}" y1="${top-8}" y2="${LH-6}" stroke="var(--line)" stroke-width=".7"/><text x="${xs(k)}" y="${top-14}" font-size="12" fill="var(--muted)" transform="rotate(-90 ${xs(k)} ${top-14})">${esc(e.name.replace(/^The /,"").split(" ")[0])}</text>`;});
- const mxc=Math.max(...ppl.flatMap(p=>p.rs.map(r=>r.c)))||1;
- ppl.forEach((p,i)=>{const y=top+i*rowH+rowH/2;const col=GCOLN(p.n);l+=`<text x="${lab-4}" y="${y+3}" text-anchor="end" font-size="12" fill="var(--ink)" style="cursor:pointer" data-xchar="${esc(p.n)}">${esc(p.n.length>16?p.n.split(" ")[0]:p.n)}</text><line x1="${xs(p.f)}" x2="${xs(p.l)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="3" stroke-linecap="round" opacity=".45"/>`;
-  p.rs.forEach(r=>{l+=`<circle cx="${xs(r.era)}" cy="${y}" r="${3+5*Math.sqrt(r.c/mxc)}" fill="${col}" style="cursor:pointer" data-xchar="${esc(p.n)}"><title>${esc(p.n)}: ${r.c} events</title></circle>`;});});
- document.getElementById("gLife").innerHTML=l+"</svg>";
- /* web */
- const svg=document.getElementById("gWeb");if(!svg)return;if(!window.d3){svg.outerHTML='<p class="empty">The graph could not load. Check your connection and reload.</p>';return;}
- const cnt={};Object.keys(EVC).forEach(n=>cnt[n]=EVC[n].length);const top40=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,38);const T=new Set(top40);
- const lk={};EV.forEach(e=>{const w=[...new Set(e.w.map(castOf).filter(c=>c&&T.has(c)))];for(let i=0;i<w.length;i++)for(let j=i+1;j<w.length;j++){const a=[w[i],w[j]].sort().join("|");lk[a]=(lk[a]||0)+1;}});
- const nodes=top40.map(n=>({id:n,c:cnt[n]}));const links=Object.keys(lk).map(k=>{const [a,b]=k.split("|");return{source:a,target:b,w:lk[k]};});
- const wW=svg.clientWidth||340,wH=Math.max(380,Math.min(760,wW*.9));svg.setAttribute("viewBox",`0 0 ${wW} ${wH}`);svg.style.height=wH+"px";
- const rad=d3.scaleSqrt().domain([1,d3.max(nodes,n=>n.c)]).range([8,17]);
- const sim=d3.forceSimulation(nodes).force("link",d3.forceLink(links).id(n=>n.id).distance(l=>80/Math.sqrt(l.w)).strength(.25)).force("charge",d3.forceManyBody().strength(-130)).force("center",d3.forceCenter(wW/2,wH/2)).force("x",d3.forceX(wW/2).strength(.07)).force("y",d3.forceY(wH/2).strength(.09)).force("collide",d3.forceCollide(n=>rad(n.c)+7)).stop();
- for(let i=0;i<320;i++)sim.tick();nodes.forEach(n=>{n.x=Math.max(22,Math.min(wW-22,n.x));n.y=Math.max(22,Math.min(wH-22,n.y));});
- const sel=window.wSel||null;const near=new Set(sel?[sel]:[]);if(sel)links.forEach(l=>{if(l.source.id===sel)near.add(l.target.id);if(l.target.id===sel)near.add(l.source.id);});
- const d=d3.select(svg);d.selectAll("*").remove();
- d.append("g").selectAll("line").data(links).join("line").attr("x1",l=>l.source.x).attr("y1",l=>l.source.y).attr("x2",l=>l.target.x).attr("y2",l=>l.target.y).attr("stroke",l=>sel&&(l.source.id===sel||l.target.id===sel)?"var(--c1)":"var(--line)").attr("stroke-opacity",l=>!sel?.7:(l.source.id===sel||l.target.id===sel)?1:.12).attr("stroke-width",l=>.8+Math.min(4,l.w*.7));
- const g=d.append("g").selectAll("g").data(nodes).join("g").attr("transform",n=>`translate(${n.x},${n.y})`).attr("opacity",n=>!sel||near.has(n.id)?1:.25).style("cursor","pointer").attr("tabindex",0).attr("role","button").attr("aria-label",n=>n.id).on("click",(ev,n)=>{window.wSel=n.id;openCharacter(n.id);drawGraphs();});
- g.each(function(n){const r=rad(n.c),sz=r*1.5;const gg=d3.select(this);gg.append("circle").attr("r",r+2.5).attr("fill","none").attr("stroke",GCOLN(n.id)).attr("stroke-width",1.8);gg.append("circle").attr("r",r).attr("fill",GCOLN(n.id)).attr("fill-opacity",.18);gg.append("g").attr("transform",`translate(${-sz/2},${-sz/2})`).attr("style",charVars(n.id)).html(emC(n.id,sz));gg.append("text").attr("y",r+12).attr("text-anchor","middle").attr("font-size",12).attr("font-weight",600).attr("fill","var(--ink)").attr("paint-order","stroke").attr("stroke","var(--bg)").attr("stroke-width",3).text(n.id.split(" ")[0]);});
- d.on("click",()=>{if(window.wSel){window.wSel=null;drawGraphs();}});}
+ const ge=$("gEra");if(ge)ge.innerHTML=buildEraChartHTML(false);
+ const gl=$("gLife");
+ if(gl){
+  const allp=lifelineRows();
+  const preview=allp.filter(p=>p.rs.length).sort((a,b)=>b.tot-a.tot||a.f-b.f||a.n.localeCompare(b.n)).slice(0,18).sort((a,b)=>a.f-b.f||a.l-b.l||a.n.localeCompare(b.n));
+  gl.innerHTML=buildLifelineMatrix(preview,{full:false})+`<div class="lf-foot"><span class="note" style="margin:0">Top ${preview.length} of ${allp.length} characters · Scroll sideways to see all eras</span><div class="legend2" style="margin:0"><span><i style="background:var(--c1);border-radius:50%"></i>Chronicle events</span><span><i style="border:2px solid var(--c1);border-radius:50%;background:transparent"></i>Placed era</span></div></div>`;
+ }
+ const gi=$("gLifeInsp");if(gi)gi.innerHTML=buildLifelineInspHTML();
+ const svg=$("gWeb");if(!svg)return;
+ const wCtx=renderWebInto(svg,{full:false});
+ if(wCtx){wLastData=wCtx.data;const zo=$("wZoomOut"),zi=$("wZoomIn"),zf=$("wZoomFit");if(zo)zo.onclick=()=>wCtx.svg.transition().duration(180).call(wCtx.zoom.scaleBy,0.8);if(zi)zi.onclick=()=>wCtx.svg.transition().duration(180).call(wCtx.zoom.scaleBy,1.25);if(zf)zf.onclick=()=>{window.wSel=null;wCtx.fit();const wi=$("gWebInsp");if(wi)wi.innerHTML="";};}
+ const wi=$("gWebInsp");if(wi)wi.innerHTML=buildWebInspHTML(wLastData);
+ setTimeout(()=>{const hh=$("whint");if(hh)hh.style.display="none";},4500);
+}
+/* ---------- Full View Modal for all Codex Graphs ---------- */
+function ensureGModal(){
+ let m=$("gModal");if(m)return m;
+ m=document.createElement("div");m.id="gModal";m.className="gmodal";m.hidden=true;m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
+ document.body.appendChild(m);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!m.hidden)closeGraphFull();});
+ return m;
+}
+function closeGraphFull(){GF.open=null;const m=$("gModal");if(m){m.hidden=true;m.innerHTML="";}document.body.style.overflow="";}
+function openGraphFull(kind){GF.open=kind;const m=ensureGModal();m.hidden=false;document.body.style.overflow="hidden";renderGraphFull();}
+function renderGraphFull(){
+ const kind=GF.open;if(!kind)return;const m=$("gModal");if(!m||m.hidden)return;
+ const grpOpts=`<option value="all">All groups</option>`+Object.keys(GRP).map(k=>`<option value="${k}">${esc(GRP[k][0])}</option>`).join("");
+ if(kind==="era"){
+  m.innerHTML=`<div class="gmodal-hd"><div><h3>Events and deaths by era</h3><p>All ${EV.length} Chronicle events across ${ERAS.length} eras · Tap any era to open it</p></div><button type="button" class="gmodal-x" data-gf-close aria-label="Close full view">×</button></div><div class="gmodal-body" style="overflow:auto;padding-top:10px">${buildEraChartHTML(true)}</div>`;
+  return;
+ }
+ if(kind==="life"){
+  const rows=lifelineRows();const withEv=rows.filter(r=>r.rs.length).length;const unp=rows.length-withEv;const cust=rows.filter(r=>r.custom).length;
+  m.innerHTML=`<div class="gmodal-hd"><div><h3>All Lifelines</h3><p>${rows.length} characters · ${withEv} placed · ${unp} unplaced${cust?` · ${cust} edited by staff`:""}</p></div><button type="button" class="gmodal-x" data-gf-close aria-label="Close full view">×</button></div>
+   <div class="gmodal-ctrl"><input class="inp" id="gfLfQ" type="search" placeholder="Search name, title, or group…" value="${esc(GF.lfQ)}" autocomplete="off"><select id="gfLfMode" aria-label="Filter characters"><option value="all"${GF.lfMode==="all"?" selected":""}>All cast (${rows.length})</option><option value="events"${GF.lfMode==="events"?" selected":""}>With eras (${withEv})</option><option value="custom"${GF.lfMode==="custom"?" selected":""}>Edited / canon</option><option value="unplaced"${GF.lfMode==="unplaced"?" selected":""}>Unplaced (${unp})</option></select><select id="gfLfGrp" aria-label="Group">${grpOpts}</select><select id="gfLfSort" aria-label="Sort"><option value="chrono"${GF.lfSort==="chrono"?" selected":""}>Chronological</option><option value="events"${GF.lfSort==="events"?" selected":""}>Most events</option><option value="az"${GF.lfSort==="az"?" selected":""}>A–Z</option><option value="span"${GF.lfSort==="span"?" selected":""}>Longest span</option></select></div>
+   <div class="gmodal-body"><div id="gfLfBox" style="flex:1;min-height:0;display:flex"></div><div id="gfLfInsp"></div></div>`;
+  $("gfLfGrp").value=GF.lfGrp;
+  const paint=()=>{
+   const q=GF.lfQ.trim().toLowerCase();
+   let list=lifelineRows().filter(p=>{
+    if(GF.lfMode==="events"&&!p.rs.length)return false;
+    if(GF.lfMode==="custom"&&!(p.custom||p.canon))return false;
+    if(GF.lfMode==="unplaced"&&p.rs.length)return false;
+    if(GF.lfGrp!=="all"&&p.g!==GF.lfGrp)return false;
+    if(q&&!(p.n+" "+p.t+" "+p.r+" "+((GRP[p.g]||GRP.custom)[0])).toLowerCase().includes(q))return false;
+    return true;
+   });
+   if(GF.lfSort==="events")list.sort((a,b)=>b.tot-a.tot||a.n.localeCompare(b.n));
+   else if(GF.lfSort==="az")list.sort((a,b)=>a.n.localeCompare(b.n));
+   else if(GF.lfSort==="span")list.sort((a,b)=>b.span-a.span||b.tot-a.tot||a.n.localeCompare(b.n));
+   else list.sort((a,b)=>a.f-b.f||a.l-b.l||b.tot-a.tot||a.n.localeCompare(b.n));
+   const box=$("gfLfBox");if(box)box.innerHTML=buildLifelineMatrix(list,{full:true});
+   const insp=$("gfLfInsp");if(insp){const h=buildLifelineInspHTML();insp.innerHTML=h?`<div class="gmodal-info">${h.replace(/^<div class="lf-insp"[^>]*>|<\/div>$/g,"")}</div>`:"";}
+  };
+  paint();
+  $("gfLfQ").addEventListener("input",e=>{GF.lfQ=e.target.value;paint();});
+  $("gfLfMode").addEventListener("change",e=>{GF.lfMode=e.target.value;paint();});
+  $("gfLfGrp").addEventListener("change",e=>{GF.lfGrp=e.target.value;paint();});
+  $("gfLfSort").addEventListener("change",e=>{GF.lfSort=e.target.value;paint();});
+  return;
+ }
+ if(kind==="web"){
+  m.innerHTML=`<div class="gmodal-hd"><div><h3>Event web — Full view</h3><p>Every character linked by shared Chronicle events · Pinch/scroll to zoom, drag to pan, tap a person</p></div><button type="button" class="gmodal-x" data-gf-close aria-label="Close full view">×</button></div>
+   <div class="gmodal-ctrl"><input class="inp" id="gfWbQ" type="search" placeholder="Highlight character…" value="${esc(GF.wbQ)}" autocomplete="off"><select id="gfWbGrp" aria-label="Group">${grpOpts}</select></div>
+   <div class="gmodal-body"><div class="gmodal-stage"><svg id="gfWbSvg" role="img" aria-label="Full event web"></svg><div class="gzoom"><button type="button" id="gfWOut" aria-label="Zoom out">−</button><button type="button" id="gfWFit" aria-label="Fit">Fit</button><button type="button" id="gfWIn" aria-label="Zoom in">+</button></div></div><div id="gfWbInsp"></div></div>`;
+  $("gfWbGrp").value=GF.wbGrp;
+  const paint=()=>{
+   const svg=$("gfWbSvg");if(!svg)return;
+   const ctx=renderWebInto(svg,{full:true,q:GF.wbQ,grp:GF.wbGrp,onSelect:()=>{paint();}});
+   if(ctx){wFullData=ctx.data;$("gfWOut").onclick=()=>ctx.svg.transition().duration(180).call(ctx.zoom.scaleBy,0.8);$("gfWIn").onclick=()=>ctx.svg.transition().duration(180).call(ctx.zoom.scaleBy,1.25);$("gfWFit").onclick=()=>{window.wSel=null;ctx.fit();const wi=$("gfWbInsp");if(wi)wi.innerHTML="";};}
+   const wi=$("gfWbInsp");if(wi){const h=buildWebInspHTML(wFullData);wi.innerHTML=h?`<div class="gmodal-info">${h.replace(/^<div class="w-card-info"[^>]*>|<\/div>$/g,"")}</div>`:"";}
+  };
+  setTimeout(paint,0);
+  $("gfWbQ").addEventListener("input",e=>{GF.wbQ=e.target.value;paint();});
+  $("gfWbGrp").addEventListener("change",e=>{GF.wbGrp=e.target.value;paint();});
+  return;
+ }
+ if(kind==="blood"){
+  const hOpts=`<option value="all">All houses</option>`+BL.HOUSES.map(h=>`<option value="${h.id}">${esc(h.name)}</option>`).join("");
+  m.innerHTML=`<div class="gmodal-hd"><div><h3>Bloodlines — Full view</h3><p>${BL.N.length} people · ${BL.E.length} connections · Tap anyone to inspect their bonds</p></div><button type="button" class="gmodal-x" data-gf-close aria-label="Close full view">×</button></div>
+   <div class="gmodal-ctrl"><input class="inp" id="gfBlQ" type="search" placeholder="Find person or house…" value="${esc(GF.blQ)}" autocomplete="off"><select id="gfBlHid" aria-label="House">${hOpts}</select></div>
+   <div class="gmodal-body"><div class="gmodal-stage"><svg id="gfBlSvg" role="img" aria-label="Full bloodlines web"></svg><div class="gzoom"><button type="button" id="gfBOut" aria-label="Zoom out">−</button><button type="button" id="gfBFit" aria-label="Fit">Fit</button><button type="button" id="gfBIn" aria-label="Zoom in">+</button></div></div></div>`;
+  $("gfBlHid").value=GF.blHid;
+  const paint=()=>{
+   const svg=$("gfBlSvg");if(!svg)return;
+   const ctx=renderBloodInto(svg,{full:true,q:GF.blQ,hid:GF.blHid,onSelect:(id)=>{if(id){closeGraphFull();openBlood(id);drawBlood();}}});
+   if(ctx){$("gfBOut").onclick=()=>ctx.svg.transition().duration(180).call(ctx.zoom.scaleBy,0.8);$("gfBIn").onclick=()=>ctx.svg.transition().duration(180).call(ctx.zoom.scaleBy,1.25);$("gfBFit").onclick=()=>{bSel=null;ctx.fit();};}
+  };
+  setTimeout(paint,0);
+  $("gfBlQ").addEventListener("input",e=>{GF.blQ=e.target.value;paint();});
+  $("gfBlHid").addEventListener("change",e=>{GF.blHid=e.target.value;paint();});
+ }
+}
 /* ---------- sheets with history ---------- */
 let SH=[],curS=null;
 function pushHist(spec){if(curS&&!(curS.t===spec.t&&curS.a===spec.a))SH.push(curS);curS=spec;}
@@ -1724,7 +1972,7 @@ function renderChar(n){const c=castRow(n);const g=GRP[c[5]]||GRP.custom;const ca
  $("sheet").innerHTML=`<div class="grip"></div><div class="sh-top" style="${charVars(n)}"><span class="tile ch">${emC(n,42)}</span><div><h3>${esc(n)}</h3><p>${esc(c[2]||"")} <span class="pill cn" style="border-color:${g[1]};color:${g[1]}">${esc(g[0])}</span>${c[1]?`<span class="pill cn">Real name: ${esc(c[1])}</span>`:""}</p></div></div>
  ${c[3]?`<p class="note" style="margin-top:12px"><b>Bloodline:</b> ${esc(c[3])}</p>`:""}${c[4]?`<p class="desc">${esc(c[4])}</p>`:'<p class="desc">No description recorded yet.</p>'}
  ${secBlocks}
- <div class="sec"><h4>Journey ${(()=>{const j=journeyInfo(n);return j.custom?"(edited by you)":j.canon?"(set by canon)":"(from the Chronicle)";})()}</h4><div class="chips">${ERAS.map((e,i)=>{const on=journeyInfo(n).eras.includes(i);return`<button class="chip${on?" you":""}" data-xj="${i}" data-xjn="${esc(n)}" aria-pressed="${on}" style="--c1:${ERAC[e.id][0]};--c2:${lite(ERAC[e.id][0])}">${ERSH[i]}</button>`;}).join("")}</div><p class="note" style="margin:8px 0 0">Tap an era to add or remove it. This changes the lifelines graph at once.${(()=>{const j=journeyInfo(n);return(j.custom)?` <button class="nmb" data-xjr="${esc(n)}">Reset</button>`:"";})()}</p></div>
+ <div class="sec"><h4>Journey ${(()=>{const j=journeyInfo(n);return j.custom?"(edited by staff)":j.canon?"(set by canon)":"(from the Chronicle)";})()}</h4><div class="chips">${ERAS.map((e,i)=>{const on=journeyInfo(n).eras.includes(i);return`<button class="chip${on?" you":""}" data-xj="${i}" data-xjn="${esc(n)}" aria-pressed="${on}" style="--c1:${(ERAC[e.id]||["#8FB0D8"])[0]};--c2:${lite((ERAC[e.id]||["#8FB0D8"])[0])}">${esc(eraShort(i))}</button>`;}).join("")}</div><p class="note" style="margin:8px 0 0">Tap an era to add or remove it. Changes update the lifelines graph immediately and sync for all readers when saved by staff.${(()=>{const j=journeyInfo(n);return(j.custom)?` <button class="nmb" data-xjr="${esc(n)}">Reset</button>`:"";})()}</p></div>
  ${evs.length?`<div class="sec"><h4>In the Chronicle (${evs.length})</h4><div class="chips">${evs.slice(0,12).map(i=>`<button class="chip" data-xev="${i}" style="${evVars(i)}"><span style="display:inline-grid;width:20px;height:20px">${emE(i,20)}</span>${esc(EV[i].t)}</button>`).join("")}${evs.length>12?`<span class="note" style="margin:6px 0 0">and ${evs.length-12} more</span>`:""}</div></div>`:""}
  ${bn?`<div class="sec"><h4>Bloodlines</h4><div class="chips"><button class="chip" data-xbl="${bn.id}"><span class="dot" style="background:${HC[bn.h]}"></span>${esc(bHouse(bn.h).name)} web</button></div></div>`:""}
  <div class="row"><button class="btn" id="bClose" style="${charVars(n)}">Close</button></div>`;showSh();}
@@ -1793,13 +2041,19 @@ document.addEventListener("click",e=>{const t=e.target;
  const hs=t.closest("[data-hud]");if(hs){S.hud=hs.dataset.hud==="1";save();closeSheet();render.keep=false;render();return;}
  const hd=t.closest("[data-hdet]");if(hd){openSheet(hd.dataset.hdet);return;}
  const bk=t.closest("[data-xback]");if(bk){backSheet();return;}
- const ch=t.closest("[data-xchar]");if(ch){$("modal").hidden=true;openCharacter(ch.dataset.xchar);return;}
- const ev=t.closest("[data-xev]");if(ev){$("modal").hidden=true;openEvent(+ev.dataset.xev);return;}
+ const gf=t.closest("[data-gfull]");if(gf){openGraphFull(gf.dataset.gfull);return;}
+ const gfc=t.closest("[data-gf-close]");if(gfc){closeGraphFull();return;}
+ const lfd=t.closest("[data-lf-dot]");if(lfd){window.lfSel={n:lfd.dataset.lfDot,era:+lfd.dataset.lfEra};if(GF.open==="life")renderGraphFull();if(tab==="graph")drawGraphs();return;}
+ const lfc=t.closest("[data-lf-clear]");if(lfc){window.lfSel=null;if(GF.open==="life")renderGraphFull();if(tab==="graph")drawGraphs();return;}
+ const wbp=t.closest("[data-wb-pick]");if(wbp){window.wSel=wbp.dataset.wbPick;if(GF.open==="web")renderGraphFull();if(tab==="graph")drawGraphs();return;}
+ const wbc=t.closest("[data-wb-clear]");if(wbc){window.wSel=null;if(GF.open==="web")renderGraphFull();if(tab==="graph")drawGraphs();return;}
+ const ch=t.closest("[data-xchar]");if(ch){$("modal").hidden=true;if(GF.open)closeGraphFull();openCharacter(ch.dataset.xchar);return;}
+ const ev=t.closest("[data-xev]");if(ev){$("modal").hidden=true;if(GF.open)closeGraphFull();openEvent(+ev.dataset.xev);return;}
  const go=t.closest("[data-xgoev]");if(go){goEvent(+go.dataset.xgoev);return;}
- const bl=t.closest("[data-xbl]");if(bl){$("modal").hidden=true;const id=bl.dataset.xbl;if(tab!=="blood"){tab="blood";S.bh=0;}bSel=id;render.keep=true;render();openBlood(id);return;}
- const xj=t.closest("[data-xj]");if(xj){const n=xj.dataset.xjn,i=+xj.dataset.xj;const cur=journeyInfo(n).eras.slice();const p=cur.indexOf(i);if(p>=0)cur.splice(p,1);else cur.push(i);S.journey[n]=cur.sort((a,b)=>a-b).map(k=>ERAS[k].id);save();renderChar(n);if(tab==="graph")drawGraphs();return;}
- const xr=t.closest("[data-xjr]");if(xr){const n=xr.dataset.xjr;delete S.journey[n];save();renderChar(n);if(tab==="graph")drawGraphs();return;}
- const er=t.closest("[data-xera]");if(er){tab="chron";S.ce=+er.dataset.xera;render.keep=false;render();window.scrollTo(0,0);return;}
+ const bl=t.closest("[data-xbl]");if(bl){$("modal").hidden=true;if(GF.open)closeGraphFull();const id=bl.dataset.xbl;if(tab!=="blood"){tab="blood";S.bh=0;}bSel=id;render.keep=true;render();openBlood(id);return;}
+ const xj=t.closest("[data-xj]");if(xj){const n=xj.dataset.xjn,i=+xj.dataset.xj;const cur=journeyInfo(n).eras.slice();const p=cur.indexOf(i);if(p>=0)cur.splice(p,1);else cur.push(i);S.journey[n]=cur.sort((a,b)=>a-b).map(k=>ERAS[k].id);save();renderChar(n);if(tab==="graph")drawGraphs();if(GF.open==="life")renderGraphFull();return;}
+ const xr=t.closest("[data-xjr]");if(xr){const n=xr.dataset.xjr;delete S.journey[n];save();renderChar(n);if(tab==="graph")drawGraphs();if(GF.open==="life")renderGraphFull();return;}
+ const er=t.closest("[data-xera]");if(er){if(GF.open)closeGraphFull();tab="chron";S.ce=+er.dataset.xera;render.keep=false;render();window.scrollTo(0,0);return;}
  if(t.closest("[data-sty]")&&!$("modal").hidden){setTimeout(openStyle,0);}
 });
 
@@ -1872,7 +2126,7 @@ function bindHud(){const el=$("hud");let st=null;
 function initHud(){const el=$("hud");if(!el)return;const W=el.clientWidth,H=el.clientHeight;const f=Math.max(.72,Math.min(1.5,H/560));el.style.setProperty("--hf",f);
  HD={W,H,f,cx:W/2,cy:H*.44,mode:"hub",b:-1,g:0,k:null,rings:[],hrot:[0,0,0],busy:false,raf:0,leafNodes:[]};hubBuild();bindHud();
  if(S.hudb>=0&&S.hudb<BR.length&&brSector(BR[S.hudb])==="ability"){HD.mode="sector";$("hubL").classList.add("out","hide");$("secL").classList.remove("pre");S.last=S.hudb;setTheme();secBuild(S.hudb,S.hudg);$("hback").hidden=false;$("harL").hidden=false;$("harR").hidden=false;}else updateInfo();}
-window.addEventListener("resize",()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{if(tab==="blood")drawBlood();else if(tab==="graph")drawGraphs();},250);});
+window.addEventListener("resize",()=>{clearTimeout(window.__rz);window.__rz=setTimeout(()=>{if(GF.open&&GF.open!=="life")renderGraphFull();if(tab==="blood")drawBlood();else if(tab==="graph")drawGraphs();},250);});
 window.addEventListener("resize",()=>{if(tab==="trees"&&S.hud&&$("hud")){clearTimeout(window.__hrt);window.__hrt=setTimeout(initHud,220);}});
 const _goOld=go;go=function(k){const p=k.split("|").map(Number);S.hudb=p[0];S.hudg=p[1];_goOld(k);};
 

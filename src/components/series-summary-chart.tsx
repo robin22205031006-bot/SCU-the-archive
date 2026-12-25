@@ -9,6 +9,11 @@ import {
   YAxis,
 } from "recharts";
 import type { SeriesArchiveSummary, SeriesSagaSummaryDatum } from "@/lib/series-summary";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 export interface SeriesSummaryChartProps {
   summary: SeriesArchiveSummary;
@@ -18,8 +23,95 @@ export interface SeriesSummaryChartProps {
 
 export function SeriesSummaryChart({ summary, isManga, loading = false }: SeriesSummaryChartProps) {
   const { sagas, totalCharacters, totalOrganizations, totalSagas } = summary;
+  const { isFull, openFull, closeFull } = useGraphFullView();
   const charColor = isManga ? "#b91c1c" : "var(--accent)";
   const orgColor = isManga ? "var(--foreground)" : "#0ea5e9";
+
+  const renderChart = (full: boolean) => (
+    <div className={full ? "h-full min-h-[380px] w-full" : "h-56 w-full"}>
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        initialDimension={{ width: full ? 960 : 640, height: full ? 420 : 224 }}
+      >
+        <BarChart data={sagas} margin={{ top: 8, right: 16, bottom: full ? 24 : 4, left: -12 }}>
+          <CartesianGrid
+            stroke={isManga ? "var(--foreground)" : "var(--border)"}
+            strokeOpacity={isManga ? 0.16 : 0.35}
+            strokeDasharray={isManga ? "3 3" : undefined}
+            vertical={false}
+          />
+          <XAxis
+            dataKey={full ? "title" : "shortTitle"}
+            tick={{ fontSize: full ? 12 : 11, fill: "var(--muted-foreground)" }}
+            tickLine={false}
+            axisLine={false}
+            interval={0}
+            angle={full && sagas.length > 5 ? -20 : 0}
+            textAnchor={full && sagas.length > 5 ? "end" : "middle"}
+          />
+          <YAxis
+            allowDecimals={false}
+            tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+            tickLine={false}
+            axisLine={false}
+            width={34}
+          />
+          <Tooltip
+            cursor={{
+              fill: isManga ? "var(--foreground)" : "var(--accent)",
+              fillOpacity: 0.08,
+            }}
+            contentStyle={
+              isManga
+                ? {
+                    background: "var(--card)",
+                    border: "2px solid var(--foreground)",
+                    borderRadius: 0,
+                    color: "var(--foreground)",
+                    fontFamily: "monospace",
+                    fontSize: 11,
+                  }
+                : {
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 12,
+                    color: "var(--foreground)",
+                    fontSize: 12,
+                  }
+            }
+            labelFormatter={(_, payload) => {
+              const item = payload?.[0]?.payload as SeriesSagaSummaryDatum | undefined;
+              return item?.title ?? "";
+            }}
+          />
+          <Legend
+            wrapperStyle={{
+              fontSize: 11,
+              paddingTop: 6,
+              fontFamily: isManga ? "monospace" : undefined,
+            }}
+          />
+          <Bar
+            dataKey="characters"
+            name="Characters"
+            fill={charColor}
+            radius={isManga ? [0, 0, 0, 0] : [4, 4, 0, 0]}
+            maxBarSize={full ? 52 : 32}
+            isAnimationActive={false}
+          />
+          <Bar
+            dataKey="organizations"
+            name="Organizations"
+            fill={orgColor}
+            radius={isManga ? [0, 0, 0, 0] : [4, 4, 0, 0]}
+            maxBarSize={full ? 52 : 32}
+            isAnimationActive={false}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
 
   return (
     <section
@@ -76,6 +168,7 @@ export function SeriesSummaryChart({ summary, isManga, loading = false }: Series
               {totalOrganizations}
             </span>
           </span>
+          {sagas.length > 0 && <GraphFullViewButton onClick={openFull} label="Full view" />}
         </div>
       </div>
 
@@ -88,88 +181,24 @@ export function SeriesSummaryChart({ summary, isManga, loading = false }: Series
           No series sagas available to chart yet.
         </p>
       ) : (
-        <div className="h-56 w-full">
-          <ResponsiveContainer
-            width="100%"
-            height="100%"
-            initialDimension={{ width: 640, height: 224 }}
-          >
-            <BarChart data={sagas} margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
-              <CartesianGrid
-                stroke={isManga ? "var(--foreground)" : "var(--border)"}
-                strokeOpacity={isManga ? 0.16 : 0.35}
-                strokeDasharray={isManga ? "3 3" : undefined}
-                vertical={false}
-              />
-              <XAxis
-                dataKey="shortTitle"
-                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                tickLine={false}
-                axisLine={false}
-                interval={0}
-              />
-              <YAxis
-                allowDecimals={false}
-                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                tickLine={false}
-                axisLine={false}
-                width={34}
-              />
-              <Tooltip
-                cursor={{
-                  fill: isManga ? "var(--foreground)" : "var(--accent)",
-                  fillOpacity: 0.08,
-                }}
-                contentStyle={
-                  isManga
-                    ? {
-                        background: "var(--card)",
-                        border: "2px solid var(--foreground)",
-                        borderRadius: 0,
-                        color: "var(--foreground)",
-                        fontFamily: "monospace",
-                        fontSize: 11,
-                      }
-                    : {
-                        background: "var(--popover)",
-                        border: "1px solid var(--border)",
-                        borderRadius: 12,
-                        color: "var(--foreground)",
-                        fontSize: 12,
-                      }
-                }
-                labelFormatter={(_, payload) => {
-                  const item = payload?.[0]?.payload as SeriesSagaSummaryDatum | undefined;
-                  return item?.title ?? "";
-                }}
-              />
-              <Legend
-                wrapperStyle={{
-                  fontSize: 11,
-                  paddingTop: 6,
-                  fontFamily: isManga ? "monospace" : undefined,
-                }}
-              />
-              <Bar
-                dataKey="characters"
-                name="Characters"
-                fill={charColor}
-                radius={isManga ? [0, 0, 0, 0] : [4, 4, 0, 0]}
-                maxBarSize={32}
-                isAnimationActive={false}
-              />
-              <Bar
-                dataKey="organizations"
-                name="Organizations"
-                fill={orgColor}
-                radius={isManga ? [0, 0, 0, 0] : [4, 4, 0, 0]}
-                maxBarSize={32}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        renderChart(false)
       )}
+      <GraphFullViewModal
+        open={isFull}
+        onClose={closeFull}
+        title="Saga roster summary"
+        subtitle={`${totalSagas} sagas · ${totalCharacters} characters · ${totalOrganizations} organizations`}
+      >
+        <div
+          className={
+            isManga
+              ? "manga-panel h-full border-[3px] border-foreground bg-card p-4"
+              : "glass h-full rounded-2xl p-4"
+          }
+        >
+          {renderChart(true)}
+        </div>
+      </GraphFullViewModal>
     </section>
   );
 }

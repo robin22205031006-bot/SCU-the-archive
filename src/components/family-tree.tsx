@@ -14,6 +14,11 @@ import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog";
 import { Trash2 } from "lucide-react";
 import { useIsManga } from "@/hooks/use-ui-mode";
 import { useAppMotion } from "@/hooks/use-app-motion";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 /** Family/ancestor tree built from Archive bloodlines, clans and family links; shared by all UI styles. */
 export function FamilyTree() {
@@ -29,6 +34,7 @@ export function FamilyTree() {
       (await supabase.from("entity_memberships").select("character_id,group_id")).data ?? [],
   });
   const [group, setGroup] = useState("");
+  const { isFull, openFull, closeFull } = useGraphFullView();
   const family = relations.filter((r) => isFamilyRel(r.rel));
   const people = useMemo(() => {
     const linked = new Set(family.flatMap((r) => [r.source_id, r.target_id]));
@@ -63,151 +69,167 @@ export function FamilyTree() {
       .map((m) => groups.find((g) => g.id === m.group_id)?.name)
       .filter(Boolean)[0];
 
+  const renderTree = (full: boolean) => (
+    <div
+      className={
+        isManga
+          ? `manga-halftone overflow-auto border-[3px] border-foreground bg-card shadow-[4px_4px_0_currentColor] ${full ? "h-full" : ""}`
+          : `overflow-auto rounded-2xl border border-border bg-secondary/10 ${full ? "h-full" : ""}`
+      }
+    >
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        style={{ minWidth: full ? Math.max(W, 820) : Math.min(W, 900) }}
+        className="w-full"
+        role="img"
+        aria-label="Family tree"
+      >
+        {family.map((r) => {
+          const a = pos.get(r.source_id),
+            b = pos.get(r.target_id);
+          if (!a || !b) return null;
+          const vertical = r.rel === "parent" || r.rel === "ancestor";
+          const midY = (a.y + b.y) / 2;
+          const d = isManga
+            ? vertical
+              ? `M${a.x},${a.y + 18} L${a.x},${midY} L${b.x},${midY} L${b.x},${b.y - 18}`
+              : `M${a.x},${a.y} L${a.x},${a.y - 26} L${b.x},${b.y - 26} L${b.x},${b.y}`
+            : vertical
+              ? `M${a.x},${a.y + 18} C${a.x},${midY} ${b.x},${midY} ${b.x},${b.y - 18}`
+              : `M${a.x},${a.y} Q${(a.x + b.x) / 2},${a.y - 30} ${b.x},${b.y}`;
+          const stroke = isManga
+            ? r.rel === "spouse"
+              ? "#b91c1c"
+              : "var(--foreground)"
+            : r.rel === "spouse"
+              ? "hsl(340 70% 65%)"
+              : r.rel === "sibling"
+                ? "hsl(190 70% 60%)"
+                : "var(--accent)";
+          return (
+            <g key={r.id}>
+              <path
+                d={d}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={r.rel === "ancestor" ? 1.5 : 2}
+                strokeDasharray={
+                  r.rel === "ancestor" ? "6 5" : r.rel === "sibling" ? "2 4" : undefined
+                }
+                opacity={isManga ? 0.9 : 0.72}
+              >
+                <title>{FAMILY_LABEL[r.rel as FamilyRel]}</title>
+              </path>
+              {motionActive && !isManga && (
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={stroke}
+                  strokeWidth={2}
+                  opacity={0.82}
+                  className="nx-lin-flow pointer-events-none"
+                />
+              )}
+            </g>
+          );
+        })}
+        {people.map((p) => {
+          const q = pos.get(p.id)!;
+          const gname = groupName(p.id);
+          const h = gname ? 40 : 34;
+          const boxW = full ? Math.max(126, Math.min(200, p.name.length * 6.8 + 20)) : 116;
+          return (
+            <g key={p.id}>
+              {isManga && (
+                <rect
+                  x={q.x - boxW / 2 + 3}
+                  y={q.y - 15}
+                  width={boxW}
+                  height={h}
+                  fill="var(--foreground)"
+                />
+              )}
+              <rect
+                x={q.x - boxW / 2}
+                y={q.y - 18}
+                width={boxW}
+                height={h}
+                rx={isManga ? 0 : 10}
+                fill="var(--card)"
+                stroke={isManga ? "var(--foreground)" : "var(--border)"}
+                strokeWidth={isManga ? 2 : 1}
+              />
+              <text
+                x={q.x}
+                y={q.y + 2}
+                textAnchor="middle"
+                fontSize={11}
+                fontWeight={isManga ? 700 : 400}
+                fill="currentColor"
+              >
+                {full || p.name.length <= 18 ? p.name : p.name.slice(0, 17) + "…"}
+              </text>
+              {gname && (
+                <text
+                  x={q.x}
+                  y={q.y + 15}
+                  textAnchor="middle"
+                  fontSize={8}
+                  fill={isManga ? "#b91c1c" : "currentColor"}
+                  fontWeight={isManga ? 700 : 400}
+                  opacity={isManga ? 1 : 0.6}
+                >
+                  {gname.slice(0, 26)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+
   return (
     <div className="grid min-w-0 gap-4">
-      <label className="flex flex-wrap items-center gap-2 text-sm">
-        Clan / bloodline
-        <select
-          aria-label="Family tree clan"
-          className="h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-2"
-          value={group}
-          onChange={(e) => setGroup(e.target.value)}
-        >
-          <option value="">All families</option>
-          {groups.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name} · {g.kind}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          Clan / bloodline
+          <select
+            aria-label="Family tree clan"
+            className="h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-2"
+            value={group}
+            onChange={(e) => setGroup(e.target.value)}
+          >
+            <option value="">All families</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name} · {g.kind}
+              </option>
+            ))}
+          </select>
+        </label>
+        {people.length > 0 && <GraphFullViewButton onClick={openFull} label="Full view" />}
+      </div>
       {people.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No family links recorded{group ? " for this clan" : ""} yet.
           {isStaff ? " Add them below or read them from the PDFs." : ""}
         </p>
       ) : (
-        <div
-          className={
-            isManga
-              ? "manga-halftone overflow-x-auto border-[3px] border-foreground bg-card shadow-[4px_4px_0_currentColor]"
-              : "overflow-x-auto rounded-2xl border border-border bg-secondary/10"
-          }
-        >
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            style={{ minWidth: Math.min(W, 900) }}
-            className="w-full"
-            role="img"
-            aria-label="Family tree"
-          >
-            {family.map((r) => {
-              const a = pos.get(r.source_id),
-                b = pos.get(r.target_id);
-              if (!a || !b) return null;
-              const vertical = r.rel === "parent" || r.rel === "ancestor";
-              const midY = (a.y + b.y) / 2;
-              const d = isManga
-                ? vertical
-                  ? `M${a.x},${a.y + 18} L${a.x},${midY} L${b.x},${midY} L${b.x},${b.y - 18}`
-                  : `M${a.x},${a.y} L${a.x},${a.y - 26} L${b.x},${b.y - 26} L${b.x},${b.y}`
-                : vertical
-                  ? `M${a.x},${a.y + 18} C${a.x},${midY} ${b.x},${midY} ${b.x},${b.y - 18}`
-                  : `M${a.x},${a.y} Q${(a.x + b.x) / 2},${a.y - 30} ${b.x},${b.y}`;
-              const stroke = isManga
-                ? r.rel === "spouse"
-                  ? "#b91c1c"
-                  : "var(--foreground)"
-                : r.rel === "spouse"
-                  ? "hsl(340 70% 65%)"
-                  : r.rel === "sibling"
-                    ? "hsl(190 70% 60%)"
-                    : "var(--accent)";
-              return (
-                <g key={r.id}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={stroke}
-                    strokeWidth={r.rel === "ancestor" ? 1.5 : 2}
-                    strokeDasharray={
-                      r.rel === "ancestor" ? "6 5" : r.rel === "sibling" ? "2 4" : undefined
-                    }
-                    opacity={isManga ? 0.9 : 0.72}
-                  >
-                    <title>{FAMILY_LABEL[r.rel as FamilyRel]}</title>
-                  </path>
-                  {motionActive && !isManga && (
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke={stroke}
-                      strokeWidth={2}
-                      opacity={0.82}
-                      className="nx-lin-flow pointer-events-none"
-                    />
-                  )}
-                </g>
-              );
-            })}
-            {people.map((p) => {
-              const q = pos.get(p.id)!;
-              const gname = groupName(p.id);
-              const h = gname ? 40 : 34;
-              return (
-                <g key={p.id}>
-                  {isManga && (
-                    <rect
-                      x={q.x - 55}
-                      y={q.y - 15}
-                      width={116}
-                      height={h}
-                      fill="var(--foreground)"
-                    />
-                  )}
-                  <rect
-                    x={q.x - 58}
-                    y={q.y - 18}
-                    width={116}
-                    height={h}
-                    rx={isManga ? 0 : 10}
-                    fill="var(--card)"
-                    stroke={isManga ? "var(--foreground)" : "var(--border)"}
-                    strokeWidth={isManga ? 2 : 1}
-                  />
-                  <text
-                    x={q.x}
-                    y={q.y + 2}
-                    textAnchor="middle"
-                    fontSize={11}
-                    fontWeight={isManga ? 700 : 400}
-                    fill="currentColor"
-                  >
-                    {p.name.length > 18 ? p.name.slice(0, 17) + "…" : p.name}
-                  </text>
-                  {gname && (
-                    <text
-                      x={q.x}
-                      y={q.y + 15}
-                      textAnchor="middle"
-                      fontSize={8}
-                      fill={isManga ? "#b91c1c" : "currentColor"}
-                      fontWeight={isManga ? 700 : 400}
-                      opacity={isManga ? 1 : 0.6}
-                    >
-                      {gname.slice(0, 22)}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-        </div>
+        renderTree(false)
       )}
       <p className="text-[11px] text-muted-foreground">
         Solid: parent → child · dashed: ancestor · dotted: siblings · pink: spouses
       </p>
       {isStaff && <FamilyEditor chars={chars} family={family} />}
+      <GraphFullViewModal
+        open={isFull}
+        onClose={closeFull}
+        title="Family tree"
+        subtitle={`${people.length} people · ${rows.length} generations`}
+      >
+        {renderTree(true)}
+      </GraphFullViewModal>
     </div>
   );
 }

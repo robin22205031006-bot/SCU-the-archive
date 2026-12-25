@@ -28,6 +28,11 @@ import {
   shouldAnimateConstellationEdge,
 } from "@/lib/constellation-style";
 import { GroupGenreEmblem } from "@/components/group-emblem";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 const ALL_KINDS: Entity["kind"][] = ["character", "organization", "clan", "bloodline", "faction"];
 const GROUP_KINDS = new Set(["organization", "clan", "bloodline", "faction"]);
@@ -110,6 +115,7 @@ export function ClanGraph() {
   const [quick, setQuick] = useState<{ id: string; x: number; y: number } | null>(null);
   const [editingLinks, setEditingLinks] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const { isFull, openFull, closeFull } = useGraphFullView();
   const [linkForm, setLinkForm] = useState({
     source: "",
     target: "",
@@ -330,6 +336,7 @@ export function ClanGraph() {
             {editingLinks ? "Done" : "Edit links"}
           </Button>
         )}
+        <GraphFullViewButton onClick={openFull} label="Full view" className="ml-auto" />
       </div>
 
       {/* admin link editor */}
@@ -416,368 +423,444 @@ export function ClanGraph() {
       )}
 
       {/* graph */}
-      <div
-        className={
-          isManga
-            ? "manga-halftone relative overflow-hidden border-[3px] border-foreground bg-card shadow-[5px_5px_0_currentColor]"
-            : "glass relative overflow-hidden rounded-2xl"
-        }
-      >
-        {nodes.length === 0 ? (
-          <p className="grid h-72 place-items-center text-sm text-muted-foreground">
-            {groups.length === 0
-              ? "No clans or organizations with members yet."
-              : "Nothing to display for this view."}
-          </p>
-        ) : (
-          <svg
-            viewBox={`${W / 2 - W / (2 * zoom)} ${H / 2 - H / (2 * zoom)} ${W / zoom} ${H / zoom}`}
-            className="h-auto w-full"
-          >
-            {!isManga && (
-              <g aria-hidden="true" className="pointer-events-none">
-                {stars.map((st, idx) => (
-                  <circle
-                    key={idx}
-                    cx={st.x}
-                    cy={st.y}
-                    r={st.r}
-                    fill="currentColor"
-                    opacity={st.opacity * 0.42}
-                  />
-                ))}
-              </g>
-            )}
-            {edges.map((e2, i) => {
-              const a = nodes.find((n) => n.e.id === e2.a)?.p;
-              const b = nodes.find((n) => n.e.id === e2.b)?.p;
-              if (!a || !b) return null;
-              const d = isManga
-                ? `M${a.x},${a.y} L${b.x},${b.y}`
-                : curvedConstellationPath(a.x, a.y, b.x, b.y, 0.12);
-              const stroke = isManga
-                ? e2.kind === "member"
-                  ? "var(--foreground)"
-                  : e2.kind === "rival" || e2.kind === "commands"
-                    ? "#b91c1c"
-                    : "var(--foreground)"
-                : edgeColor(e2.kind);
-              const flowing = shouldAnimateConstellationEdge({
-                motionActive,
-                isManga,
-                active: e2.kind !== "member" || edges.length <= 45,
-                hot: e2.kind !== "member",
-                totalEdges: edges.length,
-              });
-              return (
-                <g key={i}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={stroke}
-                    strokeWidth={e2.kind === "member" ? (isManga ? 1.2 : 1) : isManga ? 2 : 1.6}
-                    strokeDasharray={edgeDash(e2.kind)}
-                    opacity={e2.kind === "member" ? (isManga ? 0.35 : 0.62) : 0.85}
-                  />
-                  {flowing && (
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke={stroke}
-                      strokeWidth={e2.kind === "member" ? 1.2 : 2}
-                      opacity={e2.kind === "member" ? 0.45 : 0.92}
-                      className="nx-lin-flow pointer-events-none"
-                    />
-                  )}
-                </g>
-              );
-            })}
-            {edges
-              .filter((e2) => e2.kind !== "member" && e2.label)
-              .map((e2, i) => {
-                const a = nodes.find((n) => n.e.id === e2.a)?.p;
-                const b = nodes.find((n) => n.e.id === e2.b)?.p;
-                if (!a || !b) return null;
-                return (
-                  <text
-                    key={`lbl${i}`}
-                    x={(a.x + b.x) / 2}
-                    y={(a.y + b.y) / 2 - (isManga ? 10 : 30)}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fontWeight={isManga ? 700 : 400}
-                    fill={isManga ? "#b91c1c" : edgeColor(e2.kind)}
-                    opacity={0.9}
-                  >
-                    {e2.label}
-                  </text>
-                );
-              })}
-            {nodes.map(({ e, p }) => {
-              const isGroup = GROUP_KINDS.has(e.kind);
-              const r = isGroup ? 34 : 24;
-              return (
-                <g
-                  key={e.id}
-                  transform={`translate(${p.x},${p.y})`}
-                  className="cursor-pointer"
-                  onClick={() => setQuick({ id: e.id, x: p.x, y: p.y })}
-                >
-                  {isManga ? (
-                    <>
-                      <rect
-                        x={-r + 3}
-                        y={-r + 3}
-                        width={r * 2}
-                        height={r * 2}
-                        fill="var(--foreground)"
-                        opacity={0.8}
-                      />
-                      <rect
-                        x={-r}
-                        y={-r}
-                        width={r * 2}
-                        height={r * 2}
-                        fill={isGroup ? "var(--foreground)" : "var(--card)"}
-                        stroke="var(--foreground)"
-                        strokeWidth={isGroup ? 3 : 2}
-                      />
-                      {e.image_url ? (
-                        <image
-                          href={e.image_url}
-                          x={-r + 4}
-                          y={-r + 4}
-                          width={(r - 4) * 2}
-                          height={(r - 4) * 2}
-                          preserveAspectRatio="xMidYMid slice"
-                          style={{ filter: "grayscale(1) contrast(1.2)" }}
-                        />
-                      ) : (
-                        <text
-                          textAnchor="middle"
-                          dy={6}
-                          fontSize={isGroup ? 22 : 16}
-                          fontWeight={700}
-                          fill={isGroup ? "var(--background)" : "var(--foreground)"}
-                        >
-                          {e.name[0]?.toUpperCase()}
-                        </text>
-                      )}
-                      <rect x={-r} y={r - 7} width={r * 2} height={13} fill="var(--foreground)" />
-                      <text
-                        y={r + 2}
-                        textAnchor="middle"
-                        fontSize={8.5}
-                        fontWeight={700}
-                        fill="var(--background)"
-                        letterSpacing={0.4}
-                      >
-                        {(e.name ?? "").length > 16
-                          ? `${(e.name ?? "").slice(0, 15)}…`
-                          : (e.name ?? "")}
-                      </text>
-                      <rect
-                        x={r - 8}
-                        y={-r}
-                        width={8}
-                        height={8}
-                        fill={e.status === "Dead" ? "#b91c1c" : "var(--foreground)"}
-                        stroke="var(--card)"
-                        strokeWidth={1}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <circle r={r + 5} fill="transparent" />
-                      <circle
-                        r={r}
-                        fill="var(--card)"
-                        stroke={KIND_COLOR[e.kind]}
-                        strokeWidth={isGroup ? 2.4 : 1.6}
-                      />
-                      {e.image_url ? (
-                        <image
-                          href={e.image_url}
-                          x={-r + 4}
-                          y={-r + 4}
-                          width={(r - 4) * 2}
-                          height={(r - 4) * 2}
-                          preserveAspectRatio="xMidYMid slice"
-                          clipPath={`circle(${r - 4}px at ${r - 4}px ${r - 4}px)`}
-                        />
-                      ) : (
-                        <text
-                          textAnchor="middle"
-                          dy={5}
-                          fontSize={isGroup ? 22 : 15}
-                          fill={KIND_COLOR[e.kind]}
-                          fontFamily="serif"
-                        >
-                          {e.name[0]?.toUpperCase()}
-                        </text>
-                      )}
-                      <rect
-                        x={-r}
-                        y={r - 6}
-                        width={r * 2}
-                        height={11}
-                        rx={5.5}
-                        fill="#000"
-                        opacity={0.72}
-                      />
-                      <text
-                        y={r + 2}
-                        textAnchor="middle"
-                        fontSize={8.5}
-                        fill="#e4e4e7"
-                        letterSpacing={0.4}
-                      >
-                        {(e.name ?? "").length > 16
-                          ? `${(e.name ?? "").slice(0, 15)}…`
-                          : (e.name ?? "")}
-                      </text>
-                      <circle
-                        cx={r - 4}
-                        cy={-r + 4}
-                        r={4.5}
-                        fill={statusDot(e.status)}
-                        stroke="#000"
-                        strokeWidth={1}
-                      />
-                    </>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-        )}
-
-        {/* zoom controls */}
-        <div className="absolute right-3 top-3 z-10 flex gap-1.5">
-          <button
-            aria-label="Zoom out"
-            onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.2).toFixed(2)))}
-            className={
-              isManga
-                ? "grid h-8 w-8 place-items-center border-2 border-foreground bg-card font-mono text-sm font-bold hover:bg-foreground hover:text-background"
-                : "grid h-8 w-8 place-items-center rounded-full bg-secondary/90 text-sm font-bold hover:text-foreground"
-            }
-          >
-            −
-          </button>
-          <button
-            aria-label="Reset zoom"
-            onClick={() => setZoom(1)}
-            className={
-              isManga
-                ? "grid h-8 w-8 place-items-center border-2 border-foreground bg-card font-mono text-[10px] font-bold hover:bg-foreground hover:text-background"
-                : "grid h-8 w-8 place-items-center rounded-full bg-secondary/90 text-[10px] font-bold hover:text-foreground"
-            }
-          >
-            {Math.round(zoom * 100)}%
-          </button>
-          <button
-            aria-label="Zoom in"
-            onClick={() => setZoom((z) => Math.min(3, +(z + 0.2).toFixed(2)))}
-            className={
-              isManga
-                ? "grid h-8 w-8 place-items-center border-2 border-foreground bg-card font-mono text-sm font-bold hover:bg-foreground hover:text-background"
-                : "grid h-8 w-8 place-items-center rounded-full bg-secondary/90 text-sm font-bold hover:text-foreground"
-            }
-          >
-            +
-          </button>
-        </div>
-
-        {/* quick view card */}
-        {quick && quickEntity && (
+      {(() => {
+        const graphCanvas = (full: boolean) => (
           <div
             className={
               isManga
-                ? "absolute z-10 w-64 border-[3px] border-foreground bg-card p-4 shadow-[4px_4px_0_currentColor]"
-                : "glass absolute z-10 w-64 rounded-2xl p-4 shadow-2xl"
+                ? `manga-halftone relative overflow-hidden border-[3px] border-foreground bg-card shadow-[5px_5px_0_currentColor] ${full ? "h-full" : ""}`
+                : `glass relative overflow-hidden rounded-2xl ${full ? "h-full" : ""}`
             }
-            style={{
-              left: `${Math.min(Math.max((quick.x / W) * 100, 4), 68)}%`,
-              top: `${Math.min(Math.max((quick.y / H) * 100, 6), 62)}%`,
-            }}
           >
-            <button
-              aria-label="Close"
-              onClick={() => setQuick(null)}
-              className={
-                isManga
-                  ? "absolute right-2 top-2 grid h-6 w-6 place-items-center border border-foreground bg-background hover:bg-foreground hover:text-background"
-                  : "absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-secondary"
-              }
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-            <div className="flex items-center gap-3">
-              {quickEntity.image_url ? (
-                <img
-                  src={quickEntity.image_url}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className={`h-12 w-12 object-cover ${isManga ? "manga-portrait-ink border-2 border-foreground" : "rounded-xl"}`}
-                />
-              ) : GROUP_KINDS.has(quickEntity.kind) ? (
-                <GroupGenreEmblem entity={quickEntity} variant="seal" size="md" />
-              ) : (
-                <div
-                  className={`grid h-12 w-12 place-items-center bg-secondary font-display text-xl ${
-                    isManga ? "border-2 border-foreground" : "rounded-xl"
-                  }`}
-                  style={isManga ? undefined : { color: KIND_COLOR[quickEntity.kind] }}
-                >
-                  {quickEntity.name[0]}
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="truncate font-medium">{quickEntity.name}</p>
-                <p className="text-xs capitalize text-muted-foreground">
-                  {quickEntity.kind} · {quickEntity.role ?? quickEntity.category ?? ""}
-                </p>
-                {GROUP_KINDS.has(quickEntity.kind) && (
-                  <GroupGenreEmblem
-                    entity={quickEntity}
-                    variant="badge"
-                    size="xs"
-                    className="mt-1.5"
-                  />
+            {nodes.length === 0 ? (
+              <p className="grid h-72 place-items-center text-sm text-muted-foreground">
+                {groups.length === 0
+                  ? "No clans or organizations with members yet."
+                  : "Nothing to display for this view."}
+              </p>
+            ) : (
+              <svg
+                viewBox={`${W / 2 - W / (2 * zoom)} ${H / 2 - H / (2 * zoom)} ${W / zoom} ${H / zoom}`}
+                className={full ? "h-full w-full" : "h-auto w-full"}
+              >
+                {!isManga && (
+                  <g aria-hidden="true" className="pointer-events-none">
+                    {stars.map((st, idx) => (
+                      <circle
+                        key={idx}
+                        cx={st.x}
+                        cy={st.y}
+                        r={st.r}
+                        fill="currentColor"
+                        opacity={st.opacity * 0.42}
+                      />
+                    ))}
+                  </g>
                 )}
-              </div>
-            </div>
-            <div className="mt-3 flex items-center gap-2 text-xs">
-              <span
+                {edges.map((e2, i) => {
+                  const a = nodes.find((n) => n.e.id === e2.a)?.p;
+                  const b = nodes.find((n) => n.e.id === e2.b)?.p;
+                  if (!a || !b) return null;
+                  const d = isManga
+                    ? `M${a.x},${a.y} L${b.x},${b.y}`
+                    : curvedConstellationPath(a.x, a.y, b.x, b.y, 0.12);
+                  const stroke = isManga
+                    ? e2.kind === "member"
+                      ? "var(--foreground)"
+                      : e2.kind === "rival" || e2.kind === "commands"
+                        ? "#b91c1c"
+                        : "var(--foreground)"
+                    : edgeColor(e2.kind);
+                  const flowing = shouldAnimateConstellationEdge({
+                    motionActive,
+                    isManga,
+                    active: e2.kind !== "member" || edges.length <= 45,
+                    hot: e2.kind !== "member",
+                    totalEdges: edges.length,
+                  });
+                  return (
+                    <g key={i}>
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke={stroke}
+                        strokeWidth={e2.kind === "member" ? (isManga ? 1.2 : 1) : isManga ? 2 : 1.6}
+                        strokeDasharray={edgeDash(e2.kind)}
+                        opacity={e2.kind === "member" ? (isManga ? 0.35 : 0.62) : 0.85}
+                      />
+                      {flowing && (
+                        <path
+                          d={d}
+                          fill="none"
+                          stroke={stroke}
+                          strokeWidth={e2.kind === "member" ? 1.2 : 2}
+                          opacity={e2.kind === "member" ? 0.45 : 0.92}
+                          className="nx-lin-flow pointer-events-none"
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+                {edges
+                  .filter((e2) => e2.kind !== "member" && e2.label)
+                  .map((e2, i) => {
+                    const a = nodes.find((n) => n.e.id === e2.a)?.p;
+                    const b = nodes.find((n) => n.e.id === e2.b)?.p;
+                    if (!a || !b) return null;
+                    return (
+                      <text
+                        key={`lbl${i}`}
+                        x={(a.x + b.x) / 2}
+                        y={(a.y + b.y) / 2 - (isManga ? 10 : 30)}
+                        textAnchor="middle"
+                        fontSize={10}
+                        fontWeight={isManga ? 700 : 400}
+                        fill={isManga ? "#b91c1c" : edgeColor(e2.kind)}
+                        opacity={0.9}
+                      >
+                        {e2.label}
+                      </text>
+                    );
+                  })}
+                {nodes.map(({ e, p }) => {
+                  const isGroup = GROUP_KINDS.has(e.kind);
+                  const r = isGroup ? 34 : 24;
+                  return (
+                    <g
+                      key={e.id}
+                      transform={`translate(${p.x},${p.y})`}
+                      className="cursor-pointer"
+                      onClick={() => setQuick({ id: e.id, x: p.x, y: p.y })}
+                    >
+                      {isManga ? (
+                        <>
+                          <rect
+                            x={-r + 3}
+                            y={-r + 3}
+                            width={r * 2}
+                            height={r * 2}
+                            fill="var(--foreground)"
+                            opacity={0.8}
+                          />
+                          <rect
+                            x={-r}
+                            y={-r}
+                            width={r * 2}
+                            height={r * 2}
+                            fill={isGroup ? "var(--foreground)" : "var(--card)"}
+                            stroke="var(--foreground)"
+                            strokeWidth={isGroup ? 3 : 2}
+                          />
+                          {e.image_url ? (
+                            <image
+                              href={e.image_url}
+                              x={-r + 4}
+                              y={-r + 4}
+                              width={(r - 4) * 2}
+                              height={(r - 4) * 2}
+                              preserveAspectRatio="xMidYMid slice"
+                              style={{ filter: "grayscale(1) contrast(1.2)" }}
+                            />
+                          ) : (
+                            <text
+                              textAnchor="middle"
+                              dy={6}
+                              fontSize={isGroup ? 22 : 16}
+                              fontWeight={700}
+                              fill={isGroup ? "var(--background)" : "var(--foreground)"}
+                            >
+                              {e.name[0]?.toUpperCase()}
+                            </text>
+                          )}
+                          <rect
+                            x={-r}
+                            y={r - 7}
+                            width={r * 2}
+                            height={13}
+                            fill="var(--foreground)"
+                          />
+                          <text
+                            y={r + 2}
+                            textAnchor="middle"
+                            fontSize={8.5}
+                            fontWeight={700}
+                            fill="var(--background)"
+                            letterSpacing={0.4}
+                          >
+                            {(e.name ?? "").length > 16
+                              ? `${(e.name ?? "").slice(0, 15)}…`
+                              : (e.name ?? "")}
+                          </text>
+                          <rect
+                            x={r - 8}
+                            y={-r}
+                            width={8}
+                            height={8}
+                            fill={e.status === "Dead" ? "#b91c1c" : "var(--foreground)"}
+                            stroke="var(--card)"
+                            strokeWidth={1}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <circle r={r + 5} fill="transparent" />
+                          <circle
+                            r={r}
+                            fill="var(--card)"
+                            stroke={KIND_COLOR[e.kind]}
+                            strokeWidth={isGroup ? 2.4 : 1.6}
+                          />
+                          {e.image_url ? (
+                            <image
+                              href={e.image_url}
+                              x={-r + 4}
+                              y={-r + 4}
+                              width={(r - 4) * 2}
+                              height={(r - 4) * 2}
+                              preserveAspectRatio="xMidYMid slice"
+                              clipPath={`circle(${r - 4}px at ${r - 4}px ${r - 4}px)`}
+                            />
+                          ) : (
+                            <text
+                              textAnchor="middle"
+                              dy={5}
+                              fontSize={isGroup ? 22 : 15}
+                              fill={KIND_COLOR[e.kind]}
+                              fontFamily="serif"
+                            >
+                              {e.name[0]?.toUpperCase()}
+                            </text>
+                          )}
+                          <rect
+                            x={-r}
+                            y={r - 6}
+                            width={r * 2}
+                            height={11}
+                            rx={5.5}
+                            fill="#000"
+                            opacity={0.72}
+                          />
+                          <text
+                            y={r + 2}
+                            textAnchor="middle"
+                            fontSize={8.5}
+                            fill="#e4e4e7"
+                            letterSpacing={0.4}
+                          >
+                            {(e.name ?? "").length > 16
+                              ? `${(e.name ?? "").slice(0, 15)}…`
+                              : (e.name ?? "")}
+                          </text>
+                          <circle
+                            cx={r - 4}
+                            cy={-r + 4}
+                            r={4.5}
+                            fill={statusDot(e.status)}
+                            stroke="#000"
+                            strokeWidth={1}
+                          />
+                        </>
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+            )}
+
+            {/* zoom controls */}
+            <div className="absolute right-3 top-3 z-10 flex gap-1.5">
+              <button
+                aria-label="Zoom out"
+                onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.2).toFixed(2)))}
                 className={
                   isManga
-                    ? "border border-foreground bg-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-background"
-                    : "rounded-full bg-secondary px-2 py-0.5"
+                    ? "grid h-8 w-8 place-items-center border-2 border-foreground bg-card font-mono text-sm font-bold hover:bg-foreground hover:text-background"
+                    : "grid h-8 w-8 place-items-center rounded-full bg-secondary/90 text-sm font-bold hover:text-foreground"
                 }
-                style={isManga ? undefined : { color: KIND_COLOR[quickEntity.kind] }}
               >
-                {statusTag(quickEntity).label}
-              </span>
-              {combat && (
-                <span className="text-muted-foreground">
-                  PWR {combat.power} · AGI {combat.agility}
-                </span>
-              )}
+                −
+              </button>
+              <button
+                aria-label="Reset zoom"
+                onClick={() => setZoom(1)}
+                className={
+                  isManga
+                    ? "grid h-8 w-8 place-items-center border-2 border-foreground bg-card font-mono text-[10px] font-bold hover:bg-foreground hover:text-background"
+                    : "grid h-8 w-8 place-items-center rounded-full bg-secondary/90 text-[10px] font-bold hover:text-foreground"
+                }
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                aria-label="Zoom in"
+                onClick={() => setZoom((z) => Math.min(3, +(z + 0.2).toFixed(2)))}
+                className={
+                  isManga
+                    ? "grid h-8 w-8 place-items-center border-2 border-foreground bg-card font-mono text-sm font-bold hover:bg-foreground hover:text-background"
+                    : "grid h-8 w-8 place-items-center rounded-full bg-secondary/90 text-sm font-bold hover:text-foreground"
+                }
+              >
+                +
+              </button>
             </div>
-            {weapon && <p className="mt-2 text-xs text-muted-foreground">Signature: {weapon}</p>}
-            <Button
-              size="sm"
-              variant="secondary"
-              className="mt-3 w-full"
-              onClick={() => openDossier(quickEntity)}
-            >
-              <BookOpen className="h-3.5 w-3.5" /> Open dossier
-            </Button>
+
+            {/* quick view card */}
+            {quick && quickEntity && (
+              <div
+                className={
+                  isManga
+                    ? "absolute z-10 w-64 border-[3px] border-foreground bg-card p-4 shadow-[4px_4px_0_currentColor]"
+                    : "glass absolute z-10 w-64 rounded-2xl p-4 shadow-2xl"
+                }
+                style={{
+                  left: `${Math.min(Math.max((quick.x / W) * 100, 4), 68)}%`,
+                  top: `${Math.min(Math.max((quick.y / H) * 100, 6), 62)}%`,
+                }}
+              >
+                <button
+                  aria-label="Close"
+                  onClick={() => setQuick(null)}
+                  className={
+                    isManga
+                      ? "absolute right-2 top-2 grid h-6 w-6 place-items-center border border-foreground bg-background hover:bg-foreground hover:text-background"
+                      : "absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-secondary"
+                  }
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+                <div className="flex items-center gap-3">
+                  {quickEntity.image_url ? (
+                    <img
+                      src={quickEntity.image_url}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className={`h-12 w-12 object-cover ${isManga ? "manga-portrait-ink border-2 border-foreground" : "rounded-xl"}`}
+                    />
+                  ) : GROUP_KINDS.has(quickEntity.kind) ? (
+                    <GroupGenreEmblem entity={quickEntity} variant="seal" size="md" />
+                  ) : (
+                    <div
+                      className={`grid h-12 w-12 place-items-center bg-secondary font-display text-xl ${
+                        isManga ? "border-2 border-foreground" : "rounded-xl"
+                      }`}
+                      style={isManga ? undefined : { color: KIND_COLOR[quickEntity.kind] }}
+                    >
+                      {quickEntity.name[0]}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{quickEntity.name}</p>
+                    <p className="text-xs capitalize text-muted-foreground">
+                      {quickEntity.kind} · {quickEntity.role ?? quickEntity.category ?? ""}
+                    </p>
+                    {GROUP_KINDS.has(quickEntity.kind) && (
+                      <GroupGenreEmblem
+                        entity={quickEntity}
+                        variant="badge"
+                        size="xs"
+                        className="mt-1.5"
+                      />
+                    )}
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center gap-2 text-xs">
+                  <span
+                    className={
+                      isManga
+                        ? "border border-foreground bg-foreground px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-background"
+                        : "rounded-full bg-secondary px-2 py-0.5"
+                    }
+                    style={isManga ? undefined : { color: KIND_COLOR[quickEntity.kind] }}
+                  >
+                    {statusTag(quickEntity).label}
+                  </span>
+                  {combat && (
+                    <span className="text-muted-foreground">
+                      PWR {combat.power} · AGI {combat.agility}
+                    </span>
+                  )}
+                </div>
+                {weapon && (
+                  <p className="mt-2 text-xs text-muted-foreground">Signature: {weapon}</p>
+                )}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="mt-3 w-full"
+                  onClick={() => openDossier(quickEntity)}
+                >
+                  <BookOpen className="h-3.5 w-3.5" /> Open dossier
+                </Button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        );
+        return (
+          <>
+            {graphCanvas(false)}
+            <GraphFullViewModal
+              open={isFull}
+              onClose={closeFull}
+              title={
+                view === "network"
+                  ? "Rivalry & Alliance web"
+                  : activeGroup
+                    ? `${activeGroup.name} — ${view === "hierarchy" ? "Hierarchy" : "Squad"}`
+                    : "Clan graph"
+              }
+              subtitle={`${nodes.length} nodes · ${edges.length} links`}
+            >
+              <div className="flex min-h-0 flex-1 flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    className={
+                      isManga
+                        ? "flex gap-1 border-2 border-foreground bg-card p-1"
+                        : "flex gap-1 rounded-full border border-white/10 bg-secondary/40 p-1"
+                    }
+                  >
+                    {VIEWS.map(({ id, label, icon: Icon }) => (
+                      <button
+                        key={id}
+                        onClick={() => setView(id)}
+                        className={
+                          isManga
+                            ? `flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-bold uppercase ${
+                                view === id ? "bg-foreground text-background" : "text-foreground"
+                              }`
+                            : `flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ${
+                                view === id
+                                  ? "bg-accent text-accent-foreground"
+                                  : "text-muted-foreground"
+                              }`
+                        }
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {(view === "hierarchy" || view === "squad") && groups.length > 0 && (
+                    <select
+                      className="h-9 rounded-full border border-border bg-secondary/60 px-3 text-sm"
+                      value={activeGroupId}
+                      onChange={(e) => setGroupId(e.target.value)}
+                    >
+                      {groups.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                <div className="min-h-0 flex-1">{graphCanvas(true)}</div>
+              </div>
+            </GraphFullViewModal>
+          </>
+        );
+      })()}
 
       {/* legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">

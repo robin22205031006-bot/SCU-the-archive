@@ -8,6 +8,11 @@ import { membershipsQuery } from "@/components/nexus-constellation";
 import { PanelSkeleton } from "@/components/route-skeleton";
 import { GroupGenreEmblem } from "@/components/group-emblem";
 import { useAppMotion } from "@/hooks/use-app-motion";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 const KINDS: Entity["kind"][] = ["character", "organization", "clan", "bloodline", "faction"];
 const COLOR: Record<string, string> = {
@@ -37,6 +42,7 @@ export function NexusLineage() {
   }, [entities, mems]);
   const [gid, setGid] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const { isFull, openFull, closeFull } = useGraphFullView();
   const g = byId.get(gid) ?? groups[0];
   const tree = useMemo(() => {
     if (!g) return null;
@@ -108,20 +114,23 @@ export function NexusLineage() {
         className="pointer-events-none absolute inset-0 opacity-60"
         style={{ background: `radial-gradient(ellipse at 50% 100%, ${col}33, transparent 60%)` }}
       />
-      <div className="relative mb-5 flex gap-2 overflow-x-auto pb-1">
-        {groups.map((x) => (
-          <button
-            key={x.id}
-            onClick={() => setGid(x.id)}
-            className="shrink-0 rounded-full border px-3 py-1 text-xs"
-            style={{
-              borderColor: x.id === g.id ? COLOR[x.kind] : "var(--border)",
-              color: COLOR[x.kind],
-            }}
-          >
-            {x.name}
-          </button>
-        ))}
+      <div className="relative mb-5 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+          {groups.map((x) => (
+            <button
+              key={x.id}
+              onClick={() => setGid(x.id)}
+              className="shrink-0 rounded-full border px-3 py-1 text-xs"
+              style={{
+                borderColor: x.id === g.id ? COLOR[x.kind] : "var(--border)",
+                color: COLOR[x.kind],
+              }}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
+        <GraphFullViewButton onClick={openFull} label="Full view" />
       </div>
       <div className="relative flex flex-col-reverse items-center gap-8">
         {/* root crest */}
@@ -207,6 +216,70 @@ export function NexusLineage() {
           Leadership tiers are hidden while character spoilers are masked.
         </p>
       )}
+      <GraphFullViewModal
+        open={isFull}
+        onClose={closeFull}
+        title={`${g.name} — Lineage`}
+        subtitle={`${tree.leaders.length + tree.rest.length} direct members · ${tree.subs.length} branches`}
+      >
+        <div className="mx-auto flex w-full max-w-5xl flex-col-reverse items-center gap-8 py-4">
+          <div className="flex flex-col items-center">
+            <div className="nx-lin-crest" style={{ ["--c" as string]: col }}>
+              <GroupGenreEmblem entity={g} variant="crest" size="lg" />
+            </div>
+            <p className="mt-2 text-lg font-medium">{g.name}</p>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+              {g.kind} · root
+            </p>
+          </div>
+          <svg aria-hidden className="h-10 w-2 overflow-visible">
+            <line
+              x1="1"
+              y1="0"
+              x2="1"
+              y2="40"
+              stroke={col}
+              strokeWidth="2"
+              className={motionActive ? "nx-lin-flow" : undefined}
+            />
+          </svg>
+          <Tier label="Members" list={tree.rest} />
+          {tree.leaders.length > 0 && (
+            <>
+              <svg aria-hidden className="h-8 w-2 overflow-visible">
+                <line
+                  x1="1"
+                  y1="0"
+                  x2="1"
+                  y2="32"
+                  stroke={col}
+                  strokeWidth="2"
+                  className={motionActive ? "nx-lin-flow" : undefined}
+                />
+              </svg>
+              <Tier label="Leadership" list={tree.leaders} />
+            </>
+          )}
+        </div>
+        {tree.subs.length > 0 && (
+          <div className="mx-auto mt-6 grid w-full max-w-5xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {tree.subs.map(({ s, m }) => (
+              <div key={s.id} className="rounded-2xl border border-border bg-background/60 p-3">
+                <div className="mb-3 flex items-center gap-2 text-sm">
+                  <GroupGenreEmblem entity={s} variant="seal" size="sm" />
+                  <span style={{ color: COLOR[s.kind] }}>{s.name}</span>
+                  <span className="text-xs text-muted-foreground">· {m.length}</span>
+                </div>
+                <div className="flex flex-wrap justify-center gap-3">
+                  {m.map((c) => (
+                    <Node key={c.id} c={c} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </GraphFullViewModal>
     </div>
   );
 }

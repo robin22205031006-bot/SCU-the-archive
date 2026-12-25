@@ -11,6 +11,11 @@ import {
 } from "@/lib/journey";
 import { useTimelineOrder } from "@/lib/series-order";
 import { useIsManga } from "@/hooks/use-ui-mode";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 const PALETTE = [
   "var(--accent)",
@@ -92,6 +97,7 @@ export function JourneyLine({
 }) {
   const isManga = useIsManga();
   const order = useTimelineOrder();
+  const { isFull, openFull, closeFull } = useGraphFullView();
   const { data: series = [] } = useQuery(seriesQuery);
   const slots = new Map<
     number,
@@ -244,11 +250,12 @@ export function JourneyLine({
               )}
           </div>
         )}
+        {!isFull && <GraphFullViewButton onClick={openFull} label="Full view" />}
       </figcaption>
       <div className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="min-w-[480px] w-full"
+          className={isFull ? "min-w-[780px] w-full" : "min-w-[480px] w-full"}
           role="img"
           aria-label={`${title} across the series timeline`}
         >
@@ -613,6 +620,107 @@ export function JourneyLine({
           </span>
         </div>
       </div>
+      <GraphFullViewModal
+        open={isFull}
+        onClose={closeFull}
+        title={title}
+        subtitle={`${lines.length} character${lines.length === 1 ? "" : "s"} · ${axis.length} timeline slots`}
+      >
+        <div
+          className={
+            isManga
+              ? "min-w-0 overflow-auto border-2 border-border bg-card p-4"
+              : "min-w-0 overflow-auto rounded-2xl border border-border bg-secondary/20 p-4"
+          }
+        >
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="min-w-[820px] w-full"
+            role="img"
+            aria-label={`${title} full view`}
+          >
+            {bands.map((b, i) => {
+              const x1 = xOf(axis[b.from]!.rank) - step / 2,
+                x2 = xOf(axis[b.to]!.rank) + step / 2;
+              return (
+                <g key={b.sid + i}>
+                  <rect
+                    x={Math.max(padL - 8, x1)}
+                    y={top - 14}
+                    width={Math.min(W - padR, x2) - Math.max(padL - 8, x1)}
+                    height={H - top - bottom + 22}
+                    fill={i % 2 ? "transparent" : "currentColor"}
+                    opacity={isManga ? 0.06 : 0.04}
+                    rx={isManga ? 0 : 6}
+                  />
+                  <text
+                    x={(xOf(axis[b.from]!.rank) + xOf(axis[b.to]!.rank)) / 2}
+                    y={H - 8}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={isManga ? 700 : 400}
+                    fill="currentColor"
+                    opacity={0.9}
+                  >
+                    {b.title}
+                  </text>
+                </g>
+              );
+            })}
+            {[1, 2, 3, 4, 5].map((g) => (
+              <g key={g}>
+                <line
+                  x1={padL}
+                  x2={W - padR}
+                  y1={yOf(g)}
+                  y2={yOf(g)}
+                  stroke="currentColor"
+                  strokeDasharray={isManga ? "4 3" : undefined}
+                  opacity={isManga ? 0.2 : 0.08}
+                />
+                <text x={4} y={yOf(g) + 3} fontSize={8} fill="currentColor" opacity={0.75}>
+                  {g}
+                </text>
+              </g>
+            ))}
+            {lines.map((l, i) => {
+              const color = isManga
+                ? palette[i % palette.length]!
+                : (l.color ?? palette[i % palette.length]!);
+              const sortedRows = [...l.rows].sort(
+                (a, b) => timelineRank(a, order) - timelineRank(b, order),
+              );
+              const trends = evaluateJourneyPointTrends(sortedRows, order);
+              const pts = sortedRows.map((r, idx) => ({
+                x: xOf(timelineRank(r, order)),
+                y: yOf(trends[idx]!.score),
+                r,
+                trend: trends[idx]!,
+              }));
+              return (
+                <g key={`full-${l.name}-${i}`}>
+                  {pts.slice(0, -1).map((_, segIdx) => (
+                    <path
+                      key={segIdx}
+                      d={isManga ? steppedSegment(pts, segIdx) : smoothSegment(pts, segIdx)}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={2.6}
+                    />
+                  ))}
+                  {pts.map((p, k) => (
+                    <circle key={k} cx={p.x} cy={p.y} r={4.5} fill={color}>
+                      <title>
+                        {`${l.name} · ${p.r.series?.title ?? ""}${p.r.season ? ` S${p.r.season}` : ""} · ${p.r.status ?? ""} · Impact ${p.trend.score.toFixed(1)}`}
+                      </title>
+                    </circle>
+                  ))}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </GraphFullViewModal>
     </figure>
   );
 }

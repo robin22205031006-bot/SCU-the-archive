@@ -3050,12 +3050,21 @@
       "orgs",
       "cn",
       "q",
+      "journey",
     ];
     var snap = function () {
       try {
         var ed = S.ed || {};
         var story = {};
         SHARED.forEach(function (k) {
+          if (k === "journey") {
+            if (S.journey && typeof S.journey === "object" && Object.keys(S.journey).length) {
+              story.journey = S.journey;
+            } else if (ed.journey !== undefined) {
+              story.journey = ed.journey;
+            }
+            return;
+          }
           if (ed[k] !== undefined) story[k] = ed[k];
         });
         return JSON.parse(JSON.stringify(story));

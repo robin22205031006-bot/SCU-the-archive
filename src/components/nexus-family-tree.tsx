@@ -9,6 +9,11 @@ import { useIsStaff } from "@/hooks/use-admin";
 import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { FamilyEditor } from "@/components/family-tree";
 import { useAppMotion } from "@/hooks/use-app-motion";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 const TINT: Record<FamilyRel, string> = {
   parent: "hsl(45 95% 68%)",
@@ -33,6 +38,7 @@ export function NexusFamilyTree() {
   });
   const [group, setGroup] = useState("");
   const [sel, setSel] = useState<string | null>(null);
+  const { isFull, openFull, closeFull } = useGraphFullView();
   const family = useMemo(() => relations.filter((r) => isFamilyRel(r.rel)), [relations]);
 
   const layout = useMemo(() => {
@@ -99,8 +105,8 @@ export function NexusFamilyTree() {
   const selected = sel ? chars.find((c) => c.id === sel) : null;
   const { W, H, pos, people, rows } = layout;
 
-  return (
-    <div className="grid min-w-0 gap-4">
+  const headerBar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap gap-1.5">
         {[{ id: "", name: "All families" }, ...groups].map((g) => (
           <button
@@ -116,207 +122,217 @@ export function NexusFamilyTree() {
           </button>
         ))}
       </div>
+      {people.length > 0 && !isFull && <GraphFullViewButton onClick={openFull} label="Full view" />}
+    </div>
+  );
+
+  const renderConstellation = (full: boolean) => (
+    <div
+      className={`relative overflow-auto rounded-3xl border border-border ${full ? "h-full" : ""}`}
+      style={{
+        background: "radial-gradient(ellipse at 50% 0%, hsl(230 60% 14%), hsl(230 70% 4%))",
+        maxHeight: full ? "none" : "75vh",
+      }}
+    >
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        style={{ minWidth: Math.min(W, 960) }}
+        className="w-full"
+        role="img"
+        aria-label="Family tree"
+      >
+        <defs>
+          <filter id="nft-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <radialGradient id="nft-star">
+            <stop offset="0" stopColor="#fff" />
+            <stop offset=".35" stopColor="hsl(45 95% 75%)" />
+            <stop offset="1" stopColor="hsl(45 95% 60%)" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {rows.map((_, gi) => (
+          <g key={gi}>
+            <line
+              x1={0}
+              x2={W}
+              y1={70 + gi * 150}
+              y2={70 + gi * 150}
+              stroke="hsl(220 60% 70%)"
+              strokeOpacity={0.06}
+              strokeDasharray="2 10"
+            />
+            <text
+              x={14}
+              y={64 + gi * 150}
+              fontSize={10}
+              fill="hsl(220 60% 80%)"
+              opacity={0.45}
+              letterSpacing={3}
+            >
+              GEN {gi + 1}
+            </text>
+          </g>
+        ))}
+        {family.map((r) => {
+          const a = pos.get(r.source_id),
+            b = pos.get(r.target_id);
+          if (!a || !b) return null;
+          const on = !lineage || (lineage.has(r.source_id) && lineage.has(r.target_id));
+          const c = TINT[r.rel as FamilyRel];
+          const vertical = r.rel === "parent" || r.rel === "ancestor";
+          const d = vertical
+            ? `M${a.x},${a.y + 22} C${a.x},${(a.y + b.y) / 2} ${b.x},${(a.y + b.y) / 2} ${b.x},${b.y - 22}`
+            : `M${a.x},${a.y} Q${(a.x + b.x) / 2},${a.y - 46} ${b.x},${b.y}`;
+          return (
+            <g
+              key={r.id}
+              opacity={on ? 1 : 0.08}
+              style={{ transition: motionActive ? "opacity 0.25s ease-out" : undefined }}
+            >
+              <path d={d} fill="none" stroke={c} strokeWidth={5} opacity={0.14} />
+              <path
+                d={d}
+                fill="none"
+                stroke={c}
+                strokeWidth={1.6}
+                strokeDasharray={
+                  r.rel === "ancestor" ? "7 6" : r.rel === "sibling" ? "2 5" : undefined
+                }
+                opacity={0.85}
+              >
+                <title>{FAMILY_LABEL[r.rel as FamilyRel]}</title>
+              </path>
+              {motionActive && on && (
+                <path
+                  d={d}
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  opacity={0.78}
+                  className="nx-lin-flow pointer-events-none"
+                />
+              )}
+            </g>
+          );
+        })}
+        {people.map((p, i) => {
+          const q = pos.get(p.id)!;
+          const on = !lineage || lineage.has(p.id);
+          const gname = groupName(p.id);
+          const isSel = p.id === sel;
+          return (
+            <g
+              key={p.id}
+              transform={`translate(${q.x},${q.y})`}
+              opacity={on ? 1 : 0.15}
+              style={{
+                cursor: "pointer",
+                transition: motionActive ? "opacity 0.25s ease-out" : undefined,
+              }}
+              onClick={() => setSel(isSel ? null : p.id)}
+              role="button"
+              aria-label={p.name}
+            >
+              <circle r={isSel ? 28 : 24} fill="url(#nft-star)" opacity={isSel ? 0.5 : 0.3} />
+              {p.image_url ? (
+                <>
+                  <clipPath id={`nft-c${i}`}>
+                    <circle r={17} />
+                  </clipPath>
+                  <image
+                    href={p.image_url}
+                    x={-17}
+                    y={-17}
+                    width={34}
+                    height={34}
+                    clipPath={`url(#nft-c${i})`}
+                    preserveAspectRatio="xMidYMid slice"
+                  />
+                </>
+              ) : (
+                <circle r={9} fill="#fff" filter="url(#nft-glow)" />
+              )}
+              <circle
+                r={19}
+                fill="none"
+                stroke={isSel ? "#fff" : "hsl(45 95% 70%)"}
+                strokeWidth={isSel ? 2 : 1}
+                strokeDasharray={isSel ? "18 6" : undefined}
+                opacity={0.8}
+              >
+                {isSel && motionActive && (
+                  <animateTransform
+                    attributeName="transform"
+                    type="rotate"
+                    from="0"
+                    to="360"
+                    dur="6s"
+                    repeatCount="indefinite"
+                  />
+                )}
+              </circle>
+              <text y={38} textAnchor="middle" fontSize={11} fill="hsl(220 40% 94%)">
+                {p.name.length > 18 ? p.name.slice(0, 17) + "…" : p.name}
+              </text>
+              {gname && (
+                <text
+                  y={51}
+                  textAnchor="middle"
+                  fontSize={8}
+                  letterSpacing={1.5}
+                  fill="hsl(45 90% 72%)"
+                  opacity={0.75}
+                >
+                  {gname.toUpperCase().slice(0, 22)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      {selected && (
+        <div className="sticky bottom-3 left-3 m-3 max-w-xs rounded-2xl border border-border bg-background/80 p-3 backdrop-blur-md animate-in fade-in slide-in-from-bottom-4">
+          <p className="text-[10px] uppercase tracking-[0.2em] text-accent">Lineage focus</p>
+          <h3 className="text-lg font-medium">{selected.name}</h3>
+          <ul
+            className="mt-1 max-h-28 overflow-auto text-xs text-muted-foreground"
+            data-spoiler={masked || undefined}
+          >
+            {family
+              .filter((r) => r.source_id === sel || r.target_id === sel)
+              .map((r) => (
+                <li key={r.id}>
+                  {chars.find((c) => c.id === r.source_id)?.name} {FAMILY_LABEL[r.rel as FamilyRel]}{" "}
+                  {chars.find((c) => c.id === r.target_id)?.name}
+                </li>
+              ))}
+          </ul>
+          <button
+            onClick={() => nav({ to: "/reader", search: { e: selected.id } })}
+            className="mt-2 inline-flex items-center gap-1.5 text-xs text-accent"
+          >
+            <BookOpen className="h-3.5 w-3.5" /> Open dossier
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="grid min-w-0 gap-4">
+      {headerBar}
       {people.length === 0 ? (
         <p className="rounded-3xl border border-border p-8 text-center text-sm text-muted-foreground">
           No family links recorded{group ? " for this clan" : ""} yet.
         </p>
       ) : (
-        <div
-          className="relative overflow-auto rounded-3xl border border-border"
-          style={{
-            background: "radial-gradient(ellipse at 50% 0%, hsl(230 60% 14%), hsl(230 70% 4%))",
-            maxHeight: "75vh",
-          }}
-        >
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            style={{ minWidth: Math.min(W, 960) }}
-            className="w-full"
-            role="img"
-            aria-label="Family tree"
-          >
-            <defs>
-              <filter id="nft-glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="4" result="b" />
-                <feMerge>
-                  <feMergeNode in="b" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-              <radialGradient id="nft-star">
-                <stop offset="0" stopColor="#fff" />
-                <stop offset=".35" stopColor="hsl(45 95% 75%)" />
-                <stop offset="1" stopColor="hsl(45 95% 60%)" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            {rows.map((_, gi) => (
-              <g key={gi}>
-                <line
-                  x1={0}
-                  x2={W}
-                  y1={70 + gi * 150}
-                  y2={70 + gi * 150}
-                  stroke="hsl(220 60% 70%)"
-                  strokeOpacity={0.06}
-                  strokeDasharray="2 10"
-                />
-                <text
-                  x={14}
-                  y={64 + gi * 150}
-                  fontSize={10}
-                  fill="hsl(220 60% 80%)"
-                  opacity={0.45}
-                  letterSpacing={3}
-                >
-                  GEN {gi + 1}
-                </text>
-              </g>
-            ))}
-            {family.map((r) => {
-              const a = pos.get(r.source_id),
-                b = pos.get(r.target_id);
-              if (!a || !b) return null;
-              const on = !lineage || (lineage.has(r.source_id) && lineage.has(r.target_id));
-              const c = TINT[r.rel as FamilyRel];
-              const vertical = r.rel === "parent" || r.rel === "ancestor";
-              const d = vertical
-                ? `M${a.x},${a.y + 22} C${a.x},${(a.y + b.y) / 2} ${b.x},${(a.y + b.y) / 2} ${b.x},${b.y - 22}`
-                : `M${a.x},${a.y} Q${(a.x + b.x) / 2},${a.y - 46} ${b.x},${b.y}`;
-              return (
-                <g
-                  key={r.id}
-                  opacity={on ? 1 : 0.08}
-                  style={{ transition: motionActive ? "opacity 0.25s ease-out" : undefined }}
-                >
-                  <path d={d} fill="none" stroke={c} strokeWidth={5} opacity={0.14} />
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={c}
-                    strokeWidth={1.6}
-                    strokeDasharray={
-                      r.rel === "ancestor" ? "7 6" : r.rel === "sibling" ? "2 5" : undefined
-                    }
-                    opacity={0.85}
-                  >
-                    <title>{FAMILY_LABEL[r.rel as FamilyRel]}</title>
-                  </path>
-                  {motionActive && on && (
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke="#fff"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      opacity={0.78}
-                      className="nx-lin-flow pointer-events-none"
-                    />
-                  )}
-                </g>
-              );
-            })}
-            {people.map((p, i) => {
-              const q = pos.get(p.id)!;
-              const on = !lineage || lineage.has(p.id);
-              const gname = groupName(p.id);
-              const isSel = p.id === sel;
-              return (
-                <g
-                  key={p.id}
-                  transform={`translate(${q.x},${q.y})`}
-                  opacity={on ? 1 : 0.15}
-                  style={{
-                    cursor: "pointer",
-                    transition: motionActive ? "opacity 0.25s ease-out" : undefined,
-                  }}
-                  onClick={() => setSel(isSel ? null : p.id)}
-                  role="button"
-                  aria-label={p.name}
-                >
-                  <circle r={isSel ? 28 : 24} fill="url(#nft-star)" opacity={isSel ? 0.5 : 0.3} />
-                  {p.image_url ? (
-                    <>
-                      <clipPath id={`nft-c${i}`}>
-                        <circle r={17} />
-                      </clipPath>
-                      <image
-                        href={p.image_url}
-                        x={-17}
-                        y={-17}
-                        width={34}
-                        height={34}
-                        clipPath={`url(#nft-c${i})`}
-                        preserveAspectRatio="xMidYMid slice"
-                      />
-                    </>
-                  ) : (
-                    <circle r={9} fill="#fff" filter="url(#nft-glow)" />
-                  )}
-                  <circle
-                    r={19}
-                    fill="none"
-                    stroke={isSel ? "#fff" : "hsl(45 95% 70%)"}
-                    strokeWidth={isSel ? 2 : 1}
-                    strokeDasharray={isSel ? "18 6" : undefined}
-                    opacity={0.8}
-                  >
-                    {isSel && motionActive && (
-                      <animateTransform
-                        attributeName="transform"
-                        type="rotate"
-                        from="0"
-                        to="360"
-                        dur="6s"
-                        repeatCount="indefinite"
-                      />
-                    )}
-                  </circle>
-                  <text y={38} textAnchor="middle" fontSize={11} fill="hsl(220 40% 94%)">
-                    {p.name.length > 18 ? p.name.slice(0, 17) + "…" : p.name}
-                  </text>
-                  {gname && (
-                    <text
-                      y={51}
-                      textAnchor="middle"
-                      fontSize={8}
-                      letterSpacing={1.5}
-                      fill="hsl(45 90% 72%)"
-                      opacity={0.75}
-                    >
-                      {gname.toUpperCase().slice(0, 22)}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-          {selected && (
-            <div className="sticky bottom-3 left-3 m-3 max-w-xs rounded-2xl border border-border bg-background/80 p-3 backdrop-blur-md animate-in fade-in slide-in-from-bottom-4">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-accent">Lineage focus</p>
-              <h3 className="text-lg font-medium">{selected.name}</h3>
-              <ul
-                className="mt-1 max-h-28 overflow-auto text-xs text-muted-foreground"
-                data-spoiler={masked || undefined}
-              >
-                {family
-                  .filter((r) => r.source_id === sel || r.target_id === sel)
-                  .map((r) => (
-                    <li key={r.id}>
-                      {chars.find((c) => c.id === r.source_id)?.name}{" "}
-                      {FAMILY_LABEL[r.rel as FamilyRel]}{" "}
-                      {chars.find((c) => c.id === r.target_id)?.name}
-                    </li>
-                  ))}
-              </ul>
-              <button
-                onClick={() => nav({ to: "/reader", search: { e: selected.id } })}
-                className="mt-2 inline-flex items-center gap-1.5 text-xs text-accent"
-              >
-                <BookOpen className="h-3.5 w-3.5" /> Open dossier
-              </button>
-            </div>
-          )}
-        </div>
+        renderConstellation(false)
       )}
       <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
         {(Object.keys(TINT) as FamilyRel[]).map((k) => (
@@ -331,6 +347,17 @@ export function NexusFamilyTree() {
         <span>Tap a star to trace its bloodline.</span>
       </div>
       {isStaff && <FamilyEditor chars={chars} family={family} />}
+      <GraphFullViewModal
+        open={isFull}
+        onClose={closeFull}
+        title="Bloodline constellation"
+        subtitle={`${people.length} people · ${rows.length} generations`}
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          {headerBar}
+          <div className="min-h-0 flex-1">{renderConstellation(true)}</div>
+        </div>
+      </GraphFullViewModal>
     </div>
   );
 }

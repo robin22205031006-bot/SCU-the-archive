@@ -14,6 +14,11 @@ import {
   generateConstellationStars,
   shouldAnimateConstellationEdge,
 } from "@/lib/constellation-style";
+import {
+  GraphFullViewButton,
+  GraphFullViewModal,
+  useGraphFullView,
+} from "@/components/graph-full-view";
 
 const ALL_KINDS: Entity["kind"][] = ["character", "organization", "clan", "bloodline", "faction"];
 
@@ -75,6 +80,7 @@ export function RelationshipGraph() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [zoom, setZoom] = useState(1);
+  const { isFull, openFull, closeFull } = useGraphFullView();
 
   const { data: entities, isLoading } = useQuery({
     ...entitiesQuery(ALL_KINDS),
@@ -194,6 +200,7 @@ export function RelationshipGraph() {
             {KIND_LABEL[k]}s
           </button>
         ))}
+        <GraphFullViewButton onClick={openFull} label="Full view" className="ml-auto" />
       </div>
 
       <div className="relative">
@@ -209,7 +216,7 @@ export function RelationshipGraph() {
           >
             <svg
               viewBox={`${W / 2 - W / (2 * zoom)} ${H / 2 - H / (2 * zoom)} ${W / zoom} ${H / zoom}`}
-              className="block h-[70vh] w-full"
+              className={isFull ? "block h-full w-full" : "block h-[70vh] w-full"}
               role="img"
               aria-label="Entity relationship graph"
             >
@@ -270,7 +277,13 @@ export function RelationshipGraph() {
                       <path
                         d={d}
                         fill="none"
-                        stroke={hot ? "var(--accent)" : KIND_COLOR[nodes.find((n) => n.id === m.group_id)?.kind ?? "organization"]}
+                        stroke={
+                          hot
+                            ? "var(--accent)"
+                            : KIND_COLOR[
+                                nodes.find((n) => n.id === m.group_id)?.kind ?? "organization"
+                              ]
+                        }
                         strokeOpacity={hot ? 0.95 : 0.42}
                         strokeWidth={hot ? 2 : 1.1}
                         className="nx-lin-flow pointer-events-none"
@@ -369,9 +382,9 @@ export function RelationshipGraph() {
                         strokeWidth: 3,
                       }}
                     >
-                      {(e.name ?? "").length > 22
-                        ? `${(e.name ?? "").slice(0, 21)}…`
-                        : (e.name ?? "")}
+                      {isFull || isSel || zoom >= 1.35 || (e.name ?? "").length <= 22
+                        ? (e.name ?? "")
+                        : `${(e.name ?? "").slice(0, 21)}…`}
                     </text>
                   </g>
                 );
@@ -481,6 +494,214 @@ export function RelationshipGraph() {
       <p className="text-xs text-muted-foreground">
         {nodes.length} nodes · {edges.length} links — click a node to isolate its relationships.
       </p>
+
+      <GraphFullViewModal
+        open={isFull}
+        onClose={closeFull}
+        title="Relationship graph"
+        subtitle={`${nodes.length} nodes · ${edges.length} links · Full names shown`}
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Highlight by name…"
+              className={
+                isManga
+                  ? "h-9 w-56 rounded-none border-2 border-foreground bg-card font-mono text-xs"
+                  : "glass h-9 w-56 rounded-full"
+              }
+            />
+            {ALL_KINDS.map((k) => (
+              <button
+                key={k}
+                onClick={() => toggleKind(k)}
+                className={
+                  isManga
+                    ? `border-2 border-foreground px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition ${
+                        kinds.has(k)
+                          ? "bg-foreground text-background"
+                          : "bg-card text-muted-foreground opacity-60 hover:opacity-100"
+                      }`
+                    : `rounded-full px-3 py-1 text-xs capitalize transition-opacity ${
+                        kinds.has(k)
+                          ? "bg-secondary text-foreground"
+                          : "text-muted-foreground opacity-50"
+                      }`
+                }
+              >
+                {KIND_LABEL[k]}s
+              </button>
+            ))}
+          </div>
+          <div className="relative min-h-0 flex-1">
+            <div
+              className={
+                isManga
+                  ? "manga-halftone h-full overflow-hidden border-[3px] border-foreground bg-card shadow-[5px_5px_0_currentColor]"
+                  : "glass h-full overflow-hidden rounded-2xl"
+              }
+            >
+              <svg
+                viewBox={`${W / 2 - W / (2 * zoom)} ${H / 2 - H / (2 * zoom)} ${W / zoom} ${H / zoom}`}
+                className="block h-full w-full"
+                role="img"
+                aria-label="Entity relationship graph full view"
+              >
+                {!isManga && (
+                  <g aria-hidden="true" className="pointer-events-none">
+                    {stars.map((st, idx) => (
+                      <circle
+                        key={idx}
+                        cx={st.x}
+                        cy={st.y}
+                        r={st.r}
+                        fill="currentColor"
+                        opacity={st.opacity * 0.45}
+                      />
+                    ))}
+                  </g>
+                )}
+                {edges.map((m) => {
+                  const a = positions.get(m.character_id);
+                  const b = positions.get(m.group_id);
+                  if (!a || !b) return null;
+                  const active = edgeActive(m);
+                  const hot = Boolean(
+                    selectedId && (m.character_id === selectedId || m.group_id === selectedId),
+                  );
+                  const d = isManga
+                    ? `M${a.x},${a.y} L${b.x},${b.y}`
+                    : curvedConstellationPath(a.x, a.y, b.x, b.y, 0.12);
+                  return (
+                    <path
+                      key={m.id}
+                      d={d}
+                      fill="none"
+                      stroke={
+                        isManga
+                          ? hot
+                            ? "#b91c1c"
+                            : "var(--foreground)"
+                          : hot
+                            ? "var(--accent)"
+                            : "var(--muted-foreground)"
+                      }
+                      strokeOpacity={active ? (hot ? 0.92 : isManga ? 0.45 : 0.36) : 0.08}
+                      strokeWidth={hot ? 2 : isManga ? 1.1 : 0.9}
+                      strokeDasharray={isManga && !hot ? "3 3" : undefined}
+                    />
+                  );
+                })}
+                {nodes.map((e) => {
+                  const p = positions.get(e.id);
+                  if (!p) return null;
+                  const isSel = e.id === selectedId;
+                  const hide = dimmed(e.id) || (searching && !matches(e));
+                  const r = 7 + Math.min(8, (degree.get(e.id) ?? 0) * 1.5);
+                  return (
+                    <g
+                      key={e.id}
+                      onClick={() => setSelectedId(isSel ? null : e.id)}
+                      className="cursor-pointer"
+                      style={{ opacity: hide ? 0.15 : 1 }}
+                    >
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={r}
+                        fill={isManga ? (isSel ? "#b91c1c" : "var(--card)") : KIND_COLOR[e.kind]}
+                        stroke={isManga ? "var(--foreground)" : "var(--background)"}
+                        strokeWidth={isSel ? 2.4 : 1.5}
+                      />
+                      <text
+                        x={p.x}
+                        y={p.y + r + 11}
+                        textAnchor="middle"
+                        fontSize={isSel ? 10.5 : 9}
+                        fontWeight={isManga || isSel ? 700 : 400}
+                        fill={isManga ? "var(--foreground)" : "var(--foreground)"}
+                        style={{
+                          pointerEvents: "none",
+                          paintOrder: "stroke",
+                          stroke: isManga ? "var(--card)" : "var(--background)",
+                          strokeWidth: 3,
+                        }}
+                      >
+                        {e.name ?? ""}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <div className="absolute bottom-3 right-3 z-10 flex gap-1.5">
+              <button
+                aria-label="Zoom out"
+                onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.2).toFixed(2)))}
+                className="grid h-9 w-9 place-items-center rounded-full border border-border bg-secondary/90 text-sm font-bold"
+              >
+                −
+              </button>
+              <button
+                aria-label="Reset zoom"
+                onClick={() => setZoom(1)}
+                className="grid h-9 px-3 place-items-center rounded-full border border-border bg-secondary/90 text-xs font-bold"
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                aria-label="Zoom in"
+                onClick={() => setZoom((z) => Math.min(3, +(z + 0.2).toFixed(2)))}
+                className="grid h-9 w-9 place-items-center rounded-full border border-border bg-secondary/90 text-sm font-bold"
+              >
+                +
+              </button>
+            </div>
+            {selected && (
+              <div
+                className={
+                  isManga
+                    ? "absolute left-3 top-3 max-h-[60%] w-64 overflow-auto border-[3px] border-foreground bg-card p-3.5 text-sm shadow-[4px_4px_0_currentColor]"
+                    : "glass absolute left-3 top-3 max-h-[60%] w-64 overflow-auto rounded-2xl p-3.5 text-sm"
+                }
+              >
+                <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  {KIND_LABEL[selected.kind]}
+                </p>
+                <h3 className="mt-1 font-display text-xl">{selected.name}</h3>
+                {ego && ego.rels.length > 0 && (
+                  <div className="mt-2 grid gap-1 border-t border-border pt-2">
+                    {ego.rels.map(({ membership: m, other }) => (
+                      <button
+                        key={m.id}
+                        onClick={() => setSelectedId(other.id)}
+                        className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs hover:bg-secondary/60"
+                      >
+                        <span className="truncate">{other.name}</span>
+                        <span className="shrink-0 text-[10px] uppercase text-muted-foreground">
+                          {m.status}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <Button
+                  size="sm"
+                  className="mt-3 w-full"
+                  onClick={() => {
+                    closeFull();
+                    openEntity(selected);
+                  }}
+                >
+                  <Maximize2 className="h-3.5 w-3.5" /> Open dossier
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </GraphFullViewModal>
     </div>
   );
 }

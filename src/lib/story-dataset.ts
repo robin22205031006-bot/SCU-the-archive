@@ -317,6 +317,8 @@ export interface CodexStoryEdits {
   series?: unknown;
   evSer?: unknown;
   roster?: unknown;
+  /** Admin-edited character journey eras (character name -> era ids). */
+  journey?: Record<string, string[]>;
   [key: string]: unknown;
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Crosshair, Minus, Plus, X } from "lucide-react";
+import { BookOpen, Crosshair, Maximize2, Minimize2, Minus, Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   entitiesQuery,
@@ -60,6 +60,7 @@ export function NexusConstellation() {
   const [kinds, setKinds] = useState(new Set(KINDS));
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState("");
+  const [isFull, setIsFull] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null);
   const view = useRef({ x: 0, y: 0, k: 0.6 });
   const selRef = useRef<string | null>(null);
@@ -161,6 +162,20 @@ export function NexusConstellation() {
   linkedRef.current = linked;
   const qRef = useRef(q);
   qRef.current = q;
+
+  useEffect(() => {
+    if (!isFull) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFull(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isFull]);
 
   useEffect(() => {
     view.current = { x: 0, y: 0, k: graph.fit };
@@ -454,7 +469,13 @@ export function NexusConstellation() {
   if (isLoading) return <PanelSkeleton />;
   return (
     <>
-      <div className="relative h-[72vh] min-h-[460px] overflow-hidden rounded-3xl border border-border">
+      <div
+        className={
+          isFull
+            ? "fixed inset-0 z-[100] overflow-hidden bg-background"
+            : "relative h-[72vh] min-h-[460px] overflow-hidden rounded-3xl border border-border"
+        }
+      >
         <canvas
           ref={cv}
           className="atlas-keep touch-none"
@@ -504,6 +525,13 @@ export function NexusConstellation() {
             }}
           >
             <Crosshair className="h-4 w-4" />
+          </button>
+          <button
+            className={btn}
+            aria-label={isFull ? "Exit full view" : "Open full view"}
+            onClick={() => setIsFull((v) => !v)}
+          >
+            {isFull ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
         </div>
         <div className="absolute left-3 top-14 flex flex-wrap gap-1.5">

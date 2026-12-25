@@ -740,7 +740,7 @@
   /* Shared story edits (app_settings codex_edits) replace this device's copy before the Codex
      reads its saved state, so every viewer sees the same Chronicle, deaths, rosters and people.
      Ability drafts and reader preferences stay on the device. */
-  var SHARED_EDIT_KEYS = ["cast", "newCast", "ev", "newEv", "delEv", "evSer", "deaths", "returns", "series", "roster", "orgs", "cn", "q"];
+  var SHARED_EDIT_KEYS = ["cast", "newCast", "ev", "newEv", "delEv", "evSer", "deaths", "returns", "series", "roster", "orgs", "cn", "q", "journey"];
   (function adoptSharedEdits() {
     if (!feed || !feed.edits || typeof feed.edits !== "object") return;
     try {
@@ -752,6 +752,11 @@
         if (Object.prototype.hasOwnProperty.call(feed.edits, k)) ed[k] = feed.edits[k];
         else delete ed[k];
       });
+      if (feed.edits.journey && typeof feed.edits.journey === "object") {
+        st.journey = feed.edits.journey;
+      } else {
+        delete st.journey;
+      }
       st.ed = ed;
       window.localStorage.setItem("scu-codex-v1", JSON.stringify(st));
     } catch (e) {}
