@@ -29503,6 +29503,69 @@ try {
             "</div></div>",
         );
       }
+      // Shared ability branches & elemental/law contrasts
+      var brOf = function (n) {
+        var set = {};
+        var list = holdOf(n);
+        for (var i = 0; i < list.length; i++) {
+          try {
+            var inf = typeof info === "function" ? info(list[i].k) : null;
+            if (!inf) continue;
+            var txt = ((inf.br || inf.branch || "") + " " + (inf.name || "")).toLowerCase();
+            if (/aether|void/.test(txt)) set.aether = "Aether";
+            if (/judgement|verdict/.test(txt)) set.judgement = "Judgement";
+            if (/order/.test(txt)) set.order = "Order";
+            if (/chaos/.test(txt)) set.chaos = "Chaos";
+            if (/light|solar|radiant/.test(txt)) set.light = "Light";
+            if (/shadow|dark|umbr|night/.test(txt)) set.shadow = "Shadow";
+            if (/fire|flame|pyro|inferno/.test(txt)) set.fire = "Fire";
+            if (/water|hydro|cryo|ice|aqua/.test(txt)) set.water = "Water";
+            if (/earth|geo|stone|quake/.test(txt)) set.earth = "Earth";
+            if (/air|wind|gale|storm|sky/.test(txt)) set.air = "Air";
+            if (/lightning|electro|thunder|astrapo/.test(txt)) set.lightning = "Lightning";
+            if (/time|chrono|tempo/.test(txt)) set.time = "Time";
+            if (/space|spatial|rift|portal/.test(txt)) set.space = "Space";
+            if (/blood|hemom|crimson/.test(txt)) set.blood = "Blood";
+            if (/curse|hex|demonic/.test(txt)) set.curse = "Curse";
+          } catch (e) {}
+        }
+        return set;
+      };
+      var bA = brOf(A);
+      var bB = brOf(B);
+      var sharedBr = Object.keys(bA).filter(function (k) {
+        return !!bB[k];
+      });
+      var pairs = [
+        ["order", "chaos", "Order vs Chaos"],
+        ["light", "shadow", "Light vs Shadow"],
+        ["fire", "water", "Fire vs Water"],
+        ["earth", "air", "Earth vs Air"],
+        ["time", "space", "Time vs Space"],
+        ["aether", "blood", "Aether vs Blood"],
+        ["judgement", "curse", "Judgement vs Curse"],
+      ];
+      var contrasts = [];
+      pairs.forEach(function (pr) {
+        if ((bA[pr[0]] && bB[pr[1]]) || (bA[pr[1]] && bB[pr[0]])) contrasts.push(pr[2]);
+      });
+      if (sharedBr.length || contrasts.length) {
+        var synChips = sharedBr
+          .slice(0, 4)
+          .map(function (k) {
+            return '<span class="chip">Shared: ' + esc(bA[k]) + "</span>";
+          })
+          .concat(
+            contrasts.slice(0, 3).map(function (lbl) {
+              return '<span class="chip cxe-tie-conflict">' + esc(lbl) + "</span>";
+            }),
+          );
+        parts.push(
+          '<div class="cxe-vs-ties"><small>Ability synergy &amp; contrasts</small><div class="chips">' +
+            synChips.join("") +
+            "</div></div>",
+        );
+      }
     }
 
     // Dual stat comparison from latest season dossier

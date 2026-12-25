@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Compass, Shield, X } from "lucide-react";
+import { BookOpen, Compass, Shield, X } from "lucide-react";
 import {
   READER_SHIELD_OPTIONS,
   readerShieldOption,
@@ -7,6 +8,77 @@ import {
   useStartHereOpen,
   type ReaderShieldPreset,
 } from "@/lib/reader-shield";
+
+interface EraRecapCard {
+  id: string;
+  label: string;
+  scope: string;
+  summary: string;
+  /** Minimum shield preset order required to display this card without spoilers. */
+  minOrder: number;
+}
+
+const PRESET_ORDER: Record<ReaderShieldPreset, number> = {
+  "pre-sentinels": 0,
+  s1: 1,
+  s2: 2,
+  s3: 3,
+  s4: 4,
+  s5: 5,
+  redline: 6,
+  full: 7,
+};
+
+const ERA_RECAPS: readonly EraRecapCard[] = [
+  {
+    id: "pre",
+    label: "Prequel Foundations",
+    scope: "Before Sentinels",
+    summary:
+      "Ancient bloodlines, elemental guardians, and hidden organizations shape the world before the modern Sentinel era opens.",
+    minOrder: 0,
+  },
+  {
+    id: "s1",
+    label: "Sentinels: Opening Arc",
+    scope: "Season 1",
+    summary:
+      "The core team gathers around Ethan, Zayn, Xinea, Nilanjona, and Grace as early threats force their abilities into the open.",
+    minOrder: 1,
+  },
+  {
+    id: "s2-s3",
+    label: "Escalation & Fractures",
+    scope: "Seasons 2–3",
+    summary:
+      "Rival factions test loyalties across borders while ancient legacies, balance conflicts, and personal costs deepen the cast.",
+    minOrder: 2,
+  },
+  {
+    id: "s4-s5",
+    label: "Climax of the Sentinel Saga",
+    scope: "Seasons 4–5",
+    summary:
+      "Long-built bloodline reckonings and guardian awakenings bring the main Sentinel storyline toward its turning point.",
+    minOrder: 4,
+  },
+  {
+    id: "redline",
+    label: "Redline",
+    scope: "Post-Sentinels",
+    summary:
+      "A sharper, street-to-shadow chapter exploring the fallout and new teams operating after the core Sentinel seasons.",
+    minOrder: 6,
+  },
+  {
+    id: "bw",
+    label: "Between Worlds",
+    scope: "Later Epics",
+    summary:
+      "Multiversal and void-spanning conflicts that expand the archive beyond the primary timeline.",
+    minOrder: 7,
+  },
+];
 
 export interface StartHereGuideProps {
   /** Compact variant used above the Timeline (no cast links, extra room for the shield). */
@@ -30,7 +102,11 @@ export function StartHereGuide({
 }: StartHereGuideProps) {
   const [preset, setPreset] = useReaderShield();
   const [open, setOpen] = useStartHereOpen();
+  const [showRecaps, setShowRecaps] = useState(false);
   const active = readerShieldOption(preset);
+  const shieldOrder = PRESET_ORDER[preset] ?? 7;
+  const visibleRecaps = ERA_RECAPS.filter((c) => c.minOrder <= shieldOrder);
+  const hiddenRecapCount = Math.max(0, ERA_RECAPS.length - visibleRecaps.length);
 
   const shellClass = nexus
     ? "relative rounded-2xl border border-nexus-glow/25 bg-nexus-bg/85 text-nexus-fg"
@@ -66,10 +142,7 @@ export function StartHereGuide({
   }
 
   return (
-    <section
-      aria-label="Start here guide"
-      className={`${shellClass} mb-5 p-4 text-xs sm:text-sm`}
-    >
+    <section aria-label="Start here guide" className={`${shellClass} mb-5 p-4 text-xs sm:text-sm`}>
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -133,7 +206,40 @@ export function StartHereGuide({
             >
               Browse Series
             </Link>
+            <button
+              type="button"
+              onClick={() => setShowRecaps((v) => !v)}
+              aria-expanded={showRecaps}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:border-nexus-glow/60 hover:bg-foreground/5"
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              {showRecaps ? "Hide recaps" : "Spoiler-safe recaps"}
+            </button>
           </div>
+          {showRecaps && (
+            <div className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleRecaps.map((card) => (
+                <article
+                  key={card.id}
+                  className="grid content-start gap-1 rounded-xl border border-border/60 bg-background/55 p-3"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-nexus-glow">
+                    {card.scope}
+                  </p>
+                  <h3 className="text-xs font-semibold text-foreground">{card.label}</h3>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    {card.summary}
+                  </p>
+                </article>
+              ))}
+              {hiddenRecapCount > 0 && (
+                <p className="col-span-full text-[11px] text-muted-foreground">
+                  {hiddenRecapCount} later era recap{hiddenRecapCount === 1 ? "" : "s"} hidden by
+                  your spoiler shield ({active.shortLabel}).
+                </p>
+              )}
+            </div>
+          )}
           {onPickCharacter && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] text-muted-foreground mr-1">Core cast:</span>

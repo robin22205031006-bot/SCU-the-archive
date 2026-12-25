@@ -49,6 +49,12 @@ import {
   readAllTrackerEntries,
   type ReadingTrackerMap,
 } from "@/lib/reading-tracker";
+import {
+  deleteSearchPreset,
+  readSearchPresets,
+  saveSearchPreset,
+  type SearchPreset,
+} from "@/lib/search-presets";
 
 const PAGES = [
   { to: "/", label: "Home", icon: Home },
@@ -66,15 +72,7 @@ const PAGES = [
 ] as const;
 
 type SearchFilter =
-  | "all"
-  | "characters"
-  | "orgs"
-  | "events"
-  | "lore"
-  | "saved"
-  | "reading"
-  | "read"
-  | "pages";
+  "all" | "characters" | "orgs" | "events" | "lore" | "saved" | "reading" | "read" | "pages";
 
 const FILTERS: ReadonlyArray<{ id: SearchFilter; label: string }> = [
   { id: "all", label: "All" },
@@ -102,6 +100,8 @@ export function UniversalSearchPalette({
   const [reading, setReading] = useState(false);
   const [layout, setLayout] = useState<LayoutMode>("auto");
   const [filter, setFilter] = useState<SearchFilter>("all");
+  const [query, setQuery] = useState("");
+  const [presets, setPresets] = useState<SearchPreset[]>([]);
   const [tracker, setTracker] = useState<ReadingTrackerMap>(() => readAllTrackerEntries());
 
   useEffect(() => {
@@ -111,6 +111,7 @@ export function UniversalSearchPalette({
     setHere(window.location.pathname);
     setReading(readReadingMode());
     setLayout(readLayoutMode());
+    setPresets(readSearchPresets());
     setTracker(readAllTrackerEntries());
     return onReadingTrackerChange(() => setTracker(readAllTrackerEntries()));
   }, [open]);
@@ -156,7 +157,10 @@ export function UniversalSearchPalette({
 
   const { entityName, entitiesById, characters, orgs } = useMemo(() => {
     const names = new Map<string, string>();
-    const byId = new Map<string, { id: string; name: string; alias: string | null; kind: string }>();
+    const byId = new Map<
+      string,
+      { id: string; name: string; alias: string | null; kind: string }
+    >();
     const chars: Array<{ id: string; name: string; alias: string | null; kind: string }> = [];
     const grp: Array<{ id: string; name: string; alias: string | null; kind: string }> = [];
     for (const e of data?.entities ?? []) {
@@ -234,10 +238,10 @@ export function UniversalSearchPalette({
     <>
       <CommandDialog open={open} onOpenChange={setOpen}>
         <CommandInput
+          value={query}
+          onValueChange={setQuery}
           placeholder={
-            user
-              ? "Search characters, orgs, events, lore, saved…"
-              : "Sign in to search the archive"
+            user ? "Search characters, orgs, events, lore, saved…" : "Sign in to search the archive"
           }
         />
         {user && (
@@ -281,6 +285,65 @@ export function UniversalSearchPalette({
                 );
               })}
             </div>
+            {(presets.length > 0 || filter !== "all" || query.trim().length > 0) && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Presets
+                </span>
+                {presets.map((p) => {
+                  const active =
+                    filter === p.filter && query.trim().toLowerCase() === p.query.toLowerCase();
+                  return (
+                    <span
+                      key={p.id}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] transition-colors ${
+                        active
+                          ? "border-accent bg-accent/15 text-accent"
+                          : "border-border/70 bg-background/60 text-muted-foreground hover:border-accent/50 hover:text-foreground"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playClick();
+                          setFilter(p.filter);
+                          setQuery(p.query);
+                        }}
+                        className="max-w-[140px] truncate"
+                        title={`Apply preset: ${p.label}`}
+                      >
+                        {p.label}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove preset ${p.label}`}
+                        onClick={() => {
+                          playClick();
+                          setPresets(deleteSearchPreset(p.id, presets));
+                        }}
+                        className="opacity-70 hover:opacity-100"
+                      >
+                        <X className="h-2.5 w-2.5" aria-hidden="true" />
+                      </button>
+                    </span>
+                  );
+                })}
+                {(filter !== "all" || query.trim().length > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      const next = saveSearchPreset({ filter, query }, presets);
+                      setPresets(next);
+                      toast.success("Search preset saved");
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-dashed border-accent/50 px-2 py-0.5 text-[10px] font-medium text-accent hover:bg-accent/10"
+                  >
+                    + Save filter
+                  </button>
+                )}
+              </div>
+            )}
             {(hideCharMeta || hideArchive || storySealed) && (
               <p className="flex items-center gap-1.5 text-[11px] text-accent/90">
                 {storySealed && !hideCharMeta && !hideArchive ? (
@@ -342,9 +405,7 @@ export function UniversalSearchPalette({
                     const next = togglePin(here, title);
                     setPins(next);
                     toast.success(
-                      next.some((p) => p.path === here)
-                        ? `Pinned ${title}`
-                        : `Unpinned ${title}`,
+                      next.some((p) => p.path === here) ? `Pinned ${title}` : `Unpinned ${title}`,
                     );
                   }}
                 >
@@ -449,11 +510,7 @@ export function UniversalSearchPalette({
                       ? `${e.name} character`
                       : `${e.name} ${e.alias ?? ""} character`;
                     return (
-                      <CommandItem
-                        key={e.id}
-                        value={searchVal}
-                        onSelect={() => goEntity(e)}
-                      >
+                      <CommandItem key={e.id} value={searchVal} onSelect={() => goEntity(e)}>
                         <span className="truncate">{e.name}</span>
                         <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
                           {entry?.bookmarked && (

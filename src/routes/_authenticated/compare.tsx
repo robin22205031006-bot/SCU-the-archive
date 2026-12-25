@@ -51,6 +51,7 @@ import {
 } from "@/lib/compare-matchup";
 import { CompareRadarChart } from "@/components/compare-radar-chart";
 import { MatchupNotesCard } from "@/components/matchup-notes-card";
+import { computeAbilityInsights } from "@/lib/ability-insights";
 
 type CompareSearch = {
   mode?: "characters" | "powers" | undefined;
@@ -275,6 +276,16 @@ function ComparePage() {
     const rSet = new Set(right.abilities ?? []);
     return new Set((left.abilities ?? []).filter((ab) => rSet.has(ab)));
   }, [left, right]);
+
+  const abilityInsights = useMemo(
+    () =>
+      left && right
+        ? computeAbilityInsights(left.abilities ?? [], right.abilities ?? [], (ab) =>
+            abilityDef(ab),
+          )
+        : null,
+    [left, right],
+  );
 
   const [showClash, setShowClash] = useState(true);
   const leftTheme = useMemo(
@@ -744,6 +755,113 @@ function ComparePage() {
                   panelClass={panelClass}
                 />
               )}
+
+              {abilityInsights &&
+                (abilityInsights.left.branches.length > 0 ||
+                  abilityInsights.right.branches.length > 0) && (
+                  <section
+                    aria-label="Ability synergy and counter insights"
+                    data-testid="compare-ability-insights"
+                    className={`grid gap-3 p-4 sm:p-5 ${panelClass}`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                      <h2 className="text-sm font-semibold sm:text-base">
+                        Ability synergy &amp; contrasts
+                      </h2>
+                      <span className="text-[11px] text-muted-foreground">
+                        {abilityInsights.tierEdge === "even"
+                          ? "Matched peak tier"
+                          : `${abilityInsights.tierEdge === "left" ? left.name : right.name} holds peak tier edge`}
+                      </span>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {[
+                        { name: left.name, prof: abilityInsights.left, color: leftTheme?.glow },
+                        { name: right.name, prof: abilityInsights.right, color: rightTheme?.glow },
+                      ].map((side) => (
+                        <div key={side.name} className="grid gap-1.5">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span
+                              className="truncate font-semibold"
+                              style={side.color ? { color: side.color } : undefined}
+                            >
+                              {side.name}
+                            </span>
+                            <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                              {side.prof.peakTier ? `Peak: ${side.prof.peakTier}` : "No ranked kit"}
+                              {side.prof.highTierCount > 0
+                                ? ` · ${side.prof.highTierCount} high-tier`
+                                : ""}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {side.prof.branches.slice(0, 6).map((br) => (
+                              <span
+                                key={br.id}
+                                className="rounded-full border border-border/70 bg-background/55 px-2 py-0.5 text-[11px] text-foreground/90"
+                              >
+                                {br.label}
+                                {br.count > 1 ? ` ×${br.count}` : ""}
+                              </span>
+                            ))}
+                            {side.prof.branches.length === 0 && (
+                              <span className="text-[11px] text-muted-foreground">
+                                No cataloged ability branches
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {(abilityInsights.sharedBranches.length > 0 ||
+                      abilityInsights.contrasts.length > 0 ||
+                      abilityInsights.synergyNotes.length > 0) && (
+                      <div className="grid gap-2 border-t border-border/50 pt-2.5 text-xs">
+                        {abilityInsights.sharedBranches.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                              Shared branches:
+                            </span>
+                            {abilityInsights.sharedBranches.map((br) => (
+                              <span
+                                key={br.id}
+                                className="rounded-full border border-accent/50 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent"
+                              >
+                                {br.label}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {abilityInsights.contrasts.length > 0 && (
+                          <div className="grid gap-1.5 sm:grid-cols-2">
+                            {abilityInsights.contrasts.map((c) => (
+                              <div
+                                key={c.id}
+                                className="rounded-lg border border-border/60 bg-background/45 px-2.5 py-1.5"
+                              >
+                                <p className="text-[11px] font-semibold text-foreground">
+                                  {c.label}
+                                </p>
+                                <p className="text-[11px] leading-snug text-muted-foreground">
+                                  {c.note}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {abilityInsights.synergyNotes.length > 0 && (
+                          <ul className="grid gap-0.5 text-[11px] text-muted-foreground">
+                            {abilityInsights.synergyNotes.map((note) => (
+                              <li key={note}>• {note}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                )}
 
               {/* Mobile stacked comparison (no horizontal scrolling on phones) */}
               <div className="grid gap-4 sm:hidden">

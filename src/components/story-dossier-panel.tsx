@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { entitiesQuery, type Entity } from "@/lib/entities";
+import { entitiesQuery, timelineQuery, type Entity } from "@/lib/entities";
 import {
   charactersNamingGroup,
   createCharacterResolver,
@@ -10,6 +10,9 @@ import {
   type StorySection,
   type StorySegment,
 } from "@/lib/story-dossier";
+import { groupEventsByEra, matchCharacterTimelineEvents } from "@/lib/character-chronicle";
+import { useSpoilerSettings } from "@/lib/spoiler-mask";
+import { useIsStaff } from "@/hooks/use-admin";
 
 /**
  * The narrative story dossier (Origin, Personality, Relationships, Abilities, Key events,
@@ -159,7 +162,27 @@ export function StoryDossierPanel({
     [entity.id, entity.name, entity.alias, entity.status, entity.stats, entity.kind],
   );
   const resolve = useCharacterResolver();
-  if (!dossier) return null;
+  const isStaff = useIsStaff();
+  const spoilers = useSpoilerSettings();
+  const allowTimeline =
+    entity.kind === "character" && (isStaff || (!spoilers.archive && !spoilers.seal));
+  const { data: timelineEvents = [] } = useQuery({
+    ...timelineQuery,
+    enabled: allowTimeline,
+  });
+  const [showAllEvents, setShowAllEvents] = useState(false);
+  const matchedEvents = useMemo(
+    () =>
+      allowTimeline
+        ? matchCharacterTimelineEvents(entity, timelineEvents, {
+            allowAlias: isStaff || !spoilers.characters,
+          })
+        : [],
+    [allowTimeline, entity, timelineEvents, isStaff, spoilers.characters],
+  );
+  const visibleEvents = showAllEvents ? matchedEvents : matchedEvents.slice(0, 6);
+  const eventGroups = useMemo(() => groupEventsByEra(visibleEvents), [visibleEvents]);
+  if (!dossier && !matchedEvents.length) return null;
   const look = LOOK[variant];
   const sectionDomId = (key: string) =>
     `dossier-${entity.id.replace(/[^a-zA-Z0-9_-]/g, "")}-${key}`;
@@ -185,7 +208,7 @@ export function StoryDossierPanel({
           </Link>
         )}
       </div>
-      {dossier.sections.length >= 3 && (
+      {dossier && dossier.sections.length >= 3 && (
         <nav aria-label="Dossier sections" className="flex flex-wrap gap-1.5">
           {dossier.sections.map((s) => (
             <a key={s.key} href={`#${sectionDomId(s.key)}`} className={jumpChip}>
@@ -194,19 +217,62 @@ export function StoryDossierPanel({
           ))}
         </nav>
       )}
-      {showSummary && dossier.summary && (
+      {dossier && showSummary && dossier.summary && (
         <p className={`whitespace-pre-line ${look.body}`}>{dossier.summary}</p>
       )}
-      {dossier.sections.map((s) => (
-        <div key={s.key} id={sectionDomId(s.key)} className="grid scroll-mt-24 gap-1.5">
-          <h4 className={look.label}>{s.label}</h4>
-          <SectionBody section={s} variant={variant} resolve={resolve} selfId={entity.id} />
-        </div>
-      ))}
-      {dossier.status && (
+      {dossier &&
+        dossier.sections.map((s) => (
+          <div key={s.key} id={sectionDomId(s.key)} className="grid scroll-mt-24 gap-1.5">
+            <h4 className={look.label}>{s.label}</h4>
+            <SectionBody section={s} variant={variant} resolve={resolve} selfId={entity.id} />
+          </div>
+        ))}
+      {dossier && dossier.status && (
         <div className="grid gap-1">
           <h4 className={look.label}>Status</h4>
           <p className={look.body}>{dossier.status}</p>
+        </div>
+      )}
+      {eventGroups.length > 0 && (
+        <div className="grid gap-2 border-t border-border/50 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className={look.label}>Chronicle &amp; arcs ({matchedEvents.length})</h4>
+            <Link to="/timeline" className={jumpChip}>
+              Open timeline
+            </Link>
+          </div>
+          <div className="grid gap-2">
+            {eventGroups.map((grp) => (
+              <div key={grp.era} className="grid gap-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {grp.era}
+                </p>
+                <ul className="grid gap-1">
+                  {grp.events.map((ev) => (
+                    <li key={ev.id} className="text-xs leading-snug text-foreground/85">
+                      <Link to="/timeline" className={`font-medium ${look.link}`}>
+                        {ev.title}
+                      </Link>
+                      {ev.series && ev.series !== grp.era ? (
+                        <span className="ml-1.5 text-[10px] text-muted-foreground">
+                          ({ev.series})
+                        </span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {matchedEvents.length > 6 && (
+            <button
+              type="button"
+              onClick={() => setShowAllEvents((v) => !v)}
+              className="w-fit text-[11px] font-medium text-accent underline-offset-2 hover:underline"
+            >
+              {showAllEvents ? "Show fewer events" : `Show all ${matchedEvents.length} events`}
+            </button>
+          )}
         </div>
       )}
     </section>

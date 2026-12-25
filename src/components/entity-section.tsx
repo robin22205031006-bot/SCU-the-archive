@@ -129,6 +129,7 @@ import {
   sortByStoryOrder,
   type CastGroup,
 } from "@/lib/scu-cast";
+import { collectBloodlineBuckets, matchesBloodline } from "@/lib/bloodline-filter";
 import { seriesSeasonNames } from "@/lib/series-seasons";
 import { NexusRosterEditor } from "@/components/nexus-roster-editor";
 import { SeasonEditor } from "@/components/nexus-dossier";
@@ -1941,6 +1942,7 @@ export function EntitySection({
   useEffect(() => onReadingTrackerChange(() => setTrackerTick((n) => n + 1)), []);
   // SCU Cast grouping (Sentinels, Redline, …) shared by every UI style.
   const [castGroup, setCastGroup] = useState<CastGroup | "all">("all");
+  const [bloodlineFilter, setBloodlineFilter] = useState<string>("all");
   const [rosterSeriesId, setRosterSeriesId] = useState(initialSeries);
   const [rosterSeason, setRosterSeason] = useState(Math.max(1, initialSeason || 1));
   const [viewMode, setViewMode] = useState<"grid" | "list" | "showcase">(() => {
@@ -2049,6 +2051,13 @@ export function EntitySection({
       if (statusFilter !== "all" && effStatus !== statusFilter.toLowerCase()) return false;
       if (roleFilter !== "all" && effRole !== roleFilter.toLowerCase()) return false;
       if (genderFilter !== "all" && effGender !== genderFilter.toLowerCase()) return false;
+      if (
+        e.kind === "character" &&
+        bloodlineFilter !== "all" &&
+        !matchesBloodline(e, bloodlineFilter)
+      ) {
+        return false;
+      }
       if (trackerMap && e.kind === "character") {
         const entry = trackerMap[normalizeTrackerKey(e.name)];
         if (readingFilter === "bookmarked" && !entry?.bookmarked) return false;
@@ -2067,6 +2076,7 @@ export function EntitySection({
     statusFilter,
     roleFilter,
     genderFilter,
+    bloodlineFilter,
     readingFilter,
     trackerTick,
     q,
@@ -2083,12 +2093,22 @@ export function EntitySection({
     sentinelRef: gridSentinelRef,
     done: gridDone,
   } = useProgressiveList(gridList, {
-    resetKey: `${cat}|${statusFilter}|${roleFilter}|${genderFilter}|${readingFilter}|${castGroup}|${q}|${rosterSeriesId}|${rosterSeason}|${viewMode}`,
+    resetKey: `${cat}|${statusFilter}|${roleFilter}|${genderFilter}|${bloodlineFilter}|${readingFilter}|${castGroup}|${q}|${rosterSeriesId}|${rosterSeason}|${viewMode}`,
   });
+  const availableBloodlines = useMemo(
+    () => (view === "characters" ? collectBloodlineBuckets(data ?? []) : []),
+    [data, view],
+  );
   const deferredCastGroup = useDeferredValue(castGroup);
+  const deferredBloodline = useDeferredValue(bloodlineFilter);
   const nexusCast = useMemo(
-    () => sortByStoryOrder(filterByCastGroup(data ?? [], deferredCastGroup)),
-    [data, deferredCastGroup],
+    () =>
+      sortByStoryOrder(
+        filterByCastGroup(data ?? [], deferredCastGroup).filter((e) =>
+          deferredBloodline === "all" ? true : matchesBloodline(e, deferredBloodline),
+        ),
+      ),
+    [data, deferredCastGroup, deferredBloodline],
   );
   const openedInList = (data ?? []).find((e) => e.id === open?.id);
   // Load full entity details (description, sketches, theme audio) lazily when opened.
@@ -2136,6 +2156,7 @@ export function EntitySection({
     statusFilter !== "all" ||
     roleFilter !== "all" ||
     genderFilter !== "all" ||
+    bloodlineFilter !== "all" ||
     readingFilter !== "all" ||
     castGroup !== "all" ||
     !!rosterSeriesId ||
@@ -2541,7 +2562,24 @@ export function EntitySection({
               <EntityGridSkeleton />
             ) : view === "characters" ? (
               <>
-                <CastGroupChips value={castGroup} onChange={setCastGroup} className="mb-4" />
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <CastGroupChips value={castGroup} onChange={setCastGroup} />
+                  {availableBloodlines.length > 0 && (
+                    <select
+                      aria-label="Filter by bloodline"
+                      value={bloodlineFilter}
+                      onChange={(ev) => setBloodlineFilter(ev.target.value)}
+                      className="h-8 rounded-full border border-border/70 bg-background/80 px-3 text-xs text-foreground"
+                    >
+                      <option value="all">All bloodlines</option>
+                      {availableBloodlines.map((bl) => (
+                        <option key={bl.id} value={bl.id}>
+                          {bl.label} ({bl.count})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
                 <NexusView
                   data={nexusCast}
                   categories={allCategories}
@@ -2690,6 +2728,21 @@ export function EntitySection({
                       <option value="read">Read ({trackerCounts.read})</option>
                       <option value="unread">Unread</option>
                     </select>
+                    {availableBloodlines.length > 0 && (
+                      <select
+                        aria-label="Filter by bloodline"
+                        value={bloodlineFilter}
+                        onChange={(ev) => setBloodlineFilter(ev.target.value)}
+                        className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                      >
+                        <option value="all">All Bloodlines</option>
+                        {availableBloodlines.map((bl) => (
+                          <option key={bl.id} value={bl.id}>
+                            {bl.label} ({bl.count})
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </>
                 )}
 
@@ -2805,6 +2858,7 @@ export function EntitySection({
                         setStatusFilter("all");
                         setRoleFilter("all");
                         setGenderFilter("all");
+                        setBloodlineFilter("all");
                         setReadingFilter("all");
                         setCastGroup("all");
                         setRosterSeriesId("");
