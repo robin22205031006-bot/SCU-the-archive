@@ -82,29 +82,41 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
       }
     }
 
-    // If previously failed direct fetch in browser, route through the same-origin proxy
-    if (typeof window !== "undefined" && _prefersProxy) {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.startsWith(publicUrl)) {
-        const target = `${window.location.origin}/_supabase${url.slice(publicUrl.length)}`;
-        const request =
-          typeof input === "string" || input instanceof URL ? target : new Request(target, input);
-        return fetch(request, { ...init, headers });
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const canProxy = typeof window !== "undefined" && url.startsWith(publicUrl);
+    const makeProxyRequest = () => {
+      const target = `${window.location.origin}/_supabase${url.slice(publicUrl.length)}`;
+      return typeof input === "string" || input instanceof URL
+        ? target
+        : new Request(target, input);
+    };
+    const isProxyUnavailableStatus = (status: number) =>
+      status === 404 || status === 405 || status === 502 || status === 503 || status === 504;
+
+    // If previously confirmed working proxy in browser, try it first, but reset to direct if it breaks.
+    if (canProxy && _prefersProxy) {
+      try {
+        const proxied = await fetch(makeProxyRequest(), { ...init, headers });
+        if (!isProxyUnavailableStatus(proxied.status)) return proxied;
+      } catch {
+        /* proxy broke — fall back to direct below */
       }
+      _prefersProxy = false;
+      return fetch(input, { ...init, headers });
     }
 
     try {
       return await fetch(input, { ...init, headers });
     } catch (err) {
-      if (typeof window !== "undefined") {
-        const url =
-          typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-        if (url.startsWith(publicUrl)) {
-          _prefersProxy = true;
-          const target = `${window.location.origin}/_supabase${url.slice(publicUrl.length)}`;
-          const request =
-            typeof input === "string" || input instanceof URL ? target : new Request(target, input);
-          return await fetch(request, { ...init, headers });
+      if (canProxy && !init?.signal?.aborted) {
+        try {
+          const proxied = await fetch(makeProxyRequest(), { ...init, headers });
+          if (!isProxyUnavailableStatus(proxied.status)) {
+            _prefersProxy = true;
+            return proxied;
+          }
+        } catch {
+          /* proxy unreachable — surface the original direct error */
         }
       }
       throw err;

@@ -10,11 +10,19 @@ import {
 import { AuthLoadingFallback } from "@/components/auth-loading-fallback";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { useSession } from "@/hooks/use-admin";
+import type { User } from "@supabase/supabase-js";
 import { hasSupabaseConfig, supabase } from "@/integrations/supabase/client";
+import {
+  clearAuthGuardCache,
+  getCachedBanResult,
+  getCachedGuardUser,
+  seedAuthGuardUser,
+  setCachedBanResult,
+} from "@/lib/auth-guard-cache";
 
 const AUTH_TIMEOUT_MS = 5_000;
-const BAN_CHECK_TTL_MS = 60_000;
-let lastBanCheck: { userId: string; checkedAt: number; banned: boolean } | null = null;
+let inflightVerify: Promise<User | null> | null = null;
+const inflightBan = new Map<string, Promise<"banned" | "clear" | "error">>();
 
 function isUnitTestMode(): boolean {
   try {
@@ -25,34 +33,68 @@ function isUnitTestMode(): boolean {
 }
 
 function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T | "__timeout__"> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
-    Promise.resolve(p),
-    new Promise<"__timeout__">((r) => setTimeout(() => r("__timeout__"), ms)),
+    Promise.resolve(p).finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    }),
+    new Promise<"__timeout__">((r) => {
+      timer = setTimeout(() => r("__timeout__"), ms);
+    }),
   ]);
 }
 
-// Always verify the active user with Supabase Auth instead of blindly trusting local storage.
-async function verifyActiveUser() {
-  const result = await withTimeout(supabase.auth.getUser(), AUTH_TIMEOUT_MS);
-  if (result === "__timeout__") return null;
-  if (result.error || !result.data?.user) return null;
-  return result.data.user;
+// Verify active user with Supabase Auth using a short TTL cache and in-flight dedupe
+// so route transitions feel instant while still re-verifying periodically.
+async function verifyActiveUser(): Promise<User | null> {
+  const cached = getCachedGuardUser();
+  if (cached) return cached;
+  if (inflightVerify) return inflightVerify;
+  inflightVerify = (async () => {
+    try {
+      const result = await withTimeout(supabase.auth.getUser(), AUTH_TIMEOUT_MS);
+      if (result === "__timeout__") {
+        // Keep the last verified user briefly during a transient mobile network stall.
+        return getCachedGuardUser(180_000);
+      }
+      if (result.error || !result.data?.user) {
+        clearAuthGuardCache();
+        return null;
+      }
+      seedAuthGuardUser(result.data.user);
+      return result.data.user;
+    } finally {
+      inflightVerify = null;
+    }
+  })();
+  return inflightVerify;
 }
 
-// Check ban status before rendering protected routes; cache briefly per user to stay fast.
-async function isUserBanned(userId: string): Promise<boolean> {
-  const now = Date.now();
-  if (lastBanCheck?.userId === userId && now - lastBanCheck.checkedAt < BAN_CHECK_TTL_MS) {
-    return lastBanCheck.banned;
-  }
-  const ban = await withTimeout(supabase.rpc("is_banned", { _uid: userId }), AUTH_TIMEOUT_MS);
-  if (ban === "__timeout__" || ban.error) {
-    // Fail closed without caching so a banned account cannot bypass the guard by interrupting the RPC.
-    return true;
-  }
-  const banned = Boolean(ban.data);
-  lastBanCheck = { userId, checkedAt: now, banned };
-  return banned;
+// Check ban status before rendering protected routes; deduplicate concurrent RPCs and cache briefly.
+async function checkBanStatus(userId: string): Promise<"banned" | "clear" | "error"> {
+  const cached = getCachedBanResult(userId);
+  if (cached !== null) return cached ? "banned" : "clear";
+  const existing = inflightBan.get(userId);
+  if (existing) return existing;
+  const run = (async (): Promise<"banned" | "clear" | "error"> => {
+    try {
+      let ban = await withTimeout(supabase.rpc("is_banned", { _uid: userId }), AUTH_TIMEOUT_MS);
+      if (ban === "__timeout__" || ban.error) {
+        // Retry once quickly for transient mobile blips before failing closed.
+        ban = await withTimeout(supabase.rpc("is_banned", { _uid: userId }), 3_000);
+      }
+      if (ban === "__timeout__" || ban.error) {
+        return "error";
+      }
+      const banned = Boolean(ban.data);
+      setCachedBanResult(userId, banned);
+      return banned ? "banned" : "clear";
+    } finally {
+      inflightBan.delete(userId);
+    }
+  })();
+  inflightBan.set(userId, run);
+  return run;
 }
 
 function AuthenticatedLayout() {
@@ -107,10 +149,15 @@ export const Route = createFileRoute("/_authenticated")({
       if (!user) {
         throw redirect({ to: "/auth", search: { next: location.pathname } });
       }
-      if (await isUserBanned(user.id)) {
-        lastBanCheck = null;
-        await supabase.auth.signOut().catch(() => {});
+      const status = await checkBanStatus(user.id);
+      if (status === "banned") {
+        clearAuthGuardCache();
+        await withTimeout(supabase.auth.signOut(), 3_000).catch(() => {});
         throw redirect({ to: "/auth", search: { next: location.pathname, banned: "1" } });
+      }
+      if (status === "error") {
+        // Fail closed without deleting the user's session on a transient network error.
+        throw redirect({ to: "/auth", search: { next: location.pathname } });
       }
     } catch (err) {
       if (isRedirect(err)) throw err;

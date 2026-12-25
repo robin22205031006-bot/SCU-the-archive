@@ -43,7 +43,7 @@ export function ArchiveRealtime() {
           void hydrateAbilityRegistry(true);
         }
         void invalidateArchive(qc);
-      }, 400);
+      }, 1200);
     };
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {

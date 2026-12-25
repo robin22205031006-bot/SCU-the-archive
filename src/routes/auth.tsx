@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
-import type { User } from "@supabase/supabase-js";
+import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 import {
@@ -29,6 +29,19 @@ import {
 } from "@/lib/username-login.functions";
 import { HeaderUiModeSelect } from "@/components/header-ui-mode-select";
 import { MotionPage, MotionPresence, MotionSection } from "@/components/app-motion";
+import { seedAuthGuardUser } from "@/lib/auth-guard-cache";
+
+function withDeadline<T>(promise: Promise<T>, ms: number, message = "timeout"): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise.finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    }),
+    new Promise<never>((_, rej) => {
+      timer = setTimeout(() => rej(new Error(message)), ms);
+    }),
+  ]);
+}
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { next?: string; banned?: string } => ({
@@ -116,6 +129,7 @@ function AuthPage() {
   // keeps it current without re-running (and cancelling) the sign-in flow mid-way.
   const authRef = useRef(auth);
   authRef.current = auth;
+  const navigatingRef = useRef(false);
   const { data: queryUser } = useSession();
   const signedInUser = auth?.user ?? queryUser ?? null;
 
@@ -182,10 +196,20 @@ function AuthPage() {
 
       if (applied.signedIn) {
         try {
-          const { data: userData } = await supabase.auth.getUser();
-          syncSessionCache(queryClient, userData.user ?? null);
-          await authRef.current?.refreshAuth();
-          await queryClient.invalidateQueries({ queryKey: ["session"] });
+          const { data: sessionData } = await withDeadline(supabase.auth.getSession(), 6_000);
+          const nextSession = sessionData.session ?? null;
+          let nextUser = nextSession?.user ?? null;
+          if (!nextUser) {
+            const { data: userData } = await withDeadline(supabase.auth.getUser(), 6_000);
+            nextUser = userData.user ?? null;
+          }
+          if (authRef.current) {
+            authRef.current.applyAuthenticatedSession(nextSession, nextUser);
+          } else {
+            seedAuthGuardUser(nextUser);
+            syncSessionCache(queryClient, nextUser);
+          }
+          navigatingRef.current = true;
           const destination = readStoredOAuthDestination(defaultDestination);
           window.location.assign(destination);
         } catch {
@@ -220,7 +244,8 @@ function AuthPage() {
   }, [isPopupBridge]);
 
   useEffect(() => {
-    if (!signedInUser || isPopupBridge || banned === "1") return;
+    if (!signedInUser || isPopupBridge || banned === "1" || navigatingRef.current) return;
+    navigatingRef.current = true;
     const destination = readStoredOAuthDestination(defaultDestination);
     if (destination.includes("?") || destination.includes("#")) {
       window.location.assign(destination);
@@ -258,11 +283,17 @@ function AuthPage() {
         return;
       }
 
-      const { data: userData } = await supabase.auth.getUser();
-      if (userData.user) {
-        syncSessionCache(queryClient, userData.user);
-        await auth?.refreshAuth();
-        await queryClient.invalidateQueries({ queryKey: ["session"] });
+      const { data: sessionData } = await withDeadline(supabase.auth.getSession(), 6_000);
+      const nextSession = sessionData.session ?? null;
+      const nextUser = nextSession?.user ?? null;
+      if (nextUser) {
+        if (auth) {
+          auth.applyAuthenticatedSession(nextSession, nextUser);
+        } else {
+          seedAuthGuardUser(nextUser);
+          syncSessionCache(queryClient, nextUser);
+        }
+        navigatingRef.current = true;
         const destination = readStoredOAuthDestination(defaultDestination);
         window.location.assign(destination);
       }
@@ -327,39 +358,43 @@ function AuthPage() {
     setFormFeedback(null);
     setBusy(true);
     try {
-      // Never leave the form spinning forever on a stalled network.
-      const deadline = new Promise<never>((_, rej) =>
-        setTimeout(() => rej(new Error("timeout")), 10_000),
-      );
       if (mode === "in") {
         const loginId = identifier.trim();
         // Usernames sign in on the server (the email never reaches the browser); "@" means email.
         const signIn = async (): Promise<{
-          data: { user: User | null };
+          data: { session: Session | null; user: User | null };
           error: { message: string } | null;
         }> => {
-          if (loginId.includes("@"))
+          if (loginId.includes("@")) {
             return supabase.auth.signInWithPassword({ email: loginId, password });
+          }
           const res = await signInWithUsername({ data: { username: loginId, password } });
-          if (!res.ok) return { data: { user: null }, error: { message: res.error } };
+          if (!res.ok)
+            return { data: { session: null, user: null }, error: { message: res.error } };
           return supabase.auth.setSession({
             access_token: res.access_token,
             refresh_token: res.refresh_token,
           });
         };
-        const { data: signInData, error } = await Promise.race([signIn(), deadline]);
+        const { data: signInData, error } = await withDeadline(signIn(), 12_000);
         if (error) {
           setFormFeedback({ type: "error", message: error.message });
           toast.error(error.message);
           return;
         }
-        syncSessionCache(queryClient, signInData.user ?? null);
-        await auth?.refreshAuth();
-        await queryClient.invalidateQueries({ queryKey: ["session"] });
+        const nextSession = signInData.session ?? null;
+        const nextUser = signInData.user ?? nextSession?.user ?? null;
+        if (auth) {
+          auth.applyAuthenticatedSession(nextSession, nextUser);
+        } else {
+          seedAuthGuardUser(nextUser);
+          syncSessionCache(queryClient, nextUser);
+        }
+        navigatingRef.current = true;
         if (hasNext) window.location.assign(next);
         else void nav({ to: "/characters" });
       } else {
-        const { data: signUpData, error } = await Promise.race([
+        const { data: signUpData, error } = await withDeadline(
           supabase.auth.signUp({
             email,
             password,
@@ -369,8 +404,8 @@ function AuthPage() {
                 (hasNext ? `?next=${encodeURIComponent(next)}` : ""),
             },
           }),
-          deadline,
-        ]);
+          12_000,
+        );
         if (error) {
           setFormFeedback({ type: "error", message: error.message });
           toast.error(error.message);
@@ -380,16 +415,22 @@ function AuthPage() {
         const uname = username.trim();
         const uid = signUpData.user?.id;
         if (uname && uid) {
-          const { error: profErr } = await supabase
-            .from("profiles")
-            .update({ display_name: uname })
-            .eq("id", uid);
+          const { error: profErr } = await withDeadline(
+            Promise.resolve(
+              supabase.from("profiles").update({ display_name: uname }).eq("id", uid),
+            ),
+            5_000,
+          ).catch(() => ({ error: new Error("timeout") }));
           if (profErr) toast.message("Account created — set your username later in Profile.");
         }
         if (signUpData.session?.user) {
-          syncSessionCache(queryClient, signUpData.session.user);
-          await auth?.refreshAuth();
-          await queryClient.invalidateQueries({ queryKey: ["session"] });
+          if (auth) {
+            auth.applyAuthenticatedSession(signUpData.session, signUpData.session.user);
+          } else {
+            seedAuthGuardUser(signUpData.session.user);
+            syncSessionCache(queryClient, signUpData.session.user);
+          }
+          navigatingRef.current = true;
           void nav({ to: defaultDestination as never });
           return;
         }
@@ -397,8 +438,11 @@ function AuthPage() {
         setFormFeedback({ type: "success", message: okMsg });
         toast.success(okMsg);
       }
-    } catch {
-      const msg = "Unable to connect. Please try again.";
+    } catch (err) {
+      const isTimeout = err instanceof Error && err.message === "timeout";
+      const msg = isTimeout
+        ? "Sign-in is taking too long on this connection. Please try again."
+        : "Unable to connect. Please try again.";
       setFormFeedback({ type: "error", message: msg });
       toast.error(msg);
     } finally {

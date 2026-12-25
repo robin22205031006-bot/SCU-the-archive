@@ -82,13 +82,7 @@ export function persistQueries(qc: QueryClient): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
 
-  const flush = () => {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      timer = undefined;
-    }
-    if (!dirty) return;
-    dirty = false;
+  const runSave = () => {
     void persistQueryClientSave({
       queryClient: qc,
       persister,
@@ -97,6 +91,26 @@ export function persistQueries(qc: QueryClient): () => void {
         shouldDehydrateQuery,
       },
     }).catch(() => {});
+  };
+
+  const flush = () => {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    if (!dirty) return;
+    dirty = false;
+    const win =
+      typeof window !== "undefined"
+        ? (window as Window & {
+            requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+          })
+        : undefined;
+    if (win && typeof win.requestIdleCallback === "function") {
+      win.requestIdleCallback(runSave, { timeout: 4000 });
+    } else {
+      runSave();
+    }
   };
 
   const unsubscribe = qc.getQueryCache().subscribe((event) => {
@@ -110,7 +124,7 @@ export function persistQueries(qc: QueryClient): () => void {
     }
     dirty = true;
     if (timer !== undefined) clearTimeout(timer);
-    timer = setTimeout(flush, 1500);
+    timer = setTimeout(flush, 3000);
   });
 
   if (typeof window !== "undefined") {
@@ -136,6 +150,18 @@ export function scheduleArchivePrefetch(qc: QueryClient): void {
   if (typeof window === "undefined") return;
   if (!hasSupabaseConfig()) return;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  if (window.location.pathname.startsWith("/auth")) return;
+  const conn = (
+    navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+  ).connection;
+  if (
+    conn?.saveData ||
+    conn?.effectiveType === "slow-2g" ||
+    conn?.effectiveType === "2g" ||
+    conn?.effectiveType === "3g"
+  ) {
+    return;
+  }
 
   prefetchedClient ??= new WeakSet();
   if (prefetchedClient.has(qc)) return;
@@ -143,6 +169,7 @@ export function scheduleArchivePrefetch(qc: QueryClient): void {
 
   const runPrefetch = async () => {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    if (window.location.pathname.startsWith("/auth")) return;
     try {
       const [
         { entitiesQuery, GROUP_LINK_KINDS, timelineQuery },
@@ -156,14 +183,18 @@ export function scheduleArchivePrefetch(qc: QueryClient): void {
         import("@/hooks/use-ability-registry"),
       ]);
 
-      await Promise.allSettled([
-        qc.prefetchQuery(entitiesQuery(["character"])),
-        qc.prefetchQuery(entitiesQuery(GROUP_LINK_KINDS)),
-        qc.prefetchQuery(seriesQuery),
-        qc.prefetchQuery(timelineQuery),
-        qc.prefetchQuery(artifactsQuery),
-        hydrateAbilityRegistry(),
-      ]);
+      // Run gently in sequence so background hydration never competes with active taps or sign-in.
+      for (const task of [
+        () => qc.prefetchQuery(entitiesQuery(["character"])),
+        () => qc.prefetchQuery(entitiesQuery(GROUP_LINK_KINDS)),
+        () => qc.prefetchQuery(seriesQuery),
+        () => qc.prefetchQuery(timelineQuery),
+        () => qc.prefetchQuery(artifactsQuery),
+        () => hydrateAbilityRegistry(),
+      ]) {
+        if (window.location.pathname.startsWith("/auth")) return;
+        await task().catch(() => {});
+      }
     } catch {
       /* background prefetch failure must never disrupt navigation */
     }
@@ -172,9 +203,11 @@ export function scheduleArchivePrefetch(qc: QueryClient): void {
   const win = window as Window & {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
   };
-  if (typeof win.requestIdleCallback === "function") {
-    win.requestIdleCallback(() => void runPrefetch(), { timeout: 2500 });
-  } else {
-    setTimeout(() => void runPrefetch(), 900);
-  }
+  setTimeout(() => {
+    if (typeof win.requestIdleCallback === "function") {
+      win.requestIdleCallback(() => void runPrefetch(), { timeout: 4000 });
+    } else {
+      void runPrefetch();
+    }
+  }, 3000);
 }

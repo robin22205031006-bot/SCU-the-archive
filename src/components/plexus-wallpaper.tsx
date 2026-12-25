@@ -26,7 +26,9 @@ export function PlexusWallpaper() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const reduced = !animOn || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const N = window.innerWidth < 640 ? 60 : 110;
+    const isCoarsePointer =
+      typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+    const N = window.innerWidth < 640 || isCoarsePointer ? 52 : 110;
     const pts = Array.from({ length: N }, () => ({
       x: (Math.random() - 0.5) * 2,
       y: (Math.random() - 0.5) * 2,

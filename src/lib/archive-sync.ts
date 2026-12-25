@@ -38,7 +38,9 @@ export const SHARED_ARCHIVE_KEYS = [
 
 export function invalidateArchive(qc: QueryClient) {
   return Promise.all(
-    SHARED_ARCHIVE_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey: [...queryKey] })),
+    SHARED_ARCHIVE_KEYS.map((queryKey) =>
+      qc.invalidateQueries({ queryKey: [...queryKey], refetchType: "active" }),
+    ),
   );
 }
 
