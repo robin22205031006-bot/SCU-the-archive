@@ -95,9 +95,11 @@ export function ElementalWallpaper({ element, enabled }: { element: Element; ena
     let bolt = { until: 0, pts: [] as Array<[number, number]> };
 
     const draw = (t: number) => {
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const g = ctx.createRadialGradient(w / 2, h, 0, w / 2, h / 2, Math.max(w, h));
+      const maxDim = Math.max(w, h);
+      const g = ctx.createRadialGradient(w / 2, h, 0, w / 2, h / 2, maxDim);
       g.addColorStop(0, `rgba(${c1},0.14)`);
       g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = g;
@@ -156,13 +158,22 @@ export function ElementalWallpaper({ element, enabled }: { element: Element; ena
             size = 0.6 + p.r * 1.6;
             a = 0.3 + 0.5 * Math.abs(Math.sin(t * (0.5 + p.r) + p.s));
           }
+          const radius = size * 3;
+          if (
+            !Number.isFinite(x) ||
+            !Number.isFinite(y) ||
+            !Number.isFinite(radius) ||
+            radius <= 0
+          ) {
+            continue;
+          }
           const col = p.r > 0.5 ? c2 : c1;
-          const rg = ctx.createRadialGradient(x, y, 0, x, y, size * 3);
+          const rg = ctx.createRadialGradient(x, y, 0, x, y, radius);
           rg.addColorStop(0, `rgba(${col},${a})`);
           rg.addColorStop(1, `rgba(${col},0)`);
           ctx.fillStyle = rg;
           ctx.beginPath();
-          ctx.arc(x, y, size * 3, 0, Math.PI * 2);
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
           ctx.fill();
         }
         if (element === "lightning") {
