@@ -41,15 +41,46 @@ export function getSupabaseConfig() {
 }
 
 export function hasSupabaseConfig(): boolean {
-  const procEnv = typeof process !== "undefined" ? process.env : undefined;
-  const metaEnv =
-    typeof import.meta !== "undefined" && import.meta.env
-      ? (import.meta.env as Record<string, string | undefined>)
-      : undefined;
-  return Boolean(metaEnv?.["VITE_SUPABASE_URL"] || procEnv?.["SUPABASE_URL"]);
+  try {
+    return Boolean(getSupabaseConfig().url);
+  } catch {
+    return false;
+  }
 }
 
 let _prefersProxy = false;
+
+const AUTH_FETCH_TIMEOUT_MS = 10_000;
+const DEFAULT_FETCH_TIMEOUT_MS = 25_000;
+
+function isProxyUnavailableResponse(res: Response): boolean {
+  if (
+    res.status === 404 ||
+    res.status === 405 ||
+    res.status === 502 ||
+    res.status === 503 ||
+    res.status === 504
+  ) {
+    return true;
+  }
+  const contentType = res.headers.get("content-type")?.toLowerCase() ?? "";
+  return contentType.includes("text/html");
+}
+
+function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  timeoutMs: number,
+): Promise<Response> {
+  if (init?.signal || typeof AbortController === "undefined") {
+    return fetch(input, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+    clearTimeout(timer);
+  });
+}
 
 function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof fetch {
   const publicUrl = supabaseUrl.replace(/\/+$/, "");
@@ -72,17 +103,16 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
     }
 
     headers.set("apikey", supabaseKey);
-    if (serverUrl) {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.startsWith(`${publicUrl}/`)) {
-        const target = serverUrl + url.slice(publicUrl.length);
-        const request =
-          typeof input === "string" || input instanceof URL ? target : new Request(target, input);
-        return fetch(request, { ...init, headers });
-      }
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const timeoutMs = url.includes("/auth/v1/") ? AUTH_FETCH_TIMEOUT_MS : DEFAULT_FETCH_TIMEOUT_MS;
+
+    if (serverUrl && url.startsWith(`${publicUrl}/`)) {
+      const target = serverUrl + url.slice(publicUrl.length);
+      const request =
+        typeof input === "string" || input instanceof URL ? target : new Request(target, input);
+      return fetchWithTimeout(request, { ...init, headers }, timeoutMs);
     }
 
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const canProxy = typeof window !== "undefined" && url.startsWith(publicUrl);
     const makeProxyRequest = () => {
       const target = `${window.location.origin}/_supabase${url.slice(publicUrl.length)}`;
@@ -90,28 +120,30 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
         ? target
         : new Request(target, input);
     };
-    const isProxyUnavailableStatus = (status: number) =>
-      status === 404 || status === 405 || status === 502 || status === 503 || status === 504;
 
     // If previously confirmed working proxy in browser, try it first, but reset to direct if it breaks.
     if (canProxy && _prefersProxy) {
       try {
-        const proxied = await fetch(makeProxyRequest(), { ...init, headers });
-        if (!isProxyUnavailableStatus(proxied.status)) return proxied;
+        const proxied = await fetchWithTimeout(makeProxyRequest(), { ...init, headers }, timeoutMs);
+        if (!isProxyUnavailableResponse(proxied)) return proxied;
       } catch {
         /* proxy broke — fall back to direct below */
       }
       _prefersProxy = false;
-      return fetch(input, { ...init, headers });
+      return fetchWithTimeout(input, { ...init, headers }, timeoutMs);
     }
 
     try {
-      return await fetch(input, { ...init, headers });
+      return await fetchWithTimeout(input, { ...init, headers }, timeoutMs);
     } catch (err) {
       if (canProxy && !init?.signal?.aborted) {
         try {
-          const proxied = await fetch(makeProxyRequest(), { ...init, headers });
-          if (!isProxyUnavailableStatus(proxied.status)) {
+          const proxied = await fetchWithTimeout(
+            makeProxyRequest(),
+            { ...init, headers },
+            timeoutMs,
+          );
+          if (!isProxyUnavailableResponse(proxied)) {
             _prefersProxy = true;
             return proxied;
           }

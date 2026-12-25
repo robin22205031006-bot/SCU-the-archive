@@ -156,12 +156,18 @@ export const Route = createFileRoute("/_authenticated")({
         throw redirect({ to: "/auth", search: { next: location.pathname, banned: "1" } });
       }
       if (status === "error") {
-        // Fail closed without deleting the user's session on a transient network error.
-        throw redirect({ to: "/auth", search: { next: location.pathname } });
+        // Fail closed without deleting the user's session, and signal /auth not to auto-loop back.
+        throw redirect({
+          to: "/auth",
+          search: { next: location.pathname, checkFailed: "1" },
+        });
       }
     } catch (err) {
       if (isRedirect(err)) throw err;
-      throw redirect({ to: "/auth", search: { next: location.pathname } });
+      throw redirect({
+        to: "/auth",
+        search: { next: location.pathname, checkFailed: "1" },
+      });
     }
   },
   component: AuthenticatedLayout,

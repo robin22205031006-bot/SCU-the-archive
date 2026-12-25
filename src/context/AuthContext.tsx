@@ -80,9 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const inflightRefreshRef = useRef<Promise<User | null> | null>(null);
+  const authEpochRef = useRef(0);
 
   const applyAuthenticatedSession = useCallback(
     (nextSession: Session | null, nextUser?: User | null) => {
+      authEpochRef.current += 1;
       const resolvedUser = nextUser ?? nextSession?.user ?? null;
       seedAuthGuardUser(resolvedUser);
       if (mountedRef.current) {
@@ -98,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshAuth = useCallback(async (): Promise<User | null> => {
     if (inflightRefreshRef.current) return inflightRefreshRef.current;
+    const epoch = authEpochRef.current;
     const run = (async (): Promise<User | null> => {
       try {
         let cachedUser: User | null = null;
@@ -105,6 +108,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (typeof supabase?.auth?.getSession === "function") {
           try {
             const sessionRes = await withTimeout(supabase.auth.getSession(), AUTH_INIT_TIMEOUT_MS);
+            if (epoch !== authEpochRef.current) {
+              return queryClient.getQueryData<User | null>(["session"]) ?? null;
+            }
             if (sessionRes !== "__timeout__" && !sessionRes.error) {
               const currentSession = sessionRes.data?.session ?? null;
               cachedUser = currentSession?.user ?? null;
@@ -122,6 +128,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (typeof supabase?.auth?.getUser === "function") {
           const userRes = await withTimeout(supabase.auth.getUser(), AUTH_INIT_TIMEOUT_MS);
+          if (epoch !== authEpochRef.current) {
+            return queryClient.getQueryData<User | null>(["session"]) ?? null;
+          }
           if (userRes === "__timeout__") {
             seedAuthGuardUser(cachedUser);
             if (mountedRef.current) {
@@ -185,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const signOut = useCallback(async () => {
+    authEpochRef.current += 1;
     clearAuthGuardCache();
     try {
       await queryClient.cancelQueries();
@@ -217,58 +227,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       if (typeof supabase?.auth?.onAuthStateChange === "function") {
         const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
-          if (
-            event !== "INITIAL_SESSION" &&
-            event !== "SIGNED_IN" &&
-            event !== "SIGNED_OUT" &&
-            event !== "USER_UPDATED" &&
-            event !== "TOKEN_REFRESHED"
-          ) {
-            return;
-          }
-
-          const nextUser = nextSession?.user ?? null;
-          if (event === "SIGNED_OUT") clearAuthGuardCache();
-          else seedAuthGuardUser(nextUser);
-
-          if (mountedRef.current) {
-            setSession(nextSession ?? null);
-            setUser(nextUser);
-            setError(null);
-            setIsLoading(false);
-          }
-
-          const identityChanged = syncSessionCache(queryClient, nextUser, event === "USER_UPDATED");
-
-          if (event === "SIGNED_OUT") {
-            try {
-              localStorage.removeItem("scu-rq-cache-v2");
-            } catch {
-              /* storage unavailable */
+          try {
+            if (
+              event !== "INITIAL_SESSION" &&
+              event !== "SIGNED_IN" &&
+              event !== "SIGNED_OUT" &&
+              event !== "USER_UPDATED" &&
+              event !== "TOKEN_REFRESHED"
+            ) {
+              return;
             }
-          }
 
-          if (identityChanged && event !== "INITIAL_SESSION") {
-            queueMicrotask(() => {
-              void router.invalidate();
-              if (event !== "SIGNED_OUT") {
-                void queryClient.invalidateQueries({ refetchType: "active" });
-              }
-            });
-          }
+            authEpochRef.current += 1;
+            const nextUser = nextSession?.user ?? null;
+            if (event === "SIGNED_OUT") clearAuthGuardCache();
+            else seedAuthGuardUser(nextUser);
 
-          if (event === "SIGNED_IN" && nextSession?.user) {
-            // SIGNED_IN also fires on reloads, tab refocus and other tabs; play the
-            // welcome sound only once, right after a real sign-in.
-            const stamp = readSignInStamp(nextSession);
-            if (stamp && isFreshSignIn(stamp) && document.visibilityState === "visible") {
-              const key = welcomeKey(stamp, "sound");
-              if (!hasSeenWelcome(key)) {
-                markWelcomeSeen(key);
-                setTimeout(() => playWelcome(), 400);
+            if (mountedRef.current) {
+              setSession(nextSession ?? null);
+              setUser(nextUser);
+              setError(null);
+              setIsLoading(false);
+            }
+
+            const identityChanged = syncSessionCache(
+              queryClient,
+              nextUser,
+              event === "USER_UPDATED",
+            );
+
+            if (event === "SIGNED_OUT") {
+              try {
+                localStorage.removeItem("scu-rq-cache-v2");
+              } catch {
+                /* storage unavailable */
               }
             }
-            logDailySignIn(nextSession.user.id);
+
+            if (identityChanged && event !== "INITIAL_SESSION") {
+              const onAuthPage =
+                typeof window !== "undefined" && window.location.pathname.startsWith("/auth");
+              if (!(event === "SIGNED_IN" && onAuthPage)) {
+                queueMicrotask(() => {
+                  void router.invalidate();
+                  if (event !== "SIGNED_OUT") {
+                    void queryClient.invalidateQueries({ refetchType: "active" });
+                  }
+                });
+              }
+            }
+
+            if (event === "SIGNED_IN" && nextSession?.user) {
+              // SIGNED_IN also fires on reloads, tab refocus and other tabs; play the
+              // welcome sound only once, right after a real sign-in.
+              const stamp = readSignInStamp(nextSession);
+              if (stamp && isFreshSignIn(stamp) && document.visibilityState === "visible") {
+                const key = welcomeKey(stamp, "sound");
+                if (!hasSeenWelcome(key)) {
+                  markWelcomeSeen(key);
+                  setTimeout(() => playWelcome(), 400);
+                }
+              }
+              logDailySignIn(nextSession.user.id);
+            }
+          } catch {
+            // Never throw out of onAuthStateChange — GoTrue rethrows subscriber errors from signInWithPassword.
           }
         });
         unsubscribe = () => data.subscription.unsubscribe();

@@ -403,12 +403,19 @@ function RootApp() {
     }
   }, []);
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onOnline = () => {
-      void queryClient.invalidateQueries();
-      void router.invalidate();
+      if (timer !== undefined) clearTimeout(timer);
+      timer = setTimeout(() => {
+        void queryClient.invalidateQueries({ refetchType: "active" });
+        void router.invalidate();
+      }, 1000);
     };
     window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
+    return () => {
+      if (timer !== undefined) clearTimeout(timer);
+      window.removeEventListener("online", onOnline);
+    };
   }, [queryClient, router]);
   return (
     <ErrorBoundary>

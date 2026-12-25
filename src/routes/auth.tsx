@@ -44,9 +44,12 @@ function withDeadline<T>(promise: Promise<T>, ms: number, message = "timeout"): 
 }
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { next?: string; banned?: string } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { next?: string; banned?: string; checkFailed?: string } => ({
     ...(typeof s["next"] === "string" ? { next: s["next"] } : {}),
     ...(typeof s["banned"] === "string" ? { banned: s["banned"] } : {}),
+    ...(typeof s["checkFailed"] === "string" ? { checkFailed: s["checkFailed"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -99,7 +102,7 @@ function AuthPage() {
     };
   }, [nav]);
 
-  const { next: rawNext, banned } = Route.useSearch();
+  const { next: rawNext, banned, checkFailed } = Route.useSearch();
   const next = oauthReturnPath(rawNext);
   const hasNext = rawNext !== undefined && next !== "/";
   const defaultDestination = hasNext ? next : "/characters";
@@ -244,7 +247,15 @@ function AuthPage() {
   }, [isPopupBridge]);
 
   useEffect(() => {
-    if (!signedInUser || isPopupBridge || banned === "1" || navigatingRef.current) return;
+    if (
+      !signedInUser ||
+      isPopupBridge ||
+      banned === "1" ||
+      checkFailed === "1" ||
+      navigatingRef.current
+    ) {
+      return;
+    }
     navigatingRef.current = true;
     const destination = readStoredOAuthDestination(defaultDestination);
     if (destination.includes("?") || destination.includes("#")) {
@@ -252,7 +263,7 @@ function AuthPage() {
     } else {
       void nav({ to: destination as never });
     }
-  }, [banned, defaultDestination, isPopupBridge, nav, signedInUser]);
+  }, [banned, checkFailed, defaultDestination, isPopupBridge, nav, signedInUser]);
 
   const signInGoogle = async () => {
     if (googleBusy || busy) return;
@@ -378,8 +389,12 @@ function AuthPage() {
         };
         const { data: signInData, error } = await withDeadline(signIn(), 12_000);
         if (error) {
-          setFormFeedback({ type: "error", message: error.message });
-          toast.error(error.message);
+          const isTimeoutErr = /aborted|abort|timeout/i.test(error.message);
+          const displayMsg = isTimeoutErr
+            ? "Sign-in is taking too long on this connection. Please try again."
+            : error.message;
+          setFormFeedback({ type: "error", message: displayMsg });
+          toast.error(displayMsg);
           return;
         }
         const nextSession = signInData.session ?? null;
@@ -391,8 +406,11 @@ function AuthPage() {
           syncSessionCache(queryClient, nextUser);
         }
         navigatingRef.current = true;
-        if (hasNext) window.location.assign(next);
-        else void nav({ to: "/characters" });
+        if (hasNext && (next.includes("?") || next.includes("#"))) {
+          window.location.assign(next);
+        } else {
+          void nav({ to: defaultDestination as never });
+        }
       } else {
         const { data: signUpData, error } = await withDeadline(
           supabase.auth.signUp({
@@ -439,7 +457,11 @@ function AuthPage() {
         toast.success(okMsg);
       }
     } catch (err) {
-      const isTimeout = err instanceof Error && err.message === "timeout";
+      const isTimeout =
+        err instanceof Error &&
+        (err.message === "timeout" ||
+          err.name === "AbortError" ||
+          /aborted|timeout/i.test(err.message));
       const msg = isTimeout
         ? "Sign-in is taking too long on this connection. Please try again."
         : "Unable to connect. Please try again.";
@@ -487,6 +509,34 @@ function AuthPage() {
           >
             <div role="alert">
               This account has been suspended and cannot access restricted archive tools.
+            </div>
+          </MotionSection>
+        )}
+        {checkFailed === "1" && signedInUser && (
+          <MotionSection
+            key="check-failed-alert"
+            className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-3 text-xs text-amber-200"
+          >
+            <div role="alert" className="grid gap-2.5">
+              <p>
+                You are signed in, but your session check timed out on this connection. Retry to
+                enter the archive.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  navigatingRef.current = true;
+                  if (defaultDestination.includes("?") || defaultDestination.includes("#")) {
+                    window.location.assign(defaultDestination);
+                  } else {
+                    void nav({ to: defaultDestination as never });
+                  }
+                }}
+              >
+                Retry entering archive
+              </Button>
             </div>
           </MotionSection>
         )}
