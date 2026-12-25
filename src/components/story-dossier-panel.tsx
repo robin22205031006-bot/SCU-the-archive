@@ -13,6 +13,8 @@ import {
 import { groupEventsByEra, matchCharacterTimelineEvents } from "@/lib/character-chronicle";
 import { useSpoilerSettings } from "@/lib/spoiler-mask";
 import { useIsStaff } from "@/hooks/use-admin";
+import { GlossaryText } from "@/components/glossary-text";
+import { castGroupMeta, castMemberFor } from "@/lib/scu-cast";
 
 /**
  * The narrative story dossier (Origin, Personality, Relationships, Abilities, Key events,
@@ -96,7 +98,7 @@ function SectionBody({
     section.key === "relationships" ? (
       <Segments segs={linkStoryText(text, resolve, selfId)} linkClass={look.link} />
     ) : (
-      text
+      <GlossaryText text={text} />
     );
   if (section.key === "quotes") {
     return (
@@ -194,8 +196,28 @@ export function StoryDossierPanel({
         : variant === "nexus"
           ? "rounded-sm border border-accent/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground hover:border-accent hover:text-accent"
           : "rounded-full border border-border/70 bg-background/60 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground hover:border-accent hover:text-accent";
+  const factionAccent =
+    variant !== "minimal" && entity.kind === "character"
+      ? (() => {
+          const cast = castMemberFor(entity.name);
+          const meta = castGroupMeta(cast?.group);
+          if (!meta) return undefined;
+          return variant === "manga" ? meta.light : meta.dark;
+        })()
+      : undefined;
   return (
-    <section data-spoiler="char" aria-label={`${entity.name} story dossier`} className={look.box}>
+    <section
+      data-spoiler="char"
+      aria-label={`${entity.name} story dossier`}
+      className={look.box}
+      style={
+        factionAccent
+          ? variant === "nexus"
+            ? { borderLeftColor: factionAccent }
+            : { borderTopColor: factionAccent, borderTopWidth: variant === "manga" ? 4 : 2 }
+          : undefined
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         {variant === "minimal" ? (
           <h3 className={look.title}>{title}</h3>
@@ -218,7 +240,9 @@ export function StoryDossierPanel({
         </nav>
       )}
       {dossier && showSummary && dossier.summary && (
-        <p className={`whitespace-pre-line ${look.body}`}>{dossier.summary}</p>
+        <p className={`whitespace-pre-line ${look.body}`}>
+          <GlossaryText text={dossier.summary} />
+        </p>
       )}
       {dossier &&
         dossier.sections.map((s) => (

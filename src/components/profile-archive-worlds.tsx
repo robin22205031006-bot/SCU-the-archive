@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { CANON_ERAS, CANON_EVENTS } from "@/lib/reading-hub";
 import { readPins, readRecent, type RecentVisit } from "@/lib/recent-visits";
+import { DiscoverArchivePanels } from "@/components/discover-spotlight";
+import { PWAInstallButton } from "@/components/pwa-controls";
 
 export interface ProfileArchiveWorldsProps {
   totalChars: number;
@@ -227,8 +229,11 @@ export function ProfileArchiveWorlds({
           >
             <Shield className="h-3.5 w-3.5" aria-hidden="true" /> Vault
           </Link>
+          <PWAInstallButton />
         </div>
       </section>
+
+      <DiscoverArchivePanels panelClass={panelClass} />
     </div>
   );
 }

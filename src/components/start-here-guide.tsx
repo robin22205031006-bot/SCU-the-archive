@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Compass, Shield, X } from "lucide-react";
+import { BookOpen, CheckSquare, Compass, Shield, Square, X } from "lucide-react";
 import {
   READER_SHIELD_OPTIONS,
   readerShieldOption,
@@ -8,6 +8,14 @@ import {
   useStartHereOpen,
   type ReaderShieldPreset,
 } from "@/lib/reader-shield";
+import {
+  ARC_CHECKLIST_EVENT,
+  STORY_ARC_CHECKLIST,
+  readCompletedArcs,
+  suggestedShieldFromArcs,
+  toggleArcCompleted,
+} from "@/lib/arc-checklist";
+import { GlossaryPanel } from "@/components/glossary-text";
 
 interface EraRecapCard {
   id: string;
@@ -103,6 +111,19 @@ export function StartHereGuide({
   const [preset, setPreset] = useReaderShield();
   const [open, setOpen] = useStartHereOpen();
   const [showRecaps, setShowRecaps] = useState(false);
+  const [showChecklist, setShowChecklist] = useState(false);
+  const [showGlossary, setShowGlossary] = useState(false);
+  const [completedArcs, setCompletedArcs] = useState<string[]>([]);
+  useEffect(() => {
+    const sync = () => setCompletedArcs(readCompletedArcs());
+    sync();
+    window.addEventListener(ARC_CHECKLIST_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(ARC_CHECKLIST_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
   const active = readerShieldOption(preset);
   const shieldOrder = PRESET_ORDER[preset] ?? 7;
   const visibleRecaps = ERA_RECAPS.filter((c) => c.minOrder <= shieldOrder);
@@ -215,6 +236,24 @@ export function StartHereGuide({
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               {showRecaps ? "Hide recaps" : "Spoiler-safe recaps"}
             </button>
+            <button
+              type="button"
+              onClick={() => setShowChecklist((v) => !v)}
+              aria-expanded={showChecklist}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:border-nexus-glow/60 hover:bg-foreground/5"
+            >
+              <CheckSquare className="h-3.5 w-3.5" aria-hidden="true" />
+              Arc checklist ({completedArcs.length}/{STORY_ARC_CHECKLIST.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowGlossary((v) => !v)}
+              aria-expanded={showGlossary}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:border-nexus-glow/60 hover:bg-foreground/5"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              {showGlossary ? "Hide glossary" : "Glossary"}
+            </button>
           </div>
           {showRecaps && (
             <div className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -238,6 +277,54 @@ export function StartHereGuide({
                   your spoiler shield ({active.shortLabel}).
                 </p>
               )}
+            </div>
+          )}
+          {showChecklist && (
+            <div className="mt-1 grid gap-2 rounded-xl border border-border/60 bg-background/55 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-foreground">
+                  Mark arcs you have finished ({completedArcs.length}/{STORY_ARC_CHECKLIST.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPreset(suggestedShieldFromArcs(completedArcs))}
+                  className="text-[11px] font-medium text-nexus-glow underline underline-offset-2 hover:opacity-80"
+                >
+                  Sync shield to progress
+                </button>
+              </div>
+              <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+                {STORY_ARC_CHECKLIST.map((arc) => {
+                  const done = completedArcs.includes(arc.id);
+                  return (
+                    <button
+                      key={arc.id}
+                      type="button"
+                      onClick={() => setCompletedArcs(toggleArcCompleted(arc.id, completedArcs))}
+                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition-colors ${
+                        done
+                          ? "border-accent/60 bg-accent/10 text-foreground"
+                          : "border-border/60 bg-background/40 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {done ? (
+                        <CheckSquare
+                          className="h-3.5 w-3.5 shrink-0 text-accent"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Square className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                      )}
+                      <span className="truncate font-medium">{arc.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {showGlossary && (
+            <div className="mt-1 rounded-xl border border-border/60 bg-background/55 p-3">
+              <GlossaryPanel compact />
             </div>
           )}
           {onPickCharacter && (

@@ -2130,6 +2130,26 @@ export function EntitySection({
     if (found) setOpen({ id: found.id, rect: null });
   }, [resolvedOpenId, data, deepLinked, open]);
 
+  // Arrow-key stepping across the current filtered list while a dossier overlay is open.
+  useEffect(() => {
+    if (!open || editing || list.length < 2) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      const t = ev.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const idx = list.findIndex((x) => x.id === open.id);
+      if (idx < 0) return;
+      const delta = ev.key === "ArrowRight" ? 1 : -1;
+      const next = list[(idx + delta + list.length) % list.length];
+      if (!next) return;
+      ev.preventDefault();
+      setOpen({ id: next.id, rect: null });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, editing, list]);
+
   // Filter tabs = built-in categories plus any custom sectors present in the archive.
   const allCategories = useMemo(() => {
     const seen = new Set(categories);

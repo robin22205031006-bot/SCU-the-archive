@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   ArrowLeftRight,
+  Download,
   ExternalLink,
   Link2,
   Network,
@@ -52,6 +53,8 @@ import {
 import { CompareRadarChart } from "@/components/compare-radar-chart";
 import { MatchupNotesCard } from "@/components/matchup-notes-card";
 import { computeAbilityInsights } from "@/lib/ability-insights";
+import { findRelationshipPath } from "@/lib/relationship-path";
+import { downloadMatchupSnapshot, type SnapshotStyle } from "@/lib/snapshot-card";
 
 type CompareSearch = {
   mode?: "characters" | "powers" | undefined;
@@ -254,6 +257,11 @@ function ComparePage() {
     );
   }, [left, right, allRels]);
 
+  const connectionPath = useMemo(
+    () => (left && right ? findRelationshipPath(left.id, right.id, chars, allRels ?? [], 5) : null),
+    [left, right, chars, allRels],
+  );
+
   const leftAff = useMemo(() => dossierAffiliations(left), [left]);
   const rightAff = useMemo(() => dossierAffiliations(right), [right]);
   const sharedOrgs = useMemo(
@@ -386,6 +394,32 @@ function ComparePage() {
     }
   };
 
+  const exportSnapshot = () => {
+    if (!left || !right || !matchupSummary) return;
+    const style: SnapshotStyle = isManga
+      ? "manga"
+      : uiStyle === "nexus"
+        ? "nexus"
+        : uiStyle === "codex"
+          ? "codex"
+          : uiStyle === "minimal"
+            ? "minimal"
+            : "classic";
+    const ok = downloadMatchupSnapshot({
+      leftName: left.name,
+      rightName: right.name,
+      statBalance: `${matchupSummary.winsLeft} – ${matchupSummary.winsRight}`,
+      overlapLabel: `${matchupSummary.sharedCount} (${matchupSummary.overlapPct}%)`,
+      leftPeak: abilityInsights?.left.peakTier ?? null,
+      rightPeak: abilityInsights?.right.peakTier ?? null,
+      style,
+      accentA: leftTheme?.glow,
+      accentB: rightTheme?.glow,
+    });
+    if (ok) toast.success("Matchup snapshot saved");
+    else toast.error("Could not export snapshot");
+  };
+
   if (activeMode === "characters" && isLoading)
     return <ArchiveSkeleton cards={2} label="Loading characters" />;
 
@@ -407,7 +441,15 @@ function ComparePage() {
             stamp="比較"
           />
           {left && right && (
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={exportSnapshot}
+                className="inline-flex h-10 items-center gap-1.5 border-2 border-foreground bg-background px-3 font-mono text-xs font-semibold text-foreground hover:bg-foreground hover:text-background"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Save PNG
+              </button>
               <button
                 type="button"
                 onClick={() => void copyShareUrl()}
@@ -429,14 +471,24 @@ function ComparePage() {
             </p>
           </div>
           {left && right && (
-            <button
-              type="button"
-              onClick={() => void copyShareUrl()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-secondary px-3.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent"
-            >
-              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Copy link
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={exportSnapshot}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-secondary px-3.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Save PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => void copyShareUrl()}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-secondary px-3.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent"
+              >
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Copy link
+              </button>
+            </div>
           )}
         </header>
       )}
@@ -862,6 +914,45 @@ function ComparePage() {
                     )}
                   </section>
                 )}
+
+              {connectionPath && connectionPath.found && connectionPath.degrees > 0 && (
+                <section
+                  aria-label="How are they connected"
+                  data-testid="compare-connection-path"
+                  className={`grid gap-2.5 p-4 sm:p-5 ${panelClass}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold sm:text-base">
+                      <Network className="h-4 w-4 text-accent" aria-hidden="true" />
+                      How are they connected?
+                    </h2>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                      {connectionPath.degrees} step{connectionPath.degrees === 1 ? "" : "s"}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    {connectionPath.nodes.map((node, idx) => (
+                      <span key={node.id} className="inline-flex items-center gap-1.5">
+                        <Link
+                          to="/character"
+                          search={{ e: node.id }}
+                          className="rounded-full border border-border/80 bg-background/60 px-2.5 py-0.5 font-medium text-foreground hover:border-accent hover:text-accent"
+                        >
+                          {node.name}
+                        </Link>
+                        {idx < connectionPath.steps.length && (
+                          <span
+                            className="text-[10px] text-muted-foreground"
+                            title={connectionPath.steps[idx]?.reason}
+                          >
+                            →
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {/* Mobile stacked comparison (no horizontal scrolling on phones) */}
               <div className="grid gap-4 sm:hidden">
