@@ -1807,11 +1807,12 @@ function AddAbilityForm({
       };
       saveCustomAbility(def);
       // Mirror to app_settings so other devices pick it up.
-      const { data: existing } = await supabase
+      const { data: existing, error: readErr } = await supabase
         .from("app_settings")
         .select("value")
         .eq("key", CUSTOM_SETTINGS_KEY)
         .maybeSingle();
+      if (readErr) throw readErr;
       const list = Array.isArray(existing?.value)
         ? [...(existing.value as unknown as AbilityDef[])]
         : [];

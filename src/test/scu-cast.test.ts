@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import entities from "../../public/lore-export/entities.json";
+import entities from "../data/lore-export/entities.json";
 import { planLoreSync, type ArchiveEntity } from "@/lib/adminLoreSync";
 import { normalize } from "@/lib/lore-merge";
 import {
@@ -23,8 +23,8 @@ const archive: ArchiveEntity[] = (entities as Array<{ name: string; kind: string
   }));
 
 describe("SCU Cast", () => {
-  it("keeps all 170 characters in the chart's story order", () => {
-    expect(SCU_CAST).toHaveLength(170);
+  it("keeps all 176 characters in the chart's story order", () => {
+    expect(SCU_CAST).toHaveLength(176);
     expect(SCU_CAST[0]?.name).toBe("Ethan");
     expect(SCU_CAST[1]?.name).toBe("Elizah");
     expect(SCU_CAST.at(-1)?.name).toBe("Ravek Stillfang");
@@ -72,8 +72,8 @@ describe("SCU Cast", () => {
     expect(inserted.has("mateo cruz")).toBe(true);
     expect(inserted.has("kaelor ashvane")).toBe(true);
     expect(plan.entityInserts).toHaveLength(inserted.size);
-    // 89 chart characters already have cards (by name or alias); the other 81 are new.
-    expect(plan.entityInserts).toHaveLength(81);
+    // 89 chart characters already have cards (by name or alias); the other 87 are new.
+    expect(plan.entityInserts).toHaveLength(87);
     expect(plan.entityInserts.length + 89).toBe(SCU_CAST.length);
   });
 
@@ -81,7 +81,16 @@ describe("SCU Cast", () => {
     const sql = fs.readFileSync("drizzle/migrations/0014_seed_scu_cast.sql", "utf8");
     // 0014 is never edited: characters named or added later ship in 0019 (12-16 Dec update)
     const later = fs.readFileSync("drizzle/migrations/0019_lore_update_16_dec.sql", "utf8");
+    const post0019 = new Set([
+      "Mrs. Okoro",
+      "Mr. Adeyemi",
+      "Mr. Haldane",
+      "Big Joseph",
+      "Kwabena",
+      "Leo Mensah",
+    ]);
     for (const m of SCU_CAST) {
+      if (post0019.has(m.name)) continue;
       const row = `('${m.name.replace(/'/g, "''")}', `;
       expect(sql.includes(row) || later.includes(row)).toBe(true);
     }

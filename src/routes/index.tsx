@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Clock, Shield, Sparkles, Swords, Users } from "lucide-react";
-import { LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, motion, useScroll, useTransform } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { MotionPage, MotionPresence, MotionSection } from "@/components/app-motion";
 import { useAppMotion } from "@/hooks/use-app-motion";
@@ -96,6 +96,9 @@ function HomePage() {
   const isNexus = mode === "nexus";
   const isMinimal = mode === "minimal";
   const { motionActive, spec } = useAppMotion();
+  const { scrollY } = useScroll();
+  const heroParallaxY = useTransform(scrollY, [0, 520], [0, 44]);
+  const heroParallaxScale = useTransform(scrollY, [0, 520], [1.02, 1.09]);
   const customAccent = site.perStyleAccents[mode];
   const heroArt = isManga ? heroManga : isNexus ? heroNexus : heroAstrolabe;
   const heroKey = isManga ? "manga" : isMinimal ? "minimal" : isNexus ? "nexus" : "classic";
@@ -176,12 +179,17 @@ function HomePage() {
                   stamp="正史"
                 />
                 <div className="relative overflow-hidden border-2 border-foreground bg-card shadow-[6px_6px_0_0_var(--foreground)]">
-                  <img
-                    src={heroArt}
-                    alt="Monochrome ink citadel overlooking the Sentinels archive horizon"
-                    referrerPolicy="no-referrer"
-                    className="aspect-[21/9] w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.02] motion-reduce:transition-none"
-                  />
+                  <motion.div
+                    className="will-change-transform"
+                    style={motionActive ? { y: heroParallaxY } : undefined}
+                  >
+                    <img
+                      src={heroArt}
+                      alt="Monochrome ink citadel overlooking the Sentinels archive horizon"
+                      referrerPolicy="no-referrer"
+                      className="aspect-[21/9] w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.03] motion-reduce:transition-none"
+                    />
+                  </motion.div>
                   <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-foreground bg-card px-5 py-4 sm:px-7">
                     <p className="text-xs font-medium tracking-wide text-muted-foreground">
                       Canonical Record · Characters · Abilities · Timeline
@@ -239,7 +247,7 @@ function HomePage() {
               </div>
             ) : (
               <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-slate-950 shadow-2xl">
-                <img
+                <motion.img
                   src={heroArt}
                   alt={
                     isNexus
@@ -247,7 +255,12 @@ function HomePage() {
                       : "Monumental antique brass celestial astrolabe in an archival library vault"
                   }
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out will-change-transform hover:scale-[1.03] motion-reduce:transition-none"
+                  style={
+                    motionActive
+                      ? { y: heroParallaxY, scale: heroParallaxScale }
+                      : undefined
+                  }
+                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out will-change-transform hover:scale-[1.04] motion-reduce:transition-none"
                 />
                 {/* Measured scrim preserving contrast in both light and dark themes */}
                 <div

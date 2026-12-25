@@ -121,9 +121,9 @@
 .ca-ix span{display:grid;place-items:center;min-width:28px;height:28px;border-radius:999px;background:var(--panel);font-size:.72rem;font-weight:700;color:var(--c1);font-variant-numeric:tabular-nums}
 .ca-ix.on{border-color:var(--c1);background:color-mix(in srgb,var(--c1) 14%,var(--panel2))}
 .ca-realms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
-.ca-realm{display:grid;gap:2px;text-align:left;padding:12px 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);transition:transform 300ms var(--cx-spring,ease-out),border-color 180ms,background 180ms}
-.ca-realm:hover{border-color:var(--c1);transform:translateY(-2px);background:color-mix(in srgb,var(--c1) 6%,var(--panel))}
-.ca-realm:active{transform:scale(.98)}
+.ca-realm{display:grid;gap:2px;text-align:left;padding:12px 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);transition:transform 200ms cubic-bezier(.22,1,.36,1),border-color 180ms ease-out,background 180ms ease-out}
+.ca-realm:hover{border-color:var(--c1);transform:translate3d(0,-3px,0);background:color-mix(in srgb,var(--c1) 6%,var(--panel))}
+.ca-realm:active{transform:scale(.978)}
 .ca-realm b{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.2rem}
 .ca-realm small{color:var(--muted);font-size:.8rem}
 .ca-realm i{font-style:normal;font-size:.72rem;color:var(--c1);font-weight:600}

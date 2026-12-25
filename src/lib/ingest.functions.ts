@@ -264,21 +264,16 @@ export const loadBundledLoreExport = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({}).parse(d ?? {}))
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
-    const fs = await import("node:fs/promises");
-    const path = await import("node:path");
-    const base = path.resolve(process.cwd(), "src/data/lore-export");
-    const readJson = async (name: string) => {
-      const target = path.resolve(base, name);
-      if (!target.startsWith(base + path.sep)) throw new Error("Invalid export path.");
-      const raw = await fs.readFile(target, "utf8");
-      return JSON.parse(raw) as unknown[];
-    };
-    const [entities, updates, events] = await Promise.all([
-      readJson("entities.json"),
-      readJson("updates.json"),
-      readJson("timeline_events.json"),
+    const [entitiesMod, updatesMod, eventsMod] = await Promise.all([
+      import("../data/lore-export/entities.json"),
+      import("../data/lore-export/updates.json"),
+      import("../data/lore-export/timeline_events.json"),
     ]);
-    return { entities, updates, events };
+    return {
+      entities: (entitiesMod.default ?? []) as unknown[],
+      updates: (updatesMod.default ?? []) as unknown[],
+      events: (eventsMod.default ?? []) as unknown[],
+    };
   });
 
 export const syncLoreExport = createServerFn({ method: "POST" })

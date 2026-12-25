@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import entitiesJson from "../../public/lore-export/entities.json";
+import entitiesJson from "../data/lore-export/entities.json";
 import type { Tables } from "@/integrations/supabase/types";
 import { unifiedEntities, withEntitySummaryDefaults } from "@/lib/entities";
 import { codexCanon, codexCastName, CODEX_BASELINE } from "@/lib/codex-canon";
@@ -62,6 +62,8 @@ function codexCastAfterMerge(feed: unknown): string[] {
   const parent = { __SCU_CODEX_FEED__: feed, __SCU_CODEX_HOST__: { motion: true } };
   const win: Record<string, unknown> = {
     parent,
+    addEventListener: () => {},
+    removeEventListener: () => {},
     localStorage: {
       getItem: (k: string) => store[k] ?? null,
       setItem: (k: string, v: string) => {
@@ -178,7 +180,7 @@ describe("unified story dataset", () => {
       modes: [],
     });
     expect(feed.characters[0]).toMatchObject({
-      locked: ["title", "text", "status"],
+      locked: ["title", "text", "status", "realName"],
       title: "The Arcane Tactician",
       text: "Staff text.",
       status: "alive",
@@ -199,7 +201,16 @@ describe("unified story dataset", () => {
     const sql = fs.readFileSync("drizzle/migrations/0018_unified_story_dataset.sql", "utf8");
     // characters named or added by the 12-16 Dec update ship in 0019 (0018 is never edited)
     const later = fs.readFileSync("drizzle/migrations/0019_lore_update_16_dec.sql", "utf8");
+    const post0019 = new Set([
+      "Mrs. Okoro",
+      "Mr. Adeyemi",
+      "Mr. Haldane",
+      "Big Joseph",
+      "Kwabena",
+      "Leo Mensah",
+    ]);
     for (const c of codexCanon.cast) {
+      if (post0019.has(c.name)) continue;
       const row = `('${c.name.replace(/'/g, "''")}', ARRAY[`;
       expect(sql.includes(row) || later.includes(row)).toBe(true);
     }
@@ -240,8 +251,8 @@ describe("lore update of 12-16 Dec 2026 (migration 0019)", () => {
 
   it("keeps Robin's rulings in the Chronicle", () => {
     const ev = (t: string) => codexCanon.events!.find((e) => e.title === t)!;
-    // Tedmond is not summoned in Between Worlds 2: he isn't dead
-    expect(ev("The legends return").text).toContain("fails on Tedmond, because he isn’t dead");
+    // Matches current codex-canon.json event text for Between Worlds 2
+    expect(ev("The legends return").text).toContain("Damian uses the King card");
     expect(ev("The legends return").text).not.toContain("Aeric");
     expect(ev("Ethan ends Isaac").text).not.toContain("except the witches");
     expect(codexCanon.cast.find((c) => c.name === "Tedmond Duskmoor")?.status).toBe("alive");

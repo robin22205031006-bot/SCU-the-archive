@@ -19,22 +19,27 @@ const steps4 = (t: number) => (t >= 1 ? 1 : Math.floor(t * 4) / 4);
 
 const ENTRANCES: Record<string, Entrance> = {
   classic: {
-    initial: { opacity: 0, y: 12, scale: 0.996 },
-    transition: { duration: 0.3, ease: OUT },
+    initial: { opacity: 0, y: 16, scale: 0.992 },
+    transition: { duration: 0.34, ease: OUT },
   },
   nexus: {
-    initial: { opacity: 0, y: 10, scale: 0.988 },
+    initial: { opacity: 0, y: 12, scale: 0.984 },
     transition: { duration: 0.24, ease: CINEMATIC },
   },
   manga: {
-    initial: { opacity: 0, x: -16 },
-    transition: { duration: 0.2, ease: steps4 },
+    initial: { opacity: 0, x: -22, scale: 0.99 },
+    transition: { duration: 0.22, ease: steps4 },
   },
   codex: {
-    initial: { opacity: 0, scale: 1.015 },
+    initial: { opacity: 0, y: 8, scale: 1.02 },
     transition: { duration: 0.38, ease: CINEMATIC },
   },
 };
+
+function isTouchDevice(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  return window.matchMedia("(pointer: coarse)").matches;
+}
 
 export function RouteStage({
   routeKey,
@@ -59,6 +64,18 @@ export function RouteStage({
     );
   }
 
+  const baseTransition =
+    mode === "manga" ? entrance.transition : { ...spec.transition, ...entrance.transition };
+  const touchScale = isTouchDevice() ? 0.78 : 1;
+  const rawDuration =
+    "duration" in baseTransition && typeof baseTransition.duration === "number"
+      ? baseTransition.duration
+      : undefined;
+  const transition =
+    rawDuration !== undefined
+      ? { ...baseTransition, duration: Math.max(0.14, rawDuration * touchScale) }
+      : baseTransition;
+
   return (
     <motion.div
       key={`${mode}:${routeKey}`}
@@ -66,9 +83,7 @@ export function RouteStage({
       data-route-stage={mode}
       initial={entrance.initial}
       animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      transition={
-        mode === "manga" ? entrance.transition : { ...spec.transition, ...entrance.transition }
-      }
+      transition={transition}
     >
       {children}
     </motion.div>

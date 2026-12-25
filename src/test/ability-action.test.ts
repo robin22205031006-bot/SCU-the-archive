@@ -10,8 +10,8 @@ import {
 } from "@/lib/ability-action";
 import { FX_LINEAGES, FX_TABLE_KEYS, abilityFxRecipe } from "@/lib/ability-fx";
 import { ALL_PAINT } from "@/components/fx-brush";
-import lore from "../../public/lore-export/timeline_events.json";
-import ents from "../../public/lore-export/entities.json";
+import lore from "../data/lore-export/timeline_events.json";
+import ents from "../data/lore-export/entities.json";
 import canon from "@/generated/codex-canon.json";
 import { CHARACTER_COMBAT, characterCombat } from "@/lib/character-combat";
 

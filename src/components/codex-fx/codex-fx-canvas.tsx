@@ -166,6 +166,10 @@ export function CodexFxCanvas({
     drawFrame(false);
 
     const loop = () => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
       const s = stateRef.current;
       drawFrame(s.animated && s.playing);
       if (s.animated) {
@@ -173,11 +177,25 @@ export function CodexFxCanvas({
       }
     };
 
-    if (animated) {
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (stateRef.current.animated && !rafId) {
+        rafId = window.requestAnimationFrame(loop);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+
+    if (animated && !document.hidden) {
       rafId = window.requestAnimationFrame(loop);
     }
 
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       if (rafId) window.cancelAnimationFrame(rafId);
       ro.disconnect();
     };

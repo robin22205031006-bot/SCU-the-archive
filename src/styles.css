@@ -70,6 +70,12 @@
 
 :root {
   --radius: 0.75rem;
+  --motion-100: 100ms;
+  --motion-150: 150ms;
+  --motion-200: 200ms;
+  --motion-300: 300ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --background: oklch(0.975 0.008 85);
   --foreground: oklch(0.2 0.015 60);
   --card: oklch(0.99 0.005 85);
@@ -8329,5 +8335,79 @@ html[data-lightweight="on"] .nexus-command,
 html[data-lightweight="on"] .nexus-panel,
 html[data-lightweight="on"] .manga-panel {
   box-shadow: none !important;
+}
+
+/* --- Dynamic GPU-only per-style polish (transform/opacity only) --- */
+[data-ui-mode="classic"] .glass,
+[data-ui-mode="nexus"] .nexus-card-holo,
+[data-ui-mode="manga"] .manga-plate {
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--motion-200, 200ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+[data-ui-mode="classic"] .glass::after,
+[data-ui-mode="nexus"] .nexus-card-holo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  transition:
+    transform 520ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 220ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+[data-ui-mode="classic"] .glass::after {
+  background: linear-gradient(
+    110deg,
+    transparent 35%,
+    color-mix(in oklch, var(--accent) 18%, transparent) 50%,
+    transparent 65%
+  );
+}
+
+[data-ui-mode="nexus"] .nexus-card-holo::after {
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    color-mix(in oklch, var(--nexus-glow, var(--accent)) 28%, transparent) 50%,
+    transparent 62%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="on"]:not([data-lightweight="on"]) [data-ui-mode="classic"] .glass:hover::after,
+  html[data-motion="on"]:not([data-lightweight="on"]) [data-ui-mode="nexus"] .nexus-card-holo:hover::after {
+    opacity: 1;
+    transform: translate3d(120%, 0, 0) skewX(-18deg);
+  }
+
+  html[data-motion="on"]:not([data-lightweight="on"]) [data-ui-mode="manga"] .manga-plate:hover {
+    transform: translate3d(-2px, -3px, 0);
+  }
+}
+
+html[data-motion="on"]:not([data-lightweight="on"]) [data-ui-mode="manga"] .manga-plate:active,
+html[data-motion="on"]:not([data-lightweight="on"]) [data-ui-mode="manga"] .manga-ink-btn:active {
+  transform: translate3d(2px, 2px, 0) scale(0.985);
+  transition-duration: 90ms;
+}
+
+/* Minimal stays strictly static */
+[data-ui-mode="minimal"] *,
+[data-ui-mode="minimal"] *::before,
+[data-ui-mode="minimal"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Touch / low-power devices skip decorative sweep layers */
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  [data-ui-mode="classic"] .glass::after,
+  [data-ui-mode="nexus"] .nexus-card-holo::after {
+    display: none !important;
+  }
 }
 

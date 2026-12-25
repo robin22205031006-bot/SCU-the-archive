@@ -381,3 +381,59 @@ html[data-motion="off"] .cxa-flow {
   content-visibility: auto;
   contain-intrinsic-size: 0 76px;
 }
+
+/* GPU-only tactile press and hover gloss sweep for Codex banners */
+.cxb > .in {
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cxb > .in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 66%
+  );
+  transform: translate3d(-120%, 0, 0) skewX(-16deg);
+  transition:
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease-out;
+}
+
+.cxb:active > .in {
+  transform: scale(0.982);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-motion="off"]) .cxb:hover > .in {
+    transform: translate3d(0, -2px, 0);
+  }
+  html:not([data-motion="off"]) .cxb:hover > .in::after {
+    opacity: 1;
+    transform: translate3d(120%, 0, 0) skewX(-16deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .cxb > .in::after {
+    display: none;
+  }
+  .cxb > .in {
+    transition: none;
+  }
+}
+
+html[data-motion="off"] .cxb > .in::after {
+  display: none;
+}
+
+html[data-motion="off"] .cxb > .in {
+  transition: none;
+}

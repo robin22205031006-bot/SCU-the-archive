@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { saveAppSetting } from "@/lib/app-settings-save";
 import { useIsStaff } from "@/hooks/use-admin";
 import { Button } from "@/components/ui/button";
 import { Paintbrush } from "lucide-react";
@@ -100,18 +101,17 @@ export function SeriesStyleEditor({ seriesId }: { seriesId: string }) {
   useEffect(() => setForm(current), [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!isStaff) return null;
   const save = async () => {
-    const fresh = await supabase.from("app_settings").select("value").eq("key", KEY).maybeSingle();
-    const next = { ...((fresh.data?.value ?? {}) as StyleMap), [seriesId]: form };
-    const { error } = await supabase
-      .from("app_settings")
-      .upsert({ key: KEY, value: next as never, updated_at: new Date().toISOString() });
-    if (error) {
+    try {
+      const next = await saveAppSetting<StyleMap>(KEY, (current) => ({
+        ...current,
+        [seriesId]: form,
+      }));
+      qc.setQueryData(QK, next);
+      toast.success("Series style saved");
+      setOpen(false);
+    } catch {
       toast.error("Couldn't save the series style");
-      return;
     }
-    qc.setQueryData(QK, next);
-    toast.success("Series style saved");
-    setOpen(false);
   };
   if (!open)
     return (

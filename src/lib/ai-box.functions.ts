@@ -54,15 +54,11 @@ async function loadAuthenticatedArchive(token: string) {
 
 async function loadBundledLoreSummary(): Promise<string> {
   try {
-    const fs = await import("node:fs/promises");
-    const path = await import("node:path");
-    const entitiesPath = path.resolve(process.cwd(), "src/data/lore-export/entities.json");
-    const timelinePath = path.resolve(process.cwd(), "src/data/lore-export/timeline_events.json");
-    const [rawEntities, rawTimeline] = await Promise.all([
-      fs.readFile(entitiesPath, "utf8").catch(() => "[]"),
-      fs.readFile(timelinePath, "utf8").catch(() => "[]"),
+    const [entitiesMod, timelineMod] = await Promise.all([
+      import("../data/lore-export/entities.json"),
+      import("../data/lore-export/timeline_events.json"),
     ]);
-    const entities = JSON.parse(rawEntities) as Array<{
+    const entities = (entitiesMod.default ?? []) as Array<{
       name?: string;
       alias?: string | null;
       kind?: string;
@@ -71,7 +67,7 @@ async function loadBundledLoreSummary(): Promise<string> {
       role?: string | null;
       description?: string | null;
     }>;
-    const timeline = JSON.parse(rawTimeline) as Array<{
+    const timeline = (timelineMod.default ?? []) as Array<{
       title?: string;
       era?: string | null;
       series?: string | null;
