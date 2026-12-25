@@ -231,7 +231,7 @@ export function ClanGraph() {
   }, [view, activeGroup, membersOf, relations, byId, groups]);
 
   const edgeColor = (k: string) =>
-    k === "member" ? "rgba(255,255,255,0.14)" : REL_COLOR[k as RelType];
+    k === "member" ? "var(--muted-foreground)" : REL_COLOR[k as RelType];
   const edgeDash = (k: string) =>
     k === "rival" || k === "commands" ? "5 4" : k === "member" ? "2 4" : undefined;
 
@@ -591,7 +591,7 @@ export function ClanGraph() {
                       <circle r={r + 5} fill="transparent" />
                       <circle
                         r={r}
-                        fill="#0d1117"
+                        fill="var(--card)"
                         stroke={KIND_COLOR[e.kind]}
                         strokeWidth={isGroup ? 2.4 : 1.6}
                       />

@@ -3,8 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { saveAppSetting } from "@/lib/app-settings-save";
 import { UI_TOGGLE_DEFAULTS, type UiToggles } from "@/lib/ui-toggles";
-import type { Json } from "@/integrations/supabase/types";
 
 const LABELS: Array<{ key: keyof UiToggles; label: string; hint: string }> = [
   {
@@ -54,12 +54,11 @@ export function AdminUiToggles() {
   const save = async () => {
     setSaving(true);
     try {
-      const { error } = await supabase.from("app_settings").upsert({
-        key: "ui_toggles",
-        value: t as unknown as NonNullable<Json>,
-        updated_at: new Date().toISOString(),
-      });
-      if (error) throw error;
+      await saveAppSetting<UiToggles>("ui_toggles", (current) => ({
+        ...UI_TOGGLE_DEFAULTS,
+        ...current,
+        ...t,
+      }));
       toast.success("UI toggles saved.");
       void qc.invalidateQueries({ queryKey: ["app-settings", "ui_toggles"] });
     } catch (err) {

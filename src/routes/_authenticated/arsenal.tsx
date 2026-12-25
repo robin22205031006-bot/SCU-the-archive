@@ -32,7 +32,7 @@ const ArsenalIsolatedView = lazy(() =>
   import("@/components/arsenal-isolated").then((m) => ({ default: m.ArsenalIsolatedView })),
 );
 const NexusArtifactViewer = lazy(() =>
-  import("@/components/arsenal-card").then((m) => ({ default: m.NexusArtifactViewer })),
+  import("@/components/arsenal-viewer").then((m) => ({ default: m.NexusArtifactViewer })),
 );
 
 type Artifact = Tables<"artifacts">;

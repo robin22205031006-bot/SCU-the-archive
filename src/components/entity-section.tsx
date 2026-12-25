@@ -620,7 +620,7 @@ function DetailOverlay({
       initial={motionActive ? { opacity: 0 } : false}
       animate={{ opacity: 1, transition: motionActive ? { duration: 0.18 } : { duration: 0 } }}
       {...(motionActive ? { exit: { opacity: 0, transition: { duration: 0.15 } } } : {})}
-      className="fixed inset-0 z-30 overflow-hidden bg-[#020408]"
+      className="fixed inset-0 z-30 overflow-hidden bg-background"
       onClick={onClose}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}

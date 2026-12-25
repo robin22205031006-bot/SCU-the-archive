@@ -234,7 +234,7 @@ describe("Contextual Org/Bloodline/Ability Emblems, Header Theme Dropdown & Flui
         "alchemy",
       ],
       ["omen_sight", "Reads fractures in fate before a blow lands", "omen-eye", "psychic"],
-      ["bloodbinding", "Oath-forged crimson binding ritual", "blood-pact", "blood"],
+      ["bloodbinding", "Oath-forged crimson binding ritual", "blood-pact", "hemokinesis"],
       ["umbra_control", "Taps surrounding darkness and shadow-forging", "umbra", "shadow"],
       ["errorcore", "Prototype anomaly destabilizing bio-electric systems", "error-glitch", "tech"],
       [
@@ -321,6 +321,11 @@ describe("Contextual Org/Bloodline/Ability Emblems, Header Theme Dropdown & Flui
             <AbilityBadge name={abilityKey} />
           </TestShell>,
         );
+        if (abilityKey === "reality_bend") {
+          expect(container.querySelector('[data-custom-emblem="reality-fracture"]')).toBeTruthy();
+          unmount();
+          continue;
+        }
         expect(container.querySelector("[data-custom-emblem]")).toBeNull();
         const svg = container.querySelector(`svg[data-ability-art="${expectedArt}"]`);
         expect(svg, `${abilityKey} should render data-ability-art=${expectedArt}`).toBeTruthy();

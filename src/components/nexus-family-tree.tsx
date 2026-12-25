@@ -8,6 +8,7 @@ import { FAMILY_LABEL, generations, isFamilyRel, type FamilyRel } from "@/lib/fa
 import { useIsStaff } from "@/hooks/use-admin";
 import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { FamilyEditor } from "@/components/family-tree";
+import { useAppMotion } from "@/hooks/use-app-motion";
 
 const TINT: Record<FamilyRel, string> = {
   parent: "hsl(45 95% 68%)",
@@ -21,6 +22,7 @@ export function NexusFamilyTree() {
   const nav = useNavigate();
   const isStaff = useIsStaff();
   const masked = useSpoilerMask("characters");
+  const { motionActive } = useAppMotion();
   const { data: chars = [] } = useQuery(entitiesQuery(["character"]));
   const { data: groups = [] } = useQuery(entitiesQuery(["clan", "bloodline"]));
   const { data: relations = [] } = useQuery(entityRelationsQuery);
@@ -170,7 +172,7 @@ export function NexusFamilyTree() {
                 </text>
               </g>
             ))}
-            {family.map((r, i) => {
+            {family.map((r) => {
               const a = pos.get(r.source_id),
                 b = pos.get(r.target_id);
               if (!a || !b) return null;
@@ -181,15 +183,12 @@ export function NexusFamilyTree() {
                 ? `M${a.x},${a.y + 22} C${a.x},${(a.y + b.y) / 2} ${b.x},${(a.y + b.y) / 2} ${b.x},${b.y - 22}`
                 : `M${a.x},${a.y} Q${(a.x + b.x) / 2},${a.y - 46} ${b.x},${b.y}`;
               return (
-                <g key={r.id} opacity={on ? 1 : 0.08} style={{ transition: "opacity .4s" }}>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={c}
-                    strokeWidth={6}
-                    opacity={0.15}
-                    filter="url(#nft-glow)"
-                  />
+                <g
+                  key={r.id}
+                  opacity={on ? 1 : 0.08}
+                  style={{ transition: motionActive ? "opacity 0.25s ease-out" : undefined }}
+                >
+                  <path d={d} fill="none" stroke={c} strokeWidth={5} opacity={0.14} />
                   <path
                     d={d}
                     fill="none"
@@ -202,24 +201,17 @@ export function NexusFamilyTree() {
                   >
                     <title>{FAMILY_LABEL[r.rel as FamilyRel]}</title>
                   </path>
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke="#fff"
-                    strokeWidth={2.4}
-                    strokeLinecap="round"
-                    strokeDasharray="4 60"
-                    opacity={0.9}
-                    className="motion-safe:animate-none"
-                  >
-                    <animate
-                      attributeName="stroke-dashoffset"
-                      from="64"
-                      to="0"
-                      dur={`${2.4 + (i % 5) * 0.3}s`}
-                      repeatCount="indefinite"
+                  {motionActive && on && (
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      opacity={0.78}
+                      className="nx-lin-flow pointer-events-none"
                     />
-                  </path>
+                  )}
                 </g>
               );
             })}
@@ -233,19 +225,15 @@ export function NexusFamilyTree() {
                   key={p.id}
                   transform={`translate(${q.x},${q.y})`}
                   opacity={on ? 1 : 0.15}
-                  style={{ cursor: "pointer", transition: "opacity .4s" }}
+                  style={{
+                    cursor: "pointer",
+                    transition: motionActive ? "opacity 0.25s ease-out" : undefined,
+                  }}
                   onClick={() => setSel(isSel ? null : p.id)}
                   role="button"
                   aria-label={p.name}
                 >
-                  <circle r={26} fill="url(#nft-star)" opacity={0.35}>
-                    <animate
-                      attributeName="r"
-                      values="22;29;22"
-                      dur={`${3 + (i % 4) * 0.4}s`}
-                      repeatCount="indefinite"
-                    />
-                  </circle>
+                  <circle r={isSel ? 28 : 24} fill="url(#nft-star)" opacity={isSel ? 0.5 : 0.3} />
                   {p.image_url ? (
                     <>
                       <clipPath id={`nft-c${i}`}>
@@ -272,7 +260,7 @@ export function NexusFamilyTree() {
                     strokeDasharray={isSel ? "18 6" : undefined}
                     opacity={0.8}
                   >
-                    {isSel && (
+                    {isSel && motionActive && (
                       <animateTransform
                         attributeName="transform"
                         type="rotate"

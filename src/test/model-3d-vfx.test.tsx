@@ -1,11 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as THREE from "three";
 import { createModelVfxSystem, resolveModelVfxPreset } from "@/lib/model-3d-vfx";
 import { GlbModelViewer } from "@/components/glb-model-viewer";
 import { Model3DViewer } from "@/components/Model3DViewer";
 import { ArtifactCard } from "@/components/arsenal-card";
 import type { Tables } from "@/integrations/supabase/types";
+
+afterEach(cleanup);
 
 describe("resolveModelVfxPreset", () => {
   it("detects aether, plasma, and energy keywords in name, description, or tags", () => {

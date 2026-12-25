@@ -44,6 +44,22 @@ vi.mock("canvas-confetti", () => ({
   default: vi.fn(),
 }));
 
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    to,
+    children,
+    ...rest
+  }: {
+    to?: string;
+    children?: React.ReactNode;
+    [key: string]: unknown;
+  }) => (
+    <a href={typeof to === "string" ? to : "#"} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
 const mockedConfetti = vi.mocked(confetti);
 
 interface RecordedOscillator {

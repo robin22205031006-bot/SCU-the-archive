@@ -175,7 +175,7 @@ describe("Global Framer Motion architecture with minimal mode bypass", () => {
     expect(document.querySelector('[data-motion-state="active"]')).toBeNull();
 
     // Switch view to Archivist AI while in Minimal mode -> stays minimal-off
-    fireEvent.click(screen.getByRole("button", { name: "Archivist AI" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Archivist AI" }));
     expect(document.querySelector('[data-motion-state="minimal-off"]')).toBeInTheDocument();
     expect(document.querySelector('[data-motion-state="active"]')).toBeNull();
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { saveAppSetting } from "@/lib/app-settings-save";
 import { seriesQuery } from "@/lib/series";
 import { invalidateArchive } from "@/lib/archive-sync";
 import {
@@ -47,18 +47,15 @@ export function SeriesOrderEditor() {
     });
   const save = async () => {
     setBusy(true);
-    const { error } = await supabase.from("app_settings").upsert({
-      key: SERIES_ORDER_KEY,
-      value: draft as never,
-      updated_at: new Date().toISOString(),
-    });
-    setBusy(false);
-    if (error) {
+    try {
+      await saveAppSetting<Required<SeriesOrders>>(SERIES_ORDER_KEY, draft);
+      await invalidateArchive(qc);
+      toast.success("Timeline order saved — Journey charts updated.");
+    } catch {
       toast.error("Couldn't save the timeline order.");
-      return;
+    } finally {
+      setBusy(false);
     }
-    await invalidateArchive(qc);
-    toast.success("Timeline order saved — Journey charts updated.");
   };
   return (
     <details className="glass mt-4 rounded-2xl p-4">

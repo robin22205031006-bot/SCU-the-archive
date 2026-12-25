@@ -12,6 +12,7 @@ import {
 import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { PanelSkeleton } from "@/components/route-skeleton";
 import { NexusBondEditor } from "@/components/nexus-bond-editor";
+import { useAppMotion } from "@/hooks/use-app-motion";
 
 const KINDS: Entity["kind"][] = ["character", "organization", "clan", "bloodline", "faction"];
 const HUE: Record<Entity["kind"], [number, number, number]> = {
@@ -52,6 +53,7 @@ export const membershipsQuery = {
 export function NexusConstellation() {
   const nav = useNavigate();
   const masked = useSpoilerMask("characters");
+  const { motionActive } = useAppMotion();
   const { data: entities, isLoading } = useQuery({ ...entitiesQuery(KINDS), staleTime: 60_000 });
   const { data: mems } = useQuery(membershipsQuery);
   const { data: rels } = useQuery(entityRelationsQuery);
@@ -165,7 +167,7 @@ export function NexusConstellation() {
     const c = cv.current;
     if (!c) return;
     const ctx = c.getContext("2d")!;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = !motionActive || matchMedia("(prefers-reduced-motion: reduce)").matches;
     const stars = Array.from({ length: 140 }, (_, i) => [
       (i * 97.13) % 1,
       (i * 57.71) % 1,
@@ -173,12 +175,34 @@ export function NexusConstellation() {
     ]);
     let raf = 0,
       visible = true;
+    const schedule = () => {
+      if (raf || !visible || document.hidden || reduce) return;
+      raf = requestAnimationFrame(draw);
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else {
+        draw(performance.now());
+        schedule();
+      }
+    };
     const io = new IntersectionObserver(([en]) => {
       visible = !!en?.isIntersecting;
+      if (!visible && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (visible) {
+        schedule();
+      }
     });
     io.observe(c);
+    document.addEventListener("visibilitychange", onVisibility);
     const draw = (now: number) => {
-      raf = requestAnimationFrame(draw);
+      raf = 0;
       if (!visible || document.hidden) return;
       const dpr = Math.min(devicePixelRatio || 1, 2),
         w = c.clientWidth,
@@ -303,8 +327,10 @@ export function NexusConstellation() {
         ctx.fillStyle = on ? "rgba(235,240,255,0.92)" : "rgba(235,240,255,0.15)";
         ctx.fillText(n.e.name, n.x, n.y + n.r * 1.5 + 12 / v.k);
       }
+      if (!reduce && visible && !document.hidden) schedule();
     };
-    raf = requestAnimationFrame(draw);
+    draw(performance.now());
+    schedule();
     // gestures
     const pts = new Map<number, { x: number; y: number }>();
     let moved = 0,
@@ -326,6 +352,7 @@ export function NexusConstellation() {
       v.x = px - (px - v.x) * (nk / v.k);
       v.y = py - (py - v.y) * (nk / v.k);
       v.k = nk;
+      if (reduce) draw(performance.now());
     };
     const down = (e: PointerEvent) => {
       c.setPointerCapture(e.pointerId);
@@ -352,6 +379,7 @@ export function NexusConstellation() {
       } else {
         view.current.x += dx;
         view.current.y += dy;
+        if (reduce) draw(performance.now());
       }
     };
     const up = (e: PointerEvent) => {
@@ -369,6 +397,7 @@ export function NexusConstellation() {
           }
         }
         setSel(best ? best.e.id : null);
+        if (reduce) requestAnimationFrame(() => draw(performance.now()));
       }
     };
     const wheel = (e: WheelEvent) => {
@@ -382,15 +411,16 @@ export function NexusConstellation() {
     c.addEventListener("pointercancel", up);
     c.addEventListener("wheel", wheel, { passive: false });
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
       c.removeEventListener("pointerdown", down);
       c.removeEventListener("pointermove", move);
       c.removeEventListener("pointerup", up);
       c.removeEventListener("pointercancel", up);
       c.removeEventListener("wheel", wheel);
     };
-  }, [graph]);
+  }, [graph, motionActive]);
 
   const focus = (id: string) => {
     const n = graph.byId.get(id);

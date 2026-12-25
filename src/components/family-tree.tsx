@@ -13,10 +13,12 @@ import { Button } from "@/components/ui/button";
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog";
 import { Trash2 } from "lucide-react";
 import { useIsManga } from "@/hooks/use-ui-mode";
+import { useAppMotion } from "@/hooks/use-app-motion";
 
 /** Family/ancestor tree built from Archive bloodlines, clans and family links; shared by all UI styles. */
 export function FamilyTree() {
   const isManga = useIsManga();
+  const { motionActive } = useAppMotion();
   const isStaff = useIsStaff();
   const { data: chars = [] } = useQuery(entitiesQuery(["character"]));
   const { data: groups = [] } = useQuery(entitiesQuery(["clan", "bloodline"]));
@@ -112,30 +114,40 @@ export function FamilyTree() {
                 : vertical
                   ? `M${a.x},${a.y + 18} C${a.x},${midY} ${b.x},${midY} ${b.x},${b.y - 18}`
                   : `M${a.x},${a.y} Q${(a.x + b.x) / 2},${a.y - 30} ${b.x},${b.y}`;
+              const stroke = isManga
+                ? r.rel === "spouse"
+                  ? "#b91c1c"
+                  : "var(--foreground)"
+                : r.rel === "spouse"
+                  ? "hsl(340 70% 65%)"
+                  : r.rel === "sibling"
+                    ? "hsl(190 70% 60%)"
+                    : "var(--accent)";
               return (
-                <path
-                  key={r.id}
-                  d={d}
-                  fill="none"
-                  stroke={
-                    isManga
-                      ? r.rel === "spouse"
-                        ? "#b91c1c"
-                        : "var(--foreground)"
-                      : r.rel === "spouse"
-                        ? "hsl(340 70% 65%)"
-                        : r.rel === "sibling"
-                          ? "hsl(190 70% 60%)"
-                          : "var(--accent)"
-                  }
-                  strokeWidth={r.rel === "ancestor" ? 1.5 : 2}
-                  strokeDasharray={
-                    r.rel === "ancestor" ? "6 5" : r.rel === "sibling" ? "2 4" : undefined
-                  }
-                  opacity={isManga ? 0.9 : 0.8}
-                >
-                  <title>{FAMILY_LABEL[r.rel as FamilyRel]}</title>
-                </path>
+                <g key={r.id}>
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={r.rel === "ancestor" ? 1.5 : 2}
+                    strokeDasharray={
+                      r.rel === "ancestor" ? "6 5" : r.rel === "sibling" ? "2 4" : undefined
+                    }
+                    opacity={isManga ? 0.9 : 0.72}
+                  >
+                    <title>{FAMILY_LABEL[r.rel as FamilyRel]}</title>
+                  </path>
+                  {motionActive && !isManga && (
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={stroke}
+                      strokeWidth={2}
+                      opacity={0.82}
+                      className="nx-lin-flow pointer-events-none"
+                    />
+                  )}
+                </g>
               );
             })}
             {people.map((p) => {

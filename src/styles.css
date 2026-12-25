@@ -3606,7 +3606,6 @@ html[data-nexus-motion="off"] :is(.atlas-drift, .atlas-clouds, .atlas-compass, .
 .nx-lin-flow {
   stroke-dasharray: 6 8;
   animation: nx-lin-flow 1.2s linear infinite;
-  filter: drop-shadow(0 0 4px currentColor);
 }
 @keyframes nx-lin-flow {
   to {
@@ -3615,22 +3614,41 @@ html[data-nexus-motion="off"] :is(.atlas-drift, .atlas-clouds, .atlas-compass, .
 }
 .nx-lin-crest {
   box-shadow:
-    0 0 30px var(--c),
-    inset 0 0 20px var(--c);
+    0 0 28px var(--c),
+    inset 0 0 18px var(--c);
   animation: nx-lin-pulse 3s ease-in-out infinite;
 }
 @keyframes nx-lin-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.94;
+  }
   50% {
-    box-shadow:
-      0 0 50px var(--c),
-      inset 0 0 30px var(--c);
+    transform: scale(1.03);
+    opacity: 1;
   }
 }
 .nx-lin-node {
-  transition: transform 0.3s;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nx-lin-node:hover {
   transform: translateY(-4px) scale(1.05);
+}
+.nx-lin-node:active {
+  transform: scale(0.97);
+}
+[data-ui-mode="minimal"] .nx-lin-flow,
+[data-ui-mode="minimal"] .nx-lin-crest,
+[data-motion="off"] .nx-lin-flow,
+[data-motion="off"] .nx-lin-crest,
+[data-lightweight="on"] .nx-lin-flow,
+[data-lightweight="on"] .nx-lin-crest {
+  animation: none;
+}
+[data-ui-mode="minimal"] .nx-lin-node,
+[data-motion="off"] .nx-lin-node {
+  transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .nx-lin-flow,

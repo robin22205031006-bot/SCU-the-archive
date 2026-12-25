@@ -7,6 +7,7 @@ import { useSpoilerMask } from "@/lib/spoiler-mask";
 import { membershipsQuery } from "@/components/nexus-constellation";
 import { PanelSkeleton } from "@/components/route-skeleton";
 import { GroupGenreEmblem } from "@/components/group-emblem";
+import { useAppMotion } from "@/hooks/use-app-motion";
 
 const KINDS: Entity["kind"][] = ["character", "organization", "clan", "bloodline", "faction"];
 const COLOR: Record<string, string> = {
@@ -22,6 +23,7 @@ const LEAD =
 export function NexusLineage() {
   const nav = useNavigate();
   const masked = useSpoilerMask("characters");
+  const { motionActive } = useAppMotion();
   const { data: entities, isLoading } = useQuery(entitiesQuery(KINDS));
   const { data: mems } = useQuery(membershipsQuery);
   const byId = useMemo(() => new Map((entities ?? []).map((e) => [e.id, e])), [entities]);
@@ -133,7 +135,15 @@ export function NexusLineage() {
           </p>
         </div>
         <svg aria-hidden className="h-10 w-2 overflow-visible">
-          <line x1="1" y1="0" x2="1" y2="40" stroke={col} strokeWidth="2" className="nx-lin-flow" />
+          <line
+            x1="1"
+            y1="0"
+            x2="1"
+            y2="40"
+            stroke={col}
+            strokeWidth="2"
+            className={motionActive ? "nx-lin-flow" : undefined}
+          />
         </svg>
         <Tier label={masked ? "Members" : "Members"} list={tree.rest} />
         {tree.leaders.length > 0 && (
@@ -146,7 +156,7 @@ export function NexusLineage() {
                 y2="32"
                 stroke={col}
                 strokeWidth="2"
-                className="nx-lin-flow"
+                className={motionActive ? "nx-lin-flow" : undefined}
               />
             </svg>
             <Tier label="Leadership" list={tree.leaders} />
@@ -180,18 +190,13 @@ export function NexusLineage() {
                     className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
                   />
                 </button>
-                <div
-                  className="grid transition-all duration-500"
-                  style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
-                >
-                  <div className="overflow-hidden">
-                    <div className="flex flex-wrap justify-center gap-3 pt-3">
-                      {m.map((c) => (
-                        <Node key={c.id} c={c} />
-                      ))}
-                    </div>
+                {isOpen && (
+                  <div className="flex flex-wrap justify-center gap-3 pt-3">
+                    {m.map((c) => (
+                      <Node key={c.id} c={c} />
+                    ))}
                   </div>
-                </div>
+                )}
               </div>
             );
           })}

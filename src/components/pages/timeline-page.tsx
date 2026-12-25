@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, Flame, Pencil, Plus, Search, Trash2 } from "lucide-
 import { toast } from "sonner";
 import { PanelSkeleton } from "@/components/route-skeleton";
 import { TimelineSkeleton } from "@/components/archive-skeleton";
-import { IMPACT_TIERS, impactTier } from "@/components/timeline-impact-chart";
+import { IMPACT_TIERS, impactTier } from "@/lib/timeline-impact";
 
 const TimelineImpactChart = lazy(() =>
   import("@/components/timeline-impact-chart").then((m) => ({ default: m.TimelineImpactChart })),
@@ -170,7 +170,11 @@ export function Timeline() {
     if (groups && clan !== "all" && !clans.some((c) => c.id === clan)) setClan("all");
   }, [groups, clan, clans]);
   useEffect(() => {
-    if (allCharacters.length && charFilter !== "all" && !visibleCharacters.some((c) => c.id === charFilter)) {
+    if (
+      allCharacters.length &&
+      charFilter !== "all" &&
+      !visibleCharacters.some((c) => c.id === charFilter)
+    ) {
       setCharFilter("all");
     }
   }, [allCharacters, visibleCharacters, charFilter]);
@@ -220,7 +224,9 @@ export function Timeline() {
   const summary = useMemo(() => {
     if (!events.length) return null;
     const eras = new Set(events.map((e) => e.era?.trim()).filter((x): x is string => Boolean(x)));
-    const arcs = new Set(events.map((e) => e.series?.trim()).filter((x): x is string => Boolean(x)));
+    const arcs = new Set(
+      events.map((e) => e.series?.trim()).filter((x): x is string => Boolean(x)),
+    );
     let total = 0;
     let peak = events[0]!;
     for (const e of events) {
@@ -674,11 +680,15 @@ export function Timeline() {
               {series === "all" ? "Arcs / Eras" : "Eras"}
             </p>
             <p className="mt-0.5 text-xl font-semibold tabular-nums">
-              {series === "all" ? `${summary.arcCount || 1} / ${summary.eraCount || 1}` : summary.eraCount || 1}
+              {series === "all"
+                ? `${summary.arcCount || 1} / ${summary.eraCount || 1}`
+                : summary.eraCount || 1}
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Avg Impact</p>
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              Avg Impact
+            </p>
             <p className="mt-0.5 text-xl font-semibold tabular-nums">{summary.avg}/10</p>
           </div>
           <button
@@ -709,11 +719,18 @@ export function Timeline() {
 
       {chart.length > 1 && (
         <Suspense fallback={<PanelSkeleton className="mb-6 h-56" />}>
-          <TimelineImpactChart data={chart} isManga={isManga} onSelect={nexus ? undefined : jumpToEvent} />
+          <TimelineImpactChart
+            data={chart}
+            isManga={isManga}
+            onSelect={nexus ? undefined : jumpToEvent}
+          />
         </Suspense>
       )}
 
-      {(allSeries.length > 0 || allEras.length > 0 || clans.length > 0 || visibleCharacters.length > 0) && (
+      {(allSeries.length > 0 ||
+        allEras.length > 0 ||
+        clans.length > 0 ||
+        visibleCharacters.length > 0) && (
         <div
           className={`mb-8 space-y-2 ${
             isManga ? "manga-panel border-[3px] border-foreground bg-card p-3" : ""
@@ -951,11 +968,7 @@ export function Timeline() {
             const meta = arcMeta.get(arcKey);
             const active = highlightedId === ev.id;
             return (
-              <li
-                key={ev.id}
-                id={`timeline-event-${ev.id}`}
-                className="scroll-mt-24"
-              >
+              <li key={ev.id} id={`timeline-event-${ev.id}`} className="scroll-mt-24">
                 {showArc && meta && (
                   <div className="mb-2 flex items-center justify-between border-b-2 border-foreground/40 pb-1">
                     <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#b91c1c]">

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { StatusTooltip } from "@/components/status-tooltip";
@@ -17,6 +17,8 @@ import { setUiStyle } from "@/lib/ui-style";
 import type { Entity } from "@/lib/entities";
 import type { Tables } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
+
+afterEach(cleanup);
 
 const mockStorageUpload = vi.fn();
 const mockStorageGetPublicUrl = vi.fn();

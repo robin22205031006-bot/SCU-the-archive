@@ -96,7 +96,15 @@ describe("migration 0024 locks lookup_login_email to the server", () => {
     );
     expect(sql).not.toMatch(/GRANT EXECUTE[^;]*lookup_login_email[^;]*(anon|authenticated)/);
     const journal = JSON.parse(fs.readFileSync("drizzle/migrations/meta/_journal.json", "utf8"));
-    expect(journal.entries.at(-1).tag).toBe("0024_username_login_server");
+    const tags = journal.entries.map((e: { tag: string }) => e.tag);
+    const idx = tags.indexOf("0024_username_login_server");
+    expect(idx).toBeGreaterThanOrEqual(0);
+    for (const tag of tags.slice(idx + 1)) {
+      const laterSql = fs.readFileSync(`drizzle/migrations/${tag}.sql`, "utf8");
+      expect(laterSql, tag).not.toMatch(
+        /GRANT EXECUTE[^;]*lookup_login_email[^;]*(anon|authenticated)/,
+      );
+    }
   });
 
   it("the browser no longer calls the lookup RPC", () => {
