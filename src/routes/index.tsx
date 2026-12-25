@@ -255,11 +255,7 @@ function HomePage() {
                       : "Monumental antique brass celestial astrolabe in an archival library vault"
                   }
                   referrerPolicy="no-referrer"
-                  style={
-                    motionActive
-                      ? { y: heroParallaxY, scale: heroParallaxScale }
-                      : undefined
-                  }
+                  style={motionActive ? { y: heroParallaxY, scale: heroParallaxScale } : undefined}
                   className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-1000 ease-out will-change-transform hover:scale-[1.04] motion-reduce:transition-none"
                 />
                 {/* Measured scrim preserving contrast in both light and dark themes */}
@@ -442,10 +438,13 @@ function HomePage() {
                       src={c.image_url || dossierFallbackPlate}
                       alt={c.name}
                       loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
-                      className={`h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none ${
-                        isManga ? "manga-portrait-ink" : ""
-                      }`}
+                      className={`h-full w-full object-cover object-top ${
+                        isMinimal
+                          ? ""
+                          : "transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
+                      } ${isManga ? "manga-portrait-ink" : ""}`}
                     />
                     <div
                       className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/30 to-transparent"

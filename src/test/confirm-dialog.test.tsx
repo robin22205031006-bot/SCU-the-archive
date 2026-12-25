@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+
+afterEach(cleanup);
 
 describe("ConfirmDialog", () => {
   it("renders title, description, and calls onConfirm when clicked", async () => {

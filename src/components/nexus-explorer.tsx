@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useNexusMotion } from "@/hooks/use-nexus-motion";
@@ -147,18 +147,49 @@ export function NexusExplorer<T extends NexusRecord>({
                 setQuery(e.target.value);
                 setSelectedId(null);
               }}
-              className="pl-9"
+              className="pl-9 pr-8"
             />
+            {query && (
+              <button
+                type="button"
+                aria-label={`Clear ${label.toLowerCase()} search`}
+                onClick={() => {
+                  setQuery("");
+                  setSelectedId(null);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
         {loading ? (
-          <p role="status" className="py-16 text-center text-muted-foreground">
-            Loading {label.toLowerCase()}…
-          </p>
+          <div role="status" aria-live="polite" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <span className="sr-only">Loading {label.toLowerCase()}…</span>
+            {Array.from({ length: 8 }, (_, i) => (
+              <div
+                key={i}
+                aria-hidden="true"
+                className="rounded-2xl border border-border/60 bg-card/60 p-4 motion-safe:animate-pulse"
+              >
+                <div className="h-3 w-12 rounded bg-muted" />
+                <div className="mt-3 h-5 w-3/4 rounded bg-muted" />
+                <div className="mt-2 h-3 w-1/2 rounded bg-muted/70" />
+              </div>
+            ))}
+          </div>
         ) : !visible.length ? (
-          <p className="py-16 text-center text-muted-foreground">
-            {records.length ? "No matching records." : `No ${label.toLowerCase()} yet.`}
-          </p>
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border/70 bg-card/40 px-4 py-14 text-center">
+            <p className="text-sm text-muted-foreground">
+              {records.length ? "No matching records." : `No ${label.toLowerCase()} yet.`}
+            </p>
+            {(needle || group !== null) && records.length > 0 && (
+              <Button variant="outline" size="sm" onClick={reset}>
+                Clear filters
+              </Button>
+            )}
+          </div>
         ) : (
           <AnimatePresence mode="wait" initial={false}>
             {group === null && !needle ? (

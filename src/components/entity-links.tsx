@@ -165,7 +165,14 @@ function LinkEntityDialog({
           />
           <div className="grid max-h-72 gap-1 overflow-y-auto">
             {list.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">No matching entries.</p>
+              <div className="flex flex-col items-center gap-2 py-6 text-center">
+                <p className="text-xs text-muted-foreground">No matching entries.</p>
+                {q.trim() && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => setQ("")}>
+                    Clear search
+                  </Button>
+                )}
+              </div>
             ) : (
               list.map((c) => (
                 <button

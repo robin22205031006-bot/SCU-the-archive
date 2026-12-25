@@ -81,11 +81,14 @@ export function ConfirmDialog({
 
   const handleConfirm = async () => {
     if (isBusy || !phraseMatches) return;
-    setInternalBusy(true);
-    try {
-      await onConfirm();
-    } finally {
-      setInternalBusy(false);
+    const result = onConfirm();
+    if (result && typeof (result as Promise<unknown>).then === "function") {
+      setInternalBusy(true);
+      try {
+        await result;
+      } finally {
+        setInternalBusy(false);
+      }
     }
   };
 

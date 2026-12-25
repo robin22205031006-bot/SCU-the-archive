@@ -138,12 +138,44 @@ export function AdminPortraits() {
         />
       </div>
 
-      {!isLoading && filtered.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-          {missingOnly && missingCount === 0
-            ? "Every character already has a portrait."
-            : "No matching characters found."}
-        </p>
+      {isLoading ? (
+        <div role="status" aria-live="polite" className="grid gap-2 sm:grid-cols-2">
+          <span className="sr-only">Loading characters…</span>
+          {Array.from({ length: 6 }, (_, i) => (
+            <div
+              key={i}
+              aria-hidden="true"
+              className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/60 p-2.5 motion-safe:animate-pulse"
+            >
+              <div className="h-11 w-11 shrink-0 rounded-lg bg-muted" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-3.5 w-2/3 rounded bg-muted" />
+                <div className="h-2.5 w-1/3 rounded bg-muted/70" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-4 py-6 text-center">
+          <p className="text-sm text-muted-foreground">
+            {missingOnly && missingCount === 0
+              ? "Every character already has a portrait."
+              : "No matching characters found."}
+          </p>
+          {(query.trim() || (missingOnly && missingCount === 0)) && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setQuery("");
+                setMissingOnly(false);
+              }}
+            >
+              Clear filters
+            </Button>
+          )}
+        </div>
       ) : (
         <ul className="grid max-h-[26rem] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
           {filtered.map((c) => {

@@ -258,6 +258,19 @@ export function AdminSiteCustomize() {
               );
             })}
           </div>
+          {Object.keys(d.perStyleAccents).length > 0 && (
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => set({ perStyleAccents: {} })}
+              >
+                Reset all accents
+              </Button>
+            </div>
+          )}
         </fieldset>
 
         <fieldset className="grid gap-2.5 rounded-xl border border-border p-4">
@@ -335,7 +348,18 @@ export function AdminSiteCustomize() {
               );
             })}
             {filteredChars.length === 0 && (
-              <p className="py-2 text-xs text-muted-foreground">No matching characters found.</p>
+              <div className="flex flex-wrap items-center gap-2 py-2">
+                <p className="text-xs text-muted-foreground">No matching characters found.</p>
+                {charQuery.trim() && (
+                  <button
+                    type="button"
+                    className="text-xs font-medium text-accent hover:underline"
+                    onClick={() => setCharQuery("")}
+                  >
+                    Clear search
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </fieldset>
