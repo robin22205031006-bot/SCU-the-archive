@@ -1132,10 +1132,11 @@ function powerOf(i){const n=i.name.toLowerCase();const t=i.br.tier;
  if(!i.leaf)return 3;
  return /verdict|edict|erasure|collapse|rewrite|sever|oath|ruin|requiem|howl|genesis|maw|throne|verdict/.test(n)?3:(i.desc&&i.desc.length>70?2:1);}
 const SCL=[0,.66,.7,.64,.62,.6];
-const emA=(k,sz,st)=>{st=st||S.style;const i=info(k);const gd=(i.gr&&i.gr.gd&&S.gcrest!==false)?i.gr.gd:null;const key=`A|${gd?"G":st}|${k}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS(i.br.id+"|"+i.name));const m=pickMotif(i.name,i.desc,i.br.id,rng);const lvl=powerOf(i);const sty=gd?"guardian":st;const o={sc:SCL[lvl],orn:lvl<3,flip:rng()<.3&&FLIPOK.has(m),swap:rng()<.22,lvl,sz,gd};return EC[key]=wrapSvg(sty,compose(sty,MOT[m],rng,o),sz,lvl);};
+const emA=(k,sz,st,charName)=>{st=st||S.style;const i=info(k);const gd=(i.gr&&i.gr.gd&&S.gcrest!==false)?i.gr.gd:null;const key=`A|${gd?"G":st}|${charName||""}|${k}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS(i.br.id+"|"+i.name));const m=pickMotif(i.name,i.desc,i.br.id,rng);const lvl=powerOf(i);const sty=gd?"guardian":st;const o={sc:SCL[lvl],orn:lvl<3,flip:rng()<.3&&FLIPOK.has(m),swap:rng()<.22,lvl,sz,gd};return EC[key]=wrapSvg(sty,compose(sty,MOT[m],rng,o),sz,lvl);};
 const emP=(m,lvl,sz,st)=>{st=st||S.style;const key=`P|${st}|${m}|${lvl}|${sz}`;if(EC[key])return EC[key];const rng=prng(hashS("p"+m+lvl));return EC[key]=wrapSvg(st,compose(st,MOT[m],rng,{sc:SCL[lvl],orn:lvl<3,lvl,sz}),sz,lvl);};
 const STY=[
 {id:"relic",nm:"Relic Sigils",ds:"Unaltered frameless arcane crests, domain circles, hand seals, and elemental orbs with living motion.",ref:"Uploaded SCU sigil sheets"},
+{id:"astral",nm:"Astral & VFX",ds:"Every ability in the Codex rendered in luminous white-hot Astral & VFX style—pairing the 27 cosmic frames with each ability's unique glyph, dynamically recolored to its element.",ref:"Golden astral & cosmic VFX blueprints"},
 {id:"flat",nm:"Flat Rune",ds:"Bold two-tone glyphs with sharp edges. Clean and readable at any size.",ref:"Rune masteries and element icon sheets"},
 {id:"neon",nm:"Neon Line",ds:"Glowing outlines on a thin ring, like light drawn on glass.",ref:"Neon sigil wheels and gradient line icons"},
 {id:"ring",nm:"Gradient Ring",ds:"A gradient circle with fine line-art inside, like a natural-elements icon set.",ref:"Gradient linear element symbols"},
@@ -1500,7 +1501,7 @@ function charsHTML(){
   let list=all.filter(c=>!q||(c[0]+" "+c[1]+" "+c[2]).toLowerCase().includes(q));
   list.sort((a,b)=>((map[b[0]]||[]).length-(map[a[0]]||[]).length)||a[0].localeCompare(b[0]));
   const rows=list.map(c=>{const ks=map[c[0]]||[];const g=GRP[c[3]]||GRP.custom;const open=openChar===c[0];
-    let body="";if(open){if(ks.length){const by={ability:[],skill:[],role:[]};ks.forEach(k=>{const i=info(k);by[brSector(i.br)].push(i);});body=ORB_SECTORS.map(([sec,lbl])=>by[sec].length?`<p class="char-sec-hd">${lbl} · ${by[sec].length}</p>`+by[sec].map(i=>`<button class="ab" data-go="${i.k}" style="${cvi(i)}"><span class="tile ch">${emA(i.k,22)}</span><span><b>${esc(i.name)}</b><i>${esc(i.br.nm)}${i.leaf?" › "+esc(clean(i.gr.n)):""}</i></span></button>`).join(""):"").join("");}else body=`<p class="note">No abilities, skills, or roles assigned yet. Open an entry and add this character.</p>`;}
+    let body="";if(open){if(ks.length){const by={ability:[],skill:[],role:[]};ks.forEach(k=>{const i=info(k);by[brSector(i.br)].push(i);});body=ORB_SECTORS.map(([sec,lbl])=>by[sec].length?`<p class="char-sec-hd">${lbl} · ${by[sec].length}</p>`+by[sec].map(i=>{const cc=window.__codexAstral&&window.__codexAstral.getCharAbilityColor?window.__codexAstral.getCharAbilityColor(c[0],i.name):null;const stv=cc?`--c1:${cc.p};--c2:${cc.s}`:cvi(i);return`<button class="ab" data-go="${i.k}" style="${stv}"><span class="tile ch">${emA(i.k,22,null,c[0])}</span><span><b>${esc(i.name)}</b><i>${esc(i.br.nm)}${i.leaf?" › "+esc(clean(i.gr.n)):""}</i></span></button>`;}).join(""):"").join("");}else body=`<p class="note">No abilities, skills, or roles assigned yet. Open an entry and add this character.</p>`;}
     return`<div class="cc"><button data-c="${esc(c[0])}"><span class="av" style="background:${g[1]}">${esc(c[0][0])}</span><span><b>${esc(c[0])}</b><i style="display:block;font-style:normal;font-size:.72rem;color:var(--muted)">${esc(c[2]||g[0])}</i></span><span class="cn">${ks.length?ks.length+(ks.length===1?" entry":" entries"):"none"}</span></button>${open?`<div class="body">${body}</div>`:""}</div>`;}).join("");
   return`<h2 style="font-family:'Cormorant Garamond',serif;font-size:2rem;margin:6px 0 4px">Characters</h2><p class="note" style="margin:0 0 10px">Everyone you have assigned shows first. Tap a name to see their abilities.</p><input class="inp" id="qc" type="search" placeholder="Search characters" value="${esc(qChars)}" autocomplete="off"><div class="cgrid">${rows||'<p class="empty">No one matches that.</p>'}</div>`;
 }
@@ -1966,7 +1967,7 @@ function backSheet(){const p=SH.pop();if(!p){closeSheet();return;}const keep=SH.
 const showSh=()=>{$("sheet").hidden=false;$("sheetBack").hidden=false;$("sheet").scrollTop=0;};
 function openCharacter(n){pushHist({t:"ch",a:n});renderChar(n);addBack();}
 function renderChar(n){const c=castRow(n);const g=GRP[c[5]]||GRP.custom;const canon=(HOLD[n]||[]).map(x=>x.k);const mine=mineKeys(n).filter(k=>!canon.includes(k));const evs=EVC[n]||[];const bn=BL.N.find(x=>castOf(x.n)===n);
- const chip=(k,isMine)=>{const i=info(k);return`<button class="chip${isMine?" you":""}" data-go="${k}" style="${cvi(i)}" title="${isMine?"Assigned by you":"In the Codex"}"><span style="display:inline-grid;width:20px;height:20px">${emA(k,20)}</span>${esc(i.name)}</button>`;};
+ const chip=(k,isMine)=>{const i=info(k);const cc=window.__codexAstral&&window.__codexAstral.getCharAbilityColor?window.__codexAstral.getCharAbilityColor(n,i.name):null;const stv=cc?`--c1:${cc.p};--c2:${cc.s}`:cvi(i);return`<button class="chip${isMine?" you":""}" data-go="${k}" style="${stv}" title="${isMine?"Assigned by you":"In the Codex"}"><span style="display:inline-grid;width:20px;height:20px">${emA(k,20,null,n)}</span>${esc(i.name)}</button>`;};
  const allKeys=[];const seenK=new Set();canon.forEach(k=>{if(!seenK.has(k)){seenK.add(k);allKeys.push([k,false]);}});mine.forEach(k=>{if(!seenK.has(k)){seenK.add(k);allKeys.push([k,true]);}});
  const bySec={ability:[],skill:[],role:[]};allKeys.forEach(([k,m])=>{const i=info(k);bySec[brSector(i.br)].push([k,m]);});
  const secBlocks=ORB_SECTORS.map(([sec,lbl])=>bySec[sec].length?`<div class="sec" data-sector="${sec}"><h4>${lbl}</h4><div class="chips">${bySec[sec].map(([k,m])=>chip(k,m)).join("")}</div></div>`:"").join("");
@@ -2055,7 +2056,7 @@ document.addEventListener("click",e=>{const t=e.target;
  const xj=t.closest("[data-xj]");if(xj){const n=xj.dataset.xjn,i=+xj.dataset.xj;const cur=journeyInfo(n).eras.slice();const p=cur.indexOf(i);if(p>=0)cur.splice(p,1);else cur.push(i);S.journey[n]=cur.sort((a,b)=>a-b).map(k=>ERAS[k].id);save();renderChar(n);if(tab==="graph")drawGraphs();if(GF.open==="life")renderGraphFull();return;}
  const xr=t.closest("[data-xjr]");if(xr){const n=xr.dataset.xjr;delete S.journey[n];save();renderChar(n);if(tab==="graph")drawGraphs();if(GF.open==="life")renderGraphFull();return;}
  const er=t.closest("[data-xera]");if(er){if(GF.open)closeGraphFull();tab="chron";S.ce=+er.dataset.xera;render.keep=false;render();window.scrollTo(0,0);return;}
- if(t.closest("[data-sty]")&&!$("modal").hidden){setTimeout(openStyle,0);}
+ if(t.closest("[data-sty]")&&(!$("modal").hidden||($("slide")&&$("slide").dataset.open==="true"))){setTimeout(openStyle,0);}
 });
 
 /* ================= carousel HUD (spinning ring layout for abilities) ================= */

@@ -111,6 +111,7 @@ import { HankoStamp } from "@/components/manga-emblem";
 import { GenreCardFrame } from "@/components/genre-decorations";
 import { IvyDecoration } from "@/components/manga/fantasy/IvyDecoration";
 import { LoreBreadcrumb, LoreBreadcrumbProvider } from "@/components/lore-breadcrumb";
+import { EMBLEM_CATALOG, EMBLEM_CATEGORIES } from "@/lib/emblem-catalog";
 
 const CUSTOM_SETTINGS_KEY = "ability_registry";
 const OVERRIDES_SETTINGS_KEY = "ability_overrides";
@@ -472,6 +473,12 @@ function AbilitiesHub() {
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <SpoilerToggle scope="abilities" />
+                <Link
+                  to="/domains"
+                  className="manga-ink-btn inline-flex h-8 items-center gap-1.5 border-2 border-foreground bg-card px-3 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-foreground hover:text-background"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Domain Emblems
+                </Link>
                 {isAdmin && (
                   <Button
                     size="sm"
@@ -499,11 +506,18 @@ function AbilitiesHub() {
                 <SpoilerToggle scope="abilities" />
               </div>
             </div>
-            {isAdmin && (
-              <Button size="sm" onClick={() => setShowAdd((v) => !v)}>
-                {showAdd ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />} Add ability
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" asChild>
+                <Link to="/domains">
+                  <Sparkles className="h-4 w-4" /> Domain Emblems
+                </Link>
               </Button>
-            )}
+              {isAdmin && (
+                <Button size="sm" onClick={() => setShowAdd((v) => !v)}>
+                  {showAdd ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />} Add ability
+                </Button>
+              )}
+            </div>
           </header>
         )}
       </MotionSection>
@@ -1787,6 +1801,7 @@ function AddAbilityForm({
     defaultSector === "role" ? "role" : defaultSector === "skill" ? "art" : "power",
   );
   const [color, setColor] = useState("#a855f7");
+  const [emblem, setEmblem] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
@@ -1806,6 +1821,13 @@ function AddAbilityForm({
         ...(description.trim() ? { description: description.trim() } : {}),
       };
       saveCustomAbility(def);
+      if (emblem) {
+        saveAbilityOverride(def.key, { emblem });
+        await saveAppSetting<Record<string, unknown>>(OVERRIDES_SETTINGS_KEY, (current) => ({
+          ...current,
+          [def.key]: { ...(current[def.key] as Record<string, unknown> | undefined), emblem },
+        }));
+      }
       // Mirror to app_settings so other devices pick it up.
       const { data: existing, error: readErr } = await supabase
         .from("app_settings")
@@ -1894,6 +1916,30 @@ function AddAbilityForm({
           />
         </div>
       </div>
+      <div className="grid gap-1.5">
+        <Label>Emblem (all 5 UIs)</Label>
+        <select
+          value={emblem}
+          onChange={(e) => {
+            const nextId = e.target.value;
+            setEmblem(nextId);
+            const hit = EMBLEM_CATALOG.find((x) => x.id === nextId);
+            if (hit) setColor(hit.defaultColor);
+          }}
+          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+        >
+          <option value="">Auto (by story)</option>
+          {EMBLEM_CATEGORIES.map((cat) => (
+            <optgroup key={cat} label={cat}>
+              {EMBLEM_CATALOG.filter((x) => x.category === cat).map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
       <div className="grid gap-1.5 sm:col-span-2">
         <Label>Description (optional)</Label>
         <Input
@@ -1939,6 +1985,7 @@ function EditAbilityForm({
   const [label, setLabel] = useState(def.label);
   const [tier, setTier] = useState<AbilityTier>(def.tier);
   const [color, setColor] = useState(def.color);
+  const [emblem, setEmblem] = useState(getAbilityOverrides()[def.key]?.emblem ?? "");
   const [description, setDescription] = useState(def.description ?? "");
   const [busy, setBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -1957,6 +2004,7 @@ function EditAbilityForm({
             ...(trimmedLabel && trimmedLabel !== base.label ? { label: trimmedLabel } : {}),
             ...(tier !== base.tier ? { tier } : {}),
             ...(color !== base.color ? { color } : {}),
+            ...(emblem ? { emblem } : {}),
             ...(trimmedDesc !== (base.description ?? "") ? { description: trimmedDesc } : {}),
           };
       if (reset || Object.keys(override).length === 0) removeAbilityOverride(def.key);
@@ -2018,6 +2066,30 @@ function EditAbilityForm({
             className="h-9 font-mono text-xs"
           />
         </div>
+      </div>
+      <div className="grid gap-1.5">
+        <Label>Emblem (all 5 UIs)</Label>
+        <select
+          value={emblem}
+          onChange={(e) => {
+            const nextId = e.target.value;
+            setEmblem(nextId);
+            const hit = EMBLEM_CATALOG.find((x) => x.id === nextId);
+            if (hit) setColor(hit.defaultColor);
+          }}
+          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+        >
+          <option value="">Auto (by story)</option>
+          {EMBLEM_CATEGORIES.map((cat) => (
+            <optgroup key={cat} label={cat}>
+              {EMBLEM_CATALOG.filter((x) => x.category === cat).map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
       </div>
       <div className="grid gap-1.5 sm:col-span-2">
         <Label>Description / usage context</Label>

@@ -184,6 +184,19 @@ svg.em.sty-guardian {
   }
 }
 
+/* Live Domain Expansion (8) & Magic Casting (17) seals: crisp outer optical glow only */
+svg.em.cx-sigil {
+  border-radius: 999px;
+  animation: cx-em-glow-pulse 4.2s ease-in-out infinite;
+}
+svg.em.cx-sigil > g > circle[stroke-dasharray] {
+  animation: cx-em-dash-flow 14s linear infinite;
+}
+.dk svg.em.cx-sigil,
+.ni svg.em.cx-sigil {
+  animation: none !important;
+}
+
 /* Strict accessibility & low-power guards */
 html[data-motion="off"] svg.em,
 html[data-motion="off"] svg.em *,

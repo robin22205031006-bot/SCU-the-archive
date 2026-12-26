@@ -1,4 +1,6 @@
 import type { AbilityCustomEmblemKind } from "@/lib/ability-emblem-resolver";
+import { DomainCompactGlyph } from "@/components/domains/domain-svg-layers";
+import { CastingCompactGlyph } from "@/components/casting/casting-svg-layers";
 
 /**
  * Bespoke geometric SVG crests (`viewBox="0 0 32 32"`, `currentColor` strokes/fills)
@@ -1106,6 +1108,33 @@ export function EmblemGlyphExtra({ kind }: { kind: AbilityCustomEmblemKind }) {
           <path d="M9 20h14M16 20v8M12 27h8" />
         </>
       );
+    case "cyan_sigil":
+    case "violet_lotus":
+    case "dual_polarity_core":
+    case "crimson_flame":
+    case "arcane_aqua_seal":
+    case "black_box_domain":
+    case "aldercrest_eclipse_domain":
+    case "binding_shrine_domain":
+      return <DomainCompactGlyph id={kind} />;
+    case "crimson_eye_ritual":
+    case "monochrome_eldritch_star":
+    case "magenta_hexagram_seal":
+    case "violet_pentagram_matrix":
+    case "white_alchemical_clockwork":
+    case "scarlet_dragon_crest":
+    case "crimson_dual_ring_hexagram":
+    case "blood_pentagram_seal":
+    case "cyan_sun_crescent":
+    case "green_chaos_arrows":
+    case "gold_celtic_knot":
+    case "solar_orange_triangle":
+    case "amethyst_circuit_mandala":
+    case "emerald_crescent_hexagram":
+    case "rose_web_matrix":
+    case "aqua_honeycomb_seal":
+    case "indigo_yinyang_lattice":
+      return <CastingCompactGlyph id={kind} />;
     default:
       return null;
   }

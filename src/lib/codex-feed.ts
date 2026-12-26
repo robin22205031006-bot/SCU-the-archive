@@ -270,6 +270,10 @@ export interface CodexFeed {
   edits?: unknown;
   /** Normalized keys/labels of built-in/canon abilities deleted by an admin across all 5 UIs. */
   hiddenAbilities?: string[] | undefined;
+  /** Per-character ability color overrides (`[normChar][normAbility] -> { primary, secondary, preset }`). */
+  charAbilityColors?:
+    | Record<string, Record<string, { primary: string; secondary?: string; preset?: string }>>
+    | undefined;
 }
 
 export interface CodexEntityInput {
@@ -498,7 +502,13 @@ export function buildCodexFeed({
   seal = { at: null, applies: false },
   seriesMembers = [],
   chains = [],
+  charAbilityColors = {},
 }: {
+  /** Per-character ability color overrides. */
+  charAbilityColors?: Record<
+    string,
+    Record<string, { primary: string; secondary?: string; preset?: string }>
+  >;
   /** Upgrade lineages (useAbilityLineages: admin overrides, else the defaults). */
   chains?: ReadonlyArray<UpgradeChain>;
   seriesMembers?: ReadonlyArray<{ series_id: string; character_id: string }>;
@@ -928,6 +938,7 @@ export function buildCodexFeed({
     masked,
     seal: { at: seal.at ? clip(seal.at, 200) : null, applies: !!seal.at && seal.applies },
     ...(hiddenKeys.length ? { hiddenAbilities: [...new Set(hiddenKeys)] } : {}),
+    ...(Object.keys(charAbilityColors).length ? { charAbilityColors } : {}),
   };
 }
 

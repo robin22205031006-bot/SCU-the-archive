@@ -1,0 +1,231 @@
+/* SCU Codex: Astral & VFX Emblems — frameless luminous vector styling,
+ * Look & feel palette bar, and strict reduced-motion / nomo guards.
+ * Never uses data-sty. */
+
+.tile:has(.cx-astral),
+.lem:has(.cx-astral),
+.mo:has(.cx-astral),
+.orb .core:has(.cx-astral),
+.stycard .prev > div:has(.cx-astral) {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.cx-astral {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible;
+  isolation: isolate;
+  vertical-align: middle;
+}
+
+.cx-astral-halo {
+  position: absolute;
+  inset: -24%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--ca-g, rgba(245, 197, 92, 0.5)) 0%,
+    color-mix(in srgb, var(--ca-p, #f5c55c) 18%, transparent) 46%,
+    transparent 74%
+  );
+  opacity: 0.62;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cx-astral.pw4 .cx-astral-halo,
+.cx-astral.pw5 .cx-astral-halo {
+  inset: -32%;
+  opacity: 0.82;
+}
+
+.cx-astral.pw1 .cx-astral-halo {
+  opacity: 0.38;
+}
+
+.cx-astral-svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px var(--ca-g, rgba(245, 197, 92, 0.45)));
+}
+
+.stycard .cx-astral,
+.stycard .cx-astral * {
+  pointer-events: none;
+}
+
+.cx-astral .cxa-core-motif {
+  filter: drop-shadow(0 0 5px var(--ca-g, rgba(245, 197, 92, 0.72)));
+}
+
+@keyframes cxa-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes cxa-dash {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+@keyframes cxa-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+@keyframes cxa-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.cx-astral .cxa-spin-slow {
+  transform-origin: 120px 120px;
+  animation: cxa-spin 24s linear infinite;
+}
+.cx-astral .cxa-spin-med {
+  transform-origin: 120px 120px;
+  animation: cxa-spin 13s linear infinite;
+}
+.cx-astral .cxa-dash {
+  animation: cxa-dash 8s linear infinite;
+}
+.cx-astral .cxa-pulse {
+  transform-origin: 120px 120px;
+  animation: cxa-pulse 3.4s ease-in-out infinite;
+}
+.cx-astral .cxa-float {
+  animation: cxa-float 4.2s ease-in-out infinite;
+}
+
+/* Inline Astral Element Palette selector inside Look and feel */
+.cx-astral-palbar {
+  grid-column: 1 / -1;
+  border: 1px solid color-mix(in srgb, var(--c1, #f5c55c) 40%, var(--line, rgba(255, 255, 255, 0.14)));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel2, #0d1220) 92%, transparent);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cx-apal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cx-apal-head b {
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink, #f4f6fb);
+}
+.cx-apal-head span {
+  font-size: 0.72rem;
+  color: var(--muted, #94a3b8);
+}
+
+.cx-apal-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.cx-apal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: var(--panel, #090d16);
+  color: var(--muted, #cbd5e1);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms, color 140ms, background 140ms;
+}
+.cx-apal-btn:hover {
+  border-color: var(--c1, #f5c55c);
+  color: var(--ink, #fff);
+}
+.cx-apal-btn.on {
+  border-color: var(--c1, #f5c55c);
+  background: color-mix(in srgb, var(--c1, #f5c55c) 18%, var(--panel, #090d16));
+  color: var(--ink, #fff);
+}
+.cx-apal-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex: none;
+}
+
+.cx-apal-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  background: var(--panel, #090d16);
+  color: var(--muted, #cbd5e1);
+  font-size: 0.72rem;
+}
+.cx-apal-pick input[type="color"] {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+html.nomo .cx-astral *,
+html[data-motion="off"] .cx-astral *,
+[data-motion="off"] .cx-astral * {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cx-astral * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

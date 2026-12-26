@@ -16,6 +16,9 @@ export type EmblemCategory =
   | "Story Powers & Skills"
   | "Roles"
   | "Elements & Laws"
+  | "Domain Expansion Emblems"
+  | "Magic Casting · Gothic & Occult"
+  | "Magic Casting · Elemental & Arcane"
   | "Arcane, Tech & Combat"
   | "Extra Future Emblems";
 
@@ -38,6 +41,9 @@ export const EMBLEM_CATEGORIES: readonly EmblemCategory[] = [
   "Story Powers & Skills",
   "Roles",
   "Elements & Laws",
+  "Domain Expansion Emblems",
+  "Magic Casting · Gothic & Occult",
+  "Magic Casting · Elemental & Arcane",
   "Arcane, Tech & Combat",
   "Extra Future Emblems",
 ] as const;
@@ -1093,6 +1099,184 @@ export const EMBLEM_CATALOG: readonly EmblemCatalogEntry[] = [
     category: "Extra Future Emblems",
     defaultColor: "#67E8F9",
     codexMot: "gem",
+  },
+  // ---- Domain Expansion Emblems (5 reference + 3 custom SCU seals) ----
+  {
+    id: "cyan_sigil",
+    label: "Cyan Sigil (Pact Lattice · Damian)",
+    category: "Domain Expansion Emblems",
+    defaultColor: "#4CE6E6",
+    codexMot: "domcyan",
+  },
+  {
+    id: "violet_lotus",
+    label: "Violet Lotus (Dream Mandala · Asetra)",
+    category: "Domain Expansion Emblems",
+    defaultColor: "#C9A8FF",
+    codexMot: "domlotus",
+  },
+  {
+    id: "dual_polarity_core",
+    label: "Dual-Polarity Core (Balance · Xinea / Asetra)",
+    category: "Domain Expansion Emblems",
+    defaultColor: "#4CAEFF",
+    codexMot: "dompolarity",
+  },
+  {
+    id: "crimson_flame",
+    label: "Crimson Flame (Demonic Ritual · Eldrich)",
+    category: "Domain Expansion Emblems",
+    defaultColor: "#FF5544",
+    codexMot: "domflame",
+  },
+  {
+    id: "arcane_aqua_seal",
+    label: "Arcane Aqua Seal (Cryo Matrix · Eldrich)",
+    category: "Domain Expansion Emblems",
+    defaultColor: "#3FB8FF",
+    codexMot: "domaqua",
+  },
+  {
+    id: "black_box_domain",
+    label: "Black Box (Containment Vault · Damian)",
+    category: "Domain Expansion Emblems",
+    defaultColor: "#5EEAD4",
+    codexMot: "domblackbox",
+  },
+  {
+    id: "aldercrest_eclipse_domain",
+    label: "Aldercrest Eclipse (Cursed Hybrid · Eldrich)",
+    category: "Domain Expansion Emblems",
+    defaultColor: "#F43F5E",
+    codexMot: "domeldrich",
+  },
+  {
+    id: "binding_shrine_domain",
+    label: "Shrine of Binding Vows (Master Domain Seal)",
+    category: "Domain Expansion Emblems",
+    defaultColor: "#F59E0B",
+    codexMot: "domshrine",
+  },
+  // ---- Magic Casting · Gothic & Occult (Sheet 1, 8 emblems) ----
+  {
+    id: "crimson_eye_ritual",
+    label: "Crimson Eye Ritual (Omen Sight)",
+    category: "Magic Casting · Gothic & Occult",
+    defaultColor: "#E11D48",
+    codexMot: "csteye",
+  },
+  {
+    id: "monochrome_eldritch_star",
+    label: "Monochrome Eldritch Star (Paleborne Nightmare)",
+    category: "Magic Casting · Gothic & Occult",
+    defaultColor: "#F1F5F9",
+    codexMot: "csteldritch",
+  },
+  {
+    id: "magenta_hexagram_seal",
+    label: "Magenta Hexagram Seal (Rune Magic)",
+    category: "Magic Casting · Gothic & Occult",
+    defaultColor: "#D946EF",
+    codexMot: "cstmagenta",
+  },
+  {
+    id: "violet_pentagram_matrix",
+    label: "Violet Pentagram Matrix (Dark Magic)",
+    category: "Magic Casting · Gothic & Occult",
+    defaultColor: "#A855F7",
+    codexMot: "cstviolet",
+  },
+  {
+    id: "white_alchemical_clockwork",
+    label: "White Alchemical Clockwork (Ancient Art)",
+    category: "Magic Casting · Gothic & Occult",
+    defaultColor: "#E2E8F0",
+    codexMot: "cstclock",
+  },
+  {
+    id: "scarlet_dragon_crest",
+    label: "Scarlet Dragon Crest (Draconic Flame)",
+    category: "Magic Casting · Gothic & Occult",
+    defaultColor: "#EF4444",
+    codexMot: "cstdragon",
+  },
+  {
+    id: "crimson_dual_ring_hexagram",
+    label: "Crimson Dual-Ring Hexagram (Demonic Hemokinesis)",
+    category: "Magic Casting · Gothic & Occult",
+    defaultColor: "#F43F5E",
+    codexMot: "cstdualhex",
+  },
+  {
+    id: "blood_pentagram_seal",
+    label: "Blood Pentagram Seal (Blood Art / Bloodbinding)",
+    category: "Magic Casting · Gothic & Occult",
+    defaultColor: "#DC2626",
+    codexMot: "cstblood",
+  },
+  // ---- Magic Casting · Elemental & Arcane (Sheet 2, 9 emblems) ----
+  {
+    id: "cyan_sun_crescent",
+    label: "Cyan Sun & Crescent (Oneirokinesis)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#67E8F9",
+    codexMot: "cstcelestial",
+  },
+  {
+    id: "green_chaos_arrows",
+    label: "Green Chaos Arrows (Chaos Magic)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#4ADE80",
+    codexMot: "cstchaos",
+  },
+  {
+    id: "gold_celtic_knot",
+    label: "Gold Celtic Knot (Authority)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#FBBF24",
+    codexMot: "cstceltic",
+  },
+  {
+    id: "solar_orange_triangle",
+    label: "Solar Orange Triangle (Red Flame Magic)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#FB923C",
+    codexMot: "cstsolar",
+  },
+  {
+    id: "amethyst_circuit_mandala",
+    label: "Amethyst Circuit Mandala (Arcane Magic)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#C084FC",
+    codexMot: "cstcircuit",
+  },
+  {
+    id: "emerald_crescent_hexagram",
+    label: "Emerald Crescent Hexagram (Healing)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#34D399",
+    codexMot: "cstemerald",
+  },
+  {
+    id: "rose_web_matrix",
+    label: "Rose Web Matrix (Psychological Manipulation)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#FB7185",
+    codexMot: "cstrose",
+  },
+  {
+    id: "aqua_honeycomb_seal",
+    label: "Aqua Honeycomb Seal (Aldercrest Arcane)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#22D3EE",
+    codexMot: "csthoneycomb",
+  },
+  {
+    id: "indigo_yinyang_lattice",
+    label: "Indigo Yin-Yang Lattice (Chaos & Order)",
+    category: "Magic Casting · Elemental & Arcane",
+    defaultColor: "#60A5FA",
+    codexMot: "cstyinyang",
   },
 ] as const;
 

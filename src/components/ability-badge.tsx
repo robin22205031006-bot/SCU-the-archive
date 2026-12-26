@@ -4,6 +4,8 @@ import { useActiveGenre, useIsManga, useIsMinimal } from "@/hooks/use-ui-mode";
 import { GenreAbilityEmblem } from "@/components/genre-decorations";
 import { NexusAbilitySymbol } from "@/components/nexus-ability-symbol";
 import { AbilityCustomEmblem } from "@/components/ability-custom-emblem";
+import { isDomainEmblemId } from "@/data/domains";
+import { isCastingEmblemId } from "@/data/castingEmblems";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import { resolveCustomAbilityEmblem } from "@/lib/ability-emblem-resolver";
 import { RoleEmblemBadge } from "@/components/role-emblem";
@@ -237,7 +239,8 @@ export function AbilityBadge({
         boxShadow: stageShadow,
       }}
     >
-      {isMinimal && customEmblem ? (
+      {(isMinimal || isDomainEmblemId(customEmblem) || isCastingEmblemId(customEmblem)) &&
+      customEmblem ? (
         <AbilityCustomEmblem
           kind={customEmblem}
           rank={resolvedRank}

@@ -88,6 +88,27 @@
       var html = tiesHTML(name0);
       if (html) sec.insertAdjacentHTML("beforebegin", html);
     }
+    if (name0 && window.__codexAstral && typeof window.__codexAstral.getCharAbilityColor === "function") {
+      sheet.querySelectorAll("[data-rm], [data-xchar]").forEach(function (el) {
+        if (el.querySelector(".cx-char-col-dot")) return;
+        var charNm = el.getAttribute("data-rm") || el.getAttribute("data-xchar") || "";
+        if (!charNm) return;
+        var cc = window.__codexAstral.getCharAbilityColor(charNm, name0);
+        if (!cc) return;
+        var hostChip = el.closest ? el.closest(".chip") || el : el;
+        hostChip.style.borderColor = cc.p;
+        var dot = document.createElement("span");
+        dot.className = "cx-char-col-dot";
+        dot.title = "Custom color: " + cc.p;
+        dot.style.cssText =
+          "display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:4px;flex-shrink:0;border:1px solid rgba(255,255,255,.45);background:linear-gradient(135deg," +
+          cc.p +
+          "," +
+          cc.s +
+          ")";
+        hostChip.insertBefore(dot, hostChip.firstChild);
+      });
+    }
     // Remove any legacy push button if present
     var oldPush = sheet.querySelector("#cxAssign");
     if (oldPush) oldPush.remove();

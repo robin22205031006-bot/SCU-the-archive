@@ -57,6 +57,14 @@ import {
 } from "@/lib/ability-assign";
 import { openAbilityAssign, type AbilityAssignRequest } from "@/lib/ability-assign-open";
 import { invalidateArchive } from "@/lib/archive-sync";
+import {
+  ABILITY_COLOR_PRESETS,
+  applyCharacterAbilityColorPatch,
+  characterAbilityColorsQuery,
+  getCharacterAbilityColor,
+  saveCharacterAbilityColors,
+  type CharacterAbilityColor,
+} from "@/lib/character-ability-colors";
 import { codexCanon, codexCastName } from "@/lib/codex-canon";
 import { entitiesQuery, type Entity } from "@/lib/entities";
 import { seriesQuery } from "@/lib/series";
@@ -175,6 +183,8 @@ interface Entry {
   rankHint: RankSuggestion;
   rankSuggested: boolean;
   lowers: Array<{ ability: string; chain: string; on: boolean }>;
+  color: CharacterAbilityColor | null;
+  colorTouched: boolean;
 }
 
 type SeriesRow = { id: string; title: string; season_count: number | null; season_names: string[] };
@@ -315,6 +325,7 @@ export function AbilityAssignDialog({
   const series = seriesData as SeriesRow[];
   const seriesOrder = useTimelineOrder();
   const { data: rows = [] } = useQuery(assignRowsQuery);
+  const { data: charColors = {} } = useQuery(characterAbilityColorsQuery);
   const chains = useAbilityLineages();
   const { holdersMap } = useAbilityHolders();
 
@@ -425,6 +436,14 @@ export function AbilityAssignDialog({
         chains,
         keyOf: assignKeyOf,
       }).map((l) => ({ ...l, on: false }));
+      const whoEnt = byId.get(entityId);
+      const existingColor = getCharacterAbilityColor(
+        charColors,
+        whoEnt?.name ?? "",
+        ability,
+        whoEnt ? [codexCastName(whoEnt.name, whoEnt.alias ?? null)] : undefined,
+        [label],
+      );
       return {
         uid: n,
         entityId,
@@ -437,9 +456,11 @@ export function AbilityAssignDialog({
         rankHint,
         rankSuggested: true,
         lowers,
+        color: existingColor,
+        colorTouched: false,
       };
     },
-    [ability, rows, chains, seriesOrder, byId],
+    [ability, label, charColors, rows, chains, seriesOrder, byId],
   );
   const [entries, setEntries] = useState<Entry[] | null>(null);
   // preselected characters (ids, Codex names, or all canon holders) load once data is ready
@@ -633,6 +654,39 @@ export function AbilityAssignDialog({
         }
         const r = await writeAssignments(qc, wanted, { updateExisting: true, addToRoster });
         if (tierFailed) r.failed.unshift(tierFailed);
+
+        // Save per-character ability color overrides (same ability can have different colors per character)
+        const colorPatches: Array<{
+          charName: string;
+          abilityKey: string;
+          color: CharacterAbilityColor | null;
+        }> = [];
+        for (const e of list) {
+          if (!e.colorTouched) continue;
+          const whoEnt = byId.get(e.entityId);
+          if (!whoEnt) continue;
+          const codexNm = codexCastName(whoEnt.name, whoEnt.alias ?? null);
+          colorPatches.push({ charName: whoEnt.name, abilityKey: ability, color: e.color });
+          if (label && label !== ability) {
+            colorPatches.push({ charName: whoEnt.name, abilityKey: label, color: e.color });
+          }
+          if (codexNm && codexNm !== whoEnt.name) {
+            colorPatches.push({ charName: codexNm, abilityKey: ability, color: e.color });
+            if (label && label !== ability) {
+              colorPatches.push({ charName: codexNm, abilityKey: label, color: e.color });
+            }
+          }
+        }
+        if (colorPatches.length > 0) {
+          const nextColors = applyCharacterAbilityColorPatch(charColors, colorPatches);
+          qc.setQueryData(characterAbilityColorsQuery.queryKey, nextColors);
+          const colRes = await saveCharacterAbilityColors(nextColors);
+          if (!colRes.ok && colRes.error) {
+            toast.message("Color saved locally for this device.");
+          }
+          void qc.invalidateQueries({ queryKey: characterAbilityColorsQuery.queryKey });
+        }
+
         reportWrite(r, tierSaved ? `${label} (${tier})` : label);
         if (!r.failed.length) {
           setEntries([]);
@@ -1155,6 +1209,110 @@ function EntryCard({
         aria-label="Note"
         className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
       />
+      <div className="grid gap-1.5 rounded-md border border-border/70 bg-background/40 p-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            Color for {who?.name ?? "this character"}
+          </span>
+          {e.color ? (
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-foreground">
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-white/30"
+                style={{
+                  background: `linear-gradient(135deg, ${e.color.primary}, ${e.color.secondary ?? e.color.primary})`,
+                }}
+                aria-hidden="true"
+              />
+              {e.color.primary.toUpperCase()}
+            </span>
+          ) : (
+            <span className="text-[10px] text-muted-foreground">Auto (ability default)</span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onPatch({ color: null, colorTouched: true })}
+            aria-pressed={!e.color}
+            className={`inline-flex h-6 items-center rounded border px-2 text-[10px] font-medium transition ${
+              !e.color
+                ? "border-accent bg-accent/15 text-foreground"
+                : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Auto
+          </button>
+          {ABILITY_COLOR_PRESETS.map((preset) => {
+            const active =
+              e.color?.preset === preset.id ||
+              (!e.color?.preset && e.color?.primary.toLowerCase() === preset.primary.toLowerCase());
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                title={preset.label}
+                aria-label={`${preset.label} for ${who?.name ?? "character"}`}
+                aria-pressed={active}
+                onClick={() =>
+                  onPatch({
+                    color: {
+                      primary: preset.primary,
+                      secondary: preset.secondary,
+                      preset: preset.id,
+                    },
+                    colorTouched: true,
+                  })
+                }
+                className={`inline-flex h-6 w-6 items-center justify-center rounded-full border transition ${
+                  active
+                    ? "scale-110 border-white ring-1 ring-accent"
+                    : "border-border/80 opacity-85 hover:opacity-100"
+                }`}
+                style={{
+                  background: `linear-gradient(135deg, ${preset.primary} 0%, ${preset.secondary} 100%)`,
+                }}
+              >
+                {active && <Check className="h-3 w-3 text-slate-950 drop-shadow" />}
+              </button>
+            );
+          })}
+          <label className="ml-auto inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <span>Custom</span>
+            <input
+              type="color"
+              aria-label={`Custom primary color for ${who?.name ?? "character"}`}
+              value={e.color?.primary ?? "#f5c55c"}
+              onChange={(ev) =>
+                onPatch({
+                  color: {
+                    primary: ev.target.value,
+                    secondary: e.color?.secondary ?? "#ffffff",
+                    preset: "custom",
+                  },
+                  colorTouched: true,
+                })
+              }
+              className="h-6 w-7 cursor-pointer rounded border border-border bg-transparent p-0"
+            />
+            <input
+              type="color"
+              aria-label={`Custom secondary color for ${who?.name ?? "character"}`}
+              value={e.color?.secondary ?? "#ffffff"}
+              onChange={(ev) =>
+                onPatch({
+                  color: {
+                    primary: e.color?.primary ?? "#f5c55c",
+                    secondary: ev.target.value,
+                    preset: "custom",
+                  },
+                  colorTouched: true,
+                })
+              }
+              className="h-6 w-7 cursor-pointer rounded border border-border bg-transparent p-0"
+            />
+          </label>
+        </div>
+      </div>
       {e.lowers.length > 0 && (
         <div className="grid gap-1">
           <span className="text-[10px] uppercase tracking-widest text-muted-foreground">

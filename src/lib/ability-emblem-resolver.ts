@@ -158,7 +158,34 @@ export type AbilityCustomEmblemKind =
   | "moon-sigil"
   | "gravity-well"
   | "star-forge"
-  | "crystal-shard";
+  | "crystal-shard"
+  // Domain Expansion Emblems (5 reference + 3 custom SCU seals)
+  | "cyan_sigil"
+  | "violet_lotus"
+  | "dual_polarity_core"
+  | "crimson_flame"
+  | "arcane_aqua_seal"
+  | "black_box_domain"
+  | "aldercrest_eclipse_domain"
+  | "binding_shrine_domain"
+  // Magic Casting Emblems (Sheet 1 Gothic & Occult + Sheet 2 Elemental & Arcane)
+  | "crimson_eye_ritual"
+  | "monochrome_eldritch_star"
+  | "magenta_hexagram_seal"
+  | "violet_pentagram_matrix"
+  | "white_alchemical_clockwork"
+  | "scarlet_dragon_crest"
+  | "crimson_dual_ring_hexagram"
+  | "blood_pentagram_seal"
+  | "cyan_sun_crescent"
+  | "green_chaos_arrows"
+  | "gold_celtic_knot"
+  | "solar_orange_triangle"
+  | "amethyst_circuit_mandala"
+  | "emerald_crescent_hexagram"
+  | "rose_web_matrix"
+  | "aqua_honeycomb_seal"
+  | "indigo_yinyang_lattice";
 
 interface SemanticRule {
   pattern: RegExp;
@@ -172,6 +199,136 @@ interface SemanticRule {
  * or "barrier" in "fire") from overriding an ability's true emblem.
  */
 const SEMANTIC_RULES: readonly SemanticRule[] = [
+  // ---- Domain Expansion Seals (5 reference + 3 SCU custom) ----
+  {
+    pattern: /black[\s_-]*box|damian.*domain|domain.*damian|containment[\s_-]*vault/i,
+    custom: "black_box_domain",
+    nexusArt: "cube-guardian",
+  },
+  {
+    pattern: /aldercrest[\s_-]*eclipse|eldrich.*domain|domain.*eldrich|cursed[\s_-]*domain/i,
+    custom: "aldercrest_eclipse_domain",
+    nexusArt: "chaos-order",
+  },
+  {
+    pattern: /shrine[\s_-]*of[\s_-]*binding|binding[\s_-]*vow[\s_-]*domain|domain[\s_-]*expansion/i,
+    custom: "binding_shrine_domain",
+    nexusArt: "aether-dominion",
+  },
+  {
+    pattern:
+      /violet[\s_-]*lotus|lotus[\s_-]*domain|asetra.*domain|dream[\s_-]*domain|mind[\s_-]*domain/i,
+    custom: "violet_lotus",
+    nexusArt: "psychic",
+  },
+  {
+    pattern:
+      /dual[\s_-]*polarity|polarity[\s_-]*core|balance[\s_-]*domain|sovereign[\s_-]*balance/i,
+    custom: "dual_polarity_core",
+    nexusArt: "chaos-order",
+  },
+  {
+    pattern: /crimson[\s_-]*flame[\s_-]*(?:domain|seal)?|ritual[\s_-]*domain|demonic[\s_-]*domain/i,
+    custom: "crimson_flame",
+    nexusArt: "fire",
+  },
+  {
+    pattern: /arcane[\s_-]*aqua|aqua[\s_-]*seal|cryo[\s_-]*domain|frost[\s_-]*domain/i,
+    custom: "arcane_aqua_seal",
+    nexusArt: "ice",
+  },
+  {
+    pattern: /cyan[\s_-]*sigil|pact[\s_-]*seal[\s_-]*domain|card[\s_-]*domain/i,
+    custom: "cyan_sigil",
+    nexusArt: "aether",
+  },
+  // ---- Magic Casting Emblems (17 reference seals replacing matching abilities) ----
+  {
+    pattern: /omen[\s_-]*sight|premonit|fractures in fate|foresight|prophec|crimson[\s_-]*eye/i,
+    custom: "crimson_eye_ritual",
+    nexusArt: "psychic",
+  },
+  {
+    pattern: /paleborne[\s_-]*nightmare|eldritch[\s_-]*star/i,
+    custom: "monochrome_eldritch_star",
+    nexusArt: "shadow",
+  },
+  {
+    pattern: /rune[\s_-]*magic|magenta[\s_-]*hexagram/i,
+    custom: "magenta_hexagram_seal",
+    nexusArt: "arcane-magic",
+  },
+  {
+    pattern: /dark[\s_-]*magic|violet[\s_-]*pentagram/i,
+    custom: "violet_pentagram_matrix",
+    nexusArt: "shadow",
+  },
+  {
+    pattern: /ancient[\s_-]*art|alchemical[\s_-]*clockwork/i,
+    custom: "white_alchemical_clockwork",
+    nexusArt: "alchemy",
+  },
+  {
+    pattern: /draconic[\s_-]*flame|scarlet[\s_-]*dragon/i,
+    custom: "scarlet_dragon_crest",
+    nexusArt: "fire",
+  },
+  {
+    pattern: /demonic[\s_-]*hemokinesis|dual[\s_-]*ring[\s_-]*hexagram/i,
+    custom: "crimson_dual_ring_hexagram",
+    nexusArt: "blood",
+  },
+  {
+    pattern: /blood[\s_-]*art|bloodbinding|blood[\s_-]*pentagram/i,
+    custom: "blood_pentagram_seal",
+    nexusArt: "blood",
+  },
+  {
+    pattern:
+      /oneirokinesis|dream[\s_-]*magic|lucid[\s_-]*dream|sun[\s_-]*(?:&|and)[\s_-]*crescent/i,
+    custom: "cyan_sun_crescent",
+    nexusArt: "psychic",
+  },
+  {
+    pattern: /chaos[\s_-]*magic|chaos[\s_-]*arrows/i,
+    custom: "green_chaos_arrows",
+    nexusArt: "chaos-magic",
+  },
+  {
+    pattern: /^(?!.*qahr).*\bauthority\b|celtic[\s_-]*knot/i,
+    custom: "gold_celtic_knot",
+    nexusArt: "authority",
+  },
+  {
+    pattern: /red[\s_-]*flame[\s_-]*magic|solar[\s_-]*orange[\s_-]*triangle/i,
+    custom: "solar_orange_triangle",
+    nexusArt: "fire",
+  },
+  {
+    pattern: /aldercrest[\s_-]*arcane|honeycomb[\s_-]*seal/i,
+    custom: "aqua_honeycomb_seal",
+    nexusArt: "arcane-magic",
+  },
+  {
+    pattern: /arcane[\s_-]*magic|magic[\s_-]*cast|circuit[\s_-]*mandala/i,
+    custom: "amethyst_circuit_mandala",
+    nexusArt: "arcane-magic",
+  },
+  {
+    pattern: /\bhealing\b|emerald[\s_-]*crescent/i,
+    custom: "emerald_crescent_hexagram",
+    nexusArt: "healing",
+  },
+  {
+    pattern: /psychological[\s_-]*manipulation|psychological[\s_-]*dominion|rose[\s_-]*web/i,
+    custom: "rose_web_matrix",
+    nexusArt: "psychic",
+  },
+  {
+    pattern: /chaos[\s_-]*(?:&|and)[\s_-]*order|indigo[\s_-]*yin[\s_-]*yang/i,
+    custom: "indigo_yinyang_lattice",
+    nexusArt: "chaos-order",
+  },
   // ---- Specific Story Powers & Named Abilities ----
   {
     pattern: /shishjutsu|shishojutsu|ofuda|corpse manipulation|talisman|necromanc/i,

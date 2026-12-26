@@ -47,6 +47,7 @@ import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undo-toast";
 import { codexCardsQuery, saveCodexCards, type CodexCards } from "@/lib/codex-cards";
+import { characterAbilityColorsQuery } from "@/lib/character-ability-colors";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { useOptionalThemeContext, type PrimarySystem } from "@/context/ThemeContext";
 import { useUiMode, VISUAL_UI_MODES, type VisualUiMode } from "@/hooks/use-ui-mode";
@@ -468,6 +469,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
   const maskSeries = useSpoilerMask("series");
   const sealAt = useSpoilerSettings().seal;
   const lineagesQ = useQuery({ ...abilityLineagesQuery, enabled });
+  const charColorsQ = useQuery({ ...characterAbilityColorsQuery, enabled });
   const hubAbilities = useAllHubAbilities();
   // Admin-saved upgrade chains, else the defaults (same rule as useAbilityLineages).
   const lineages = lineagesQ.data ?? FX_LINEAGES;
@@ -492,6 +494,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
       series: ser.data ?? [],
       seriesMembers: serMem.data ?? [],
       chains: lineages,
+      charAbilityColors: charColorsQ.data ?? {},
       relations: rel.data ?? [],
       groups: (grp.data ?? []).map((g) =>
         g.id in gTexts && !g.description ? { ...g, description: gTexts[g.id] ?? "" } : g,
@@ -550,6 +553,7 @@ function useCodexFeed(enabled: boolean): { feed: CodexFeed | null; settled: bool
     maskSeries,
     sealAt,
     lineages,
+    charColorsQ.data,
     staff,
     mode,
   ]);

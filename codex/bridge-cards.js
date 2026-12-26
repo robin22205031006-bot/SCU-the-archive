@@ -835,8 +835,19 @@
       }).join("") + "</optgroup>";
     }).join("");
   }
+  function sigilMots() {
+    return (window.__codexSigil && window.__codexSigil.MOTS) || {};
+  }
+  function registerDomainMots() {
+    if (window.__codexSigil && typeof window.__codexSigil.registerMots === "function") {
+      window.__codexSigil.registerMots();
+    }
+  }
+  registerDomainMots();
   function emblemPreviewSVG(emblemId, fallbackName, fallbackBranch, c1, c2) {
+    registerDomainMots();
     var motMap = window.__codexMOT || {};
+    var sigMots = sigilMots();
     var mot = "";
     if (emblemId) {
       var list = emblemOpts();
@@ -852,10 +863,12 @@
         mot = window.__codexPickMotif(fallbackName || "Ability", "", fallbackBranch || "energy", function () { return 0; });
       } catch (e) {}
     }
-    var g = motMap[mot] || motMap.star4 || motMap.orb || "";
-    var col1 = c1 || "#93B6FF";
-    var col2 = c2 || "#EEF4FF";
-    return '<svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true" style="--c1:' + escC(col1) + ";--c2:" + escC(col2) + '">' + g + "</svg>";
+    var g = sigMots[mot] || motMap[mot] || motMap.star4 || motMap.orb || "";
+    var spec = (window.__codexSigil && window.__codexSigil.SPECS && emblemId) ? window.__codexSigil.SPECS[emblemId] : null;
+    var col1 = (spec && spec.c1) || c1 || "#93B6FF";
+    var col2 = (spec && spec.c2) || c2 || "#EEF4FF";
+    var bg = sigMots[mot] ? '<circle cx="50" cy="50" r="46" fill="#05070d" fill-opacity=".88" stroke="' + escC(col1) + '" stroke-opacity=".35" stroke-width="1.2"/>' : "";
+    return '<svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true" style="--c1:' + escC(col1) + ";--c2:" + escC(col2) + '">' + bg + g + "</svg>";
   }
   function branchMetaOf(name, infoObj) {
     try {
@@ -1488,8 +1501,22 @@
                 if (wantAbEmblem && mot) window.__codexEmblemOv[nk] = mot;
                 else delete window.__codexEmblemOv[nk];
               }
-              if (typeof window.__codexClearEmblemCache === "function") window.__codexClearEmblemCache();
-              if (window.__codexApi && typeof window.__codexApi.render === "function") window.__codexApi.render();
+              if (window.__codexAbilityMeta) {
+                if (!window.__codexAbilityMeta[nk]) window.__codexAbilityMeta[nk] = { name: name };
+                if (wantAbEmblem) {
+                  window.__codexAbilityMeta[nk].emblem = wantAbEmblem;
+                  window.__codexAbilityMeta[nk].emblemMot = mot || "";
+                } else {
+                  delete window.__codexAbilityMeta[nk].emblem;
+                  delete window.__codexAbilityMeta[nk].emblemMot;
+                }
+              }
+              if (window.__codexSigil && typeof window.__codexSigil.refresh === "function") {
+                window.__codexSigil.refresh();
+              } else {
+                if (typeof window.__codexClearEmblemCache === "function") window.__codexClearEmblemCache();
+                if (window.__codexApi && typeof window.__codexApi.render === "function") window.__codexApi.render();
+              }
             } catch (e) {}
           }
           finish(rAb && rAb.changed ? rAb.message : "");

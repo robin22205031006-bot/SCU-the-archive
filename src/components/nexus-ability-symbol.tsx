@@ -22,6 +22,10 @@ import { emblemCatalogEntry } from "@/lib/emblem-catalog";
 import { AbilityCustomEmblem } from "@/components/ability-custom-emblem";
 import { RelicEmblem } from "@/components/relic-emblem";
 import { isMajorRelicMatch, resolveRelicEmblem } from "@/lib/relic-emblems";
+import { getDomainConfig, isDomainEmblemId } from "@/data/domains";
+import { DomainSvgArtwork } from "@/components/domains/domain-svg-layers";
+import { getCastingEmblem, isCastingEmblemId } from "@/data/castingEmblems";
+import { CastingSvgArtwork } from "@/components/casting/casting-svg-layers";
 
 /** Legacy painted Nexus crests kept on their SVG atlas path for established test/style contracts. */
 const NEXUS_LEGACY_CREST_KEYS = new Set<string>([
@@ -138,6 +142,31 @@ const NEXUS_BESPOKE_VECTOR_EMBLEMS = new Set<string>([
   "blight-spore",
   "toxin-blood",
   "sword-master",
+  "cyan_sigil",
+  "violet_lotus",
+  "dual_polarity_core",
+  "crimson_flame",
+  "arcane_aqua_seal",
+  "black_box_domain",
+  "aldercrest_eclipse_domain",
+  "binding_shrine_domain",
+  "crimson_eye_ritual",
+  "monochrome_eldritch_star",
+  "magenta_hexagram_seal",
+  "violet_pentagram_matrix",
+  "white_alchemical_clockwork",
+  "scarlet_dragon_crest",
+  "crimson_dual_ring_hexagram",
+  "blood_pentagram_seal",
+  "cyan_sun_crescent",
+  "green_chaos_arrows",
+  "gold_celtic_knot",
+  "solar_orange_triangle",
+  "amethyst_circuit_mandala",
+  "emerald_crescent_hexagram",
+  "rose_web_matrix",
+  "aqua_honeycomb_seal",
+  "indigo_yinyang_lattice",
 ]);
 
 /** Nexus-only illustrated artwork; renders bespoke crests and elemental/skill atlas emblems with optional Rank 1-5 constellation ring. */
@@ -238,13 +267,81 @@ export function NexusAbilitySymbol({
   for (const ch of name) phaseSeed = (phaseSeed * 31 + ch.charCodeAt(0)) % 997;
   const sweepDelay = `-${((phaseSeed % 70) / 10).toFixed(1)}s`;
 
+  const domainConfig = isDomainEmblemId(resolvedCustom)
+    ? getDomainConfig(resolvedCustom)
+    : undefined;
+  const castingConfig = isCastingEmblemId(resolvedCustom)
+    ? getCastingEmblem(resolvedCustom)
+    : undefined;
   const relicSprite =
-    !adminEmblem && !NEXUS_LEGACY_CREST_KEYS.has(def.key)
+    !adminEmblem && !domainConfig && !castingConfig && !NEXUS_LEGACY_CREST_KEYS.has(def.key)
       ? resolveRelicEmblem(label ?? def.label ?? name, effectiveDescription)
       : null;
   const useRelic = Boolean(
     relicSprite && isMajorRelicMatch(relicSprite, label ?? def.label ?? name, effectiveDescription),
   );
+  if (castingConfig) {
+    const castLabel = rankMeta
+      ? `${label ?? def.label} (${rankMeta.label})`
+      : label
+        ? label
+        : undefined;
+    return (
+      <NexusSign
+        symbolName={name}
+        anime={previewAnime ?? appearance.anime}
+        className={`nexus-ability-symbol nexus-ability-symbol-casting ${className}`}
+      >
+        <svg
+          viewBox="0 0 240 240"
+          data-casting-emblem={castingConfig.id}
+          data-ability-rank={resolvedRank}
+          aria-label={castLabel}
+          aria-hidden={!castLabel}
+          className="h-full w-full"
+        >
+          <CastingSvgArtwork
+            config={castingConfig}
+            state={resolvedRank && resolvedRank >= 4 ? "channeling" : "idle"}
+            speed={1}
+            staticMode={false}
+            uid={id.replace(/:/g, "")}
+          />
+        </svg>
+      </NexusSign>
+    );
+  }
+  if (domainConfig) {
+    const domLabel = rankMeta
+      ? `${label ?? def.label} (${rankMeta.label})`
+      : label
+        ? label
+        : undefined;
+    return (
+      <NexusSign
+        symbolName={name}
+        anime={previewAnime ?? appearance.anime}
+        className={`nexus-ability-symbol nexus-ability-symbol-domain ${className}`}
+      >
+        <svg
+          viewBox="0 0 240 240"
+          data-domain-emblem={domainConfig.id}
+          data-ability-rank={resolvedRank}
+          aria-label={domLabel}
+          aria-hidden={!domLabel}
+          className="h-full w-full"
+        >
+          <DomainSvgArtwork
+            domain={domainConfig}
+            state={resolvedRank && resolvedRank >= 4 ? "charging" : "idle"}
+            speed={1}
+            staticMode={false}
+            uid={id.replace(/:/g, "")}
+          />
+        </svg>
+      </NexusSign>
+    );
+  }
   if (useRelic && relicSprite) {
     const relicLabel = rankMeta
       ? `${label ?? def.label} (${rankMeta.label})`

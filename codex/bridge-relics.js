@@ -142,7 +142,8 @@
   for (var i = 0; i < SPRITES.length; i++) BY_ID[SPRITES[i].id] = SPRITES[i];
 
   var RULES = [
-    [/\bwind\s+guardian\b|\bsky\s+guardian\b|\bgale\s+warden\b/i, "wind_guardian_crest"],
+    [/\bsky\s+guardian\b/i, "geo_astrolabe"],
+    [/\bwind\s+guardian\b|\bgale\s+warden\b/i, "wind_guardian_crest"],
     [/\bwater\s+guardian\b|\baqua\s+guardian\b|\bvelonda\b/i, "water_guardian_crest"],
     [/\baether\s+dominion\b|\baether\s+sovereignty\b|\bbalance\s+requiem\b/i, "gold_metatron"],
     [/\bathena['’]?s\s+judgement\b|\bjudicium\s+aureum\b|\bgolden\s+court\b/i, "gold_hex_halo"],
@@ -150,6 +151,12 @@
     [/\bomni[- ]?ergon\b|\benergy\s+(absorb|convert|store)\b/i, "st_quantum"],
     [/\bqahr\s+al[- ]?wujud\b|\bcommand\b|\bauthority\b/i, "magic_scarlet_hex"],
 
+    [/\bblack[\s_-]*box\b|\bdamian.*domain\b/i, "st_tesseract"],
+    [/\baldercrest[\s_-]*eclipse\b|\beldrich.*domain\b/i, "seal_blue_arcane"],
+    [/\basetra.*domain\b|\bviolet[\s_-]*lotus\b|\blotus[\s_-]*domain\b/i, "seal_violet_lotus"],
+    [/\bdual[\s_-]*polarity\b|\bpolarity[\s_-]*core\b|\bbalance\b|\byin[- ]?yang\b|\bharmony\b/i, "seal_balance_yinyang"],
+    [/\bcrimson[\s_-]*flame[\s_-]*(?:domain|seal)\b|\britual[\s_-]*domain\b/i, "seal_fire_hex"],
+    [/\bcyan[\s_-]*sigil\b|\bpact[\s_-]*seal\b/i, "seal_teal_hex"],
     [/\bdomain\s+expansion\b|\bdomain\b|\bterritory\b|\breality\s+marble\b/i, "geo_magenta_grid"],
     [/\breality\s+bend|\breality\s+fracture|\bprism\s+reality|\bshatter\s+reality/i, "st_reality_star"],
     [/\bportal\b|\bgate\b|\brift\b|\bdimension|\bwarp\b/i, "ast_portal"],
@@ -161,7 +168,6 @@
     [/\bsupernova\b|\bnova\b/i, "ast_supernova"],
     [/\bcomet\b|\bmeteor\b/i, "ast_comet"],
     [/\balchem|\btransmut|\blaw\s+circle\b/i, "magic_alchemy_white"],
-    [/\bbalance\b|\byin[- ]?yang\b|\bharmony\b/i, "seal_balance_yinyang"],
 
     [/\bhand\s*seal\b|\bmudra\b|\bcast\s+seal\b/i, "hand_wind"],
     [/\bforce\s*field\b|\baegis\b|\bbarrier\b|\bshield\b|\bsafehouse\s+dome\b|\bprism\s+wall\b/i, "geo_cyan_hex"],

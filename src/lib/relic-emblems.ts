@@ -729,7 +729,8 @@ export function relicCropStyle(sprite: RelicSprite): {
 /** Context-aware matching rules reading BOTH ability name and explanation. */
 const CONTEXT_RULES: ReadonlyArray<[RegExp, string]> = [
   // Signature Mythics & Guardians
-  [/\bwind\s+guardian\b|\bsky\s+guardian\b|\bgale\s+warden\b/i, "wind_guardian_crest"],
+  [/\bsky\s+guardian\b/i, "geo_astrolabe"],
+  [/\bwind\s+guardian\b|\bgale\s+warden\b/i, "wind_guardian_crest"],
   [/\bwater\s+guardian\b|\baqua\s+guardian\b|\bvelonda\b/i, "water_guardian_crest"],
   [/\baether\s+dominion\b|\baether\s+sovereignty\b|\bbalance\s+requiem\b/i, "gold_metatron"],
   [/\bathena'?s\s+judgement\b|\bjudicium\s+aureum\b|\bgolden\s+court\b/i, "gold_hex_halo"],

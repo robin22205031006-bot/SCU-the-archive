@@ -8608,4 +8608,368 @@ html[data-ui="minimal"] .relic-emblem-halo,
   }
 }
 
+/* Living Domain Expansion Emblems — compositor-only transforms & opacity */
+@keyframes domain-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes domain-lotus-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.96;
+  }
+  50% {
+    transform: scale(1.035);
+    opacity: 0.8;
+  }
+}
+@keyframes domain-flame-flicker {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.95;
+  }
+  25% {
+    transform: scaleY(1.06) scaleX(0.96);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleY(0.96) scaleX(1.03);
+    opacity: 0.88;
+  }
+  75% {
+    transform: scaleY(1.08) scaleX(0.95);
+    opacity: 0.98;
+  }
+}
+@keyframes domain-core-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.28);
+    opacity: 0.65;
+  }
+}
+.domain-lotus-breathe {
+  animation: domain-lotus-breathe 5.2s ease-in-out infinite;
+}
+.domain-lotus-breathe-slow {
+  animation: domain-lotus-breathe 7s ease-in-out infinite reverse;
+}
+.domain-flame-flicker {
+  animation: domain-flame-flicker 1.9s ease-in-out infinite;
+}
+.domain-core-pulse {
+  animation: domain-core-pulse 2.4s ease-in-out infinite;
+}
+.domain-emblem-charging {
+  transform: scale(1.02);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.domain-emblem-expansion {
+  transform: scale(1.06);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-motion="off"] .domain-svg-root *,
+html[data-lightweight="on"] .domain-svg-root *,
+html[data-ui="minimal"] .domain-svg-root *,
+[data-ui-mode="minimal"] .domain-svg-root * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .domain-svg-root *,
+  .domain-emblem-charging,
+  .domain-emblem-expansion {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
+/* Active Magic Casting Emblems — compositor-only transforms, opacity & stroke-dashoffset */
+@keyframes casting-stroke-trace {
+  0% {
+    stroke-dasharray: 280;
+    stroke-dashoffset: 280;
+    opacity: 0.55;
+  }
+  55% {
+    stroke-dasharray: 280;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dasharray: 280;
+    stroke-dashoffset: -280;
+    opacity: 0.55;
+  }
+}
+@keyframes casting-breath {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+.casting-stroke-trace {
+  animation: casting-stroke-trace 2.2s ease-in-out infinite;
+}
+.casting-breath {
+  transform-origin: 120px 120px;
+  animation: casting-breath 3.6s ease-in-out infinite;
+}
+.casting-emblem-channeling {
+  transform: scale(1.03);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.casting-emblem-cast {
+  transform: scale(1.09);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-motion="off"] .casting-svg-root *,
+html[data-lightweight="on"] .casting-svg-root *,
+html[data-ui="minimal"] .casting-svg-root *,
+[data-ui-mode="minimal"] .casting-svg-root * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .casting-svg-root *,
+  .casting-emblem-channeling,
+  .casting-emblem-cast {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Elemental Guardian Crests & Domains — volumetric compositor motion */
+@keyframes guardian-breath {
+  0%,
+  100% {
+    transform: scale(0.985);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+@keyframes guardian-surge {
+  0%,
+  100% {
+    transform: scale(0.99) rotate(0deg);
+    opacity: 0.93;
+  }
+  50% {
+    transform: scale(1.028) rotate(1.6deg);
+    opacity: 1;
+  }
+}
+@keyframes guardian-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes guardian-spin-rev {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes guardian-dash {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+@keyframes guardian-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(-4.5px);
+    opacity: 1;
+  }
+}
+@keyframes guardian-rise {
+  0% {
+    transform: translateY(4px) scale(0.92);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(-7px) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(4px) scale(0.92);
+    opacity: 0.5;
+  }
+}
+@keyframes guardian-flicker {
+  0%,
+  100% {
+    transform: scale(0.985, 0.99);
+    opacity: 0.93;
+  }
+  33% {
+    transform: scale(1.02, 1.035);
+    opacity: 1;
+  }
+  66% {
+    transform: scale(0.995, 1.015);
+    opacity: 0.95;
+  }
+}
+@keyframes guardian-hum {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-1.8px) scale(1.014);
+  }
+}
+@keyframes guardian-crackle {
+  0%,
+  100% {
+    opacity: 0.94;
+    transform: scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  40% {
+    opacity: 0.8;
+    transform: scale(0.985);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@keyframes guardian-flash {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  48% {
+    opacity: 0.98;
+  }
+  55% {
+    opacity: 0.3;
+  }
+}
+.guardian-crest-resonating {
+  transform: scale(1.04);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.guardian-crest-unleashed {
+  transform: scale(1.1);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-motion="off"] .guardian-svg-root *,
+html[data-lightweight="on"] .guardian-svg-root *,
+html[data-ui="minimal"] .guardian-svg-root *,
+[data-ui-mode="minimal"] .guardian-svg-root * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guardian-svg-root *,
+  .guardian-crest-resonating,
+  .guardian-crest-unleashed,
+  .guardian-horizon-beam {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---- Astral & VFX Emblems ---- */
+@keyframes astral-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes astral-dash {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+@keyframes astral-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.86;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+@keyframes astral-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+.astral-emblem-ambient {
+  transform: scale(1);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.astral-emblem-charge {
+  transform: scale(0.94);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.astral-emblem-release {
+  transform: scale(1.12);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-motion="off"] .astral-svg-root *,
+html[data-lightweight="on"] .astral-svg-root *,
+html[data-ui="minimal"] .astral-svg-root *,
+[data-ui-mode="minimal"] .astral-svg-root * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .astral-svg-root *,
+  .astral-emblem-ambient,
+  .astral-emblem-charge,
+  .astral-emblem-release {
+    animation: none !important;
+    transition: none !important;
+  }
+}
