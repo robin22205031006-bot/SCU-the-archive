@@ -178,12 +178,14 @@ const STALE_RECOVERY = `(function(){var K="scu-stale-reload";function go(){if(na
 const LAYOUT_EARLY = `(function(){try{var m=null;try{m=localStorage.getItem(${JSON.stringify(LAYOUT_KEY)});}catch(e){}var h=document.documentElement;if(m==="pc"||m==="phone")h.setAttribute("data-layout",m);else h.removeAttribute("data-layout");if(window.name===${JSON.stringify(PHONE_FRAME_NAME)})return;var c=m==="pc"?"width=${PC_VIEWPORT_WIDTH}, viewport-fit=cover":${JSON.stringify(DEFAULT_VIEWPORT)};document.querySelectorAll('meta[name="viewport"]').forEach(function(v){if(v.getAttribute("content")!==c)v.setAttribute("content",c);});}catch(e){}})();`;
 
 const PRE_THEME_STYLE =
-  "html:not([data-theme]),html:not([data-theme]) body{background-color:#020408;color-scheme:dark}";
+  "html:not([data-theme]),html:not([data-theme]) body{background-color:#020408;color-scheme:dark}#scu-boot-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#020408;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;pointer-events:none;transition:opacity .22s ease}#scu-boot-splash .scu-boot-ring{width:38px;height:38px;border-radius:999px;border:2px solid rgba(148,163,184,.2);border-top-color:#d4af37;animation:scu-boot-spin .9s linear infinite}#scu-boot-splash .scu-boot-label{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#94a3b8}@keyframes scu-boot-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#scu-boot-splash .scu-boot-ring{animation:none;border-color:#d4af37}}";
 
 function RootShell({ children }: { children: ReactNode }) {
+  const [booting, setBooting] = useState(true);
   // Google Fonts stylesheets ship with media="print" so initial paint isn't blocked.
   // Flip them to media="all" after hydration so React never sees a pre-hydration attribute mismatch.
   useEffect(() => {
+    setBooting(false);
     document.querySelectorAll<HTMLLinkElement>("link[data-async-font]").forEach((link) => {
       const enable = () => {
         link.media = "all";
@@ -204,6 +206,12 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: LAYOUT_EARLY }} />
       </head>
       <body suppressHydrationWarning>
+        {booting && (
+          <div id="scu-boot-splash" aria-hidden="true">
+            <div className="scu-boot-ring" />
+            <span className="scu-boot-label">SCU Archive</span>
+          </div>
+        )}
         {children}
         <Scripts />
       </body>

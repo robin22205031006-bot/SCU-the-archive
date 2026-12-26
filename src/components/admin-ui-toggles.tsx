@@ -54,7 +54,7 @@ export function AdminUiToggles() {
   const save = async () => {
     setSaving(true);
     try {
-      await saveAppSetting<UiToggles>("ui_toggles", (current) => ({
+      await saveAppSetting<UiToggles & Record<string, unknown>>("ui_toggles", (current) => ({
         ...UI_TOGGLE_DEFAULTS,
         ...current,
         ...t,

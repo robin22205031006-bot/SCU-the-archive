@@ -223,7 +223,11 @@ const CastGrid = memo(function CastGrid({
                 {e.image_url ? (
                   <img src={e.image_url} alt="" loading="lazy" />
                 ) : mainIconKey ? (
-                  <NexusAbilitySymbol name={mainIconKey} className="h-7 w-7" />
+                  <NexusAbilitySymbol
+                    name={mainIconKey}
+                    characterName={e.name}
+                    className="h-7 w-7"
+                  />
                 ) : (
                   initials(e.name)
                 )}
@@ -267,6 +271,7 @@ const CastGrid = memo(function CastGrid({
                             {sec === "ability" && mainIconKey && (
                               <NexusAbilitySymbol
                                 name={mainIconKey}
+                                characterName={e.name}
                                 className="h-3.5 w-3.5 shrink-0"
                               />
                             )}
@@ -288,7 +293,11 @@ const CastGrid = memo(function CastGrid({
               <>
                 <p className="mcast-lbl flex items-center gap-1.5">
                   {mainIconKey && (
-                    <NexusAbilitySymbol name={mainIconKey} className="h-3.5 w-3.5 shrink-0" />
+                    <NexusAbilitySymbol
+                      name={mainIconKey}
+                      characterName={e.name}
+                      className="h-3.5 w-3.5 shrink-0"
+                    />
                   )}
                   <span>Abilities</span>
                 </p>

@@ -400,16 +400,54 @@
 
   var cache = {};
 
-  function emA(name, desc, brId, sz, lvl, st) {
+  function getCharAbilityColor(charName, abilityName) {
+    if (!charName || !abilityName) return null;
+    try {
+      if (window.__codexAstral && typeof window.__codexAstral.getCharAbilityColor === "function") {
+        return window.__codexAstral.getCharAbilityColor(charName, abilityName);
+      }
+    } catch (e) {}
+    var ck = norm(charName);
+    var ak = norm(abilityName);
+    if (!ck || !ak) return null;
+    var sources = [];
+    try {
+      if (window.__codexFeed && window.__codexFeed.charAbilityColors) {
+        sources.push(window.__codexFeed.charAbilityColors);
+      }
+    } catch (e) {}
+    try {
+      var raw = localStorage.getItem("scu-char-ability-colors");
+      if (raw) sources.push(JSON.parse(raw));
+    } catch (e) {}
+    for (var i = 0; i < sources.length; i++) {
+      var m = sources[i];
+      if (!m || typeof m !== "object") continue;
+      var bucket = m[ck];
+      if (bucket && bucket[ak] && /^#[0-9a-fA-F]{6}$/.test(bucket[ak].primary)) {
+        var entry = bucket[ak];
+        return {
+          p: entry.primary,
+          s: entry.secondary && /^#[0-9a-fA-F]{6}$/.test(entry.secondary) ? entry.secondary : entry.primary,
+        };
+      }
+    }
+    return null;
+  }
+
+  function emA(name, desc, brId, sz, lvl, st, charName) {
     var id = resolve(name, desc, brId);
     if (!id) return null;
     var spec = SPECS[id];
     if (!spec) return null;
     var g = MOTS[spec.mot];
     if (!g) return null;
+    var cc = charName ? getCharAbilityColor(charName, name) : null;
+    var c1 = (cc && cc.p) || spec.c1;
+    var c2 = (cc && cc.s) || spec.c2;
     var size = sz || 40;
     var pw = lvl || 0;
-    var ck = id + "|" + size + "|" + pw + "|" + (st || "");
+    var ck = id + "|" + size + "|" + pw + "|" + (st || "") + "|" + (cc ? c1 + "_" + c2 : "");
     if (cache[ck]) return cache[ck];
     var html =
       '<svg class="em cx-sigil sty-' +
@@ -423,12 +461,12 @@
       '" height="' +
       size +
       '" style="--c1:' +
-      spec.c1 +
+      c1 +
       ";--c2:" +
-      spec.c2 +
+      c2 +
       '" aria-hidden="true">' +
       '<circle cx="50" cy="50" r="46" fill="#05070d" fill-opacity=".88" stroke="' +
-      spec.c1 +
+      c1 +
       '" stroke-opacity=".35" stroke-width="1.2"/>' +
       g +
       "</svg>";

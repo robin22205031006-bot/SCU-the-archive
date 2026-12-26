@@ -47,7 +47,13 @@ import { useIsAdmin, useIsStaff } from "@/hooks/use-admin";
 import { toast } from "sonner";
 import { toastWithUndo } from "@/lib/undo-toast";
 import { codexCardsQuery, saveCodexCards, type CodexCards } from "@/lib/codex-cards";
-import { characterAbilityColorsQuery } from "@/lib/character-ability-colors";
+import {
+  applyCharacterAbilityColorPatch,
+  characterAbilityColorsQuery,
+  saveCharacterAbilityColors,
+  type CharacterAbilityColor,
+  type CharacterAbilityColorsMap,
+} from "@/lib/character-ability-colors";
 import { useOptionalAuth } from "@/context/AuthContext";
 import { useOptionalThemeContext, type PrimarySystem } from "@/context/ThemeContext";
 import { useUiMode, VISUAL_UI_MODES, type VisualUiMode } from "@/hooks/use-ui-mode";
@@ -152,6 +158,12 @@ type CodexHost = {
   /** Real admin (not 'view as reader'): shows the pencil on cards. */
   admin?: boolean;
   saveCards?: (next: CodexCards) => Promise<SyncResult & { cards?: CodexCards }>;
+  /** Admin: save or clear a per-character ability emblem color override across all emblem styles. */
+  saveCharAbilityColor?: (
+    charName: string,
+    abilityName: string,
+    color: CharacterAbilityColor | null,
+  ) => Promise<SyncResult>;
   /** Staff: opens the shared ability-assignment dialog (seasons, ranks, tier, canon holders, downgrade check). */
   assignAbility?: (
     ability: string,
@@ -1194,6 +1206,55 @@ export function CodexStage() {
     [isAdmin, qc],
   );
 
+  const saveCharAbilityColor = useCallback(
+    async (
+      charName: string,
+      abilityName: string,
+      color: CharacterAbilityColor | null,
+    ): Promise<SyncResult> => {
+      if (!isAdmin) {
+        return { ok: false, changed: false, message: "Only admins can change ability colors." };
+      }
+      if (!charName.trim() || !abilityName.trim()) {
+        return { ok: false, changed: false, message: "Missing character or ability name." };
+      }
+      try {
+        const previous =
+          (qc.getQueryData(characterAbilityColorsQuery.queryKey) as
+            CharacterAbilityColorsMap | undefined) ?? {};
+        const nextMap = applyCharacterAbilityColorPatch(previous, [
+          { charName, abilityKey: abilityName, color },
+        ]);
+        qc.setQueryData(characterAbilityColorsQuery.queryKey, nextMap);
+        const res = await saveCharacterAbilityColors(nextMap);
+        if (!res.ok) {
+          qc.setQueryData(characterAbilityColorsQuery.queryKey, previous);
+          return {
+            ok: false,
+            changed: false,
+            message: res.error || "Could not save ability color.",
+          };
+        }
+        qc.setQueryData(characterAbilityColorsQuery.queryKey, res.value);
+        await invalidateArchive(qc);
+        return {
+          ok: true,
+          changed: true,
+          message: color
+            ? `Saved custom color for ${charName}'s ${abilityName}.`
+            : `Reset ${charName}'s ${abilityName} color to default.`,
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          changed: false,
+          message: e instanceof Error ? e.message : "Could not save ability color.",
+        };
+      }
+    },
+    [isAdmin, qc],
+  );
+
   const saveAbilityRank = useCallback(
     async (codexName: string, ability: string, rank: number): Promise<SyncResult> => {
       if (!isAdmin) return { ok: false, changed: false, message: "Only admins can change ranks." };
@@ -1898,6 +1959,7 @@ export function CodexStage() {
       cards: cards ?? { chars: {}, abilities: {}, tiers: {} },
       admin: isAdmin,
       saveCards,
+      saveCharAbilityColor,
       saveAbilityRank,
       abilityTiers: SHARED_ABILITY_TIERS,
       branchOptions: CODEX_BRANCH_OPTIONS,
@@ -1956,6 +2018,7 @@ export function CodexStage() {
     cards,
     isAdmin,
     saveCards,
+    saveCharAbilityColor,
     saveAbilityRank,
     saveAbilityMeta,
     createAbility,
@@ -2001,6 +2064,32 @@ export function CodexStage() {
       /* frame not ready */
     }
   }, [enabled, cards, isAdmin]);
+  // Live-refresh Codex emblems when per-character ability colors change.
+  const charAbilityColors = feed?.charAbilityColors;
+  useEffect(() => {
+    if (!enabled) return;
+    const win = frameRef.current?.contentWindow as
+      | (Window & {
+          __codexFeed?: CodexFeed;
+          __codexClearEmblemCache?: () => void;
+          __codexSigil?: { refresh?: () => void };
+          __codexCardsUpdate?: () => void;
+          __codexApi?: { render?: () => void };
+        })
+      | null
+      | undefined;
+    try {
+      if (win?.__codexFeed) {
+        win.__codexFeed.charAbilityColors = charAbilityColors ?? {};
+      }
+      win?.__codexClearEmblemCache?.();
+      win?.__codexSigil?.refresh?.();
+      win?.__codexCardsUpdate?.();
+      win?.__codexApi?.render?.();
+    } catch {
+      /* frame not ready */
+    }
+  }, [enabled, charAbilityColors]);
 
   useEffect(() => {
     if (!enabled) {

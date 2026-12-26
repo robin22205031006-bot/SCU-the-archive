@@ -26,6 +26,10 @@ import { getDomainConfig, isDomainEmblemId } from "@/data/domains";
 import { DomainSvgArtwork } from "@/components/domains/domain-svg-layers";
 import { getCastingEmblem, isCastingEmblemId } from "@/data/castingEmblems";
 import { CastingSvgArtwork } from "@/components/casting/casting-svg-layers";
+import {
+  getCharacterAbilityColor,
+  useCharacterAbilityColors,
+} from "@/lib/character-ability-colors";
 
 /** Legacy painted Nexus crests kept on their SVG atlas path for established test/style contracts. */
 const NEXUS_LEGACY_CREST_KEYS = new Set<string>([
@@ -180,6 +184,8 @@ export function NexusAbilitySymbol({
   masked = false,
   previewColor,
   previewAnime,
+  characterName,
+  extraCharNames,
 }: {
   name: string;
   label?: string | undefined;
@@ -190,16 +196,30 @@ export function NexusAbilitySymbol({
   masked?: boolean | undefined;
   previewColor?: string | undefined;
   previewAnime?: boolean | undefined;
+  characterName?: string | undefined;
+  extraCharNames?: ReadonlyArray<string | null | undefined> | undefined;
 }) {
   const id = useId();
   useAbilityRegistryVersion();
   const settings = useNexusSymbolSettings();
+  const charColorMap = useCharacterAbilityColors();
   const appearance = resolveSymbolStyle(settings, name);
   const resolvedRank = parseAbilityRank(rank);
   const rankMeta = resolvedRank ? abilityRankMeta(resolvedRank) : null;
   if (masked) return <span aria-hidden className={`nexus-mark ${className}`} />;
+  const preDef = abilityDef(name);
+  const charColor = characterName
+    ? getCharacterAbilityColor(charColorMap, characterName, name, extraCharNames, [
+        label,
+        preDef.label,
+        preDef.key,
+      ])
+    : null;
   const roleDef = roleEmblemDef(name);
   if (roleDef) {
+    const rColor = previewColor ?? charColor?.primary ?? roleDef.color;
+    const rBg = charColor?.primary ? `${charColor.primary}24` : roleDef.bgTint;
+    const rBorder = charColor?.primary ? `${charColor.primary}66` : roleDef.borderTint;
     return (
       <NexusSign
         symbolName={name}
@@ -209,10 +229,10 @@ export function NexusAbilitySymbol({
         <span
           className="grid h-full w-full place-items-center rounded-full border"
           style={{
-            borderColor: roleDef.borderTint,
-            backgroundColor: roleDef.bgTint,
-            color: roleDef.color,
-            boxShadow: `0 0 12px ${roleDef.bgTint}`,
+            borderColor: rBorder,
+            backgroundColor: rBg,
+            color: rColor,
+            boxShadow: `0 0 12px ${rBg}`,
           }}
         >
           <RoleEmblemGlyph role={roleDef.label} className="h-[64%] w-[64%]" />
@@ -238,6 +258,7 @@ export function NexusAbilitySymbol({
     : undefined;
   const color =
     previewColor ??
+    charColor?.primary ??
     appearance.color ??
     (art === "lightning" || /(?:red|blue|white|purple)[_ -](?:flame|fire)/i.test(name)
       ? def.color
@@ -286,6 +307,19 @@ export function NexusAbilitySymbol({
       : label
         ? label
         : undefined;
+    const tintedCasting =
+      previewColor || charColor?.primary
+        ? {
+            ...castingConfig,
+            theme: {
+              ...castingConfig.theme,
+              accent: previewColor ?? charColor!.primary,
+              secondary: charColor?.secondary ?? previewColor ?? charColor!.primary,
+              core: "#ffffff",
+              dim: `${previewColor ?? charColor!.primary}33`,
+            },
+          }
+        : castingConfig;
     return (
       <NexusSign
         symbolName={name}
@@ -301,7 +335,7 @@ export function NexusAbilitySymbol({
           className="h-full w-full"
         >
           <CastingSvgArtwork
-            config={castingConfig}
+            config={tintedCasting}
             state={resolvedRank && resolvedRank >= 4 ? "channeling" : "idle"}
             speed={1}
             staticMode={false}
@@ -317,6 +351,19 @@ export function NexusAbilitySymbol({
       : label
         ? label
         : undefined;
+    const tintedDomain =
+      previewColor || charColor?.primary
+        ? {
+            ...domainConfig,
+            palette: {
+              ...domainConfig.palette,
+              primary: previewColor ?? charColor!.primary,
+              secondary: charColor?.secondary ?? previewColor ?? charColor!.primary,
+              glow: previewColor ?? charColor!.primary,
+              dim: `${previewColor ?? charColor!.primary}33`,
+            },
+          }
+        : domainConfig;
     return (
       <NexusSign
         symbolName={name}
@@ -332,7 +379,7 @@ export function NexusAbilitySymbol({
           className="h-full w-full"
         >
           <DomainSvgArtwork
-            domain={domainConfig}
+            domain={tintedDomain}
             state={resolvedRank && resolvedRank >= 4 ? "charging" : "idle"}
             speed={1}
             staticMode={false}
@@ -365,7 +412,8 @@ export function NexusAbilitySymbol({
             sprite={relicSprite}
             className="h-full w-full"
             phaseDelay={sweepDelay}
-            accentColor={previewColor ?? appearance.color}
+            accentColor={previewColor ?? charColor?.primary ?? appearance.color}
+            secondaryColor={charColor?.secondary}
           />
           {resolvedRank && rankMeta && (
             <svg

@@ -25,6 +25,7 @@ export function NexusStatWheel({
   abilities,
   selected,
   onSelect,
+  characterName,
 }: {
   stats: Array<{ key: string; label: string; value: number }>;
   abilities: Array<{
@@ -34,6 +35,7 @@ export function NexusStatWheel({
   }>;
   selected: string | null;
   onSelect: (name: string | null) => void;
+  characterName?: string | undefined;
 }) {
   const moving = useNexusMotion();
   const options = [
@@ -210,7 +212,12 @@ export function NexusStatWheel({
         }}
       >
         {selected ? (
-          <NexusAbilitySymbol name={selected} rank={selectedRank} className="h-5 w-5" />
+          <NexusAbilitySymbol
+            name={selected}
+            rank={selectedRank}
+            characterName={characterName}
+            className="h-5 w-5"
+          />
         ) : (
           <Icon aria-hidden className="h-3 w-3" />
         )}
@@ -235,7 +242,12 @@ export function NexusStatWheel({
             }}
           >
             {a.name ? (
-              <NexusAbilitySymbol name={a.name} rank={a.level} className="h-7 w-7" />
+              <NexusAbilitySymbol
+                name={a.name}
+                rank={a.level}
+                characterName={characterName}
+                className="h-7 w-7"
+              />
             ) : (
               <AbilityIcon className="h-4 w-4" />
             )}

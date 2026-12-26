@@ -234,6 +234,15 @@
     var i = k ? safeInfo(k) : null;
     var el = o.element || (i ? elementOfInfo(i) : "energy");
     var col = i ? colorsOfInfo(i) : null;
+    if (i && !o.c1 && !o.c2) {
+      try {
+        var ccChar =
+          window.__codexAstral && typeof window.__codexAstral.getCharAbilityColor === "function"
+            ? window.__codexAstral.getCharAbilityColor(n, i.name)
+            : null;
+        if (ccChar) col = [ccChar.p, ccChar.s || ccChar.p];
+      } catch (e) {}
+    }
     if (!col) {
       try {
         var g = (GCOL && GCOL[castRow(n)[5]]) || "#cfc8ba";
@@ -289,6 +298,15 @@
     if (who) {
       var co = (cards().chars || {})[who] || {};
       if (mainKey(who) === k && (co.c1 || co.c2)) col = [co.c1 || col[0], co.c2 || col[1]];
+      if (name) {
+        try {
+          var ccAb =
+            window.__codexAstral && typeof window.__codexAstral.getCharAbilityColor === "function"
+              ? window.__codexAstral.getCharAbilityColor(who, name)
+              : null;
+          if (ccAb) col = [ccAb.p, ccAb.s || ccAb.p];
+        } catch (e) {}
+      }
     }
     var sharedTier = meta && meta.tier ? meta.tier : "";
     var tier = sharedTier || (i ? (i.br.id === "guardian" ? "Guardian" : i.br.tier) : "");
@@ -515,18 +533,18 @@
   }
   function charIconSVG(name, mk, sz) {
     try {
-      if (mk && typeof emA === "function") return emA(mk, sz);
+      if (mk && typeof emA === "function") return emA(mk, sz, null, name);
       if (typeof emC === "function") return emC(name, sz);
     } catch (e) {}
     return "";
   }
-  function syncTileIcon(tile, name, mk, sz) {
+  function syncTileIcon(tile, name, mk, sz, colSig) {
     if (!tile || tile.querySelector("img.cx-pt")) return;
-    var want = String(mk || "");
+    var want = String(mk || "") + "|" + String(colSig || "");
     if (tile.dataset.cxeMk === want) return;
     var svg = charIconSVG(name, mk, sz);
     if (!svg) return;
-    var cur = tile.querySelector("svg:not(.cxb-x)");
+    var cur = tile.querySelector(".cx-astral, .cx-relic, svg:not(.cxb-x)");
     if (cur) cur.outerHTML = svg;
     else tile.insertAdjacentHTML("afterbegin", svg);
     tile.dataset.cxeMk = want;
@@ -535,6 +553,7 @@
     var n = row.dataset.xchar;
     if (!n) return;
     var lk = lookOfChar(n);
+    var colSig = lk.c1 + "_" + lk.c2;
     var sig = lk.style + lk.c1 + lk.c2 + lk.element + lk.frame + "|" + (lk.mainKey || "") + (canEdit() ? 1 : 0);
     if (row.dataset.cxb === sig) return;
     row.dataset.cxb = sig;
@@ -543,16 +562,19 @@
     row.style.setProperty("--b1", lk.c1);
     row.style.setProperty("--b2", lk.c2);
     var inner = row.querySelector(".in") || row;
-    inner.querySelectorAll(".cxb-bg,.cxb-x,.cxe-pen,.cxb-ring").forEach(function (x) {
+    row.querySelectorAll(".cxe-pen").forEach(function (x) {
+      x.remove();
+    });
+    inner.querySelectorAll(".cxb-bg,.cxb-x,.cxb-ring").forEach(function (x) {
       x.remove();
     });
     inner.insertAdjacentHTML("afterbegin", bannerLayers(lk, false));
     var tile = inner.querySelector(".tile");
     if (tile) {
-      syncTileIcon(tile, n, lk.mainKey, 34);
+      syncTileIcon(tile, n, lk.mainKey, 34, colSig);
       tile.insertAdjacentHTML("beforeend", '<span class="cxb-ring" aria-hidden="true"></span>' + (RINGX[lk.style] || ""));
     }
-    if (canEdit()) inner.insertAdjacentHTML("beforeend", pen("char", n, n));
+    if (canEdit()) row.insertAdjacentHTML("beforeend", pen("char", n, n));
     watch(row);
   }
   function paintAbilityRow(row) {

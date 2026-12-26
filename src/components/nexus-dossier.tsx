@@ -1,4 +1,9 @@
 import { ensureArchiveCard } from "@/lib/story-writes";
+import { CharacterAbilityColorPicker } from "@/components/character-ability-color-picker";
+import {
+  getCharacterAbilityColor,
+  useCharacterAbilityColors,
+} from "@/lib/character-ability-colors";
 import { JourneyLine } from "@/components/journey-line";
 import { seasonJourneyRows } from "@/lib/journey";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -591,6 +596,7 @@ export function NexusDossier({
                 stats={statVals}
                 abilities={abilities}
                 selected={abilitySelection}
+                characterName={e.name}
                 onSelect={(name) => {
                   setSelectedAbility(name);
                   if (name) {
@@ -1188,6 +1194,7 @@ export function NexusDossier({
               masked={masked}
               seasonKey={seasonKey ?? "all"}
               selected={abilitySelection}
+              characterName={e.name}
               onSelect={(name) => {
                 setSelectedAbility(name);
                 const abDef = abilityDef(name);
@@ -1326,14 +1333,24 @@ function AbilityGlyph({
   def,
   rank,
   masked,
+  characterName,
   className = "",
 }: {
   def: ReturnType<typeof abilityDef>;
   rank?: number | undefined;
   masked: boolean;
+  characterName?: string | undefined;
   className?: string | undefined;
 }) {
-  return <NexusAbilitySymbol name={def.key} rank={rank} masked={masked} className={className} />;
+  return (
+    <NexusAbilitySymbol
+      name={def.key}
+      rank={rank}
+      masked={masked}
+      characterName={characterName}
+      className={className}
+    />
+  );
 }
 
 function AbilityOrbit({
@@ -1343,6 +1360,7 @@ function AbilityOrbit({
   selected,
   onSelect,
   moving,
+  characterName,
 }: {
   abilities: Array<{ name: string; level: number; def: ReturnType<typeof abilityDef> }>;
   masked: boolean;
@@ -1350,7 +1368,9 @@ function AbilityOrbit({
   selected: string | null;
   onSelect: (name: string) => void;
   moving: boolean;
+  characterName?: string | undefined;
 }) {
+  const charColorMap = useCharacterAbilityColors();
   const [core, ...rest] = abilities;
   if (!core)
     return (
@@ -1358,6 +1378,13 @@ function AbilityOrbit({
         No abilities recorded.
       </div>
     );
+  const coreCol =
+    (characterName &&
+      getCharacterAbilityColor(charColorMap, characterName, core.name, undefined, [
+        core.def.label,
+        core.def.key,
+      ])?.primary) ||
+    core.def.color;
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[420px]">
       {[0.95, 0.72, 0.5].map((s, i) => (
@@ -1366,7 +1393,7 @@ function AbilityOrbit({
           className="absolute rounded-full border"
           style={{
             inset: `${((1 - s) / 2) * 100}%`,
-            borderColor: `color-mix(in oklab, ${core.def.color} ${40 - i * 10}%, transparent)`,
+            borderColor: `color-mix(in oklab, ${coreCol} ${40 - i * 10}%, transparent)`,
           }}
           animate={{ rotate: moving ? (i % 2 ? -360 : 360) : 0 }}
           transition={{ duration: 40 + i * 15, repeat: Infinity, ease: "linear" }}
@@ -1386,15 +1413,28 @@ function AbilityOrbit({
             onClick={() => onSelect(core.name)}
             onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && onSelect(core.name)}
             className="absolute left-1/2 top-1/2 grid h-28 w-28 -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-full border-2 bg-background"
-            style={{ borderColor: core.def.color, boxShadow: `0 0 60px -6px ${core.def.color}` }}
+            style={{ borderColor: coreCol, boxShadow: `0 0 60px -6px ${coreCol}` }}
           >
-            <AbilityGlyph def={core.def} rank={core.level} masked={masked} className="h-12 w-12" />
+            <AbilityGlyph
+              def={core.def}
+              rank={core.level}
+              masked={masked}
+              characterName={characterName}
+              className="h-12 w-12"
+            />
             <span className="absolute -bottom-6 whitespace-nowrap text-[10px] uppercase tracking-widest">
               {masked ? "Core" : `${core.def.label} · ${abilityRankMeta(core.level).roman}`}
             </span>
           </motion.div>
           {rest.slice(0, 8).map((a, i, arr) => {
             const ang = (i / arr.length) * Math.PI * 2 - Math.PI / 2;
+            const aCol =
+              (characterName &&
+                getCharacterAbilityColor(charColorMap, characterName, a.name, undefined, [
+                  a.def.label,
+                  a.def.key,
+                ])?.primary) ||
+              a.def.color;
             return (
               <motion.div
                 key={a.name}
@@ -1407,7 +1447,7 @@ function AbilityOrbit({
                 exit={{ opacity: 0, left: "50%", top: "50%" }}
                 transition={{ duration: 0.7, delay: 0.1 + i * 0.05, ease: EASE }}
                 className="absolute grid h-12 w-12 cursor-pointer place-items-center rounded-full border bg-card"
-                style={{ borderColor: a.def.color, boxShadow: `0 0 20px -6px ${a.def.color}` }}
+                style={{ borderColor: aCol, boxShadow: `0 0 20px -6px ${aCol}` }}
                 role="button"
                 tabIndex={0}
                 aria-pressed={selected === a.name}
@@ -1416,7 +1456,13 @@ function AbilityOrbit({
                 onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && onSelect(a.name)}
                 title={`${a.def.label} — ${abilityRankMeta(a.level).label}`}
               >
-                <AbilityGlyph def={a.def} rank={a.level} masked={masked} className="h-6 w-6" />
+                <AbilityGlyph
+                  def={a.def}
+                  rank={a.level}
+                  masked={masked}
+                  characterName={characterName}
+                  className="h-6 w-6"
+                />
               </motion.div>
             );
           })}
@@ -2095,6 +2141,7 @@ export function SeasonEditor({
                           <NexusAbilitySymbol
                             name={def.key}
                             rank={item.level}
+                            characterName={entity.name}
                             className="h-7 w-7 shrink-0"
                           />
                           <div className="min-w-0">
@@ -2106,6 +2153,11 @@ export function SeasonEditor({
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
+                          <CharacterAbilityColorPicker
+                            characterName={entity.name}
+                            abilityName={def.key}
+                            abilityLabel={def.label}
+                          />
                           <select
                             aria-label={`${def.label} rank`}
                             value={item.level}
@@ -2197,6 +2249,7 @@ export function SeasonEditor({
                           <NexusAbilitySymbol
                             name={def.key}
                             rank={item.level}
+                            characterName={entity.name}
                             className="h-7 w-7 shrink-0"
                           />
                           <div className="min-w-0">
@@ -2215,6 +2268,11 @@ export function SeasonEditor({
                             </p>
                           </div>
                         </div>
+                        <CharacterAbilityColorPicker
+                          characterName={entity.name}
+                          abilityName={def.key}
+                          abilityLabel={def.label}
+                        />
 
                         {item.excluded ? (
                           <Button

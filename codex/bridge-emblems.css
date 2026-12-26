@@ -212,3 +212,128 @@ html[data-lightweight="on"] svg.em * {
     transition: none !important;
   }
 }
+
+/* Admin-only inline per-character ability color picker inside Codex ability sheets */
+.cx-char-col-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 5px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+.cx-char-col-btn:hover {
+  transform: scale(1.1);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.cx-char-col-btn.has-col {
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #05070d;
+}
+.cx-char-col-pop {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 16, 28, 0.96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  display: grid;
+  gap: 8px;
+  max-width: 340px;
+}
+.cx-ccp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: rgba(235, 240, 255, 0.9);
+}
+.cx-ccp-close {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.cx-ccp-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cx-ccp-sw {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 140ms ease;
+}
+.cx-ccp-sw:hover {
+  transform: scale(1.12);
+}
+.cx-ccp-sw.on {
+  box-shadow: 0 0 0 2px #0c101c, 0 0 0 3.5px #fff;
+}
+.cx-ccp-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cx-ccp-inputs label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: rgba(210, 220, 240, 0.85);
+}
+.cx-ccp-inputs input[type="color"] {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.cx-ccp-inputs code {
+  font-size: 10px;
+  opacity: 0.8;
+}
+.cx-ccp-actions {
+  display: flex;
+  gap: 8px;
+}
+.cx-ccp-apply,
+.cx-ccp-reset {
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.cx-ccp-apply {
+  background: rgba(110, 231, 183, 0.18);
+  color: #a7f3d0;
+  border-color: rgba(110, 231, 183, 0.45);
+}
+.cx-ccp-reset {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(235, 240, 255, 0.85);
+}
+.cx-ccp-reset:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+

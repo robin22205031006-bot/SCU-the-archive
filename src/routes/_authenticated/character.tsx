@@ -22,6 +22,7 @@ import {
 } from "@/lib/entities";
 import { AbilityCardCanvas } from "@/components/ability-canvas";
 import { AbilityBadge } from "@/components/ability-badge";
+import { CharacterAbilityColorPicker } from "@/components/character-ability-color-picker";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import { abilityDef } from "@/lib/abilities";
 import {
@@ -1326,32 +1327,42 @@ function ClassicDossier() {
                                             : tierToIntrinsicRank(def.tier);
                                           const isSelected = abilityCtx?.abilityKey === def.key;
                                           return (
-                                            <button
+                                            <span
                                               key={item.canonKey}
-                                              type="button"
-                                              onClick={() => {
-                                                sfx.pop();
-                                                abilityCtx?.selectAbility(def.key, {
-                                                  rank: effectiveRank,
-                                                  entityId: e.id,
-                                                  seriesId: activeSeriesId,
-                                                  seasonNumber: seasonNum,
-                                                  triggerImpact: true,
-                                                });
-                                              }}
-                                              className={`rounded-full text-left transition ${
-                                                isSelected
-                                                  ? "ring-2 ring-accent/70 ring-offset-1 ring-offset-black"
-                                                  : ""
-                                              }`}
-                                              title={`Inspect ${def.label} (${abilityRankMeta(effectiveRank).label})`}
+                                              className="inline-flex items-center gap-1"
                                             >
-                                              <AbilityBadge
-                                                name={item.abilityKey}
-                                                level={isAssigned ? item.level : undefined}
-                                                showRank={isAssigned}
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  sfx.pop();
+                                                  abilityCtx?.selectAbility(def.key, {
+                                                    rank: effectiveRank,
+                                                    entityId: e.id,
+                                                    seriesId: activeSeriesId,
+                                                    seasonNumber: seasonNum,
+                                                    triggerImpact: true,
+                                                  });
+                                                }}
+                                                className={`rounded-full text-left transition ${
+                                                  isSelected
+                                                    ? "ring-2 ring-accent/70 ring-offset-1 ring-offset-black"
+                                                    : ""
+                                                }`}
+                                                title={`Inspect ${def.label} (${abilityRankMeta(effectiveRank).label})`}
+                                              >
+                                                <AbilityBadge
+                                                  name={item.abilityKey}
+                                                  level={isAssigned ? item.level : undefined}
+                                                  showRank={isAssigned}
+                                                  characterName={e.name}
+                                                />
+                                              </button>
+                                              <CharacterAbilityColorPicker
+                                                characterName={e.name}
+                                                abilityName={item.abilityKey}
+                                                abilityLabel={def.label}
                                               />
-                                            </button>
+                                            </span>
                                           );
                                         })}
                                       </div>
@@ -1677,7 +1688,11 @@ function ClassicDossier() {
                     boxShadow: `0 0 56px color-mix(in oklab, ${accent} 32%, transparent)`,
                   }}
                 >
-                  <NexusAbilitySymbol name={mainAbilityIconKey} className="h-24 w-24" />
+                  <NexusAbilitySymbol
+                    name={mainAbilityIconKey}
+                    characterName={e.name}
+                    className="h-24 w-24"
+                  />
                 </motion.div>
               )}
             </div>

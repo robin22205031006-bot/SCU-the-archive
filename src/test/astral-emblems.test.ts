@@ -90,7 +90,16 @@ import {
   getCharacterAbilityColor,
   sanitizeCharacterAbilityColors,
 } from "@/lib/character-ability-colors";
-import { resolveRelicEmblemId } from "@/lib/relic-emblems";
+import { resolveRelicEmblem } from "@/lib/relic-emblems";
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AbilityBadge } from "@/components/ability-badge";
+import { NexusAbilitySymbol } from "@/components/nexus-ability-symbol";
+import { RelicEmblem } from "@/components/relic-emblem";
+import { characterAbilityColorsQuery } from "@/lib/character-ability-colors";
+import { relicSpriteById } from "@/lib/relic-emblems";
 
 describe("Astral full catalog, Sky vs Wind separation, and per-character colors", () => {
   it("covers all 106 canon ability groups and all 387 group+technique entries", () => {
@@ -101,8 +110,8 @@ describe("Astral full catalog, Sky vs Wind separation, and per-character colors"
   });
 
   it("gives Sky Guardian a distinct crest and color from Wind Guardian", () => {
-    expect(resolveRelicEmblemId("Sky Guardian", "", "sky")).not.toBe(
-      resolveRelicEmblemId("Wind Guardian", "", "air"),
+    expect(resolveRelicEmblem("Sky Guardian", "")?.id).not.toBe(
+      resolveRelicEmblem("Wind Guardian", "")?.id,
     );
     expect(pickAstralShapeForAbility("Sky Guardian", "", "sky")).not.toBe(
       pickAstralShapeForAbility("Wind Guardian", "", "air"),
@@ -129,5 +138,58 @@ describe("Astral full catalog, Sky vs Wind separation, and per-character colors"
     expect(getCharacterAbilityColor(map, "Khalid", "Lightning")?.primary).toBe("#ff2a2a");
     expect(getCharacterAbilityColor(map, "Aiden", "Lightning")?.primary).toBe("#38bdf8");
     expect(getCharacterAbilityColor(map, "Ethan", "Lightning")).toBeNull();
+  });
+
+  it("applies per-character color overrides inside RelicEmblem, NexusAbilitySymbol, and AbilityBadge", () => {
+    const qc = new QueryClient();
+    const map = applyCharacterAbilityColorPatch({}, [
+      {
+        charName: "Ethan",
+        abilityKey: "Wind",
+        color: { primary: "#00ff88", secondary: "#a8ffcf", preset: "aerokinesis-green" },
+      },
+      {
+        charName: "Skylar",
+        abilityKey: "Wind",
+        color: { primary: "#00d4ff", secondary: "#0066ff", preset: "aqua-blue" },
+      },
+    ]);
+    qc.setQueryData(characterAbilityColorsQuery.queryKey, map);
+
+    const relicHtml = renderToStaticMarkup(
+      createElement(RelicEmblem, {
+        sprite: relicSpriteById("wind_guardian_crest")!,
+        accentColor: "#00ff88",
+        secondaryColor: "#a8ffcf",
+      }),
+    );
+    expect(relicHtml).toContain("#00ff88");
+    expect(relicHtml).toContain("#a8ffcf");
+
+    const ethanBadge = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: qc },
+        createElement(AbilityBadge, { name: "Wind", characterName: "Ethan" }),
+      ),
+    );
+    const skylarBadge = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: qc },
+        createElement(AbilityBadge, { name: "Wind", characterName: "Skylar" }),
+      ),
+    );
+    expect(ethanBadge).toContain("#00ff88");
+    expect(skylarBadge).toContain("#00d4ff");
+
+    const ethanSym = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: qc },
+        createElement(NexusAbilitySymbol, { name: "Wind", characterName: "Ethan" }),
+      ),
+    );
+    expect(ethanSym).toContain("#00ff88");
   });
 });

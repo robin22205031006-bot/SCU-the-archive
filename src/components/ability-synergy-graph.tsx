@@ -747,9 +747,9 @@ export function AbilitySynergyGraph({
                 cx={380}
                 cy={220}
                 r={26}
-                fill={focalRankMeta.color}
+                fill={focalRankMeta.ringColor}
                 fillOpacity={0.22}
-                stroke={focalRankMeta.color}
+                stroke={focalRankMeta.ringColor}
                 strokeWidth={2.5}
               />
               <text

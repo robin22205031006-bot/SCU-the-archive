@@ -17,6 +17,7 @@ import {
   resolveAbilityAliasPure,
 } from "@/lib/ability-rank";
 import { AbilityBadge } from "@/components/ability-badge";
+import { CharacterAbilityColorPicker } from "@/components/character-ability-color-picker";
 import { AbilityRankPips } from "@/components/ability-rank-pips";
 import { AbilityRankEmblem, AbilityRankProgressionStrip } from "@/components/ability-rank-emblem";
 import { useAbilityRegistryVersion } from "@/hooks/use-ability-registry";
@@ -393,15 +394,25 @@ export function AdminCharacterAbilities() {
             className="flex flex-wrap items-center gap-2 rounded-lg bg-secondary/40 px-3 py-1.5"
           >
             <span className="font-medium">{entityName.get(r.entity_id) ?? "—"}</span>
-            <AbilityBadge name={r.ability_key} level={r.level} />
+            <AbilityBadge
+              name={r.ability_key}
+              level={r.level}
+              characterName={entityName.get(r.entity_id)}
+            />
             <span className="text-xs text-muted-foreground">
               {r.series_id ? (seriesTitle.get(r.series_id) ?? "?") : "Global"}
               {r.season_number ? ` · S${r.season_number}` : ""}
             </span>
             <AbilityRankPips rank={r.level} compact />
+            <CharacterAbilityColorPicker
+              characterName={entityName.get(r.entity_id) ?? ""}
+              abilityName={r.ability_key}
+              abilityLabel={abilityDef(r.ability_key).label}
+              className="ml-auto"
+            />
             <select
               aria-label={`Rank for ${r.ability_key}`}
-              className="ml-auto h-7 rounded border border-input bg-background px-1.5 text-[11px]"
+              className="h-7 rounded border border-input bg-background px-1.5 text-[11px]"
               value={clampDbAbilityLevel(r.level)}
               onChange={(ev) => void updateRank(r.id, Number(ev.target.value))}
             >

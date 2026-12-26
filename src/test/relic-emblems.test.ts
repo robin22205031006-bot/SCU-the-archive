@@ -1,4 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { RelicEmblem } from "@/components/relic-emblem";
 import {
   RELIC_SHEETS,
   RELIC_SPRITES,
@@ -7,6 +10,7 @@ import {
   relicSpriteById,
   resolveRelicEmblem,
 } from "@/lib/relic-emblems";
+import { RELIC_VECTOR_MAP } from "@/lib/relic-vectors";
 
 describe("relic-emblems", () => {
   it("keeps every sprite anchored to a valid unaltered sheet with positive bounds", () => {
@@ -78,5 +82,35 @@ describe("relic-emblems", () => {
 
     const fire = resolveRelicEmblem("Solar Flare", "Simple flame burst");
     expect(isMajorRelicMatch(fire, "Solar Flare", "Simple flame burst")).toBe(false);
+  });
+
+  it("maps every sprite ID to a crisp vector archetype and renders pure SVG with zero <img>", () => {
+    for (const sprite of RELIC_SPRITES) {
+      expect(RELIC_VECTOR_MAP[sprite.id], `missing vector mapping for ${sprite.id}`).toBeDefined();
+    }
+
+    const sampleIds = [
+      "seal_balance_yinyang",
+      "orb_ice",
+      "magic_blood_eye",
+      "gold_hex_halo",
+      "orb_dark",
+      "wind_guardian_crest",
+      "water_guardian_crest",
+    ];
+    for (const id of sampleIds) {
+      const sprite = relicSpriteById(id)!;
+      const html = renderToStaticMarkup(createElement(RelicEmblem, { sprite }));
+      expect(html).toContain("<svg");
+      expect(html).toContain('viewBox="0 0 240 240"');
+      expect(html).not.toContain("<img");
+      expect(html).toContain(`data-relic-emblem="${id}"`);
+    }
+
+    const staticHtml = renderToStaticMarkup(
+      createElement(RelicEmblem, { sprite: relicSpriteById("orb_ice")!, staticMode: true }),
+    );
+    expect(staticHtml).toContain('data-relic-anim="static"');
+    expect(staticHtml).not.toContain("relic-spin-");
   });
 });

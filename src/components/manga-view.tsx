@@ -415,7 +415,7 @@ const MangaEntityCard = memo(function MangaEntityCard({
             e.kind !== "character" ? (
               <GroupGenreEmblem entity={e} variant="seal" size="md" />
             ) : mainIconKey ? (
-              <NexusAbilitySymbol name={mainIconKey} className="h-9 w-9" />
+              <NexusAbilitySymbol name={mainIconKey} characterName={e.name} className="h-9 w-9" />
             ) : undefined
           }
           size="card"
@@ -479,7 +479,7 @@ const MangaEntityCard = memo(function MangaEntityCard({
                         {ABILITY_SECTOR_LABELS[sec]}:
                       </span>
                       {list.slice(0, 2).map((ab) => (
-                        <AbilityBadge key={ab} name={ab} />
+                        <AbilityBadge key={ab} name={ab} characterName={e.name} />
                       ))}
                       {list.length > 2 && (
                         <span

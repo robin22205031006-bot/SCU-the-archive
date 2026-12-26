@@ -72,16 +72,17 @@ export function ElementalClusterGraph({
     });
 
     const nodeById = new Map(nodes.map((n) => [n.id, n]));
-    const links: ElementalClusterLink[] = data.links
-      .map((l) => {
-        const sId = typeof l.source === "string" ? l.source : l.source.id;
-        const tId = typeof l.target === "string" ? l.target : l.target.id;
-        const s = nodeById.get(sId);
-        const t = nodeById.get(tId);
-        if (!s || !t) return null;
-        return { ...l, source: s, target: t };
-      })
-      .filter((x): x is ElementalClusterLink => Boolean(x));
+    const mappedLinks: Array<ElementalClusterLink | null> = data.links.map((l) => {
+      const sId = typeof l.source === "string" ? l.source : l.source.id;
+      const tId = typeof l.target === "string" ? l.target : l.target.id;
+      const s = nodeById.get(sId);
+      const t = nodeById.get(tId);
+      if (!s || !t) return null;
+      return { ...l, source: s, target: t };
+    });
+    const links: ElementalClusterLink[] = mappedLinks.filter(
+      (x): x is ElementalClusterLink => x !== null,
+    );
 
     const pad = 34;
     const clampX = (x: number) => Math.max(pad, Math.min(WIDTH - pad, x));

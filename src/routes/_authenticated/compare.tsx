@@ -22,7 +22,7 @@ import {
 } from "@/lib/entities";
 import { ArchiveSkeleton } from "@/components/archive-skeleton";
 import { useAppMotion } from "@/hooks/use-app-motion";
-import { useIsManga } from "@/hooks/use-ui-mode";
+import { useIsManga, useUiMode } from "@/hooks/use-ui-mode";
 import { useUiStyle } from "@/lib/ui-style";
 import { NEXUS_STATS, readDossier, resolveNexusStats } from "@/lib/nexus-season";
 import {
@@ -197,6 +197,7 @@ function ComparePage() {
   const activeMode: "characters" | "powers" = mode === "powers" ? "powers" : "characters";
   const navigate = useNavigate({ from: "/compare" });
   const isManga = useIsManga();
+  const { mode: visualMode } = useUiMode();
   const uiStyle = useUiStyle();
   const nexus = !isManga && uiStyle === "nexus";
   const { motionActive, spec } = useAppMotion();
@@ -400,10 +401,10 @@ function ComparePage() {
     if (!left || !right || !matchupSummary) return;
     const style: SnapshotStyle = isManga
       ? "manga"
-      : uiStyle === "nexus"
-        ? "nexus"
-        : uiStyle === "codex"
-          ? "codex"
+      : visualMode === "codex"
+        ? "codex"
+        : uiStyle === "nexus"
+          ? "nexus"
           : uiStyle === "minimal"
             ? "minimal"
             : "classic";

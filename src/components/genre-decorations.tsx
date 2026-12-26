@@ -1383,6 +1383,7 @@ export function GenreAbilityEmblem({
   title,
   rank,
   customEmblem,
+  colorOverride,
   variant = "compact",
   className = "",
 }: {
@@ -1393,6 +1394,7 @@ export function GenreAbilityEmblem({
   title?: string | undefined;
   rank?: number | undefined;
   customEmblem?: AbilityCustomEmblemKind | null | undefined;
+  colorOverride?: string | undefined;
   variant?: "compact" | "medallion" | undefined;
   className?: string | undefined;
 }) {
@@ -1402,16 +1404,21 @@ export function GenreAbilityEmblem({
   const resolvedRank = parseAbilityRank(rank);
   const effectiveRank = resolvedRank ?? (isMythic ? 5 : isLegendary ? 4 : 1);
   const rankMeta = resolvedRank ? abilityRankMeta(resolvedRank) : null;
-  const rankGlow = rankMeta && effectiveRank >= 2 ? rankMeta.ringColor : undefined;
+  const rankGlow =
+    colorOverride ?? (rankMeta && effectiveRank >= 2 ? rankMeta.ringColor : undefined);
   const rankCrest =
     effectiveRank === 5 ? "✦" : effectiveRank === 4 ? "◈" : effectiveRank === 3 ? "◆" : null;
   const stageStyle =
-    rankMeta && effectiveRank >= 2
+    colorOverride || (rankMeta && effectiveRank >= 2)
       ? {
-          borderColor: effectiveRank >= 4 ? rankMeta.ringColor : undefined,
-          boxShadow: `0 0 ${rankMeta.glowRadiusPx + 2}px ${rankMeta.ringColor}48${
-            effectiveRank === 5 ? `, inset 0 0 8px ${rankMeta.ringColor}30` : ""
-          }`,
+          color: colorOverride || undefined,
+          borderColor:
+            colorOverride || (effectiveRank >= 4 && rankMeta ? rankMeta.ringColor : undefined),
+          boxShadow: rankGlow
+            ? `0 0 ${(rankMeta?.glowRadiusPx ?? 6) + 2}px ${rankGlow}48${
+                effectiveRank === 5 ? `, inset 0 0 8px ${rankGlow}30` : ""
+              }`
+            : undefined,
         }
       : undefined;
   const fullTitle = `${title ?? `${label} — ${tier}`}${rankMeta ? ` (${rankMeta.label})` : ""}`;

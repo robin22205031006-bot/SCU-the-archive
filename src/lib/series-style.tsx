@@ -102,8 +102,8 @@ export function SeriesStyleEditor({ seriesId }: { seriesId: string }) {
   if (!isStaff) return null;
   const save = async () => {
     try {
-      const next = await saveAppSetting<StyleMap>(KEY, (current) => ({
-        ...current,
+      const next = await saveAppSetting<StyleMap>(KEY, (prev) => ({
+        ...(prev as StyleMap),
         [seriesId]: form,
       }));
       qc.setQueryData(QK, next);

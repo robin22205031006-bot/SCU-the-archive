@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Sparkles } from "lucide-react";
 import {
   buildLocationMatchTerms,
   findLinkedCharactersForLocation,
@@ -174,9 +175,30 @@ describe("atlas-search", () => {
 
 describe("ability-fx-filter", () => {
   const DEFS: AbilityDef[] = [
-    { key: "spark", label: "Spark", tier: "Standard", group: "element", color: "#fff" },
-    { key: "red_lightning", label: "Red Lightning", tier: "Mythic", group: "element", color: "#f00" },
-    { key: "jade_gale", label: "Jade Gale", tier: "Rare", group: "element", color: "#0f0" },
+    {
+      key: "spark",
+      label: "Spark",
+      tier: "Standard",
+      group: "element",
+      color: "#fff",
+      icon: Sparkles,
+    },
+    {
+      key: "red_lightning",
+      label: "Red Lightning",
+      tier: "Mythic",
+      group: "element",
+      color: "#f00",
+      icon: Sparkles,
+    },
+    {
+      key: "jade_gale",
+      label: "Jade Gale",
+      tier: "Rare",
+      group: "element",
+      color: "#0f0",
+      icon: Sparkles,
+    },
   ];
   const RECIPES: Record<string, { motif: FxMotif; power: number; note: string }> = {
     spark: { motif: "lightning", power: 2, note: "Raw yellow arcs." },

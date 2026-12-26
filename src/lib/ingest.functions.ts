@@ -270,9 +270,9 @@ export const loadBundledLoreExport = createServerFn({ method: "POST" })
       import("../data/lore-export/timeline_events.json"),
     ]);
     return {
-      entities: (entitiesMod.default ?? []) as unknown[],
-      updates: (updatesMod.default ?? []) as unknown[],
-      events: (eventsMod.default ?? []) as unknown[],
+      entities: (entitiesMod.default ?? []) as Json[],
+      updates: (updatesMod.default ?? []) as Json[],
+      events: (eventsMod.default ?? []) as Json[],
     };
   });
 

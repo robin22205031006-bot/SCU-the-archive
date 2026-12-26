@@ -18,7 +18,7 @@
 .cxb > .in > :not(.cxb-bg) { position: relative; z-index: 1; }
 .cxb .gt b { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
 .cxb .gt > i { color: rgba(255,255,255,.80); }
-.cxb .badge { background: color-mix(in srgb, var(--b2) 85%, #fff); color: #14121c; }
+.cxb .badge { background: color-mix(in srgb, var(--b2) 85%, #fff); color: #14121c; box-shadow: 0 2px 10px rgba(0,0,0,.38); }
 .cxb { --cxbg: transparent; background: transparent !important; border-color: transparent !important; }
 .cxb-gloss {
   position: absolute; top: 0; bottom: 0; left: -30%; width: 26%;
@@ -27,7 +27,7 @@
 }
 .cx-live .cxb-gloss { animation: cxbGloss 6.5s cubic-bezier(.4,0,.2,1) infinite; }
 @keyframes cxbGloss { 0%, 62% { transform: translateX(-120%) skewX(-18deg); opacity: 0 } 66% { opacity: 1 } 100% { transform: translateX(560%) skewX(-18deg); opacity: 0 } }
-.cxb-decor { position: absolute; right: 0; top: 0; height: 100%; width: 52%; opacity: .9; }
+.cxb-decor { position: absolute; right: 38px; top: 0; height: 100%; width: 52%; opacity: .88; -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 72%, transparent 100%); mask-image: linear-gradient(90deg, #000 0%, #000 72%, transparent 100%); }
 .cxb-fx { position: absolute; inset: 0; }
 .cxb-fx > span {
   position: absolute; left: var(--x); top: var(--y);
@@ -75,15 +75,25 @@
 .cxb[data-cxsty="umbra"] .cxb-fx > span { width: calc(18px * var(--s)); height: calc(18px * var(--s)); background: radial-gradient(circle, rgba(10,6,20,.75) 0, color-mix(in srgb, var(--b1) 40%, transparent) 50%, transparent 72%); }
 .cxb[data-cxsty="steel"] .cxb-fx > span { border-radius: 2px; width: calc(8px * var(--s)); height: 1.6px; background: linear-gradient(90deg, #fff, #ffb45c); }
 /* round socket around the emblem */
-.cxb .tile { position: relative; border-radius: 50% !important; background: radial-gradient(circle, #1b1828, #07060c) !important; overflow: visible; }
+.cxb .tile { position: relative; border-radius: 50% !important; background: transparent !important; overflow: visible !important; }
+.cxb .tile:not(:has(.cx-relic))::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle at 50% 42%, #221d33 0%, #090810 82%);
+}
+.cxb .tile > svg:not(.cxb-x),
+.cxb .tile > .cx-astral,
+.cxb .tile > .cx-relic { position: relative; z-index: 2; }
+.cxb .tile:has(.cx-relic)::before { content: none !important; }
+.cxb .tile:has(.cx-relic) .cxb-ring,
+.cxb .tile:has(.cx-relic) .cxb-x { display: none !important; }
 .cxb-ring {
-  position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;
+  position: absolute; inset: -4px; border-radius: 50%; pointer-events: none; z-index: 2;
   border: 2.5px solid color-mix(in srgb, var(--b2) 80%, #fff);
   box-shadow: 0 0 12px color-mix(in srgb, var(--b1) 80%, transparent), inset 0 0 8px rgba(0,0,0,.5);
 }
 .cxb[data-cxsty="regal"] .cxb-ring, .cxb[data-cxsty="astral"] .cxb-ring { border-color: #ffd36b; box-shadow: 0 0 12px rgba(255,200,90,.65), inset 0 0 8px rgba(0,0,0,.5); }
 .cxb[data-cxsty="fae"] .cxb-ring { border-color: #ddd6fe; border-style: double; border-width: 3.5px; }
-.cxb-x { position: absolute; pointer-events: none; z-index: 2; }
+.cxb-x { position: absolute; pointer-events: none; z-index: 3; }
 .cxb-x.top { width: 26px; left: 50%; top: -14px; transform: translateX(-50%); }
 .cxb-x.wing { width: 150%; left: -25%; top: 50%; transform: translateY(-50%); z-index: -1; }
 .cxb-x.bot { width: 26px; left: 50%; bottom: -8px; transform: translateX(-50%); }
@@ -96,6 +106,9 @@
 .cxs-top.cxb p { color: rgba(255,255,255,.86); }
 .cxs-top.cxb .pill { background: rgba(10,8,20,.35); }
 .cxs-top.cxb .tile { width: 66px; height: 66px; }
+.cxs-top.cxb .tile > svg:not(.cxb-x) { width: 52px !important; height: 52px !important; }
+.cxs-top.cxb .tile > .cx-astral,
+.cxs-top.cxb .tile > .cx-relic { width: 58px !important; height: 58px !important; }
 
 /* ---- category frames (picture 2) ---- */
 .cxf-wrap { display: block; width: min(330px, 88%); margin: 8px auto 2px; line-height: 0; }
@@ -207,9 +220,9 @@ html[data-motion="off"] .cxb-fx > span { opacity: .55; }
 .cxb .tile > .cxb-x.side { width: 12px !important; }
 .cxb .tile > .cxb-x.wing { width: 150% !important; }
 .cxs-top .tile > .cxb-x.top { width: 32px !important; top: -18px; }
-.xgh.cxb > .in > .cxe-pen { position: absolute; top: -7px; right: -4px; width: 26px; height: 26px; margin: 0;
-  background: rgba(16,12,28,.82); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--b2) 70%, #fff), 0 4px 10px rgba(0,0,0,.3); }
-.xgh.cxb > .in > .cxe-pen svg { width: 13px; height: 13px; }
+.xgh.cxb > .cxe-pen, .xgh.cxb > .in > .cxe-pen { position: absolute; top: -8px; right: 2px; width: 26px; height: 26px; margin: 0; z-index: 4;
+  background: rgba(16,12,28,.86); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--b2) 70%, #fff), 0 4px 10px rgba(0,0,0,.35); }
+.xgh.cxb > .cxe-pen svg, .xgh.cxb > .in > .cxe-pen svg { width: 13px; height: 13px; }
 /* banner tags read as part of the banner: plain inline text (group, then real name), no boxed chips */
 .cxs-top.cxb .pill, .cxb .gt .pill { display: inline; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
   background: none !important; box-shadow: none !important; color: color-mix(in srgb, var(--b2) 30%, #fff) !important;
@@ -220,9 +233,9 @@ html[data-motion="off"] .cxb-fx > span { opacity: .55; }
 /* pencils sit on the card's top-right edge, never over its text, with a 44px touch area */
 .cxe-pen { position: relative; }
 .cxe-pen::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
-.xgh.cxb { overflow: visible !important; }
-.xgh.cxb > .in > .cxe-pen { top: -11px; right: -2px; width: 26px; height: 26px; }
-.xgh.cxb > .in > .cxe-pen::after { inset: -9px; }
+.xgh.cxb { position: relative; overflow: visible !important; }
+.xgh.cxb > .cxe-pen, .xgh.cxb > .in > .cxe-pen { top: -10px; right: 2px; width: 26px; height: 26px; }
+.xgh.cxb > .cxe-pen::after, .xgh.cxb > .in > .cxe-pen::after { inset: -9px; }
 .cxs-top > .cxe-pen, .cxs-top.cxb > .cxe-pen { position: absolute; z-index: 3; top: -13px; right: 10px; width: 32px; height: 32px; margin: 0;
   background: rgba(16,12,28,.86); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--b2, #fff) 70%, #fff), 0 4px 12px rgba(0,0,0,.35); }
 

@@ -999,7 +999,11 @@ const DossierPanel = memo(function DossierPanel({
                   />
                 ) : mainIconKey ? (
                   <div className="grid h-full w-full place-items-center">
-                    <NexusAbilitySymbol name={mainIconKey} className="h-20 w-20" />
+                    <NexusAbilitySymbol
+                      name={mainIconKey}
+                      characterName={e.name}
+                      className="h-20 w-20"
+                    />
                   </div>
                 ) : (
                   <div className="grid h-full w-full place-items-center">
@@ -1054,7 +1058,11 @@ const DossierPanel = memo(function DossierPanel({
             data-spoiler="char"
             className="mt-4 flex items-center gap-2.5 rounded-xl border border-nexus-glow/25 bg-nexus-bg/70 px-3 py-2"
           >
-            <NexusAbilitySymbol name={mainIconKey} className="h-6 w-6 shrink-0" />
+            <NexusAbilitySymbol
+              name={mainIconKey}
+              characterName={e.name}
+              className="h-6 w-6 shrink-0"
+            />
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-nexus-muted">
                 Main ability

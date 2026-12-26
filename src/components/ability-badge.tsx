@@ -21,6 +21,10 @@ import { useNexusAdvancedFx } from "@/hooks/use-nexus-advanced-fx";
 import { useAbilityRegistryVersion } from "@/hooks/use-ability-registry";
 import { triggerAnimeActionCut } from "@/hooks/use-anime-hitstop";
 import { useOptionalAbilityContext } from "@/context/AbilityContext";
+import {
+  getCharacterAbilityColor,
+  useCharacterAbilityColors,
+} from "@/lib/character-ability-colors";
 
 // The FX showcase (canvas painters, combat sim, rank radar chart) loads when a badge is first
 // played, so every page that lists abilities no longer downloads the chart and FX bundle.
@@ -44,11 +48,13 @@ export function AbilityBadge({
   name,
   level,
   showRank = false,
+  characterName,
   className = "",
 }: {
   name: string;
   level?: number | undefined;
   showRank?: boolean | undefined;
+  characterName?: string | undefined;
   className?: string | undefined;
 }) {
   const uiStyle = useUiStyle();
@@ -62,12 +68,17 @@ export function AbilityBadge({
   const [fxMounted, setFxMounted] = useState(false);
   if (fxOpen && !fxMounted) setFxMounted(true);
   const abilityCtx = useOptionalAbilityContext();
+  const charColors = useCharacterAbilityColors();
   useAbilityRegistryVersion();
   const roleDef = roleEmblemDef(name);
   if (roleDef) {
     return <RoleEmblemBadge role={roleDef.label} size="sm" className={className} />;
   }
   const def = abilityDef(name);
+  const charColor = characterName
+    ? getCharacterAbilityColor(charColors, characterName, name, undefined, [def.label, def.key])
+    : null;
+  const effColor = charColor?.primary ?? def.color;
   const Icon = def.icon;
   const mythic = def.tier === "Mythic";
   const legendary = def.tier === "Legendary";
@@ -88,36 +99,38 @@ export function AbilityBadge({
   const title = `${def.label} — ${def.tier}${rankMeta ? ` (${rankMeta.label})` : ""}${def.group === "beast" ? " · Beast trait" : ""}${def.description ? `\n${def.description}` : ""}`;
 
   const effectiveRank = resolvedRank ?? tierToIntrinsicRank(def.tier);
-  const rankGlow = rankMeta?.ringColor ?? def.color;
-  const stageBorderColor = resolvedRank
-    ? resolvedRank >= 5
-      ? rankGlow
-      : resolvedRank >= 4
-        ? "#d4af37"
-        : resolvedRank >= 3
-          ? def.color
-          : `${def.color}${resolvedRank === 2 ? "88" : "44"}`
-    : mythic
-      ? "#ff2d2d"
-      : `${def.color}66`;
+  const rankGlow = charColor?.primary ?? rankMeta?.ringColor ?? effColor;
+  const stageBorderColor = charColor?.primary
+    ? `${effColor}cc`
+    : resolvedRank
+      ? resolvedRank >= 5
+        ? rankGlow
+        : resolvedRank >= 4
+          ? "#d4af37"
+          : resolvedRank >= 3
+            ? effColor
+            : `${effColor}${resolvedRank === 2 ? "88" : "44"}`
+      : mythic
+        ? "#ff2d2d"
+        : `${effColor}66`;
   const stageShadow = resolvedRank
     ? resolvedRank === 5
-      ? `0 0 12px ${rankGlow}aa, 0 0 24px ${def.color}66, inset 0 0 8px ${rankGlow}44`
+      ? `0 0 12px ${rankGlow}aa, 0 0 24px ${effColor}66, inset 0 0 8px ${rankGlow}44`
       : resolvedRank === 4
-        ? `0 0 10px #d4af3777, 0 0 18px ${def.color}44, inset 0 0 4px #d4af3722`
+        ? `0 0 10px ${charColor?.primary ?? "#d4af37"}77, 0 0 18px ${effColor}44, inset 0 0 4px ${effColor}22`
         : resolvedRank === 3
-          ? `0 0 8px ${def.color}55`
+          ? `0 0 8px ${effColor}55`
           : resolvedRank === 2
-            ? `0 0 4px ${def.color}33`
+            ? `0 0 4px ${effColor}33`
             : undefined
     : mythic
       ? `0 0 10px #ff2d2daa, 0 0 22px #ff2d2d55, inset 0 0 6px #ff2d2d33`
       : legendary
-        ? `0 0 10px ${def.color}55, 0 0 20px #d4af3733`
+        ? `0 0 10px ${effColor}55, 0 0 20px #d4af3733`
         : rarePlus
-          ? `0 0 7px ${def.color}40`
+          ? `0 0 7px ${effColor}40`
           : ancient
-            ? `0 0 5px ${def.color}26`
+            ? `0 0 5px ${effColor}26`
             : undefined;
   const stageCrestMark =
     resolvedRank === 5 ? "✦" : resolvedRank === 4 ? "◈" : resolvedRank === 3 ? "◆" : null;
@@ -131,6 +144,7 @@ export function AbilityBadge({
         icon={Icon}
         rank={resolvedRank}
         customEmblem={customEmblem}
+        colorOverride={charColor?.primary}
         title={title}
         className={className}
       />
@@ -151,7 +165,7 @@ export function AbilityBadge({
               trackUsage: true,
             });
             triggerAnimeActionCut({
-              color: def.color,
+              color: effColor,
               label: def.label,
               intensity: mythic || effectiveRank === 5 ? "heavy" : "normal",
             });
@@ -159,8 +173,8 @@ export function AbilityBadge({
           }}
           aria-label={`Play ${def.label} animation`}
           style={
-            resolvedRank && resolvedRank >= 3
-              ? { borderColor: stageBorderColor, boxShadow: stageShadow }
+            charColor?.primary || (resolvedRank && resolvedRank >= 3)
+              ? { borderColor: stageBorderColor, boxShadow: stageShadow, color: charColor?.primary }
               : undefined
           }
           className={`scu-tactile inline-flex items-center gap-1 border border-border pr-1.5 text-xs text-accent hover:border-accent ${mythic || legendary || effectiveRank >= 4 ? "studio-bloom-node " : ""}${impactOnSelf ? "ring-2 ring-accent/70 " : ""}${className}`}
@@ -170,6 +184,7 @@ export function AbilityBadge({
             label={def.label}
             description={def.description}
             rank={resolvedRank}
+            characterName={characterName}
             className="h-6 w-6"
           />
           <span>{def.label}</span>
@@ -194,8 +209,8 @@ export function AbilityBadge({
         data-ability-rank={resolvedRank}
         data-emblem-stage={effectiveRank}
         style={
-          resolvedRank && resolvedRank >= 3
-            ? { borderColor: stageBorderColor, boxShadow: stageShadow }
+          charColor?.primary || (resolvedRank && resolvedRank >= 3)
+            ? { borderColor: stageBorderColor, boxShadow: stageShadow, color: charColor?.primary }
             : undefined
         }
         className={`inline-flex items-center gap-1 border border-border pr-1.5 text-xs text-accent ${mythic || legendary || effectiveRank >= 4 ? "studio-bloom-node " : ""}${className}`}
@@ -205,6 +220,7 @@ export function AbilityBadge({
           label={def.label}
           description={def.description}
           rank={resolvedRank}
+          characterName={characterName}
           className="h-6 w-6"
         />
         <span>{def.label}</span>
@@ -219,23 +235,23 @@ export function AbilityBadge({
       data-ability-impact={impactOnSelf ? "active" : "idle"}
       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${mythic || effectiveRank === 5 ? "animate-pulse " : ""}${mythic || legendary || effectiveRank >= 4 ? "studio-bloom-node " : ""}${impactOnSelf ? "ring-2 ring-accent/70 " : ""}${className}`}
       style={{
-        color: def.color,
+        color: effColor,
         borderColor: stageBorderColor,
         borderWidth: resolvedRank && resolvedRank >= 4 ? "1.5px" : undefined,
         background:
           resolvedRank && resolvedRank >= 5
-            ? `linear-gradient(90deg, ${def.color}38, ${rankGlow}33)`
+            ? `linear-gradient(90deg, ${effColor}38, ${rankGlow}33)`
             : resolvedRank && resolvedRank >= 4
-              ? `linear-gradient(90deg, ${def.color}28, #d4af3728)`
+              ? `linear-gradient(90deg, ${effColor}28, ${charColor?.secondary ?? "#d4af37"}28)`
               : mythic
                 ? "linear-gradient(90deg, #ff2d2d33, #7c3aed33)"
                 : legendary
-                  ? `linear-gradient(90deg, ${def.color}30, #d4af3730)`
+                  ? `linear-gradient(90deg, ${effColor}30, #d4af3730)`
                   : rarePlus
-                    ? `${def.color}1f`
+                    ? `${effColor}1f`
                     : ancient
-                      ? `${def.color}1a`
-                      : `${def.color}14`,
+                      ? `${effColor}1a`
+                      : `${effColor}14`,
         boxShadow: stageShadow,
       }}
     >
@@ -247,7 +263,7 @@ export function AbilityBadge({
           className="h-3.5 w-3.5 shrink-0"
         />
       ) : (
-        <Icon className="h-3 w-3 shrink-0" style={{ color: def.color }} />
+        <Icon className="h-3 w-3 shrink-0" style={{ color: effColor }} />
       )}
       {stageCrestMark && (
         <span aria-hidden="true" className="text-[9px] leading-none" style={{ color: rankGlow }}>
@@ -266,11 +282,13 @@ export function AbilityBadgeRow({
   max = 3,
   levels,
   showRank = false,
+  characterName,
 }: {
   abilities: string[];
   max?: number | undefined;
   levels?: Record<string, number | undefined> | undefined;
   showRank?: boolean | undefined;
+  characterName?: string | undefined;
 }) {
   if (!abilities.length) return null;
   const shown = abilities.slice(0, max);
@@ -283,6 +301,7 @@ export function AbilityBadgeRow({
           name={a}
           level={resolveAssignedAbilityRank(a, levels)}
           showRank={showRank}
+          characterName={characterName}
         />
       ))}
       {rest > 0 && (

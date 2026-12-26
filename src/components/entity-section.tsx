@@ -270,7 +270,7 @@ const Avatar = memo(function Avatar({ e, size }: { e: Entity; size: string }) {
         }
         title={def.label}
       >
-        <NexusAbilitySymbol name={mainKey} className="h-3/5 w-3/5" />
+        <NexusAbilitySymbol name={mainKey} characterName={e.name} className="h-3/5 w-3/5" />
       </div>
     );
   }
@@ -388,6 +388,7 @@ const CardBody = memo(function CardBody({
           <AbilityBadgeRow
             abilities={orderWithMainAbility(sortAbilities(e.abilities ?? []), mainAbility)}
             max={3}
+            characterName={e.name}
           />
         </div>
       )}

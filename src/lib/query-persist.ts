@@ -171,6 +171,14 @@ export function scheduleArchivePrefetch(qc: QueryClient): void {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     if (window.location.pathname.startsWith("/auth")) return;
     try {
+      // Never fire authenticated archive downloads for signed-out visitors.
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        prefetchedClient?.delete(qc);
+        return;
+      }
+
       const [
         { entitiesQuery, GROUP_LINK_KINDS, timelineQuery },
         { seriesQuery },
